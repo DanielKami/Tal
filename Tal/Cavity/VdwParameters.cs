@@ -12,156 +12,156 @@ using Microsoft.Xna.Framework;
 
 namespace Tal
 {
- /// <summary>
- /// Central van der Waals radii table.
- /// SINGLE SOURCE OF TRUTH for all vdW radii in the system.
- ///
- /// ⭐ color[] — global atom colour table, index = atomic number.
- /// Modyfikowalna runtime przez AtomPropertiesWindow.
- /// DefaultColor[] — original copy, for Reset and comparisons.
- ///
- /// ⚠️ INITIALISATION ORDER (C#):
- /// 1. Pola static inline — w order deklaracji w pliku
- /// 2. Konstruktor static
- ///
- /// Fortego: color[] MUSI be zadeklarowane PRZED DefaultColor[].
- /// DefaultColor[] inicjalizowane inline jako Clone() color[].
- /// </summary>
+    /// <summary>
+    /// Central van der Waals radii table.
+    /// SINGLE SOURCE OF TRUTH for all vdW radii in the system.
+    ///
+    /// ⭐ color[] — global atom colour table, index = atomic number.
+    /// Modifiable at runtime by AtomPropertiesWindow.
+    /// DefaultColor[] — original copy, for Reset and comparisons.
+    ///
+    /// ⚠️ INITIALISATION ORDER (C#):
+    /// 1. Static fields are initialised inline — in declaration order in the file
+    /// 2. Static constructor
+    ///
+    /// Therefore: color[] MUST be declared BEFORE DefaultColor[].
+    /// DefaultColor[] is initialised inline as Clone() of color[].
+    /// </summary>
     public static class VdwParameters
     {
         #region Color Table (modyfikowalna runtime)
 
- /// <summary>
- /// ATOM COLOURS — index = atomic number.
- /// [0] = default szary (nie pierwiastek).
- ///
- /// ⚠️ THIS TABLE CAN BE MODIFIED AT RUNTIME (AtomPropertiesWindow).
- /// Kopia oryginalna finds w DefaultColor[].
- ///
- /// ⚠️ MUSI be zadeklarowana PRZED DefaultColor[] — inaczej Clone() below
- /// rzuci NullReferenceException.
- /// </summary>
+        /// <summary>
+        /// ATOM COLOURS — index = atomic number.
+        /// [0] = default grey (not an element).
+        ///
+        /// ⚠️ THIS TABLE CAN BE MODIFIED AT RUNTIME (AtomPropertiesWindow).
+        /// The original copy is kept in DefaultColor[].
+        ///
+        /// ⚠️ MUST be declared BEFORE DefaultColor[] — otherwise Clone() below
+        /// throws a NullReferenceException.
+        /// </summary>
         public static Vector3[] color =
         {
- // 0 - default
+            // 0 - default
             new Vector3(0.5f, 0.5f, 0.5f),
 
- // Period 1
+            // Period 1
             new Vector3(1.00f, 1.00f, 1.00f),  // 1  H  — white
-            new Vector3(0.85f, 1.00f, 1.00f),  // 2  He — jasnoniebieski
+            new Vector3(0.85f, 1.00f, 1.00f),  // 2  He — light blue
 
- // Period 2
-            new Vector3(0.80f, 0.50f, 1.00f),  // 3  Li — fioletowy
-            new Vector3(0.76f, 1.00f, 0.00f),  // 4  Be — limonkowy
+            // Period 2
+            new Vector3(0.80f, 0.50f, 1.00f),  // 3  Li — violet
+            new Vector3(0.76f, 1.00f, 0.00f),  // 4  Be — lime
             new Vector3(1.00f, 0.71f, 0.71f),  // 5  B  — pink
-            new Vector3(0.60f, 0.60f, 0.60f),  // 6  C  — ciemnoszary (Jmol)
-            new Vector3(0.50f, 0.30f, 1.00f),  // 7  N  — niebieski
-            new Vector3(1.00f, 0.00f, 0.00f),  // 8  O  — czerwony
-            new Vector3(0.20f, 0.80f, 0.80f),  // 9  F  — cyjan
-            new Vector3(0.70f, 0.89f, 0.96f),  // 10 Ne — jasnoniebieski
+            new Vector3(0.60f, 0.60f, 0.60f),  // 6  C  — dark grey (Jmol)
+            new Vector3(0.50f, 0.30f, 1.00f),  // 7  N  — blue
+            new Vector3(1.00f, 0.00f, 0.00f),  // 8  O  — red
+            new Vector3(0.20f, 0.80f, 0.80f),  // 9  F  — cyan
+            new Vector3(0.70f, 0.89f, 0.96f),  // 10 Ne — light blue
 
- // Period 3
-            new Vector3(0.67f, 0.36f, 0.95f),  // 11 Na — fioletowy
-            new Vector3(0.54f, 1.00f, 0.00f),  // 12 Mg — zielony
+            // Period 3
+            new Vector3(0.67f, 0.36f, 0.95f),  // 11 Na — violet
+            new Vector3(0.54f, 1.00f, 0.00f),  // 12 Mg — green
             new Vector3(0.75f, 0.65f, 0.65f),  // 13 Al — grey-brown
-            new Vector3(0.94f, 0.78f, 0.63f),  // 14 Si — piaskowy
-            new Vector3(1.00f, 0.50f, 0.00f),  // 15 P  — pomarańczowy
-            new Vector3(1.00f, 1.00f, 0.00f),  // 16 S  — żółty
-            new Vector3(0.12f, 0.94f, 0.12f),  // 17 Cl — zielony (Jmol)
-            new Vector3(0.50f, 0.82f, 0.89f),  // 18 Ar — jasnoniebieski
+            new Vector3(0.94f, 0.78f, 0.63f),  // 14 Si — sand
+            new Vector3(1.00f, 0.50f, 0.00f),  // 15 P  — orange
+            new Vector3(1.00f, 1.00f, 0.00f),  // 16 S  — yellow
+            new Vector3(0.12f, 0.94f, 0.12f),  // 17 Cl — green (Jmol)
+            new Vector3(0.50f, 0.82f, 0.89f),  // 18 Ar — light blue
 
- // Period 4
-            new Vector3(0.56f, 0.25f, 0.83f),  // 19 K  — fioletowy
-            new Vector3(0.24f, 1.00f, 0.00f),  // 20 Ca — zielony
-            new Vector3(0.90f, 0.90f, 0.90f),  // 21 Sc — jasnoszary
-            new Vector3(0.75f, 0.76f, 0.78f),  // 22 Ti — srebrny
-            new Vector3(0.65f, 0.65f, 0.67f),  // 23 V  — szary
-            new Vector3(0.54f, 0.60f, 0.78f),  // 24 Cr — niebieskoszary
-            new Vector3(0.61f, 0.48f, 0.78f),  // 25 Mn — fiołkowy
-            new Vector3(0.88f, 0.40f, 0.20f),  // 26 Fe — rdzawy
+            // Period 4
+            new Vector3(0.56f, 0.25f, 0.83f),  // 19 K  — violet
+            new Vector3(0.24f, 1.00f, 0.00f),  // 20 Ca — green
+            new Vector3(0.90f, 0.90f, 0.90f),  // 21 Sc — light grey
+            new Vector3(0.75f, 0.76f, 0.78f),  // 22 Ti — silver
+            new Vector3(0.65f, 0.65f, 0.67f),  // 23 V  — grey
+            new Vector3(0.54f, 0.60f, 0.78f),  // 24 Cr — blue-grey
+            new Vector3(0.61f, 0.48f, 0.78f),  // 25 Mn — violet
+            new Vector3(0.88f, 0.40f, 0.20f),  // 26 Fe — rust
             new Vector3(0.94f, 0.56f, 0.63f),  // 27 Co — pink metal
-            new Vector3(0.31f, 0.82f, 0.31f),  // 28 Ni — zielony metal
-            new Vector3(0.78f, 0.50f, 0.20f),  // 29 Cu — miedziany
-            new Vector3(0.49f, 0.50f, 0.69f),  // 30 Zn — szaroniebieski
-            new Vector3(0.76f, 0.56f, 0.56f),  // 31 Ga — szaropink
-            new Vector3(0.40f, 0.56f, 0.56f),  // 32 Ge — szaroniebieski
-            new Vector3(0.74f, 0.50f, 0.89f),  // 33 As — fioletowy
-            new Vector3(1.00f, 0.63f, 0.00f),  // 34 Se — pomarańczowy
-            new Vector3(0.65f, 0.16f, 0.16f),  // 35 Br — ciemny brąz
-            new Vector3(0.36f, 0.72f, 0.82f),  // 36 Kr — jasnoniebieski
+            new Vector3(0.31f, 0.82f, 0.31f),  // 28 Ni — green metal
+            new Vector3(0.78f, 0.50f, 0.20f),  // 29 Cu — copper
+            new Vector3(0.49f, 0.50f, 0.69f),  // 30 Zn — grey-blue
+            new Vector3(0.76f, 0.56f, 0.56f),  // 31 Ga — grey-pink
+            new Vector3(0.40f, 0.56f, 0.56f),  // 32 Ge — grey-blue
+            new Vector3(0.74f, 0.50f, 0.89f),  // 33 As — violet
+            new Vector3(1.00f, 0.63f, 0.00f),  // 34 Se — orange
+            new Vector3(0.65f, 0.16f, 0.16f),  // 35 Br — dark brown
+            new Vector3(0.36f, 0.72f, 0.82f),  // 36 Kr — light blue
 
- // Period 5
-            new Vector3(0.44f, 0.18f, 0.69f),  // 37 Rb — fioletowy
-            new Vector3(0.00f, 1.00f, 0.00f),  // 38 Sr — zielony
-            new Vector3(0.58f, 1.00f, 1.00f),  // 39 Y  — jasnocjan
-            new Vector3(0.58f, 0.88f, 0.88f),  // 40 Zr — jasnoniebieski
-            new Vector3(0.45f, 0.76f, 0.79f),  // 41 Nb — niebieskoszary
-            new Vector3(0.33f, 0.71f, 0.71f),  // 42 Mo — szaroniebieski
-            new Vector3(0.23f, 0.62f, 0.62f),  // 43 Tc — ciemnoniebieski
-            new Vector3(0.14f, 0.56f, 0.56f),  // 44 Ru — ciemny cyjan
-            new Vector3(0.04f, 0.49f, 0.55f),  // 45 Rh — ciemny niebieski
-            new Vector3(0.00f, 0.41f, 0.52f),  // 46 Pd — ciemny błękit
-            new Vector3(0.88f, 0.88f, 1.00f),  // 47 Ag — jasnosrebrny
-            new Vector3(1.00f, 0.85f, 0.56f),  // 48 Cd — jasny żółty
-            new Vector3(0.65f, 0.46f, 0.45f),  // 49 In — brązowy
-            new Vector3(0.40f, 0.50f, 0.50f),  // 50 Sn — szary
-            new Vector3(0.62f, 0.39f, 0.71f),  // 51 Sb — fioletowy
-            new Vector3(0.83f, 0.48f, 0.00f),  // 52 Te — pomarańczowy
-            new Vector3(0.58f, 0.00f, 0.58f),  // 53 I  — ciemny fiolet
-            new Vector3(0.26f, 0.62f, 0.69f),  // 54 Xe — jasnoniebieski
+            // Period 5
+            new Vector3(0.44f, 0.18f, 0.69f),  // 37 Rb — violet
+            new Vector3(0.00f, 1.00f, 0.00f),  // 38 Sr — green
+            new Vector3(0.58f, 1.00f, 1.00f),  // 39 Y  — light cyan
+            new Vector3(0.58f, 0.88f, 0.88f),  // 40 Zr — light blue
+            new Vector3(0.45f, 0.76f, 0.79f),  // 41 Nb — blue-grey
+            new Vector3(0.33f, 0.71f, 0.71f),  // 42 Mo — grey-blue
+            new Vector3(0.23f, 0.62f, 0.62f),  // 43 Tc — dark blue
+            new Vector3(0.14f, 0.56f, 0.56f),  // 44 Ru — dark cyan
+            new Vector3(0.04f, 0.49f, 0.55f),  // 45 Rh — dark blue
+            new Vector3(0.00f, 0.41f, 0.52f),  // 46 Pd — dark blue
+            new Vector3(0.88f, 0.88f, 1.00f),  // 47 Ag — light silver
+            new Vector3(1.00f, 0.85f, 0.56f),  // 48 Cd — light yellow
+            new Vector3(0.65f, 0.46f, 0.45f),  // 49 In — brown
+            new Vector3(0.40f, 0.50f, 0.50f),  // 50 Sn — grey
+            new Vector3(0.62f, 0.39f, 0.71f),  // 51 Sb — violet
+            new Vector3(0.83f, 0.48f, 0.00f),  // 52 Te — orange
+            new Vector3(0.58f, 0.00f, 0.58f),  // 53 I  — dark violet
+            new Vector3(0.26f, 0.62f, 0.69f),  // 54 Xe — light blue
 
- // Period 6
-            new Vector3(0.34f, 0.09f, 0.56f),  // 55 Cs — fioletowy
-            new Vector3(0.00f, 0.79f, 0.00f),  // 56 Ba — zielony
-            new Vector3(0.44f, 0.83f, 1.00f),  // 57 La — jasnoniebieski
-            new Vector3(1.00f, 1.00f, 0.78f),  // 58 Ce — jasny żółty
-            new Vector3(0.85f, 1.00f, 0.78f),  // 59 Pr — jasnozielony
-            new Vector3(0.78f, 1.00f, 0.78f),  // 60 Nd — jasnozielony
-            new Vector3(0.64f, 1.00f, 0.78f),  // 61 Pm — jasnozielony
-            new Vector3(0.56f, 1.00f, 0.78f),  // 62 Sm — jasnozielony
-            new Vector3(0.38f, 1.00f, 0.78f),  // 63 Eu — jasnozielony
-            new Vector3(0.27f, 1.00f, 0.78f),  // 64 Gd — jasnozielony
-            new Vector3(0.19f, 1.00f, 0.78f),  // 65 Tb — jasnozielony
-            new Vector3(0.12f, 1.00f, 0.78f),  // 66 Dy — jasnozielony
-            new Vector3(0.00f, 1.00f, 0.61f),  // 67 Ho — zielony
-            new Vector3(0.00f, 0.90f, 0.46f),  // 68 Er — zielony
-            new Vector3(0.00f, 0.83f, 0.32f),  // 69 Tm — zielony
-            new Vector3(0.00f, 0.75f, 0.22f),  // 70 Yb — zielony
-            new Vector3(0.00f, 0.67f, 0.14f),  // 71 Lu — ciemnozielony
-            new Vector3(0.30f, 0.76f, 1.00f),  // 72 Hf — jasnoniebieski
-            new Vector3(0.30f, 0.65f, 1.00f),  // 73 Ta — jasnoniebieski
-            new Vector3(0.13f, 0.58f, 0.84f),  // 74 W  — niebieski
-            new Vector3(0.15f, 0.49f, 0.67f),  // 75 Re — ciemnoniebieski
-            new Vector3(0.15f, 0.40f, 0.59f),  // 76 Os — niebieski
-            new Vector3(0.09f, 0.33f, 0.53f),  // 77 Ir — ciemnoniebieski
-            new Vector3(0.82f, 0.82f, 0.88f),  // 78 Pt — jasnosrebrny
-            new Vector3(1.00f, 0.82f, 0.14f),  // 79 Au — złoty
-            new Vector3(0.72f, 0.72f, 0.82f),  // 80 Hg — srebrzysty
-            new Vector3(0.65f, 0.33f, 0.30f),  // 81 Tl — brązowy
-            new Vector3(0.34f, 0.35f, 0.38f),  // 82 Pb — ciemnoszary
-            new Vector3(0.62f, 0.31f, 0.71f),  // 83 Bi — fioletowy
-            new Vector3(0.67f, 0.36f, 0.00f),  // 84 Po — brązowo-pomarańczowy
-            new Vector3(0.46f, 0.31f, 0.27f),  // 85 At — brązowy
-            new Vector3(0.26f, 0.51f, 0.59f),  // 86 Rn — niebieski
+            // Period 6
+            new Vector3(0.34f, 0.09f, 0.56f),  // 55 Cs — violet
+            new Vector3(0.00f, 0.79f, 0.00f),  // 56 Ba — green
+            new Vector3(0.44f, 0.83f, 1.00f),  // 57 La — light blue
+            new Vector3(1.00f, 1.00f, 0.78f),  // 58 Ce — light yellow
+            new Vector3(0.85f, 1.00f, 0.78f),  // 59 Pr — light green
+            new Vector3(0.78f, 1.00f, 0.78f),  // 60 Nd — light green
+            new Vector3(0.64f, 1.00f, 0.78f),  // 61 Pm — light green
+            new Vector3(0.56f, 1.00f, 0.78f),  // 62 Sm — light green
+            new Vector3(0.38f, 1.00f, 0.78f),  // 63 Eu — light green
+            new Vector3(0.27f, 1.00f, 0.78f),  // 64 Gd — light green
+            new Vector3(0.19f, 1.00f, 0.78f),  // 65 Tb — light green
+            new Vector3(0.12f, 1.00f, 0.78f),  // 66 Dy — light green
+            new Vector3(0.00f, 1.00f, 0.61f),  // 67 Ho — green
+            new Vector3(0.00f, 0.90f, 0.46f),  // 68 Er — green
+            new Vector3(0.00f, 0.83f, 0.32f),  // 69 Tm — green
+            new Vector3(0.00f, 0.75f, 0.22f),  // 70 Yb — green
+            new Vector3(0.00f, 0.67f, 0.14f),  // 71 Lu — dark green
+            new Vector3(0.30f, 0.76f, 1.00f),  // 72 Hf — light blue
+            new Vector3(0.30f, 0.65f, 1.00f),  // 73 Ta — light blue
+            new Vector3(0.13f, 0.58f, 0.84f),  // 74 W  — blue
+            new Vector3(0.15f, 0.49f, 0.67f),  // 75 Re — dark blue
+            new Vector3(0.15f, 0.40f, 0.59f),  // 76 Os — blue
+            new Vector3(0.09f, 0.33f, 0.53f),  // 77 Ir — dark blue
+            new Vector3(0.82f, 0.82f, 0.88f),  // 78 Pt — light silver
+            new Vector3(1.00f, 0.82f, 0.14f),  // 79 Au — gold
+            new Vector3(0.72f, 0.72f, 0.82f),  // 80 Hg — silvery
+            new Vector3(0.65f, 0.33f, 0.30f),  // 81 Tl — brown
+            new Vector3(0.34f, 0.35f, 0.38f),  // 82 Pb — dark grey
+            new Vector3(0.62f, 0.31f, 0.71f),  // 83 Bi — violet
+            new Vector3(0.67f, 0.36f, 0.00f),  // 84 Po — brown-orange
+            new Vector3(0.46f, 0.31f, 0.27f),  // 85 At — brown
+            new Vector3(0.26f, 0.51f, 0.59f),  // 86 Rn — blue
 
- // Period 7
-            new Vector3(0.26f, 0.00f, 0.40f),  // 87 Fr — ciemny fiolet
-            new Vector3(0.00f, 0.49f, 0.00f),  // 88 Ra — ciemnozielony
-            new Vector3(0.44f, 0.67f, 0.98f),  // 89 Ac — jasnoniebieski
-            new Vector3(0.00f, 0.73f, 1.00f),  // 90 Th — niebieski
-            new Vector3(0.00f, 0.63f, 1.00f),  // 91 Pa — niebieski
-            new Vector3(0.00f, 0.56f, 1.00f),  // 92 U  — niebieski
-            new Vector3(0.00f, 0.50f, 1.00f),  // 93 Np — niebieski
-            new Vector3(0.00f, 0.42f, 1.00f),  // 94 Pu — niebieski
-            new Vector3(0.33f, 0.36f, 0.95f),  // 95 Am — niebieski
-            new Vector3(0.47f, 0.36f, 0.89f),  // 96 Cm — niebieski
-            new Vector3(0.54f, 0.31f, 0.89f),  // 97 Bk — niebieski
-            new Vector3(0.63f, 0.21f, 0.83f),  // 98 Cf — niebieski
-            new Vector3(0.70f, 0.12f, 0.83f),  // 99 Es — niebieski
-            new Vector3(0.70f, 0.12f, 0.73f),  // 100 Fm — niebieski
-            new Vector3(0.70f, 0.05f, 0.65f),  // 101 Md — niebieski
-            new Vector3(0.74f, 0.05f, 0.53f),  // 102 No — niebieski
-            new Vector3(0.78f, 0.00f, 0.40f),  // 103 Lr — niebieski
+            // Period 7
+            new Vector3(0.26f, 0.00f, 0.40f),  // 87 Fr — dark violet
+            new Vector3(0.00f, 0.49f, 0.00f),  // 88 Ra — dark green
+            new Vector3(0.44f, 0.67f, 0.98f),  // 89 Ac — light blue
+            new Vector3(0.00f, 0.73f, 1.00f),  // 90 Th — blue
+            new Vector3(0.00f, 0.63f, 1.00f),  // 91 Pa — blue
+            new Vector3(0.00f, 0.56f, 1.00f),  // 92 U  — blue
+            new Vector3(0.00f, 0.50f, 1.00f),  // 93 Np — blue
+            new Vector3(0.00f, 0.42f, 1.00f),  // 94 Pu — blue
+            new Vector3(0.33f, 0.36f, 0.95f),  // 95 Am — blue
+            new Vector3(0.47f, 0.36f, 0.89f),  // 96 Cm — blue
+            new Vector3(0.54f, 0.31f, 0.89f),  // 97 Bk — blue
+            new Vector3(0.63f, 0.21f, 0.83f),  // 98 Cf — blue
+            new Vector3(0.70f, 0.12f, 0.83f),  // 99 Es — blue
+            new Vector3(0.70f, 0.12f, 0.73f),  // 100 Fm — blue
+            new Vector3(0.70f, 0.05f, 0.65f),  // 101 Md — blue
+            new Vector3(0.74f, 0.05f, 0.53f),  // 102 No — blue
+            new Vector3(0.78f, 0.00f, 0.40f),  // 103 Lr — blue
             new Vector3(0.80f, 0.00f, 0.35f),  // 104 Rf
             new Vector3(0.82f, 0.00f, 0.31f),  // 105 Db
             new Vector3(0.85f, 0.00f, 0.27f),  // 106 Sg
@@ -179,93 +179,93 @@ namespace Tal
             new Vector3(1.00f, 0.00f, 0.00f),  // 118 Og
         };
 
- /// <summary>
- /// ORIGINAL colour table copy — NEVER modified.
- ///
- /// ⚠️ MUST be declared AFTER color[] (so that Clone() works).
- /// ⚠️ Initialised inline — so there is no risk that ResetAllColors()
- /// will be called before the field exists.
- /// </summary>
+        /// <summary>
+        /// ORIGINAL colour table copy — NEVER modified.
+        ///
+        /// ⚠️ MUST be declared AFTER color[] (so that Clone() works).
+        /// ⚠️ Initialised inline — so there is no risk that ResetAllColors()
+        /// will be called before the field exists.
+        /// </summary>
         public static readonly Vector3[] DefaultColor = (Vector3[])color.Clone();
 
         #endregion
 
         #region Element Symbols & Names (do UI)
 
- /// <summary>
- /// Element symbols — index = atomic number. [0] = "" (default).
- /// </summary>
+        /// <summary>
+        /// Element symbols — index = atomic number. [0] = "" (default).
+        /// </summary>
         public static readonly string[] ElementSymbols =
         {
- // 0
+            // 0
             "",
- // 1-10
+            // 1-10
             "H",  "He", "Li", "Be", "B",  "C",  "N",  "O",  "F",  "Ne",
- // 11-20
+            // 11-20
             "Na", "Mg", "Al", "Si", "P",  "S",  "Cl", "Ar", "K",  "Ca",
- // 21-30
+            // 21-30
             "Sc", "Ti", "V",  "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn",
- // 31-40
+            // 31-40
             "Ga", "Ge", "As", "Se", "Br", "Kr", "Rb", "Sr", "Y",  "Zr",
- // 41-50
+            // 41-50
             "Nb", "Mo", "Tc", "Ru", "Rh", "Pd", "Ag", "Cd", "In", "Sn",
- // 51-60
+            // 51-60
             "Sb", "Te", "I",  "Xe", "Cs", "Ba", "La", "Ce", "Pr", "Nd",
- // 61-70
+            // 61-70
             "Pm", "Sm", "Eu", "Gd", "Tb", "Dy", "Ho", "Er", "Tm", "Yb",
- // 71-80
+            // 71-80
             "Lu", "Hf", "Ta", "W",  "Re", "Os", "Ir", "Pt", "Au", "Hg",
- // 81-90
+            // 81-90
             "Tl", "Pb", "Bi", "Po", "At", "Rn", "Fr", "Ra", "Ac", "Th",
- // 91-100
+            // 91-100
             "Pa", "U",  "Np", "Pu", "Am", "Cm", "Bk", "Cf", "Es", "Fm",
- // 101-110
+            // 101-110
             "Md", "No", "Lr", "Rf", "Db", "Sg", "Bh", "Hs", "Mt", "Ds",
- // 111-118
+            // 111-118
             "Rg", "Cn", "Nh", "Fl", "Mc", "Lv", "Ts", "Og"
         };
 
- /// <summary>
- /// Full element names (IUPAC, English) — index = atomic number. [0] = "".
- /// </summary>
+        /// <summary>
+        /// Full element names (IUPAC, English) — index = atomic number. [0] = "".
+        /// </summary>
         public static readonly string[] ElementNames =
         {
- // 0
+            // 0
             "",
- // 1-10
+            // 1-10
             "Hydrogen",     "Helium",       "Lithium",      "Beryllium",    "Boron",
             "Carbon",       "Nitrogen",     "Oxygen",       "Fluorine",     "Neon",
- // 11-20
+            // 11-20
             "Sodium",       "Magnesium",    "Aluminium",    "Silicon",      "Phosphorus",
             "Sulfur",       "Chlorine",     "Argon",        "Potassium",    "Calcium",
- // 21-30
+            // 21-30
             "Scandium",     "Titanium",     "Vanadium",     "Chromium",     "Manganese",
             "Iron",         "Cobalt",       "Nickel",       "Copper",       "Zinc",
- // 31-40
+            // 31-40
             "Gallium",      "Germanium",    "Arsenic",      "Selenium",     "Bromine",
             "Krypton",      "Rubidium",     "Strontium",    "Yttrium",      "Zirconium",
- // 41-50
+            // 41-50
             "Niobium",      "Molybdenum",   "Technetium",   "Ruthenium",    "Rhodium",
             "Palladium",    "Silver",       "Cadmium",      "Indium",       "Tin",
- // 51-60
+            // 51-60
             "Antimony",     "Tellurium",    "Iodine",       "Xenon",        "Caesium",
             "Barium",       "Lanthanum",    "Cerium",       "Praseodymium", "Neodymium",
- // 61-70
+            // 61-70
             "Promethium",   "Samarium",     "Europium",     "Gadolinium",   "Terbium",
             "Dysprosium",   "Holmium",      "Erbium",       "Thulium",      "Ytterbium",
- // 71-80
+            // 71-80
             "Lutetium",     "Hafnium",      "Tantalum",     "Tungsten",     "Rhenium",
             "Osmium",       "Iridium",      "Platinum",     "Gold",         "Mercury",
- // 81-90
+            // 81-90
             "Thallium",     "Lead",         "Bismuth",      "Polonium",     "Astatine",
             "Radon",        "Francium",     "Radium",       "Actinium",     "Thorium",
- // 91-100
+            // 91-100
             "Protactinium", "Uranium",      "Neptunium",    "Plutonium",    "Americium",
             "Curium",       "Berkelium",    "Californium",  "Einsteinium",  "Fermium",
- // 101-110
+            // 101-110
             "Mendelevium",  "Nobelium",     "Lawrencium",   "Rutherfordium","Dubnium",
             "Seaborgium",   "Bohrium",      "Hassium",      "Meitnerium",   "Darmstadtium",
- // 111-118
+            // 111-118
             "Roentgenium",  "Copernicium",  "Nihonium",     "Flerovium",    "Moscovium",
             "Livermorium",  "Tennessine",   "Oganesson"
         };
@@ -274,9 +274,9 @@ namespace Tal
 
         #region Helper Methods (kolor)
 
- /// <summary>
- /// Przywraca oryginalny colour pierwiastka.
- /// </summary>
+        /// <summary>
+        /// Restores the original colour of the element.
+        /// </summary>
         public static void ResetColor(int atomicNumber)
         {
             if (atomicNumber < 0 || atomicNumber >= color.Length) return;
@@ -284,9 +284,9 @@ namespace Tal
             color[atomicNumber] = DefaultColor[atomicNumber];
         }
 
- /// <summary>
- /// Restores original colours of all elements.
- /// </summary>
+        /// <summary>
+        /// Restores original colours of all elements.
+        /// </summary>
         public static void ResetAllColors()
         {
             int n = Math.Min(color.Length, DefaultColor.Length);
@@ -294,9 +294,9 @@ namespace Tal
                 color[i] = DefaultColor[i];
         }
 
- /// <summary>
- /// Checks whether the element colour differs from the original.
- /// </summary>
+        /// <summary>
+        /// Checks whether the element colour differs from the original.
+        /// </summary>
         public static bool IsColorModified(int atomicNumber)
         {
             if (atomicNumber < 0 || atomicNumber >= color.Length) return false;
@@ -314,38 +314,38 @@ namespace Tal
 
         #region Static Tables (private)
 
- // Main table - atom name -> radius
+        // Main table - atom name -> radius
         private static readonly Dictionary<string, float> _vdwRadiiByName;
 
- // Table for atomic numbers
+        // Table for atomic numbers
         private static readonly float[] _vdwRadiiByAtomicNumber;
 
- // Ionic radii table
+        // Ionic radii table
         private static readonly float[] _ionicRadii;
 
- // Name to atomic number mapping
+        // Name to atomic number mapping
         private static readonly Dictionary<string, int> _nameToNumber;
 
         #endregion
 
         #region Static Constructor
 
- /// <summary>
- /// Fills dictionaries and tables of vdW / ionic radii.
- ///
- /// ⚠️ Does NOT touch color[] or DefaultColor[] — those are initialised inline
- /// (see top of file). Here only radius dictionaries and tables.
- /// </summary>
+        /// <summary>
+        /// Fills dictionaries and tables of vdW / ionic radii.
+        ///
+        /// ⚠️ Does NOT touch color[] or DefaultColor[] — those are initialised inline
+        /// (see top of file). Here only radius dictionaries and tables.
+        /// </summary>
         static VdwParameters()
         {
- // Initialize name->radius dictionary
+            // Initialize name->radius dictionary
             _vdwRadiiByName = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
             {
- // Period 1
+                // Period 1
                 { "H", 1.20f },  { "D", 1.20f },  { "T", 1.20f },
                 { "He", 1.40f },
 
- // Period 2
+                // Period 2
                 { "Li", 1.82f }, { "Be", 1.86f }, { "B", 1.74f },
                 { "C", 1.70f },  { "C1", 1.70f }, { "C2", 1.70f }, { "C3", 1.70f },
                 { "N", 1.55f },  { "N1", 1.55f }, { "N2", 1.55f }, { "N3", 1.55f },
@@ -353,7 +353,7 @@ namespace Tal
                 { "F", 1.47f },  { "F1", 1.47f },
                 { "Ne", 1.54f },
 
- // Period 3
+                // Period 3
                 { "Na", 2.27f }, { "Mg", 1.73f }, { "Al", 1.90f },
                 { "Si", 2.10f }, { "Si1", 2.10f },
                 { "P", 1.80f },  { "P1", 1.80f },
@@ -361,7 +361,7 @@ namespace Tal
                 { "Cl", 1.89f }, { "Cl1", 1.89f },
                 { "Ar", 1.88f },
 
- // Period 4
+                // Period 4
                 { "K", 2.75f },  { "Ca", 2.61f }, { "Sc", 2.28f },
                 { "Ti", 2.14f }, { "V", 2.03f },
                 { "Cr", 1.97f }, { "Cr1", 1.97f }, { "Cr2", 1.97f }, { "Cr3", 1.97f },
@@ -375,7 +375,7 @@ namespace Tal
                 { "Se", 1.90f }, { "Br", 1.85f }, { "Br1", 1.85f },
                 { "Kr", 2.02f },
 
- // Period 5
+                // Period 5
                 { "Rb", 3.12f }, { "Sr", 2.45f }, { "Y", 2.45f },
                 { "Zr", 2.25f }, { "Nb", 2.13f }, { "Mo", 2.06f },
                 { "Tc", 2.04f }, { "Ru", 2.02f }, { "Rh", 2.02f },
@@ -386,7 +386,7 @@ namespace Tal
                 { "I", 1.98f },  { "I1", 1.98f },
                 { "Xe", 2.16f },
 
- // Period 6
+                // Period 6
                 { "Cs", 3.31f }, { "Ba", 2.85f }, { "La", 2.51f },
                 { "Ce", 3.31f }, { "Pr", 2.20f }, { "Nd", 2.45f },
                 { "Pm", 2.47f }, { "Sm", 2.20f }, { "Eu", 2.20f },
@@ -402,7 +402,7 @@ namespace Tal
                 { "Bi", 2.42f }, { "Po", 2.20f }, { "At", 2.20f },
                 { "Rn", 2.20f },
 
- // Period 7
+                // Period 7
                 { "Fr", 2.20f }, { "Ra", 2.20f }, { "Ac", 2.20f },
                 { "Th", 2.20f }, { "Pa", 2.20f }, { "U", 1.86f },
                 { "Np", 1.80f }, { "Pu", 1.80f }, { "Am", 1.80f },
@@ -411,7 +411,7 @@ namespace Tal
                 { "No", 1.80f }, { "Lr", 1.80f },
             };
 
- // Name to atomic number mapping
+            // Name to atomic number mapping
             _nameToNumber = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
             {
                 { "H", 1 }, { "D", 1 }, { "T", 1 }, { "He", 2 },
@@ -464,7 +464,7 @@ namespace Tal
                 { "Md", 101 }, { "No", 102 }, { "Lr", 103 },
             };
 
- // Initialize atomic number table
+            // Initialize atomic number table
             _vdwRadiiByAtomicNumber = new float[120];
             for (int i = 0; i < _vdwRadiiByAtomicNumber.Length; i++)
                 _vdwRadiiByAtomicNumber[i] = 1.70f; // Default carbon
@@ -478,7 +478,7 @@ namespace Tal
                 }
             }
 
- // Initialize ionic radii table
+            // Initialize ionic radii table
             _ionicRadii = new float[120];
             for (int i = 0; i < _ionicRadii.Length; i++)
                 _ionicRadii[i] = 1.0f;
@@ -584,19 +584,19 @@ namespace Tal
 
         #region Public Access Methods
 
- /// <summary>
- /// Gets the van der Waals radius for an atom name (e.g., "C", "C1", "Fe").
- /// </summary>
+        /// <summary>
+        /// Gets the van der Waals radius for an atom name (e.g., "C", "C1", "Fe").
+        /// </summary>
         public static float GetRadius(string atomName)
         {
             if (string.IsNullOrEmpty(atomName))
                 return 1.70f;
 
- // Direct match
+            // Direct match
             if (_vdwRadiiByName.TryGetValue(atomName, out float radius))
                 return radius;
 
- // Try without trailing digits (e.g., "C1" -> "C")
+            // Try without trailing digits (e.g., "C1" -> "C")
             if (atomName.Length > 1)
             {
                 string baseName = TrimEndDigits(atomName);
@@ -604,7 +604,7 @@ namespace Tal
                     return radius;
             }
 
- // Try without +/- signs
+            // Try without +/- signs
             if (atomName.EndsWith("+") || atomName.EndsWith("-"))
             {
                 string baseName = atomName.TrimEnd('+', '-');
@@ -612,11 +612,11 @@ namespace Tal
                     return radius;
             }
 
- // If atom has a number, use it
+            // If atom has a number, use it
             if (_nameToNumber.TryGetValue(atomName, out int number))
                 return GetRadius(number);
 
- // If atom has a number with trailing digits
+            // If atom has a number with trailing digits
             if (atomName.Length > 1)
             {
                 string baseName = TrimEndDigits(atomName);
@@ -627,9 +627,9 @@ namespace Tal
             return 1.70f;
         }
 
- /// <summary>
- /// Gets the van der Waals radius for an atomic number.
- /// </summary>
+        /// <summary>
+        /// Gets the van der Waals radius for an atomic number.
+        /// </summary>
         public static float GetRadius(int atomicNumber)
         {
             if (atomicNumber >= 0 && atomicNumber < _vdwRadiiByAtomicNumber.Length)
@@ -637,9 +637,9 @@ namespace Tal
             return 1.70f;
         }
 
- /// <summary>
- /// Gets the ionic radius for an atomic number.
- /// </summary>
+        /// <summary>
+        /// Gets the ionic radius for an atomic number.
+        /// </summary>
         public static float GetIonicRadius(int atomicNumber)
         {
             if (atomicNumber >= 0 && atomicNumber < _ionicRadii.Length)
@@ -647,9 +647,9 @@ namespace Tal
             return 1.0f;
         }
 
- /// <summary>
- /// Gets the ionic radius for an atom name.
- /// </summary>
+        /// <summary>
+        /// Gets the ionic radius for an atom name.
+        /// </summary>
         public static float GetIonicRadius(string atomName)
         {
             if (string.IsNullOrEmpty(atomName))
@@ -668,9 +668,9 @@ namespace Tal
             return 1.0f;
         }
 
- /// <summary>
- /// Gets the atomic number for an atom name.
- /// </summary>
+        /// <summary>
+        /// Gets the atomic number for an atom name.
+        /// </summary>
         public static int GetAtomicNumber(string atomName)
         {
             if (string.IsNullOrEmpty(atomName))
@@ -689,18 +689,18 @@ namespace Tal
             return 6;
         }
 
- /// <summary>
- /// Checks whether an atom name exists in the table.
- /// </summary>
+        /// <summary>
+        /// Checks whether an atom name exists in the table.
+        /// </summary>
         public static bool ContainsAtom(string atomName)
         {
             if (string.IsNullOrEmpty(atomName)) return false;
             return _vdwRadiiByName.ContainsKey(atomName) || _nameToNumber.ContainsKey(atomName);
         }
 
- /// <summary>
- /// Gets all available atom names.
- /// </summary>
+        /// <summary>
+        /// Gets all available atom names.
+        /// </summary>
         public static IEnumerable<string> GetAllAtomNames()
         {
             return _vdwRadiiByName.Keys;

@@ -17,10 +17,10 @@ namespace Tal
     {
         public enum HydrogenState
         {
-            /// <summary>No atoms H w AsymmetricPart.</summary>
+            /// <summary>No H atoms in AsymmetricPart.</summary>
             NoHydrogens,
 
-            /// <summary>H are already normalised (all fixy = skipped "already normalized").</summary>
+            /// <summary>H are already normalised (all fixes = skipped "already normalized").</summary>
             AlreadyNormalized,
 
             /// <summary>User manually disabled (clicked Reset in HydrogenNormalizationWindow).</summary>
@@ -34,9 +34,9 @@ namespace Tal
         }
 
         /// <summary>
-        /// Sprawdza stan normalizacji BEZ modyfikacji structure.
+        /// Checks the normalisation state WITHOUT modifying the structure.
         ///
-        /// ⭐ Wykorzystuje existing flags:
+        /// ⭐ Uses the existing flags:
         ///    - HydrogenNormalizationApplied
         ///    - HydrogenNormalizationDisabledByUser
         ///    - HydrogenNormalizer.Check() (non-mutating)
@@ -67,7 +67,7 @@ namespace Tal
             for (int i = 0; i < fixes.Count; i++)
                 if (!fixes[i].Skipped) toFix++;
 
-            // Flag DisabledByUser to informacja DODATKOWA — not zmienia stanu geometry.
+            // The DisabledByUser flag is ADDITIONAL information — it does not change the geometry state.
             // If H are already normalised (toFix == 0) — return AlreadyNormalized
             // regardless of the flags (the flags does not matter).
             if (toFix == 0)
@@ -82,7 +82,7 @@ namespace Tal
         }
 
         /// <summary>
-        /// Normalizuje H i przebudowuje scene 3D.
+        /// Normalises H and rebuilds the 3D scene.
         /// Sets flags Applied = true, DisabledByUser = false.
         /// </summary>
         public List<HydrogenNormalizer.HydrogenFix> ApplyHydrogenNormalization(
@@ -96,7 +96,7 @@ namespace Tal
             HydrogenNormalizationApplied = true;
             HydrogenNormalizationDisabledByUser = false;
 
-            // ⭐ Przebuduj scene 3D (atom[], MoleculeShift, bonds)
+            // ⭐ Rebuild the 3D scene (atom[], MoleculeShift, bonds)
             RebuildFromAsymmetricPart();
 
             Debug.WriteLine(
@@ -107,7 +107,7 @@ namespace Tal
         }
 
         /// <summary>
-        /// Przywraca oryginalne pozycje H i przebudowuje scene 3D.
+        /// Restores the original H positions and rebuilds the 3D scene.
         /// Sets flags Applied = false, DisabledByUser = true.
         /// </summary>
         public bool RevertHydrogenNormalization()

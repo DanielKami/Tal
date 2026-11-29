@@ -10,7 +10,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Tal.Cavity;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 using Tal.DrawMethods;
 using Tal.Graphics;
 using System.Windows.Forms;
@@ -18,9 +18,9 @@ using XnaColor = Microsoft.Xna.Framework.Color;
 
 namespace Tal
 {
- /// <summary>
- /// Manages a game window with 3D rendering capabilities using MonoGame.
- /// </summary>
+    /// <summary>
+    /// Manages a game window with 3D rendering capabilities using MonoGame.
+    /// </summary>
     public class GameWindow : IDisposable
     {
         #region Private Fields
@@ -82,15 +82,15 @@ namespace Tal
 
         private List<Molecule.Atom> _overlayAtoms = new List<Molecule.Atom>();
 
- // #1 Cache MainForm — instead of LINQ on every mouse event
+        // #1 Cache MainForm — instead of LINQ on every mouse event
         private MainForm? _mainForm;
 
- // ⭐ #2 Dirty flags
+        // ⭐ #2 Dirty flags
         private bool _moleculeDirty = false;
         private bool _measureDirty = false;
         private bool _planesDirty = false;
 
- // ⭐ #6 Cache Viewport
+        // ⭐ #6 Cache Viewport
         private Viewport _viewportSceneRT;
         private Viewport _viewportBackbuffer;
         private int _viewportSceneRTW = 0;
@@ -98,7 +98,7 @@ namespace Tal
         private int _viewportBackbufferW = 0;
         private int _viewportBackbufferH = 0;
 
- // Main 3D scene render target (SSAA).
+        // Main 3D scene render target (SSAA).
         private RenderTarget2D? _currentTarget;
 
         private int _currentMSAA = 0;
@@ -106,20 +106,20 @@ namespace Tal
         private int _currentRTWidth = 0;
         private int _currentRTHeight = 0;
 
- // ⭐ Tymczasowy RT for SSAA 4×.
+        // ⭐ Temporary RT for SSAA 4×.
         private RenderTarget2D? _tempDownsampleRT;
         private int _tempRTCachedW = 0;
         private int _tempRTCachedH = 0;
 
- // ⭐⭐ NEW: Symmetry elements renderer — builds list elements symmetry
- // i deleguje drawing z powrotem do Draw.
+        // ⭐⭐ NEW: Symmetry elements renderer — builds list elements symmetry
+        // and delegates drawing back to Draw.
         private CellSymmetryRenderer? _symmetryRenderer;
 
         #endregion
 
         #region Public Properties
 
-        public string Title { get; set; } = "Struktura 3D";
+        public string Title { get; set; } = "3D Structure";
         public bool IsDisposed => _isDisposed;
 
         public bool RenderingSuspended
@@ -151,15 +151,15 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// ⭐ Returns renderer elements symmetry tego okna (may be null,
- /// if GameWindow has not been graphics-initialized yet).
- ///
- /// Used by MonoGameDocument.GetSymmetryElementsRenderer() i dalej
- /// przez MainForm.InvalidateSymmetryRenderers() do wymuszenia przebudowy
- /// cache symmetry elements after changes to colour / size / visibility
- /// w okienku Symmetry Elements.
- /// </summary>
+        /// <summary>
+        /// ⭐ Returns the symmetry-elements renderer of this window (may be null,
+        /// if GameWindow has not been graphics-initialized yet).
+        ///
+        /// Used by MonoGameDocument.GetSymmetryElementsRenderer() and then
+        /// by MainForm.InvalidateSymmetryRenderers() to force a rebuild
+        /// cache symmetry elements after changes to colour / size / visibility
+        /// in the Symmetry Elements window.
+        /// </summary>
         public CellSymmetryRenderer? GetSymmetryElementsRenderer()
         {
             return _symmetryRenderer;
@@ -176,9 +176,16 @@ namespace Tal
             _panel = panel;
             RegisterEvents();
 
+            RenderActivity.EnsureInstalled();
+
             _renderTimer = new System.Windows.Forms.Timer();
-            _renderTimer.Interval = 16; // ~60 FPS
-            _renderTimer.Tick += (s, e) => RenderFrame();
+            _renderTimer.Interval = 16; // ~60 FPS while something changes
+            _renderTimer.Tick += (s, e) =>
+            {
+                // Idle frame skipping: the full frame (SSAA up to 4×, HalfVector4 target) used to be
+                // redrawn every 16 ms on the UI thread even when nothing had changed.
+                if (NeedsFrame()) RenderFrame();
+            };
             _renderTimer.Start();
 
             System.Diagnostics.Debug.WriteLine(
@@ -207,28 +214,24 @@ namespace Tal
         {
             _moleculeDirty = true;
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void NotifyMeasureChanged()
         {
             _measureDirty = true;
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void NotifyPlanesChanged()
         {
             _planesDirty = true;
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void SetPolyhedrals(List<Polihedrals.VertexStruct> list)
         {
             _draw?.SetPolyhedrals(list);
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void SetCrystalPlanes(List<CrystalPlane> planes)
@@ -237,7 +240,6 @@ namespace Tal
             _planesDirty = false;
             _moleculeDirty = true;
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void SetOverlayAtoms(List<Molecule.Atom> atoms)
@@ -245,7 +247,6 @@ namespace Tal
             _overlayAtoms = atoms ?? new List<Molecule.Atom>();
             if (_draw != null) _draw.SetOverlayAtoms(_overlayAtoms);
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void ClearOverlayAtoms()
@@ -253,7 +254,6 @@ namespace Tal
             _overlayAtoms.Clear();
             _draw?.SetOverlayAtoms(_overlayAtoms);
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public bool IsValid()
@@ -264,9 +264,6 @@ namespace Tal
         }
 
         public GraphicsDevice? GetGraphicsDevice() => _graphicsDevice;
-        public SpriteFont? GetSpriteFont() => _spriteFont;
-        public SpriteFont? GetArialFont() => _arialFont;
-        public SpriteFont? GetTimesFont() => _timesFont;
 
         public void SetCavityRenderer(CavityRenderer renderer)
         {
@@ -285,7 +282,6 @@ namespace Tal
                 RefreshView();
             }
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void SetCavityDrawMode(CavityRenderer.DrawMode mode)
@@ -296,7 +292,6 @@ namespace Tal
                 RefreshView();
             }
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void ShowCavities(bool show)
@@ -307,7 +302,6 @@ namespace Tal
                 RefreshView();
             }
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public Camera? GetCamera() => _camera;
@@ -328,7 +322,6 @@ namespace Tal
             _moleculeDirty = true;
             _planesDirty = true;
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void SetRevealClickPosition(Vector3 position, bool show)
@@ -340,13 +333,13 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Loads a new molecule into the scene.
- ///
- /// NEW: after setting molecule in Draw, also calls
- /// _symmetryRenderer.BuildFromMolecule(molecule) — so that renderer
- /// symmetry elements to rebuild their list.
- /// </summary>
+        /// <summary>
+        /// Loads a new molecule into the scene.
+        ///
+        /// NEW: after setting molecule in Draw, also calls
+        /// _symmetryRenderer.BuildFromMolecule(molecule) — so that renderer
+        /// symmetry elements to rebuild their list.
+        /// </summary>
         public void LoadMolecule(Molecule? molecule)
         {
             _molecule = molecule;
@@ -377,7 +370,7 @@ namespace Tal
             _moleculeDirty = false;
             _planesDirty = false;
 
- // ⭐⭐ NEW: rebuild list elements symmetry
+            // ⭐⭐ NEW: rebuild list elements symmetry
             if (_symmetryRenderer != null && molecule != null)
             {
                 _symmetryRenderer.BuildFromMolecule(molecule);
@@ -393,7 +386,6 @@ namespace Tal
             }
 
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void SetStyle(int styleIndex)
@@ -406,7 +398,6 @@ namespace Tal
                 NotifyMoleculeChanged();
             }
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         public void CleanupBeforeClose()
@@ -593,7 +584,7 @@ namespace Tal
                     new SimpleGraphicsDeviceService(_graphicsDevice));
                 _content = new ContentManager(services, contentRoot);
 
- // ⭐ Spheres — 3 quality tiers (LOD by camera distance in Draw)
+                // ⭐ Spheres — 3 quality tiers (LOD by camera distance in Draw)
                 try
                 {
                     _ballLow = RuntimeIcosphere.Create(
@@ -611,7 +602,7 @@ namespace Tal
                     System.Diagnostics.Debug.WriteLine($"[GameWindow] balls FAILED: {ex.Message}");
                 }
 
- // ⭐ Cylinders — 3 quality tiers
+                // ⭐ Cylinders — 3 quality tiers
                 try
                 {
                     _rodLow = RuntimeCylinder.Create(_graphicsDevice, segments: 8, capped: true);
@@ -657,7 +648,7 @@ namespace Tal
                 _draw.Cone = _cone;
                 _draw.SetCamera(_camera);
 
- // NEW: create SymmetryElementsRenderer and attach to Draw
+                // NEW: create SymmetryElementsRenderer and attach to Draw
                 try
                 {
                     _symmetryRenderer = new CellSymmetryRenderer();
@@ -708,7 +699,7 @@ namespace Tal
                     _planesDirty = false;
                     _moleculeDirty = false;
 
- // NEW: if molecule already existed, rebuild symmetry elements
+                    // NEW: if molecule already existed, rebuild symmetry elements
                     _symmetryRenderer?.BuildFromMolecule(_molecule);
                 }
 
@@ -732,10 +723,10 @@ namespace Tal
 
         #endregion
 
- /// <summary>
- /// ⭐ Publiczny wrapper na Draw.DrawSpriteLayer() — used przez screenshot
- /// do drawing etykiet + color scale na docelowym RT.
- /// </summary>
+        /// <summary>
+        /// ⭐ Public wrapper for Draw.DrawSpriteLayer() — used by the screenshot
+        /// to draw the labels + colour scale on the target RT.
+        /// </summary>
         public void DrawSpriteLayer()
         {
             if (_draw == null) return;
@@ -785,6 +776,86 @@ namespace Tal
 
         #region Rendering
 
+        // ── Idle frame skipping ─────────────────────────────────────────────
+        // A timer tick renders only when something may have changed: input anywhere in the
+        // application during the last ActiveWindowMs, a VisualRevision / camera / dirty-flag
+        // change, a pending mouse rotation, a resize — and in any case every IdleHeartbeatMs,
+        // so a change made without any of these signals (e.g. a background job finishing)
+        // still appears within a quarter of a second. RefreshView() always renders at once.
+        private const int ActiveWindowMs = 600;
+        private const int IdleHeartbeatMs = 250;
+
+        private long _lastFrameTicks;
+        private int _lastFrameRevision = int.MinValue;
+        private int _lastFrameCameraCounter = int.MinValue;
+        private int _lastFrameSsaa = -1;
+        private float _lastCamZoom, _lastCamPerspective, _lastCamNear, _lastCamFar;
+        private Vector3 _lastCamPos, _lastCamTarget, _lastCamTranslate;
+        private Matrix _lastCamRotate;
+
+        private bool NeedsFrame()
+        {
+            long now = Environment.TickCount64;
+
+            if (now - _lastFrameTicks >= IdleHeartbeatMs) return true;
+            if (now - RenderActivity.LastInputTicks < ActiveWindowMs) return true;
+
+            if (_moleculeDirty || _planesDirty || _measureDirty) return true;
+            if (Flags.Instance.VisualRevision != _lastFrameRevision) return true;
+            if (Flags.Instance.SSAASamples != _lastFrameSsaa) return true;
+
+            var cam = _camera;
+            if (cam != null)
+            {
+                if (cam.HasPendingRotation) return true;
+                if (cam.ChangeCounter != _lastFrameCameraCounter) return true;
+
+                // direct field writes that do not call MarkChanged()
+                if (cam.zoom != _lastCamZoom ||
+                    cam.PerspectiveAngle != _lastCamPerspective ||
+                    cam.NearPlaneDistance != _lastCamNear ||
+                    cam.FarPlaneDistance != _lastCamFar ||
+                    cam.g_cameraPos != _lastCamPos ||
+                    cam.g_targetPos != _lastCamTarget ||
+                    cam.g_system_translate != _lastCamTranslate ||
+                    cam.Rotate != _lastCamRotate)
+                    return true;
+            }
+
+            var device = _graphicsDevice;
+            var panel = _panel;
+            if (device != null && !device.IsDisposed && panel != null)
+            {
+                var pp = device.PresentationParameters;
+                if (pp.BackBufferWidth != panel.Width || pp.BackBufferHeight != panel.Height)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Remembers the state the last presented frame was drawn with.</summary>
+        private void RecordFrameState()
+        {
+            _lastFrameTicks = Environment.TickCount64;
+            _lastFrameRevision = Flags.Instance.VisualRevision;
+            _lastFrameSsaa = Flags.Instance.SSAASamples;
+
+            var cam = _camera;
+            if (cam != null)
+            {
+                _lastFrameCameraCounter = cam.ChangeCounter;
+                _lastCamZoom = cam.zoom;
+                _lastCamPerspective = cam.PerspectiveAngle;
+                _lastCamNear = cam.NearPlaneDistance;
+                _lastCamFar = cam.FarPlaneDistance;
+                _lastCamPos = cam.g_cameraPos;
+                _lastCamTarget = cam.g_targetPos;
+                _lastCamTranslate = cam.g_system_translate;
+                _lastCamRotate = cam.Rotate;
+            }
+        }
+
         private void RenderFrame()
         {
             if (_isDisposed || _disposeInProgress) return;
@@ -806,7 +877,7 @@ namespace Tal
 
                 try
                 {
- // Backbuffer resize check
+                    // Backbuffer resize check
                     if (_panel.Width > 0 && _panel.Height > 0)
                     {
                         var pp = _graphicsDevice.PresentationParameters;
@@ -935,7 +1006,7 @@ namespace Tal
                         _measureDirty = false;
                     }
 
- // ⭐ 1. RENDER SCENY 3D → _currentTarget
+                    // ⭐ 1. RENDER SCENY 3D → _currentTarget
                     _graphicsDevice.SetRenderTarget(currentTarget);
                     _graphicsDevice.Viewport = GetSceneRTViewport(rtW, rtH);
 
@@ -973,7 +1044,7 @@ namespace Tal
 
                     _draw.DrawScene();
 
- // ⭐ 2. DOWNSAMPLE → BACKBUFFER
+                    // ⭐ 2. DOWNSAMPLE → BACKBUFFER
                     _graphicsDevice.SetRenderTarget(null);
                     _graphicsDevice.Viewport = GetBackbufferViewport(w, h);
 
@@ -1020,14 +1091,14 @@ namespace Tal
                         }
                     }
 
- // ⭐ 3. SPRITE LAYER
+                    // ⭐ 3. SPRITE LAYER
                     _graphicsDevice.BlendState = BlendState.AlphaBlend;
                     _graphicsDevice.DepthStencilState = DepthStencilState.None;
                     _graphicsDevice.RasterizerState = RasterizerState.CullNone;
 
                     _draw.DrawSpriteLayer();
 
- // ⭐ 4. UI (lasso, crosshair)
+                    // ⭐ 4. UI (lasso, crosshair)
                     _graphicsDevice.BlendState = BlendState.AlphaBlend;
                     _graphicsDevice.DepthStencilState = DepthStencilState.None;
 
@@ -1038,6 +1109,7 @@ namespace Tal
                     _spriteBatch.End();
 
                     _graphicsDevice.Present();
+                    RecordFrameState();
                 }
                 catch (Exception ex)
                 {
@@ -1949,7 +2021,7 @@ namespace Tal
                 catch { }
                 _renderTimer = null;
 
- // ⭐⭐ NEW: dispose symmetry renderer razem z GameWindow
+                // ⭐⭐ NEW: dispose the symmetry renderer together with GameWindow
                 try { _symmetryRenderer?.Dispose(); }
                 catch { }
                 _symmetryRenderer = null;

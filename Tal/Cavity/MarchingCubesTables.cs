@@ -10,7 +10,7 @@ namespace Tal.Cavity
 {
     public static class MarchingCubesTables
     {
- // EdgeTable – 256 entries
+        // EdgeTable – 256 entries
         public static readonly int[] EdgeTable = new int[]
    {
             0x0  , 0x109, 0x203, 0x30a, 0x406, 0x50f, 0x605, 0x70c,
@@ -46,12 +46,12 @@ namespace Tal.Cavity
             0xf00, 0xe09, 0xd03, 0xc0a, 0xb06, 0xa0f, 0x905, 0x80c,
             0x70c, 0x605, 0x50f, 0x406, 0x30a, 0x203, 0x109, 0x0   };
 
- // EdgeConnections – 12 edges and their endpoints (vertices 0-7)
+        // EdgeConnections – 12 edges and their endpoints (vertices 0-7)
         public static readonly int[,] EdgeConnections = new int[,]
      { {0,1}, {1,2}, {2,3}, { 3,0}, { 4,5}, { 5,6}, { 6,7}, { 7,4}, { 0,4}, { 1,5}, { 2,6}, { 3,7}
      };
 
- // TriTable – 256 entries, each after 16 elements (max 5 triangles + terminator)
+        // TriTable – 256 entries, each after 16 elements (max 5 triangles + terminator)
         public static readonly int[,] TriTable = new int[,]
                     {{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1},
             {0, 8, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1},

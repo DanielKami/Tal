@@ -35,28 +35,15 @@ namespace Tal.Parsers
         public float charge = 0f;       // optional 5th column
     }
 
- /// <summary>
- /// Simple XYZ parser (Cartesian coordinates).
- /// Format:
- /// N
- /// comment line
- /// Element x y z [charge]
- /// </summary>
+    /// <summary>
+    /// Simple XYZ parser (Cartesian coordinates).
+    /// Format:
+    /// N
+    /// comment line
+    /// Element x y z [charge]
+    /// </summary>
     public static class XyzParser
     {
-        private static readonly string[] _elements = new string[]
-        {
-            "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg",
-            "Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr",
-            "Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br",
-            "Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd",
-            "Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La",
-            "Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er",
-            "Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au",
-            "Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th",
-            "Pa","U","Np","Pu","Am","Cm","Bk","Cf"
-        };
-
         public static bool Parse(string content, XyzData xyz)
         {
             Debug.WriteLine("[XyzParser] ========== START PARSING XYZ ==========");
@@ -77,17 +64,17 @@ namespace Tal.Parsers
                 return false;
             }
 
- // Line 0: number of atoms
+            // Line 0: number of atoms
             if (!int.TryParse(lines[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int expected))
             {
                 Debug.WriteLine($"[XyzParser] First line is not a number: '{lines[0]}'");
                 return false;
             }
 
- // Line 1: comment
+            // Line 1: comment
             xyz.Comment = lines.Count > 1 ? lines[1] : "";
 
- // Atoms start from line 2
+            // Atoms start from line 2
             for (int i = 2; i < lines.Count; i++)
             {
                 var parts = Regex.Split(lines[i], @"\s+");
@@ -133,7 +120,7 @@ namespace Tal.Parsers
                     ? xyz.Comment
                     : Path.GetFileNameWithoutExtension(filePath),
                 FilePath = filePath,
- // No cell → treat as isolated molecule (P1)
+                // No cell → treat as isolated molecule (P1)
                 a = 1f,
                 b = 1f,
                 c = 1f,
@@ -167,21 +154,6 @@ namespace Tal.Parsers
             return structure;
         }
 
-        private static int GetAtomicNumber(string symbol)
-        {
-            if (string.IsNullOrEmpty(symbol)) return 6;
-            string clean = symbol.Trim();
-            for (int i = 0; i < _elements.Length; i++)
-                if (string.Equals(_elements[i], clean, StringComparison.OrdinalIgnoreCase))
-                    return i + 1;
-            if (clean.Length >= 1)
-            {
-                string one = clean.Substring(0, 1);
-                for (int i = 0; i < _elements.Length; i++)
-                    if (string.Equals(_elements[i], one, StringComparison.OrdinalIgnoreCase))
-                        return i + 1;
-            }
-            return 6;
-        }
+        private static int GetAtomicNumber(string symbol) => ElementTable.GetAtomicNumber(symbol);
     }
 }

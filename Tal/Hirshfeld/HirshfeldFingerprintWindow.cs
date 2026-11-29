@@ -17,15 +17,15 @@ using Rectangle = Microsoft.Xna.Framework.Rectangle;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// ⭐ v18 — Contact decompose:
- /// - CheckedListBox z typami contacts (C···H, O···H, itd.)
- /// - Tabelka decompose (area %, verts, sumy)
- /// - Filtr przekazywany do HirshfeldDocument przez OnContactFilterChanged
- /// - Start: wszystko selected = no filtra (null)
- /// - Suppress events while filling lists (avoid "only O" effect)
- /// - Filtrowanie heatmapy 2D after typie contactu (RebuildHeatmapFromRaw)
- /// </summary>
+    /// <summary>
+    /// ⭐ v18 — Contact decompose:
+    /// - CheckedListBox with contact types (C···H, O···H, etc.)
+    /// - Tabelka decompose (area %, verts, sumy)
+    /// - The filter is passed to HirshfeldDocument through OnContactFilterChanged
+    /// - Start: everything selected = no filter (null)
+    /// - Suppress events while filling lists (avoid "only O" effect)
+    /// - Filtering the 2D heatmap by contact type (RebuildHeatmapFromRaw)
+    /// </summary>
     public partial class HirshfeldFingerprintWindow : DockContent
     {
         #region Drag target enum
@@ -70,6 +70,7 @@ namespace Tal.Hirshfeld
         public Action<HashSet<string>> OnContactFilterChanged;
 
         private System.Windows.Forms.Timer _timer;
+        private readonly FrameGate _frameGate = new FrameGate();
         private bool _deviceReady = false;
         private bool _disposed = false;
 
@@ -135,7 +136,7 @@ namespace Tal.Hirshfeld
         private int _lastPlotY = 0;
         private int _lastPlotSize = 0;
 
- // ⭐ Kontakt typu / filtr
+        // ⭐ Contact type / filter
         private List<string> _contactTypeKeys = new List<string>();
         private bool _suppressFilterEvent = false;
         private HashSet<string> _contactFilter = null;
@@ -219,7 +220,13 @@ namespace Tal.Hirshfeld
                 _btnCopyTable.Click += (s, e) => CopyDecomposeTable();
 
             _timer = new System.Windows.Forms.Timer { Interval = 33 };
-            _timer.Tick += (s, e) => RenderFrame();
+            _timer.Tick += (s, e) =>
+            {
+                // idle frame skipping (see FrameGate): no full redraw every 33 ms when nothing changed
+                if (!_frameGate.NeedsFrame(_panel)) return;
+                RenderFrame();
+                _frameGate.FrameDone(_panel);
+            };
             _timer.Start();
 
             Disposed += (s, e) => CleanupAll();
@@ -695,7 +702,7 @@ namespace Tal.Hirshfeld
 
             for (int i = 0; i < n; i++)
             {
- // ⭐ Filtr typu contactu
+                // ⭐ Contact type filter
                 if (filter != null)
                 {
                     if (filter.Count == 0) continue;

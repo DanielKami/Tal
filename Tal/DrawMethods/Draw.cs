@@ -9,41 +9,41 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Tal.Cavity;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 using XnaColor = Microsoft.Xna.Framework.Color;
 
 namespace Tal.DrawMethods
 {
- /// <summary>
- /// Main rendering class responsible for drawing molecules, cavities, measurements and UI elements.
- ///
- /// ⭐ 3D scene MSAA supported via flag <see cref="Flags.MSAAOnSceneRT"/>.
- /// All RasterizerState have MultiSampleAntiAlias = true.
- /// CPK impostors and polyhedra use their own MSAA state instead of
- /// the static RasterizerState.CullNone (which does not enable MSAA).
- ///
- /// ⭐ Struktura: klasa jest partial, podzielona na 16 files tematycznych.
- /// Ten plik zawiera only pola, konstruktor, Dispose, public API i DrawScene().
- /// </summary>
+    /// <summary>
+    /// Main rendering class responsible for drawing molecules, cavities, measurements and UI elements.
+    ///
+    /// ⭐ 3D scene MSAA supported via flag <see cref="Flags.MSAAOnSceneRT"/>.
+    /// All RasterizerState have MultiSampleAntiAlias = true.
+    /// CPK impostors and polyhedra use their own MSAA state instead of
+    /// the static RasterizerState.CullNone (which does not enable MSAA).
+    ///
+    /// ⭐ Structure: the class is partial, split into 16 thematic files.
+    /// This file contains only the fields, constructor, Dispose, public API and DrawScene().
+    /// </summary>
     public partial class Draw
     {
         #region Fields — Shared across all partial files
 
- // ═══ Core device / effect references ═══
+        // ═══ Core device / effect references ═══
         private GraphicsDevice _graphicsDevice;
         private SpriteBatch _spriteBatch;
         private BasicEffect _basicEffect;
 
- // ═══ Scene state ═══
+        // ═══ Scene state ═══
         private Camera _camera;
         private Molecule _molecule;
         private Measure _measure;
 
- // ═══ Cavity ═══
+        // ═══ Cavity ═══
         private CavityRenderer _cavityRenderer;
         private bool _showCavities = true;
 
- // ═══ Models (loaded externally) ═══
+        // ═══ Models (loaded externally) ═══
         public Model Small_ball;
         public Model Big_ball;
         public Model Small_rod;
@@ -60,7 +60,7 @@ namespace Tal.DrawMethods
         public SpriteFont ArialFont;
         public SpriteFont TimesFont;
 
- // ═══ Model bone transforms (cached once) ═══
+        // ═══ Model bone transforms (cached once) ═══
         private Matrix[] _smallRodTransforms;
         private Matrix[] _bigBallTransforms;
         private Matrix[] _smallBallTransforms;
@@ -76,85 +76,85 @@ namespace Tal.DrawMethods
         private ModelMesh[][] _cachedRodMeshesLod = new ModelMesh[3][];
         private Matrix[][] _rodTransformsLod = new Matrix[3][];
 
- // ═══ Per-model BasicEffect (used as template for per-atom state) ═══
+        // ═══ Per-model BasicEffect (used as template for per-atom state) ═══
         private BasicEffect _rodEffect;
         private BasicEffect _bigBallEffect;
         private BasicEffect _smallBallEffect;
 
- // ═══ CPK sphere impostor ═══
+        // ═══ CPK sphere impostor ═══
         private Effect _sphereImpostorEffect;
         private SphereImpostorVertex[] _sphereVerts;
         private const int MaxCpkAtoms = 8192;
 
- // ═══ Polyhedra (TIER 1: cached effect) ═══
+        // ═══ Polyhedra (TIER 1: cached effect) ═══
         private BasicEffect _polyhedraEffect;
 
- // ═══ Overlay (other molecules) ═══
+        // ═══ Overlay (other molecules) ═══
         private List<Molecule.Atom> _overlayAtoms = new List<Molecule.Atom>();
         private bool _showOverlay = true;
         private bool _modelsNeedInit = true;
 
- // ⭐ TIER 2.2: cached overlay groups
+        // ⭐ TIER 2.2: cached overlay groups
         private List<OverlayGroup> _cachedOverlayGroups;
         private bool _overlayGroupingDirty = true;
 
- // ═══ Polyhedrals ═══
+        // ═══ Polyhedrals ═══
         private List<Polihedrals.VertexStruct> _polyhedrals = new List<Polihedrals.VertexStruct>();
         private bool _showPolyhedrals = false;
 
- // ═══ Crystal planes ═══
+        // ═══ Crystal planes ═══
         private List<CrystalPlane> _crystalPlanes = new List<CrystalPlane>();
         private List<(Vector3 start, Vector3 end)> _planeIntersectionLines =
             new List<(Vector3 start, Vector3 end)>();
 
- // ═══ Lazy GPU resources ═══
+        // ═══ Lazy GPU resources ═══
         private Texture2D _whitePixel;
 
- // ⭐ TIER 1: pre-allocated vertex buffers for crystal planes
+        // ⭐ TIER 1: pre-allocated vertex buffers for crystal planes
         private readonly VertexPositionColor[] _planeQuadBuffer = new VertexPositionColor[6];
         private readonly VertexPositionColor[] _planeEdgesBuffer = new VertexPositionColor[8];
 
- // ═══ MSAA-aware rasterizer states ═══
+        // ═══ MSAA-aware rasterizer states ═══
         private RasterizerState _rasterizerCullBack;
         private RasterizerState _rasterizerCullNone;
         private RasterizerState _rasterizerCullNoneMSAA;
 
- // ═══ Atom render cache (rebuilt when atom count changes) ═══
+        // ═══ Atom render cache (rebuilt when atom count changes) ═══
         private AtomRenderCache _atomRenderCache;
         private int _atomRenderCacheCount = -1;
 
- // ═══ Atom colors cache (rebuilt when atom count changes) ═══
+        // ═══ Atom colors cache (rebuilt when atom count changes) ═══
         private Vector3[] _atomColorsCache;
 
- // ═══ Depth sort cache ═══
+        // ═══ Depth sort cache ═══
         private (int index, float z)[] _zDepthCache;
         private Matrix _lastSortMatrix = Matrix.Identity;
         private bool _sortDirty = true;
 
- // ⭐ TIER 2.1: pre-computed list of visible atoms in render order
+        // ⭐ TIER 2.1: pre-computed list of visible atoms in render order
         private int[] _visibleAtomIndices;
         private int _visibleAtomCount = 0;
 
- // ═══ Effect cache (lighting / view / projection) ═══
+        // ═══ Effect cache (lighting / view / projection) ═══
         private EffectCache _effectCache;
         private bool _cacheNeedsUpdate = true;
 
- // ═══ Ellipsoid cache (per-atom ellipsoid matrices) ═══
+        // ═══ Ellipsoid cache (per-atom ellipsoid matrices) ═══
         private EllipsoidCacheData[] _ellipsoidCache;
 
- // ═══ Color scale cache ═══
+        // ═══ Color scale cache ═══
         private Vector3[] _colorTableInt;
         private float _cachedContrastInt = -1f;
         private int _cachedPalette = -1;
 
- // ═══ Selection color (yellow) ═══
+        // ═══ Selection color (yellow) ═══
         private static readonly Vector3 SelectedDiffuse = new Vector3(0.9f, 0.9f, 0.1f);
 
- // ═══ Reveal click marker ═══
+        // ═══ Reveal click marker ═══
         public Vector3 RevealClickPosition { get; set; } = Vector3.Zero;
         public bool ShowRevealClickPosition { get; set; } = false;
 
- // ═══ Symmetry elements renderer ═══
+        // ═══ Symmetry elements renderer ═══
         private CellSymmetryRenderer _symmetryRenderer;
 
         #endregion
@@ -272,9 +272,9 @@ namespace Tal.DrawMethods
         {
             System.Diagnostics.Debug.WriteLine("[Draw] Dispose - freeing GPU resources");
 
- // ⚠️ UWAGA: NIE zwalniamy _symmetryRenderer tutaj.
- // The renderer is owned by GameWindow, which creates it
- // and disposes it together with itself. Draw only holds a reference.
+            // ⚠️ NOTE: _symmetryRenderer is NOT released here.
+            // The renderer is owned by GameWindow, which creates it
+            // and disposes it together with itself. Draw only holds a reference.
 
             _whitePixel?.Dispose();
             _whitePixel = null;
@@ -445,9 +445,9 @@ namespace Tal.DrawMethods
             _overlayGroupingDirty = true;
         }
 
- /// <summary>
- /// Sets renderer elements symmetry. Called przez GameWindow.
- /// </summary>
+        /// <summary>
+        /// Sets the symmetry-elements renderer. Called by GameWindow.
+        /// </summary>
         public void SetSymmetryElementsRenderer(CellSymmetryRenderer renderer)
         {
             _symmetryRenderer = renderer;
@@ -457,45 +457,45 @@ namespace Tal.DrawMethods
 
         #region Public API — wrappery dla SymmetryElementsRenderer
 
- /// <summary>
- /// Publiczny wrapper na DrawRodSegment.
- /// </summary>
+        /// <summary>
+        /// Public wrapper for DrawRodSegment.
+        /// </summary>
         public void DrawRodSegmentPublic(Vector3 p1, Vector3 p2,
                                           Matrix scaleRotate, float thickness)
         {
             DrawRodSegment(p1, p2, scaleRotate, thickness);
         }
 
- /// <summary>
- /// Publiczny wrapper na DrawPlaneQuad.
- /// </summary>
+        /// <summary>
+        /// Public wrapper for DrawPlaneQuad.
+        /// </summary>
         public void DrawPlaneQuadPublic(Vector3 c0, Vector3 c1, Vector3 c2, Vector3 c3,
                                          Vector4 color, Matrix scaleRotate)
         {
             DrawPlaneQuad(c0, c1, c2, c3, color, scaleRotate);
         }
 
- /// <summary>
- /// Publiczny wrapper na DrawPlaneEdges.
- /// </summary>
+        /// <summary>
+        /// Public wrapper for DrawPlaneEdges.
+        /// </summary>
         public void DrawPlaneEdgesPublic(Vector3 c0, Vector3 c1, Vector3 c2, Vector3 c3,
                                           Vector4 color, Matrix scaleRotate)
         {
             DrawPlaneEdges(c0, c1, c2, c3, color, scaleRotate);
         }
 
- /// <summary>
- /// Publiczny wrapper na DrawSmallSphereAtpoint.
- /// </summary>
+        /// <summary>
+        /// Public wrapper for DrawSmallSphereAtpoint.
+        /// </summary>
         public void DrawSmallSphereAtPointPublic(Vector3 position, Matrix scaleRotate,
                                                   XnaColor color, float radius)
         {
             DrawSmallSphereAtPoint(position, scaleRotate, color, radius);
         }
 
- /// <summary>
- /// Tymczasowo setia colour w _effectCache.
- /// </summary>
+        /// <summary>
+        /// Temporarily sets the colour in _effectCache.
+        /// </summary>
         public void SetTemporaryColor(Vector3 rgb)
         {
             _effectCache.DiffuseColor = rgb;
@@ -506,9 +506,9 @@ namespace Tal.DrawMethods
             _effectCache.Alpha = 1.0f;
         }
 
- /// <summary>
- /// Publiczny getter na scaleRotate.
- /// </summary>
+        /// <summary>
+        /// Public getter for scaleRotate.
+        /// </summary>
         public Matrix GetScaleRotate()
         {
             if (_camera == null) return Matrix.Identity;
@@ -519,24 +519,24 @@ namespace Tal.DrawMethods
  * _camera.Translate;
         }
 
- /// <summary>
- /// Publiczny getter GraphicsDevice — for SymmetryElementsRenderer
- /// (creates its own BasicEffect for markers).
- /// </summary>
+        /// <summary>
+        /// Public GraphicsDevice getter — for SymmetryElementsRenderer
+        /// (creates its own BasicEffect for markers).
+        /// </summary>
         public GraphicsDevice GetGraphicsDeviceForRenderer() => _graphicsDevice;
 
- /// <summary>
- /// Publiczny getter camera — for SymmetryElementsRenderer.
- /// </summary>
+        /// <summary>
+        /// Public camera getter — for SymmetryElementsRenderer.
+        /// </summary>
         public Camera GetCameraForRenderer() => _camera;
 
- /// <summary>
- /// Draws the marker buffer (arrows, polygons) using the camera.
- /// Called przez SymmetryElementsRenderer.
- ///
- /// ⚠️ Oczekuje coordinates w WORLD (shifted), nie w NDC.
- /// View/Projection setia na based on _camera.
- /// </summary>
+        /// <summary>
+        /// Draws the marker buffer (arrows, polygons) using the camera.
+        /// Called by SymmetryElementsRenderer.
+        ///
+        /// ⚠️ Expects WORLD (shifted) coordinates, not NDC.
+        /// Sets View/Projection based on _camera.
+        /// </summary>
         public void DrawMarkersPublic(
             GraphicsDevice device,
             BasicEffect markerEffect,
@@ -801,7 +801,7 @@ namespace Tal.DrawMethods
 
             ApplyGlobalEffectState();
 
- // ═══ PASS 1 — OPAQUE ═══
+            // ═══ PASS 1 — OPAQUE ═══
             _graphicsDevice.BlendState = BlendState.Opaque;
             _graphicsDevice.DepthStencilState = DepthStencilState.Default;
             _graphicsDevice.RasterizerState = GetCullBack();
@@ -831,7 +831,7 @@ namespace Tal.DrawMethods
             FlushBondBatch(transparentPass: false);
             FlushSphereBatch();
 
- // ═══ PASS 2 — TRANSPARENT ═══
+            // ═══ PASS 2 — TRANSPARENT ═══
             _graphicsDevice.BlendState = BlendState.AlphaBlend;
             _graphicsDevice.DepthStencilState = DepthStencilState.DepthRead;
             _graphicsDevice.RasterizerState = GetCullBack();
@@ -896,7 +896,7 @@ namespace Tal.DrawMethods
                 DrawPolyhedrals(scaleRotate);
             }
 
- // ═══ Symmetry elements ═══
+            // ═══ Symmetry elements ═══
             if (Flags.Instance.ShowSymmetryElements && _symmetryRenderer != null)
             {
                 _graphicsDevice.BlendState = BlendState.AlphaBlend;
@@ -920,9 +920,9 @@ namespace Tal.DrawMethods
         #endregion
     }
 
- /// <summary>
- /// Vertex format for CPK sphere impostors.
- /// </summary>
+    /// <summary>
+    /// Vertex format for CPK sphere impostors.
+    /// </summary>
     public struct SphereImpostorVertex : IVertexType
     {
         public Vector3 Center;

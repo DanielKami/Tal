@@ -18,7 +18,7 @@ namespace Tal
     {
         #region Fields
 
-        // ⭐ Cache — menu tworzone RAZ, potem only aktualizowane before pokazaniem
+        // ⭐ Cache — the menu is created ONCE, then only updated before it is shown
         private ContextMenuStrip _contextMenu;
 
         // ⭐ Item references — used when updating Enabled/Text
@@ -39,9 +39,9 @@ namespace Tal
 
         /// <summary>
         /// Called via GameWindow when prawym click.
-        /// Pokazuje context menu z akcjami Hide.
+        /// Shows the context menu with the Hide actions.
         /// </summary>
-        /// <param name="atomIndex">Indeks clicked atom (-1 if not trafiono).</param>
+        /// <param name="atomIndex">Index of the clicked atom (-1 if nothing was hit).</param>
         /// <param name="screenPos">Screen position where to show the menu.</param>
         public void Show3DContextMenu(int atomIndex, Point screenPos)
         {
@@ -97,7 +97,7 @@ namespace Tal
             // separator
             hideMenu.DropDownItems.Add(new ToolStripSeparator());
 
-            // ⭐ Atom/Molecule/Symmetry — text i Enabled aktualizowane dynamicznie
+            // ⭐ Atom/Molecule/Symmetry — Text and Enabled updated dynamically
             _miHideAtom = new ToolStripMenuItem("Hide this atom");
             _miHideAtom.Click += (s, e) =>
             {
@@ -122,7 +122,7 @@ namespace Tal
             };
             hideMenu.DropDownItems.Add(_miHideSymmetry);
 
-            // Placeholder when no atom pod kursorem
+            // Placeholder when there is no atom under the cursor
             _miNoAtom = new ToolStripMenuItem("(no atom under cursor)") { Enabled = false };
             hideMenu.DropDownItems.Add(_miNoAtom);
 
@@ -429,7 +429,7 @@ namespace Tal
             if (molecule == null || molecule.atom == null) return false;
             for (int i = 0; i < molecule.NumberOfAtoms; i++)
             {
-                // ⭐ Only active kontakty
+                // ⭐ Only active contacts
                 if (!molecule.atom[i].UseForShortContacts) continue;
 
                 if (molecule.atom[i].ContactCount > 0) return true;

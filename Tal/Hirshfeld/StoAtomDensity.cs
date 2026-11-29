@@ -13,9 +13,9 @@ namespace Tal.Hirshfeld.Sto
 {
     public static class StoAtomDensity
     {
- // ═══════════════════════════════════════════════════════════════
- // Radial STO
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // Radial STO
+        // ═══════════════════════════════════════════════════════════════
 
         public static float RadialSto(int n, float xi, float r)
         {
@@ -38,10 +38,10 @@ namespace Tal.Hirshfeld.Sto
         }
 
 
- /// <summary>
- /// ⭐ v8: GetMaxRadius z konfigurowalnym cutoffem.
- /// rMax = expCutoff / minXi.
- /// </summary>
+        /// <summary>
+        /// ⭐ v8: GetMaxRadius with a configurable cutoff.
+        /// rMax = expCutoff / minXi.
+        /// </summary>
         public static float GetMaxRadiusWithCutoff(StoAtomData atom, float expCutoff)
         {
             if (atom == null) return 10f;
@@ -60,9 +60,9 @@ namespace Tal.Hirshfeld.Sto
 
 
         }
- // ═══════════════════════════════════════════════════════════════
- // Density
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // Density
+        // ═══════════════════════════════════════════════════════════════
 
         public static float ComputeDensity(StoAtomData atom, float r)
         {
@@ -80,10 +80,10 @@ namespace Tal.Hirshfeld.Sto
             return (sA + sB + pA + pB + dA + dB + fA + fB) / (4f * MathF.PI);
         }
 
- /// <summary>
- /// Density of one block (S/P/D/F) in a given spin channel.
- /// Returns Σ occ·|ψ|² — BEZ dzielenia przez 4π.
- /// </summary>
+        /// <summary>
+        /// Density of one block (S/P/D/F) in a given spin channel.
+        /// Returns Σ occ·|ψ|² — WITHOUT dividing by 4π.
+        /// </summary>
         private static float ComputeShellDensity(StoShell shell, float r, bool alpha)
         {
             if (shell == null || shell.Terms == null || shell.Terms.Count == 0)
@@ -118,9 +118,9 @@ namespace Tal.Hirshfeld.Sto
             return sum;
         }
 
- // ═══════════════════════════════════════════════════════════════
- // Integration
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // Integration
+        // ═══════════════════════════════════════════════════════════════
 
         public static float IntegrateElectrons(
             StoAtomData atom,
@@ -147,16 +147,16 @@ namespace Tal.Hirshfeld.Sto
             return (float)sum;
         }
 
- // ═══════════════════════════════════════════════════════════════
- // Cut-off — dwa warianty
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // Cut-off — two variants
+        // ═══════════════════════════════════════════════════════════════
 
- /// <summary>
- /// ⭐ v4: Finds the radius at which ρ(r) falls below the threshold.
- /// Used do wyznaczenia cutoff w LUT (performance).
- ///
- /// Bisection — fast and accurate.
- /// </summary>
+        /// <summary>
+        /// ⭐ v4: Finds the radius at which ρ(r) falls below the threshold.
+        /// Used to determine the cutoff in the LUT (performance).
+        ///
+        /// Bisection — fast and accurate.
+        /// </summary>
         public static float FindRadiusAtThreshold(StoAtomData atom,
                                                    float threshold = 1e-3f,
                                                    float rMax = 30f)
@@ -164,15 +164,15 @@ namespace Tal.Hirshfeld.Sto
             if (atom == null) return 10f;
             if (threshold <= 0f) threshold = 1e-3f;
 
- // Quick check: do we reach the threshold at all?
+            // Quick check: do we reach the threshold at all?
             float rhoNear = ComputeDensity(atom, 0.01f);
             if (rhoNear < threshold) return 1.0f;
 
- // Bisekcja
+            // Bisection
             float lo = 0.01f;
             float hi = rMax;
 
- // Expand hi while ρ(hi) > threshold
+            // Expand hi while ρ(hi) > threshold
             while (hi < 50f && ComputeDensity(atom, hi) > threshold)
                 hi *= 1.5f;
 
@@ -188,10 +188,10 @@ namespace Tal.Hirshfeld.Sto
             return hi;
         }
 
- /// <summary>
- /// Old variant — radius at which exp(-ξ·r) ~ 1e-12.
- /// Used for electron integration and debugging.
- /// </summary>
+        /// <summary>
+        /// Old variant — radius at which exp(-ξ·r) ~ 1e-12.
+        /// Used for electron integration and debugging.
+        /// </summary>
         public static float GetMaxRadius(StoAtomData atom)
         {
             if (atom == null) return 10f;
@@ -216,9 +216,9 @@ namespace Tal.Hirshfeld.Sto
                     minXi = t.Xi;
         }
 
- // ═══════════════════════════════════════════════════════════════
- // DIAGNOSTYKA — log per shell (S/P/D/F)
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // DIAGNOSTYKA — log per shell (S/P/D/F)
+        // ═══════════════════════════════════════════════════════════════
 
         public static List<(string text, System.Drawing.Color color)>
             GetDiagnostics(StoAtomData atom)
@@ -290,7 +290,7 @@ namespace Tal.Hirshfeld.Sto
             lines.Add(($"  ∫ρ TOTAL = {total:F4}  (expected {expected})  diff = {total - expected:+0.0000;-0.0000;0.0000}",
                        cTotal));
 
- // ⭐ v4: cutoffy
+            // ⭐ v4: cutoffs
             float rThreshold = FindRadiusAtThreshold(atom, 1e-3f);
             float rThreshold4 = FindRadiusAtThreshold(atom, 1e-4f);
             float rOld = GetMaxRadius(atom);
@@ -328,9 +328,9 @@ namespace Tal.Hirshfeld.Sto
             return (float)sum;
         }
 
- // ═══════════════════════════════════════════════════════════════
- // Helpers
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // Helpers
+        // ═══════════════════════════════════════════════════════════════
 
         private static double Factorial(int n)
         {

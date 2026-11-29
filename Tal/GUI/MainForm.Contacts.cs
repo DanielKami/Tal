@@ -65,8 +65,8 @@ namespace Tal
 
             RefreshActiveDocument();
 
-            // Podlicz kontakty do statusu
-            // ⭐ Licz only active kontakty (UseForShortContacts == true)
+            // Count the contacts for the status
+            // ⭐ Count only active contacts (UseForShortContacts == true)
             int totalContacts = 0;
             int atomsWithContacts = 0;
             for (int i = 0; i < molecule.NumberOfAtoms; i++)
@@ -104,7 +104,7 @@ namespace Tal
 
         /// <summary>
         /// Clears all short-contact data on the active molecule.
-        /// Deleguje do Molecule.ClearAllContacts() → ShortContactsFinder.
+        /// Delegates to Molecule.ClearAllContacts() → ShortContactsFinder.
         /// </summary>
         public void ClearAllContacts()
         {
@@ -277,7 +277,7 @@ namespace Tal
 
                 BuildContactMatricesForAtom(molecule, atomIndex, oldCount, selectedPos);
 
-                // Recalculate wszystko od new
+                // Recalculate everything from scratch
                 molecule.Calculate_Bonds3D();
                 molecule.Calculate_Hbonds3D();
                 molecule.PrecomputeBondMatrices();
@@ -291,7 +291,6 @@ namespace Tal
                 molecule.NumberSelected = 0;
                 // ⭐ Reset Progressive AA — new contacts (lines) change the 3D scene
                 Flags.Instance.VisualRevision++;
-                Flags.Instance.MarkDirty();
                 doc.RefreshView();
 
                 SetStatus($"Expand Contacts: Added {addedCount} new atoms " +
@@ -342,7 +341,7 @@ namespace Tal
             }
             else
             {
-                // Select wszystko
+                // Select everything
                 for (int i = 0; i < molecule.NumberOfAtoms; i++)
                     molecule.atom[i].selected = true;
                 molecule.NumberSelected = molecule.NumberOfAtoms;
@@ -353,14 +352,13 @@ namespace Tal
             }
             // ⭐ Reset Progressive AA — new contacts (lines) change the 3D scene
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             RefreshActiveDocument();
         }
 
         /// <summary>
         /// Builds contact drawing matrices for a single atom.
         /// Used via HandleExpandContactsClick (one-shot expansion),
-        /// podczas when ShortContactsFinder.Calculate robi to samo for all atoms.
+        /// whereas ShortContactsFinder.Calculate does the same for all atoms.
         /// </summary>
         private void BuildContactMatricesForAtom(Molecule molecule, int atomIdx,
                                                   int oldCount, Vector3 selectedPos)
@@ -422,7 +420,7 @@ namespace Tal
         #region Find All H-Bonds
 
         /// <summary>
-        /// Finds all bonds hydrogen w aktywnej molekule.
+        /// Finds all hydrogen bonds in the active molecule.
         /// </summary>
         public void FindAllHBonds()
         {
@@ -438,7 +436,7 @@ namespace Tal
 
             RefreshActiveDocument();
 
-            // ⭐ NEW: licz only active H-bondy (UseForHBonds == true)
+            // ⭐ NEW: count only active H-bonds (UseForHBonds == true)
             int count = 0;
             for (int i = 0; i < molecule.NumberOfAtoms; i++)
             {

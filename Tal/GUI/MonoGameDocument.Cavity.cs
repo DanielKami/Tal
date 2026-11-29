@@ -21,7 +21,7 @@ namespace Tal.GUI
         public CavityHelpers GetCavityHelpers() => _cavityHelpers;
 
         /// <summary>
-        /// Sets the cavity detector. Used via MainForm do leniwej inicjalizacji
+        /// Sets the cavity detector. Used via MainForm for lazy initialisation
         /// when the detector has not been created yet (e.g. LoadMolecule instead of LoadFromStructure).
         /// </summary>
         public void SetCavityDetector(CavityDetector detector)
@@ -30,7 +30,7 @@ namespace Tal.GUI
         }
 
         /// <summary>
-        /// Sets the cavity helpers. Used via MainForm do leniwej inicjalizacji.
+        /// Sets the cavity helpers. Used via MainForm for lazy initialisation.
         /// </summary>
         public void SetCavityHelpers(CavityHelpers helpers)
         {

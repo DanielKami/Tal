@@ -59,9 +59,9 @@ namespace Tal.Forms
             ((System.ComponentModel.ISupportInitialize)numericH).BeginInit();
             groupBoxCommon.SuspendLayout();
             SuspendLayout();
- // 
- // tabControl
- // 
+            // 
+            // tabControl
+            // 
             tabControl.Controls.Add(tabMeanPlane);
             tabControl.Controls.Add(tabHKL);
             tabControl.Location = new Point(14, 16);
@@ -70,9 +70,9 @@ namespace Tal.Forms
             tabControl.SelectedIndex = 0;
             tabControl.Size = new Size(430, 400);
             tabControl.TabIndex = 0;
- // 
- // tabMeanPlane
- // 
+            // 
+            // tabMeanPlane
+            // 
             tabMeanPlane.Controls.Add(labelSelectionInfo);
             tabMeanPlane.Controls.Add(groupBoxOrSelect);
             tabMeanPlane.Controls.Add(groupBoxPick);
@@ -85,17 +85,17 @@ namespace Tal.Forms
             tabMeanPlane.TabIndex = 0;
             tabMeanPlane.Text = "Mean plane";
             tabMeanPlane.UseVisualStyleBackColor = true;
- // 
- // labelSelectionInfo
- // 
+            // 
+            // labelSelectionInfo
+            // 
             labelSelectionInfo.Location = new Point(11, 324);
             labelSelectionInfo.Name = "labelSelectionInfo";
             labelSelectionInfo.Size = new Size(398, 27);
             labelSelectionInfo.TabIndex = 3;
             labelSelectionInfo.Text = "Selected: 0 atoms";
- // 
- // groupBoxOrSelect
- // 
+            // 
+            // groupBoxOrSelect
+            // 
             groupBoxOrSelect.Controls.Add(btnSelectHydrogen);
             groupBoxOrSelect.Controls.Add(btnSelectNonHydrogen);
             groupBoxOrSelect.Controls.Add(btnSelectAll);
@@ -107,9 +107,9 @@ namespace Tal.Forms
             groupBoxOrSelect.TabIndex = 2;
             groupBoxOrSelect.TabStop = false;
             groupBoxOrSelect.Text = "Or select:";
- // 
- // btnSelectHydrogen
- // 
+            // 
+            // btnSelectHydrogen
+            // 
             btnSelectHydrogen.Location = new Point(272, 29);
             btnSelectHydrogen.Margin = new Padding(3, 4, 3, 4);
             btnSelectHydrogen.Name = "btnSelectHydrogen";
@@ -118,9 +118,9 @@ namespace Tal.Forms
             btnSelectHydrogen.Text = "Hydrogen";
             btnSelectHydrogen.UseVisualStyleBackColor = true;
             btnSelectHydrogen.Click += BtnSelectHydrogen_Click;
- // 
- // btnSelectNonHydrogen
- // 
+            // 
+            // btnSelectNonHydrogen
+            // 
             btnSelectNonHydrogen.Location = new Point(139, 29);
             btnSelectNonHydrogen.Margin = new Padding(3, 4, 3, 4);
             btnSelectNonHydrogen.Name = "btnSelectNonHydrogen";
@@ -129,9 +129,9 @@ namespace Tal.Forms
             btnSelectNonHydrogen.Text = "Non-hydrogen";
             btnSelectNonHydrogen.UseVisualStyleBackColor = true;
             btnSelectNonHydrogen.Click += BtnSelectNonHydrogen_Click;
- // 
- // btnSelectAll
- // 
+            // 
+            // btnSelectAll
+            // 
             btnSelectAll.Location = new Point(17, 29);
             btnSelectAll.Margin = new Padding(3, 4, 3, 4);
             btnSelectAll.Name = "btnSelectAll";
@@ -140,9 +140,9 @@ namespace Tal.Forms
             btnSelectAll.Text = "All";
             btnSelectAll.UseVisualStyleBackColor = true;
             btnSelectAll.Click += BtnSelectAll_Click;
- // 
- // groupBoxPick
- // 
+            // 
+            // groupBoxPick
+            // 
             groupBoxPick.Controls.Add(rbRing);
             groupBoxPick.Controls.Add(rbPickedMolecule);
             groupBoxPick.Controls.Add(rbPickedAtom);
@@ -154,9 +154,9 @@ namespace Tal.Forms
             groupBoxPick.TabIndex = 1;
             groupBoxPick.TabStop = false;
             groupBoxPick.Text = "Pick atom to select:";
- // 
- // rbRing
- // 
+            // 
+            // rbRing
+            // 
             rbRing.AutoSize = true;
             rbRing.Location = new Point(17, 93);
             rbRing.Margin = new Padding(3, 4, 3, 4);
@@ -167,9 +167,9 @@ namespace Tal.Forms
             rbRing.UseVisualStyleBackColor = true;
             rbRing.Checked = false;
             rbRing.CheckedChanged += RbRing_CheckedChanged;
- // 
- // rbPickedMolecule
- // 
+            // 
+            // rbPickedMolecule
+            // 
             rbPickedMolecule.AutoSize = true;
             rbPickedMolecule.Location = new Point(17, 61);
             rbPickedMolecule.Margin = new Padding(3, 4, 3, 4);
@@ -182,9 +182,9 @@ namespace Tal.Forms
             rbPickedMolecule.Checked = false;
             rbPickedMolecule.CheckedChanged += RbPickedMolecule_CheckedChanged;
           
- // 
- // rbPickedAtom
- // 
+            // 
+            // rbPickedAtom
+            // 
             rbPickedAtom.AutoSize = true;
             rbPickedAtom.Checked = true;
             rbPickedAtom.Location = new Point(17, 29);
@@ -197,17 +197,17 @@ namespace Tal.Forms
             rbPickedAtom.UseVisualStyleBackColor = true;
             rbPickedAtom.CheckedChanged += RbPickedAtom_CheckedChanged;
             
- // 
- // labelSelectAtoms
- // 
+            // 
+            // labelSelectAtoms
+            // 
             labelSelectAtoms.Location = new Point(11, 11);
             labelSelectAtoms.Name = "labelSelectAtoms";
             labelSelectAtoms.Size = new Size(400, 48);
             labelSelectAtoms.TabIndex = 0;
             labelSelectAtoms.Text = "Select at least three atoms to\r\ncalculate least squares plane:";
- // 
- // tabHKL
- // 
+            // 
+            // tabHKL
+            // 
             tabHKL.Controls.Add(numericL);
             tabHKL.Controls.Add(labelL);
             tabHKL.Controls.Add(numericK);
@@ -222,9 +222,9 @@ namespace Tal.Forms
             tabHKL.TabIndex = 1;
             tabHKL.Text = "hkl";
             tabHKL.UseVisualStyleBackColor = true;
- // 
- // numericL
- // 
+            // 
+            // numericL
+            // 
             numericL.Location = new Point(80, 157);
             numericL.Margin = new Padding(3, 4, 3, 4);
             numericL.Maximum = new decimal(new int[] { 20, 0, 0, 0 });
@@ -232,17 +232,17 @@ namespace Tal.Forms
             numericL.Name = "numericL";
             numericL.Size = new Size(91, 27);
             numericL.TabIndex = 5;
- // 
- // labelL
- // 
+            // 
+            // labelL
+            // 
             labelL.Location = new Point(34, 160);
             labelL.Name = "labelL";
             labelL.Size = new Size(34, 33);
             labelL.TabIndex = 4;
             labelL.Text = "l:";
- // 
- // numericK
- // 
+            // 
+            // numericK
+            // 
             numericK.Location = new Point(80, 104);
             numericK.Margin = new Padding(3, 4, 3, 4);
             numericK.Maximum = new decimal(new int[] { 20, 0, 0, 0 });
@@ -250,17 +250,17 @@ namespace Tal.Forms
             numericK.Name = "numericK";
             numericK.Size = new Size(91, 27);
             numericK.TabIndex = 3;
- // 
- // labelK
- // 
+            // 
+            // labelK
+            // 
             labelK.Location = new Point(34, 107);
             labelK.Name = "labelK";
             labelK.Size = new Size(34, 33);
             labelK.TabIndex = 2;
             labelK.Text = "k:";
- // 
- // numericH
- // 
+            // 
+            // numericH
+            // 
             numericH.Location = new Point(80, 51);
             numericH.Margin = new Padding(3, 4, 3, 4);
             numericH.Maximum = new decimal(new int[] { 20, 0, 0, 0 });
@@ -268,17 +268,17 @@ namespace Tal.Forms
             numericH.Name = "numericH";
             numericH.Size = new Size(91, 27);
             numericH.TabIndex = 1;
- // 
- // labelH
- // 
+            // 
+            // labelH
+            // 
             labelH.Location = new Point(34, 53);
             labelH.Name = "labelH";
             labelH.Size = new Size(34, 33);
             labelH.TabIndex = 0;
             labelH.Text = "h:";
- // 
- // groupBoxCommon
- // 
+            // 
+            // groupBoxCommon
+            // 
             groupBoxCommon.Controls.Add(panelColor);
             groupBoxCommon.Controls.Add(labelColor);
             groupBoxCommon.Controls.Add(chkTransparent);
@@ -292,9 +292,9 @@ namespace Tal.Forms
             groupBoxCommon.Size = new Size(430, 173);
             groupBoxCommon.TabIndex = 1;
             groupBoxCommon.TabStop = false;
- // 
- // panelColor
- // 
+            // 
+            // panelColor
+            // 
             panelColor.BackColor = Color.Red;
             panelColor.BorderStyle = BorderStyle.FixedSingle;
             panelColor.Cursor = Cursors.Hand;
@@ -304,17 +304,17 @@ namespace Tal.Forms
             panelColor.Size = new Size(57, 33);
             panelColor.TabIndex = 5;
             panelColor.Click += PanelColor_Click;
- // 
- // labelColor
- // 
+            // 
+            // labelColor
+            // 
             labelColor.Location = new Point(11, 127);
             labelColor.Name = "labelColor";
             labelColor.Size = new Size(57, 33);
             labelColor.TabIndex = 4;
             labelColor.Text = "Colour:";
- // 
- // chkTransparent
- // 
+            // 
+            // chkTransparent
+            // 
             chkTransparent.AutoSize = true;
             chkTransparent.Checked = true;
             chkTransparent.CheckState = CheckState.Checked;
@@ -325,18 +325,18 @@ namespace Tal.Forms
             chkTransparent.TabIndex = 3;
             chkTransparent.Text = "Transparent";
             chkTransparent.UseVisualStyleBackColor = true;
- // 
- // txtLabel
- // 
+            // 
+            // txtLabel
+            // 
             txtLabel.Location = new Point(80, 57);
             txtLabel.Margin = new Padding(3, 4, 3, 4);
             txtLabel.Name = "txtLabel";
             txtLabel.Size = new Size(338, 27);
             txtLabel.TabIndex = 2;
             txtLabel.Text = "mean:";
- // 
- // chkLabel
- // 
+            // 
+            // chkLabel
+            // 
             chkLabel.AutoSize = true;
             chkLabel.Checked = true;
             chkLabel.CheckState = CheckState.Checked;
@@ -347,9 +347,9 @@ namespace Tal.Forms
             chkLabel.TabIndex = 1;
             chkLabel.Text = "Label";
             chkLabel.UseVisualStyleBackColor = true;
- // 
- // chkShow
- // 
+            // 
+            // chkShow
+            // 
             chkShow.AutoSize = true;
             chkShow.Checked = true;
             chkShow.CheckState = CheckState.Checked;
@@ -360,9 +360,9 @@ namespace Tal.Forms
             chkShow.TabIndex = 0;
             chkShow.Text = "Show";
             chkShow.UseVisualStyleBackColor = true;
- // 
- // btnOk
- // 
+            // 
+            // btnOk
+            // 
             btnOk.Location = new Point(229, 613);
             btnOk.Margin = new Padding(3, 4, 3, 4);
             btnOk.Name = "btnOk";
@@ -371,9 +371,9 @@ namespace Tal.Forms
             btnOk.Text = "OK";
             btnOk.UseVisualStyleBackColor = true;
             btnOk.Click += BtnOk_Click;
- // 
- // btnCancel
- // 
+            // 
+            // btnCancel
+            // 
             btnCancel.DialogResult = DialogResult.Cancel;
             btnCancel.Location = new Point(338, 613);
             btnCancel.Margin = new Padding(3, 4, 3, 4);
@@ -383,9 +383,9 @@ namespace Tal.Forms
             btnCancel.Text = "Cancel";
             btnCancel.UseVisualStyleBackColor = true;
             btnCancel.Click += BtnCancel_Click;
- // 
- // PlanePropertiesWindow
- // 
+            // 
+            // PlanePropertiesWindow
+            // 
             AcceptButton = btnOk;
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;

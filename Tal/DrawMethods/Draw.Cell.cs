@@ -15,25 +15,25 @@ namespace Tal.DrawMethods
     {
         #region DrawCell — unit cell frame
 
- /// <summary>
- /// Draws the 12 edges of the unit cell frame.
- ///
- /// Each edge is rendered as a rod, oriented by precomputed
- /// AngleZ / AngleXY and scaled by the edge's distance.
- ///
- /// The caller must set <c>Flags.Instance.Draw_cell == true</c> —
- /// this method does not check the flag itself (it's checked in
- /// DrawScene before calling).
- ///
- /// ⚠️ Edges are drawn with a "2×" boost in thickness relative to
- /// a normal stick — see file header.
- /// </summary>
+        /// <summary>
+        /// Draws the 12 edges of the unit cell frame.
+        ///
+        /// Each edge is rendered as a rod, oriented by precomputed
+        /// AngleZ / AngleXY and scaled by the edge's distance.
+        ///
+        /// The caller must set <c>Flags.Instance.Draw_cell == true</c> —
+        /// this method does not check the flag itself (it's checked in
+        /// DrawScene before calling).
+        ///
+        /// ⚠️ Edges are drawn with a "2×" boost in thickness relative to
+        /// a normal stick — see file header.
+        /// </summary>
         private void DrawCell(Matrix scaleRotate)
         {
             if (_cachedSmallRodMeshes == null || _smallRodTransforms == null) return;
             if (_molecule == null || _molecule.UnitCellFrame == null || _molecule.UnitCellFrame.Count == 0) return;
 
- // ═══ Save the previous material ═══
+            // ═══ Save the previous material ═══
             Vector3 origDiffuse = _effectCache.DiffuseColor;
             Vector3 origAmbient = _effectCache.AmbientLightColor;
             Vector3 origLightDiffuse = _effectCache.LightDiffuseColor;
@@ -41,18 +41,18 @@ namespace Tal.DrawMethods
             Vector3 origLightSpecular = _effectCache.LightSpecularColor;
             float origAlpha = _effectCache.Alpha;
 
- // ═══ Cell edges are opaque, no specular highlights ═══
+            // ═══ Cell edges are opaque, no specular highlights ═══
             _effectCache.Alpha = 1.0f;
             _effectCache.SpecularColor = Vector3.Zero;
             _effectCache.LightSpecularColor = Vector3.Zero;
 
- // ═══ Draw each edge ═══
+            // ═══ Draw each edge ═══
             for (int j = 0; j < _molecule.UnitCellFrame.Count; ++j)
             {
                 float stickRadius = Flags.Instance.CellLineThickness;
                 float stickFactor = Flags.Instance.CellLineFactor;
 
- // ⚠️ 2× multiplier — see file header for rationale
+                // ⚠️ 2× multiplier — see file header for rationale
                 Matrix cellMatrix = Matrix.CreateScale(
                     stickFactor * 2 * _molecule.UnitCellFrame[j].distance,
                     stickRadius, stickRadius);
@@ -62,13 +62,13 @@ namespace Tal.DrawMethods
                 cellMatrix *= Matrix.CreateTranslation(_molecule.UnitCellFrame[j].position);
                 cellMatrix *= scaleRotate;
 
- // ═══ Per-edge color (usually axis-aligned RGB) ═══
+                // ═══ Per-edge color (usually axis-aligned RGB) ═══
                 Vector3 cellColor = _molecule.UnitCellFrame[j].color;
                 _effectCache.DiffuseColor = cellColor;
                 _effectCache.AmbientLightColor = Vector3.One * Flags.Instance.AmbientIntensity;
                 _effectCache.LightDiffuseColor = cellColor * Flags.Instance.DiffuseIntensity;
 
- // ═══ Draw rod mesh ═══
+                // ═══ Draw rod mesh ═══
                 foreach (ModelMesh mesh in _cachedSmallRodMeshes)
                 {
                     Matrix world = _smallRodTransforms[mesh.ParentBone.Index] * cellMatrix;
@@ -78,7 +78,7 @@ namespace Tal.DrawMethods
                 }
             }
 
- // ═══ Restore material ═══
+            // ═══ Restore material ═══
             _effectCache.DiffuseColor = origDiffuse;
             _effectCache.AmbientLightColor = origAmbient;
             _effectCache.LightDiffuseColor = origLightDiffuse;
@@ -91,26 +91,26 @@ namespace Tal.DrawMethods
 
         #region DrawRevealClickPosition — red marker sphere
 
- /// <summary>
- /// Draws a red sphere at the last Reveal Symmetry click position.
- ///
- /// Used as a visual marker: the user clicks in 3D space to generate
- /// a symmetry-equivalent molecule there. The red dot shows exactly
- /// where the click landed.
- ///
- /// ⚠️ Size is hard-coded to 0.5 — intentionally larger than atoms
- /// so the marker stays visible even at typical zoom-out levels.
- ///
- /// ⚠️ Uses _smallBallMeshes (smaller, cheaper than big ball) but
- /// with a large scale factor. The visual size comes from the
- /// matrix scale, not the mesh resolution.
- /// </summary>
+        /// <summary>
+        /// Draws a red sphere at the last Reveal Symmetry click position.
+        ///
+        /// Used as a visual marker: the user clicks in 3D space to generate
+        /// a symmetry-equivalent molecule there. The red dot shows exactly
+        /// where the click landed.
+        ///
+        /// ⚠️ Size is hard-coded to 0.5 — intentionally larger than atoms
+        /// so the marker stays visible even at typical zoom-out levels.
+        ///
+        /// ⚠️ Uses _smallBallMeshes (smaller, cheaper than big ball) but
+        /// with a large scale factor. The visual size comes from the
+        /// matrix scale, not the mesh resolution.
+        /// </summary>
         private void DrawRevealClickPosition(Matrix scaleRotate)
         {
             if (_cachedSmallBallMeshes == null || _smallBallTransforms == null) return;
             if (_graphicsDevice == null) return;
 
- // ═══ Save the previous material ═══
+            // ═══ Save the previous material ═══
             Vector3 origDiffuse = _effectCache.DiffuseColor;
             Vector3 origAmbient = _effectCache.AmbientLightColor;
             Vector3 origLightDiffuse = _effectCache.LightDiffuseColor;
@@ -118,7 +118,7 @@ namespace Tal.DrawMethods
             Vector3 origLightSpecular = _effectCache.LightSpecularColor;
             float origAlpha = _effectCache.Alpha;
 
- // ═══ Marker material: pure red with full specular ═══
+            // ═══ Marker material: pure red with full specular ═══
             Vector3 redColor = new Vector3(1.0f, 0.0f, 0.0f);
             _effectCache.DiffuseColor = redColor;
             _effectCache.AmbientLightColor = Vector3.One * 0.5f;
@@ -127,13 +127,13 @@ namespace Tal.DrawMethods
             _effectCache.LightSpecularColor = Vector3.One;
             _effectCache.Alpha = 1.0f;
 
- // ⚠️ Hard-coded 0.5 scale — see docstring
+            // ⚠️ Hard-coded 0.5 scale — see docstring
             const float size = 0.5f;
 
             Matrix world = Matrix.CreateScale(size, size, size)
  * Matrix.CreateTranslation(RevealClickPosition);
 
- // ═══ Draw sphere mesh ═══
+            // ═══ Draw sphere mesh ═══
             foreach (ModelMesh mesh in _cachedSmallBallMeshes)
             {
                 Matrix worldMatrix = _smallBallTransforms[mesh.ParentBone.Index] * world * scaleRotate;
@@ -142,7 +142,7 @@ namespace Tal.DrawMethods
                 mesh.Draw();
             }
 
- // ═══ Restore material ═══
+            // ═══ Restore material ═══
             _effectCache.DiffuseColor = origDiffuse;
             _effectCache.AmbientLightColor = origAmbient;
             _effectCache.LightDiffuseColor = origLightDiffuse;

@@ -18,7 +18,7 @@ namespace Tal.Forms
 
         /// <summary>
         /// NDC ↔ pixel conversion scale for offset sliders.
-        /// Suwak -100..+100 px ↔ NDC -0.2..+0.2 (typowy viewport ~1000 px).
+        /// Slider -100..+100 px ↔ NDC -0.2..+0.2 (typical viewport ~1000 px).
         /// </summary>
         private const float OffsetNdcToSlider = 500f;
 
@@ -40,7 +40,7 @@ namespace Tal.Forms
 
         private void InitializeCustomComponents()
         {
-            // Podpinamy zdarzenia
+            // Subscribe to the events
             _chkLabels.CheckedChanged += ChkLabels_CheckedChanged;
             _trackFontSize.Scroll += TrackFontSize_Scroll;
             _btnFontColor.Click += BtnFontColor_Click;
@@ -74,7 +74,7 @@ namespace Tal.Forms
 
         private void TrackFontSize_Scroll(object sender, EventArgs e)
         {
-            // ⭐ SKALA OD 0.1 DO 2.0 (krok 0.05)
+            // ⭐ SCALE FROM 0.1 TO 2.0 (step 0.05)
             float scale = _trackFontSize.Value / 20f + 0.1f;
             Flags.Instance.LabelScale = scale;
             _labelFontSize.Text = scale.ToString("F2") + "x";
@@ -140,7 +140,7 @@ namespace Tal.Forms
 
         private void TrackOffsetX_Scroll(object sender, EventArgs e)
         {
-            // ⭐ Suwak -100..100 px → NDC -0.2..+0.2
+            // ⭐ Slider -100..100 px → NDC -0.2..+0.2
             float ndc = _trackOffsetX.Value / OffsetNdcToSlider;
             Flags.Instance.LabelOffsetX = ndc;
 
@@ -151,7 +151,7 @@ namespace Tal.Forms
 
         private void TrackOffsetY_Scroll(object sender, EventArgs e)
         {
-            // ⭐ Suwak -100..100 px → NDC -0.2..+0.2
+            // ⭐ Slider -100..100 px → NDC -0.2..+0.2
             float ndc = _trackOffsetY.Value / OffsetNdcToSlider;
             Flags.Instance.LabelOffsetY = ndc;
 
@@ -172,7 +172,7 @@ namespace Tal.Forms
             Flags.Instance.LabelOffsetX = 0f;
             Flags.Instance.LabelOffsetY = -0.04f;
 
-            // ⭐ Reset fontu
+            // ⭐ Font reset
             Flags.Instance.LabelFontName = "Segoe UI";
             Flags.Instance.LabelFontBold = false;
             Flags.Instance.LabelFontItalic = false;

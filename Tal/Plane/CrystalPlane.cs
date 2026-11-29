@@ -13,7 +13,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using Vector3 = Microsoft.Xna.Framework.Vector3;
 
-namespace Tal.Core.PowderDiffraction
+namespace Tal.Planes
 {
     public enum CrystalPlaneType
     {
@@ -31,10 +31,10 @@ namespace Tal.Core.PowderDiffraction
         Hydrogen
     }
 
- /// <summary>
- /// Represents a crystallographic plane in 3D space
- /// z gotowymi punktami do drawing.
- /// </summary>
+    /// <summary>
+    /// Represents a crystallographic plane in 3D space
+    /// with ready-made points for drawing.
+    /// </summary>
     public class CrystalPlane
     {
         public Guid Id { get; set; } = Guid.NewGuid();
@@ -45,29 +45,29 @@ namespace Tal.Core.PowderDiffraction
         public bool ShowLabel { get; set; } = true;
         public bool Transparent { get; set; } = true;
 
- // For MeanPlane
+        // For MeanPlane
         public AtomSelectionMode SelectionMode { get; set; } = AtomSelectionMode.PickedMolecule;
         public List<int> AtomIndices { get; set; } = new List<int>();
         public int AtomCount => AtomIndices.Count;
 
- // For HKL
+        // For HKL
         public int H { get; set; }
         public int K { get; set; }
         public int L { get; set; }
 
- // Równanie planes: ax + by + cz + d = 0
+        // Plane equation: ax + by + cz + d = 0
         public double A { get; set; }
         public double B { get; set; }
         public double C { get; set; }
         public double D { get; set; }
 
- // Plane centre (Cartesian coordinates, shifted by -MoleculeShift)
+        // Plane centre (Cartesian coordinates, shifted by -MoleculeShift)
         public Vector3 Center { get; set; }
 
- // 4 corners rectangle do drawing (coordinates Cartesian, shifted)
+        // 4 corners rectangle do drawing (coordinates Cartesian, shifted)
         public Vector3[] Corners { get; set; } = new Vector3[4];
 
- // Rozmiar planes (radius rectangle)
+        // Plane size (rectangle radius)
         public float Size { get; set; } = 10f;
 
         public string GetDescription()

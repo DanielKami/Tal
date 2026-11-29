@@ -12,13 +12,13 @@ using Microsoft.Xna.Framework;
 
 namespace Tal.Calculate
 {
- /// <summary>
- /// Gasteiger-Marsili PEOE (Partial Equalization of Orbital Electronegativity) charge calculator.
- /// Based on: Gasteiger, J. and Marsili, M. (1980) Tetrahedron 36, 3219-3228
- /// 
- /// This algorithm iteratively equalizes electronegativities across bonds
- /// to compute partial atomic charges consistent with molecular structure.
- /// </summary>
+    /// <summary>
+    /// Gasteiger-Marsili PEOE (Partial Equalization of Orbital Electronegativity) charge calculator.
+    /// Based on: Gasteiger, J. and Marsili, M. (1980) Tetrahedron 36, 3219-3228
+    /// 
+    /// This algorithm iteratively equalizes electronegativities across bonds
+    /// to compute partial atomic charges consistent with molecular structure.
+    /// </summary>
     public class PEOEChargeCalculator
     {
         #region Constants
@@ -31,10 +31,10 @@ namespace Tal.Calculate
 
         #region Gasteiger Parameters
 
- /// <summary>
- /// Gasteiger parameters for electronegativity calculation:
- /// χ = a + b*q + c*q²
- /// </summary>
+        /// <summary>
+        /// Gasteiger parameters for electronegativity calculation:
+        /// χ = a + b*q + c*q²
+        /// </summary>
         private class GasteigerParams
         {
             public float a, b, c;
@@ -48,47 +48,47 @@ namespace Tal.Calculate
 
         private static readonly Dictionary<int, GasteigerParams> GASTEIGER_PARAMS = new Dictionary<int, GasteigerParams>()
         {
- // Hydrogen
+            // Hydrogen
             { 1, new GasteigerParams(7.17f, 6.24f, -0.56f) },
             
- // Carbon: sp3, sp2, sp
+            // Carbon: sp3, sp2, sp
             { 6, new GasteigerParams(7.98f, 9.18f, 1.88f) },
             { 60, new GasteigerParams(8.79f, 9.32f, 1.51f) },
             { 600, new GasteigerParams(10.39f, 9.45f, 0.73f) },
             { 666, new GasteigerParams(8.79f, 9.32f, 1.51f) }, // Aromatic carbon
             
- // Nitrogen: sp3, sp2, sp
+            // Nitrogen: sp3, sp2, sp
             { 7, new GasteigerParams(11.54f, 10.82f, 1.36f) },
             { 70, new GasteigerParams(12.87f, 11.15f, 0.85f) },
             { 700, new GasteigerParams(17.68f, 12.70f, -0.27f) },
             { 777, new GasteigerParams(12.87f, 11.15f, 0.85f) }, // Aromatic nitrogen
             
- // Oxygen: sp3, sp2
+            // Oxygen: sp3, sp2
             { 8, new GasteigerParams(14.18f, 12.92f, 1.39f) },
             { 80, new GasteigerParams(17.07f, 13.79f, 0.47f) },
             
- // Fluorine
+            // Fluorine
             { 9, new GasteigerParams(14.66f, 13.85f, 2.31f) },
             
- // Phosphorus
+            // Phosphorus
             { 15, new GasteigerParams(8.90f, 8.32f, 1.58f) },
             { 150, new GasteigerParams(9.50f, 8.80f, 1.70f) },
             
- // Sulfur
+            // Sulfur
             { 16, new GasteigerParams(10.14f, 9.13f, 1.38f) },
             { 160, new GasteigerParams(10.80f, 9.60f, 1.50f) },
             { 166, new GasteigerParams(10.80f, 9.60f, 1.50f) }, // Aromatic sulfur
             
- // Chlorine
+            // Chlorine
             { 17, new GasteigerParams(12.31f, 10.84f, 1.512f) },
             
- // Bromine
+            // Bromine
             { 35, new GasteigerParams(11.44f, 9.63f, 1.31f) },
             
- // Iodine
+            // Iodine
             { 53, new GasteigerParams(9.88f, 7.95f, 0.945f) },
             
- // Silicon
+            // Silicon
             { 14, new GasteigerParams(8.50f, 7.80f, 1.50f) },
         };
 
@@ -96,14 +96,14 @@ namespace Tal.Calculate
 
         #region Bond Length Tables
 
- /// <summary>
- /// Bond length tables for determining bond order from distance.
- /// </summary>
+        /// <summary>
+        /// Bond length tables for determining bond order from distance.
+        /// </summary>
         private static class BondLengthTables
         {
             public static readonly Dictionary<string, float> BondLengths = new Dictionary<string, float>()
             {
- // Carbon bonds
+                // Carbon bonds
                 { "C-C", 1.54f }, { "C=C", 1.34f }, { "C#C", 1.20f },
                 { "C-N", 1.47f }, { "C=N", 1.30f }, { "C#N", 1.16f },
                 { "C-O", 1.43f }, { "C=O", 1.21f },
@@ -111,33 +111,33 @@ namespace Tal.Calculate
                 { "C-P", 1.84f },
                 { "C-H", 1.09f },
                 
- // Nitrogen bonds
+                // Nitrogen bonds
                 { "N-N", 1.45f }, { "N=N", 1.25f }, { "N#N", 1.10f },
                 { "N-O", 1.40f }, { "N=O", 1.22f },
                 { "N-H", 1.01f },
                 
- // Oxygen bonds
+                // Oxygen bonds
                 { "O-O", 1.48f }, { "O=O", 1.21f },
                 { "O-H", 0.96f },
                 
- // Phosphorus bonds
+                // Phosphorus bonds
                 { "P-O", 1.63f }, { "P=O", 1.48f },
                 { "P-S", 2.10f }, { "P=S", 1.95f },
                 
- // Sulfur bonds
+                // Sulfur bonds
                 { "S-O", 1.58f }, { "S=O", 1.43f },
                 { "S-S", 2.05f }, { "S=S", 1.89f },
                 { "S-H", 1.34f },
                 
- // Hydrogen
+                // Hydrogen
                 { "H-H", 0.74f },
             };
 
             public const float TOLERANCE = 0.10f;
 
- /// <summary>
- /// Determines bond order based on atomic numbers and distance.
- /// </summary>
+            /// <summary>
+            /// Determines bond order based on atomic numbers and distance.
+            /// </summary>
             public static int GetBondOrder(int z1, int z2, float distance)
             {
                 int[] possibleOrders = GetPossibleBondOrders(z1, z2);
@@ -172,24 +172,7 @@ namespace Tal.Calculate
             }
 
             private static string GetElementSymbol(int atomicNumber)
-            {
-                string[] symbols = {
-                    "", "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne",
-                    "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca",
-                    "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn",
-                    "Ga", "Ge", "As", "Se", "Br", "Kr", "Rb", "Sr", "Y", "Zr",
-                    "Nb", "Mo", "Tc", "Ru", "Rh", "Pd", "Ag", "Cd", "In", "Sn",
-                    "Sb", "Te", "I", "Xe", "Cs", "Ba", "La", "Ce", "Pr", "Nd",
-                    "Pm", "Sm", "Eu", "Gd", "Tb", "Dy", "Ho", "Er", "Tm", "Yb",
-                    "Lu", "Hf", "Ta", "W", "Re", "Os", "Ir", "Pt", "Au", "Hg",
-                    "Tl", "Pb", "Bi", "Po", "At", "Rn", "Fr", "Ra", "Ac", "Th",
-                    "Pa", "U", "Np", "Pu", "Am", "Cm", "Bk", "Cf"
-                };
-
-                if (atomicNumber > 0 && atomicNumber < symbols.Length)
-                    return symbols[atomicNumber];
-                return "X";
-            }
+                => ElementTable.GetSymbol(atomicNumber, "X");
 
             private static int[] GetPossibleBondOrders(int z1, int z2)
             {
@@ -234,7 +217,7 @@ namespace Tal.Calculate
                 MAX_CHARGE[i] = 0.0f;
             }
 
- // Set charge limits for common elements
+            // Set charge limits for common elements
             MIN_CHARGE[1] = -0.50f; MAX_CHARGE[1] = 1.50f;  // H
             MIN_CHARGE[6] = -1.00f; MAX_CHARGE[6] = 1.00f;  // C
             MIN_CHARGE[7] = -1.50f; MAX_CHARGE[7] = 1.50f;  // N
@@ -253,18 +236,18 @@ namespace Tal.Calculate
 
         private Molecule _molecule;
 
- // Results
+        // Results
         private float[] _finalCharges;
         private Dictionary<int, float> _asymmetricCharges = new Dictionary<int, float>();
         private HashSet<int> _aromaticAtoms = new HashSet<int>();
         private bool _aromaticDetectionDone = false;
         private Dictionary<int, bool> _asymmetricAromaticity = new Dictionary<int, bool>();
 
- // Cache
+        // Cache
         private Dictionary<string, int> _asymmetricIndexMap;
         private bool _indexMapBuilt = false;
 
- // Reusable buffers
+        // Reusable buffers
         private float[] _tempCharges;
         private float[] _tempNewCharges;
         private int[] _tempHybridizationCodes;
@@ -277,26 +260,26 @@ namespace Tal.Calculate
 
         #region Public Properties
 
- /// <summary>Total charge of the molecule after calculation.</summary>
+        /// <summary>Total charge of the molecule after calculation.</summary>
         public float TotalCharge { get; private set; }
 
- /// <summary>Number of iterations used.</summary>
+        /// <summary>Number of iterations used.</summary>
         public int IterationsUsed { get; private set; }
 
- /// <summary>Whether the calculation converged.</summary>
+        /// <summary>Whether the calculation converged.</summary>
         public bool IsConverged { get; private set; }
 
- /// <summary>Final maximum charge change in the last iteration.</summary>
+        /// <summary>Final maximum charge change in the last iteration.</summary>
         public float FinalMaxChange { get; private set; }
 
         #endregion
 
         #region Constructor
 
- /// <summary>
- /// Initializes a new instance of the PEOEChargeCalculator.
- /// </summary>
- /// <param name="molecule">The molecule to calculate charges for.</param>
+        /// <summary>
+        /// Initializes a new instance of the PEOEChargeCalculator.
+        /// </summary>
+        /// <param name="molecule">The molecule to calculate charges for.</param>
         public PEOEChargeCalculator(Molecule molecule)
         {
             _molecule = molecule;
@@ -310,9 +293,9 @@ namespace Tal.Calculate
 
         #region Main Calculation Method
 
- /// <summary>
- /// Calculates partial atomic charges using the PEOE algorithm.
- /// </summary>
+        /// <summary>
+        /// Calculates partial atomic charges using the PEOE algorithm.
+        /// </summary>
         public void CalculateCharges()
         {
             if (_molecule == null)
@@ -330,7 +313,7 @@ namespace Tal.Calculate
             int nAtoms = _molecule.SymetryEquivalents.Count;
             System.Diagnostics.Debug.WriteLine($"[PEOE] Calculating charges for {nAtoms} symmetry equivalents");
 
- // Initialize buffers
+            // Initialize buffers
             InitializeBuffers(nAtoms);
 
             float[] charges = _tempCharges;
@@ -344,7 +327,7 @@ namespace Tal.Calculate
             List<int>[] neighbors = _tempNeighbors;
             List<float>[] neighborDistances = _tempNeighborDistances;
 
- // Copy data
+            // Copy data
             for (int i = 0; i < nAtoms; i++)
             {
                 tempAtoms[i] = _molecule.SymetryEquivalents[i];
@@ -356,7 +339,7 @@ namespace Tal.Calculate
                 _tempNeighborDistances[i].Clear();
             }
 
- // Convert to Cartesian coordinates
+            // Convert to Cartesian coordinates
             Matrix U = Matrix.Transpose(_molecule.FractionaltoCarttesianMatrix(0, 0, 0));
             for (int i = 0; i < nAtoms; i++)
             {
@@ -364,20 +347,20 @@ namespace Tal.Calculate
                 cartCoords[i] = Vector3.Transform(frac, U);
             }
 
- // Build bonds
+            // Build bonds
             BuildBonds(nAtoms, cartCoords, occupancies, atomicNumbers, neighbors, neighborDistances);
 
- // Detect aromatic rings
+            // Detect aromatic rings
             DetectAromaticRings(neighbors, tempAtoms);
 
- // Determine hybridization
+            // Determine hybridization
             for (int i = 0; i < nAtoms; i++)
             {
                 hybridizationCodes[i] = DetermineHybridization(i, neighbors, neighborDistances, tempAtoms);
                 paramsList[i] = GetGasteigerParams(hybridizationCodes[i]);
             }
 
- // Iterative charge equilibration
+            // Iterative charge equilibration
             bool converged = false;
             int iteration = 0;
             float finalMaxChange = 0;
@@ -387,7 +370,7 @@ namespace Tal.Calculate
             {
                 float maxChange = 0.0f;
 
- // Calculate electronegativity values (χ)
+                // Calculate electronegativity values (χ)
                 for (int i = 0; i < nAtoms; i++)
                 {
                     var p = paramsList[i];
@@ -395,7 +378,7 @@ namespace Tal.Calculate
                     chiValues[i] = p.a + p.b * q + p.c * q * q;
                 }
 
- // Update charges
+                // Update charges
                 for (int i = 0; i < nAtoms; i++)
                 {
                     int bondCount = neighbors[i].Count;
@@ -422,7 +405,7 @@ namespace Tal.Calculate
                     float rawCharge = charges[i] + totalDelta;
                     float newCharge = charges[i] + DAMPING_FACTOR * (rawCharge - charges[i]);
 
- // Apply charge limits
+                    // Apply charge limits
                     if (atomicNumbers[i] > 0 && atomicNumbers[i] < MIN_CHARGE.Length)
                     {
                         newCharge = Math.Clamp(newCharge, MIN_CHARGE[atomicNumbers[i]], MAX_CHARGE[atomicNumbers[i]]);
@@ -444,7 +427,7 @@ namespace Tal.Calculate
                 }
             }
 
- // Store results
+            // Store results
             _finalCharges = new float[nAtoms];
             for (int i = 0; i < nAtoms; i++)
             {
@@ -459,7 +442,7 @@ namespace Tal.Calculate
             IsConverged = converged;
             FinalMaxChange = finalMaxChange;
 
- // Update molecule charge ranges
+            // Update molecule charge ranges
             float minCharge = float.MaxValue, maxCharge = float.MinValue;
             for (int i = 0; i < _finalCharges.Length; i++)
             {
@@ -469,7 +452,7 @@ namespace Tal.Calculate
             _molecule.ChargeMin = minCharge;
             _molecule.ChargeMax = maxCharge;
 
- // Map charges to asymmetric part
+            // Map charges to asymmetric part
             MapChargesToAsymmetricPart(charges, tempAtoms);
 
             System.Diagnostics.Debug.WriteLine($"[PEOE] Done: {nAtoms} atoms, {IterationsUsed} iterations, converged={IsConverged}, total={TotalCharge:F4}");
@@ -479,10 +462,10 @@ namespace Tal.Calculate
 
         #region Shared Topology
 
- /// <summary>
- /// Bond topology of the symmetry-equivalent atoms (bonds from covalent/vdW radii, hybridization codes).
- /// Shared by the PEOE and the SQE calculator so that both models see exactly the same bonds.
- /// </summary>
+        /// <summary>
+        /// Bond topology of the symmetry-equivalent atoms (bonds from covalent/vdW radii, hybridization codes).
+        /// Shared by the PEOE and the SQE calculator so that both models see exactly the same bonds.
+        /// </summary>
         internal sealed class ChargeTopology
         {
             public int Count;
@@ -495,10 +478,10 @@ namespace Tal.Calculate
             public int[] HybridizationCodes;
         }
 
- /// <summary>
- /// Builds the bond topology of <paramref name="molecule"/>.SymetryEquivalents.
- /// Returns null when there are no atoms.
- /// </summary>
+        /// <summary>
+        /// Builds the bond topology of <paramref name="molecule"/>.SymetryEquivalents.
+        /// Returns null when there are no atoms.
+        /// </summary>
         internal static ChargeTopology BuildTopology(Molecule molecule)
         {
             if (molecule == null || molecule.SymetryEquivalents == null || molecule.SymetryEquivalents.Count == 0)
@@ -548,9 +531,9 @@ namespace Tal.Calculate
 
         #region Buffer Initialization
 
- /// <summary>
- /// Initializes reusable buffers for the calculation.
- /// </summary>
+        /// <summary>
+        /// Initializes reusable buffers for the calculation.
+        /// </summary>
         private void InitializeBuffers(int size)
         {
             if (_tempCharges == null || _tempCharges.Length < size)
@@ -577,9 +560,9 @@ namespace Tal.Calculate
 
         #region Bond Building
 
- /// <summary>
- /// Builds covalent bonds based on distance and atomic radii.
- /// </summary>
+        /// <summary>
+        /// Builds covalent bonds based on distance and atomic radii.
+        /// </summary>
         private void BuildBonds(int nAtoms, Vector3[] cartCoords, float[] occupancies, int[] atomicNumbers,
                                 List<int>[] neighbors, List<float>[] neighborDistances)
         {
@@ -613,9 +596,9 @@ namespace Tal.Calculate
             }
         }
 
- /// <summary>
- /// Determines if an atomic number belongs to a metal.
- /// </summary>
+        /// <summary>
+        /// Determines if an atomic number belongs to a metal.
+        /// </summary>
         private bool IsMetal(int atomicNumber)
         {
             return atomicNumber == 3 || atomicNumber >= 11 && atomicNumber <= 14 ||
@@ -629,22 +612,22 @@ namespace Tal.Calculate
 
         #region Aromatic Detection
 
- /// <summary>
- /// Detects aromatic rings in the molecule (simplified version).
- /// </summary>
+        /// <summary>
+        /// Detects aromatic rings in the molecule (simplified version).
+        /// </summary>
         private void DetectAromaticRings(List<int>[] neighbors, Molecule.AtomSimple[] atoms)
         {
             _aromaticAtoms.Clear();
             _aromaticDetectionDone = false;
 
- // Simple aromatic detection - look for 6-membered rings with alternating bonds
- // This is a simplified version; full implementation would use more sophisticated algorithms
+            // Simple aromatic detection - look for 6-membered rings with alternating bonds
+            // This is a simplified version; full implementation would use more sophisticated algorithms
             _aromaticDetectionDone = true;
         }
 
- /// <summary>
- /// Checks if an atom is aromatic.
- /// </summary>
+        /// <summary>
+        /// Checks if an atom is aromatic.
+        /// </summary>
         private bool IsAromatic(int atomIndex)
         {
             return _aromaticAtoms.Contains(atomIndex);
@@ -654,9 +637,9 @@ namespace Tal.Calculate
 
         #region Hybridization Determination
 
- /// <summary>
- /// Determines the hybridization state of an atom.
- /// </summary>
+        /// <summary>
+        /// Determines the hybridization state of an atom.
+        /// </summary>
         private int DetermineHybridization(int atomIndex, List<int>[] neighbors, List<float>[] neighborDistances,
                                            Molecule.AtomSimple[] atoms)
         {
@@ -683,7 +666,7 @@ namespace Tal.Calculate
                 float distance = neighborDistances[atomIndex][b];
                 int neighborZ = atoms[neighborIdx].AtomicNumber;
 
- // Determine bond order from distance
+                // Determine bond order from distance
                 int bondOrder = BondLengthTables.GetBondOrder(atomicNumber, neighborZ, distance);
 
                 if (bondOrder > maxBondOrder) maxBondOrder = bondOrder;
@@ -691,7 +674,7 @@ namespace Tal.Calculate
                 if (bondOrder == 3) tripleBondCount++;
             }
 
- // Carbon hybridization
+            // Carbon hybridization
             if (atomicNumber == 6)
             {
                 if (tripleBondCount > 0 || maxBondOrder == 3) return 600; // sp
@@ -702,7 +685,7 @@ namespace Tal.Calculate
                 return 6;
             }
 
- // Nitrogen hybridization
+            // Nitrogen hybridization
             if (atomicNumber == 7)
             {
                 if (tripleBondCount > 0 || maxBondOrder == 3) return 700; // sp
@@ -712,7 +695,7 @@ namespace Tal.Calculate
                 return 7;
             }
 
- // Oxygen hybridization
+            // Oxygen hybridization
             if (atomicNumber == 8)
             {
                 if (doubleBondCount > 0 || maxBondOrder == 2) return 80;  // sp2
@@ -721,7 +704,7 @@ namespace Tal.Calculate
                 return 8;
             }
 
- // Sulfur hybridization
+            // Sulfur hybridization
             if (atomicNumber == 16)
             {
                 if (doubleBondCount > 0 || maxBondOrder == 2) return 160; // sp2
@@ -731,9 +714,9 @@ namespace Tal.Calculate
             return atomicNumber;
         }
 
- /// <summary>
- /// Gets Gasteiger parameters for a hybridization code.
- /// </summary>
+        /// <summary>
+        /// Gets Gasteiger parameters for a hybridization code.
+        /// </summary>
         private GasteigerParams GetGasteigerParams(int hybridizationCode)
         {
             if (GASTEIGER_PARAMS.ContainsKey(hybridizationCode))
@@ -744,7 +727,7 @@ namespace Tal.Calculate
             if (GASTEIGER_PARAMS.ContainsKey(baseCode))
                 return GASTEIGER_PARAMS[baseCode];
 
- // Default to carbon sp3 parameters
+            // Default to carbon sp3 parameters
             return new GasteigerParams(7.98f, 9.18f, 1.88f);
         }
 
@@ -752,9 +735,9 @@ namespace Tal.Calculate
 
         #region Charge Normalization
 
- /// <summary>
- /// Normalizes charges to preserve total charge neutrality.
- /// </summary>
+        /// <summary>
+        /// Normalizes charges to preserve total charge neutrality.
+        /// </summary>
         private void NormalizeCharges(float[] charges, float[] occupancies, int[] atomicNumbers)
         {
             float totalOcc = 0.0f;
@@ -811,9 +794,9 @@ namespace Tal.Calculate
             }
         }
 
- /// <summary>
- /// Calculates the total charge of the molecule.
- /// </summary>
+        /// <summary>
+        /// Calculates the total charge of the molecule.
+        /// </summary>
         private float CalculateTotalCharge(float[] charges, float[] occupancies)
         {
             float sum = 0.0f;
@@ -828,9 +811,9 @@ namespace Tal.Calculate
 
         #region Mapping to Asymmetric Part
 
- /// <summary>
- /// Maps charges from symmetry equivalents to the asymmetric unit.
- /// </summary>
+        /// <summary>
+        /// Maps charges from symmetry equivalents to the asymmetric unit.
+        /// </summary>
         private void MapChargesToAsymmetricPart(float[] charges, Molecule.AtomSimple[] tempAtoms)
         {
             if (_molecule.AsymmetricPart == null || _molecule.AsymmetricPart.Count == 0) return;
@@ -873,9 +856,9 @@ namespace Tal.Calculate
             }
         }
 
- /// <summary>
- /// Builds a map from fractional coordinates to asymmetric atom indices.
- /// </summary>
+        /// <summary>
+        /// Builds a map from fractional coordinates to asymmetric atom indices.
+        /// </summary>
         private void BuildAsymmetricIndexMap()
         {
             if (_indexMapBuilt) return;
@@ -895,9 +878,9 @@ namespace Tal.Calculate
             _indexMapBuilt = true;
         }
 
- /// <summary>
- /// Generates a unique key for fractional coordinates.
- /// </summary>
+        /// <summary>
+        /// Generates a unique key for fractional coordinates.
+        /// </summary>
         private string GetAtomKey(float x, float y, float z)
         {
             int ix = (int)Math.Round(x * 1000);
@@ -906,9 +889,9 @@ namespace Tal.Calculate
             return $"{ix},{iy},{iz}";
         }
 
- /// <summary>
- /// Finds the corresponding asymmetric atom index for a symmetry equivalent.
- /// </summary>
+        /// <summary>
+        /// Finds the corresponding asymmetric atom index for a symmetry equivalent.
+        /// </summary>
         private int FindAsymmetricAtomIndex(Molecule.AtomSimple symAtom)
         {
             if (!_indexMapBuilt)
@@ -933,9 +916,9 @@ namespace Tal.Calculate
 
         #region Public Getters
 
- /// <summary>
- /// Gets the charge for a symmetry equivalent atom.
- /// </summary>
+        /// <summary>
+        /// Gets the charge for a symmetry equivalent atom.
+        /// </summary>
         public float GetChargeForSymmetryEquivalent(int index)
         {
             if (_finalCharges != null && index >= 0 && index < _finalCharges.Length)
@@ -943,9 +926,9 @@ namespace Tal.Calculate
             return 0.0f;
         }
 
- /// <summary>
- /// Gets the charge for an asymmetric atom.
- /// </summary>
+        /// <summary>
+        /// Gets the charge for an asymmetric atom.
+        /// </summary>
         public float GetAsymmetricCharge(int asymIndex)
         {
             if (_asymmetricCharges.ContainsKey(asymIndex))
@@ -953,17 +936,17 @@ namespace Tal.Calculate
             return 0.0f;
         }
 
- /// <summary>
- /// Gets the final charges array.
- /// </summary>
+        /// <summary>
+        /// Gets the final charges array.
+        /// </summary>
         public float[] GetFinalCharges()
         {
             return _finalCharges;
         }
 
- /// <summary>
- /// Gets all asymmetric charges.
- /// </summary>
+        /// <summary>
+        /// Gets all asymmetric charges.
+        /// </summary>
         public Dictionary<int, float> GetAllAsymmetricCharges()
         {
             return new Dictionary<int, float>(_asymmetricCharges);

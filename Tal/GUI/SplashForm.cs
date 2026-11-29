@@ -17,10 +17,18 @@ namespace Tal
     /// </summary>
     public class SplashForm : Form
     {
-        private readonly Panel _dotPanel;
+        private readonly BufferedPanel _dotPanel;
         private readonly System.Windows.Forms.Timer _timer;
         private int _dotCount;
+        private readonly System.Diagnostics.Stopwatch _shownFor = new System.Diagnostics.Stopwatch();
         private const int MaxDots = 40;
+
+        /// <summary>
+        /// How long the splash stays on screen (ms). Kept at 2 s on purpose: the window is
+        /// reserved for future content (e.g. an announcement / advertisement area).
+        /// The dots fill exactly once during this time; then the splash closes itself.
+        /// </summary>
+        public const int DisplayMs = 2000;
         private const int DotSize = 8;
         private const int DotGap = 6;
 
@@ -32,6 +40,7 @@ namespace Tal
             TopMost = true;
             ClientSize = new Size(800, 450);
             BackColor = Color.FromArgb(10, 20, 45);
+            DoubleBuffered = true;
 
             var pic = new PictureBox
             {
@@ -42,7 +51,7 @@ namespace Tal
             Controls.Add(pic);
 
             // Footer: loading dots + version + Friend
-            _dotPanel = new Panel
+            _dotPanel = new BufferedPanel
             {
                 Dock = DockStyle.Bottom,
                 Height = 52,
@@ -52,15 +61,46 @@ namespace Tal
             Controls.Add(_dotPanel);
             _dotPanel.BringToFront();
 
-            _timer = new System.Windows.Forms.Timer { Interval = 40 };
+            _timer = new System.Windows.Forms.Timer { Interval = DisplayMs / MaxDots };
             _timer.Tick += (s, e) =>
             {
-                _dotCount++;
-                if (_dotCount > MaxDots) _dotCount = 0;
-                _dotPanel.Invalidate();
+                // only the row of dots is redrawn, and only when a dot was added
+                if (_dotCount < MaxDots)
+                {
+                    _dotCount++;
+                    _dotPanel.Invalidate(DotRowBounds());
+                }
+                if (_shownFor.ElapsedMilliseconds >= DisplayMs)
+                {
+                    _timer.Stop();
+                    Close();
+                }
             };
-            _timer.Start();
+            Shown += (s, e) => { _shownFor.Restart(); _timer.Start(); };
+            FormClosed += (s, e) => { _timer.Stop(); _timer.Dispose(); };
         }
+
+        /// <summary>
+        /// Footer panel drawn through an off-screen buffer (OptimizedDoubleBuffer + AllPaintingInWmPaint):
+        /// background and dots are painted into the back buffer, which then replaces the visible frame in
+        /// one step. With a plain Panel every Invalidate first erased the background on screen and then
+        /// painted the dots — the dots flickered (until 3.7.6).
+        /// </summary>
+        private sealed class BufferedPanel : Panel
+        {
+            public BufferedPanel()
+            {
+                SetStyle(ControlStyles.OptimizedDoubleBuffer |
+                         ControlStyles.AllPaintingInWmPaint |
+                         ControlStyles.UserPaint |
+                         ControlStyles.ResizeRedraw, true);
+                UpdateStyles();
+            }
+        }
+
+        /// <summary>Area of the loading dots inside the footer (the part that changes).</summary>
+        private static Rectangle DotRowBounds() =>
+            new Rectangle(0, 0, 8 + MaxDots * (DotSize + DotGap) + 8, 8 + DotSize + 8);
 
         private void DotPanel_Paint(object sender, PaintEventArgs e)
         {

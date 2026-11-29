@@ -13,10 +13,10 @@ using System.Text.Json;
 
 namespace Tal.Parsers
 {
- /// <summary>
- /// Zarządza listą ostatnio otwieranych files.
- /// Przechowuje ją w %LocalAppData%\Tal\RecentFiles.json
- /// </summary>
+    /// <summary>
+    /// Manages the list of recently opened files.
+    /// Stores it in %LocalAppData%\Tal\RecentFiles.json
+    /// </summary>
     public sealed class RecentFilesManager
     {
         #region Singleton
@@ -60,9 +60,9 @@ namespace Tal.Parsers
 
         #region Public API
 
- /// <summary>
- /// Returns kopię list (without modyfikacji original).
- /// </summary>
+        /// <summary>
+        /// Returns a copy of the list (the original is not modified).
+        /// </summary>
         public IReadOnlyList<string> GetFiles()
         {
             lock (_lock)
@@ -71,10 +71,10 @@ namespace Tal.Parsers
             }
         }
 
- /// <summary>
- /// Adde plik na początek list. Deduplikuje (case-insensitive),
- /// przesuwa existcy wpis na górę.
- /// </summary>
+        /// <summary>
+        /// Adds a file to the top of the list. Removes duplicates (case-insensitive),
+        /// moving an existing entry to the top.
+        /// </summary>
         public void Add(string filePath)
         {
             if (string.IsNullOrWhiteSpace(filePath))
@@ -87,19 +87,19 @@ namespace Tal.Parsers
             }
             catch
             {
-                return; // np. nieprawidłowa ścieżka
+                return; // e.g. an invalid path
             }
 
             lock (_lock)
             {
- // Remove duplikat (case-insensitive)
+                // Remove duplikat (case-insensitive)
                 _files.RemoveAll(p =>
                     string.Equals(p, fullPath, StringComparison.OrdinalIgnoreCase));
 
- // Insert na początek
+                // Insert at the top
                 _files.Insert(0, fullPath);
 
- // Przytnij do MaxEntries
+                // Trim to MaxEntries
                 if (_files.Count > MaxEntries)
                     _files.RemoveRange(MaxEntries, _files.Count - MaxEntries);
 
@@ -107,9 +107,9 @@ namespace Tal.Parsers
             }
         }
 
- /// <summary>
- /// Usuwa wpis z list (np. when plik already nie exists).
- /// </summary>
+        /// <summary>
+        /// Removes an entry from the list (e.g. when the file no longer exists).
+        /// </summary>
         public void Remove(string filePath)
         {
             if (string.IsNullOrWhiteSpace(filePath)) return;
@@ -124,9 +124,9 @@ namespace Tal.Parsers
             }
         }
 
- /// <summary>
- /// Clears całą list.
- /// </summary>
+        /// <summary>
+        /// Clears the whole list.
+        /// </summary>
         public void Clear()
         {
             lock (_lock)
@@ -157,7 +157,7 @@ namespace Tal.Parsers
                 {
                     _files.Clear();
 
- // Filter: only existce pliki, without duplikatów
+                    // Filter: only existing files, no duplicates
                     var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (var path in loaded)
                     {
@@ -171,7 +171,7 @@ namespace Tal.Parsers
                         }
                         catch
                         {
- // ignore — np. nieprawidłowa ścieżka UNC
+                            // ignore — e.g. an invalid UNC path
                         }
 
                         if (_files.Count >= MaxEntries) break;

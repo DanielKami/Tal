@@ -11,20 +11,20 @@ using System.Windows.Forms;
 
 namespace Tal.Forms
 {
- /// <summary>
- /// Okno dialogowe wyboru setień screenshota.
- /// Użytkownik wybiera mnożnik (1×, 2×, 3×, 4×, 6×, 8×) and zavalue (scena / full klatka).
- /// </summary>
+    /// <summary>
+    /// Dialog for choosing the screenshot settings.
+    /// The user chooses the multiplier (1×, 2×, 3×, 4×, 6×, 8×) and the content (scene / full frame).
+    /// </summary>
     public partial class ScreenshotDialog : Form
     {
         #region Constants
 
- /// <summary>Maksymalny size pojedynczego wymiaru — spójny z SaveScreenshotScaled.</summary>
+        /// <summary>Maximum size of a single dimension — consistent with SaveScreenshotScaled.</summary>
         private const int MAX_DIMENSION = 8192;
 
- /// <summary>
- /// Dostępne mnożniki — order MUSI odpowiadać indexom w cmbScale.
- /// </summary>
+        /// <summary>
+        /// Available multipliers — the order MUST match the indices in cmbScale.
+        /// </summary>
         private static readonly float[] SCALE_VALUES = { 1.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f };
 
         private static readonly string[] SCALE_LABELS =
@@ -48,30 +48,30 @@ namespace Tal.Forms
 
         #region Public Properties
 
- /// <summary>Wybrany mnożnik (1.0, 2.0, 3.0, 4.0, 6.0, 8.0).</summary>
+        /// <summary>Selected multiplier (1.0, 2.0, 3.0, 4.0, 6.0, 8.0).</summary>
         public float Scale { get; private set; } = 2.0f;
 
- /// <summary>Czy zapisać pełną klatkę (z etykietami i skalą colourów)?</summary>
+        /// <summary>Whether to save the full frame (with labels and the colour scale)?</summary>
         public bool FullFrame { get; private set; } = true;
 
- /// <summary>Czy włączyć supersampling?</summary>
+        /// <summary>Whether to enable supersampling?</summary>
         public bool Supersample { get; private set; } = false;
 
- /// <summary>Szerokość obrazu resultowego w pixelach.</summary>
+        /// <summary>Width of the resulting image in pixels.</summary>
         public int ResultWidth { get; private set; }
 
- /// <summary>Wysokość obrazu resultowego w pixelach.</summary>
+        /// <summary>Height of the resulting image in pixels.</summary>
         public int ResultHeight { get; private set; }
 
         #endregion
 
         #region Constructor
 
- /// <summary>
- /// Inicjalizuje new okno dialogowe.
- /// </summary>
- /// <param name="baseWidth">Szerokość bazowa (current viewport, np. 1200).</param>
- /// <param name="baseHeight">Wysokość bazowa (current viewport, np. 800).</param>
+        /// <summary>
+        /// Initialises a new dialog.
+        /// </summary>
+        /// <param name="baseWidth">Base width (current viewport, e.g. 1200).</param>
+        /// <param name="baseHeight">Base height (current viewport, e.g. 800).</param>
         public ScreenshotDialog(int baseWidth, int baseHeight)
         {
             _baseWidth = Math.Max(1, baseWidth);
@@ -82,7 +82,7 @@ namespace Tal.Forms
             InitializeComboItems();
             WireEvents();
 
- // Domyślnie 2×
+            // Default 2×
             cmbScale.SelectedIndex = 1;
             UpdateResolutionLabel();
         }
@@ -109,10 +109,10 @@ namespace Tal.Forms
 
         #region Logic
 
- /// <summary>
- /// Odczytuje current stan kontrolek i zapisuje w properties.
- /// Called przy kliknięciu "Save...".
- /// </summary>
+        /// <summary>
+        /// Reads the current state of the controls and stores it in the properties.
+        /// Called when "Save..." is clicked.
+        /// </summary>
         private void CommitSelection()
         {
             int idx = cmbScale.SelectedIndex;
@@ -122,7 +122,7 @@ namespace Tal.Forms
             FullFrame = radioFull.Checked;
             Supersample = chkSupersample.Checked;
 
- // Finalna rozdzielczość (z uwzględnieniem limitu)
+            // Final resolution (taking the limit into account)
             int w = (int)MathF.Round(_baseWidth * Scale);
             int h = (int)MathF.Round(_baseHeight * Scale);
 
@@ -133,9 +133,9 @@ namespace Tal.Forms
             ResultHeight = h;
         }
 
- /// <summary>
- /// Updates etykietę z resultową rozdzielczością.
- /// </summary>
+        /// <summary>
+        /// Updates the label with the resulting resolution.
+        /// </summary>
         private void UpdateResolutionLabel()
         {
             int idx = cmbScale.SelectedIndex;
@@ -146,7 +146,7 @@ namespace Tal.Forms
             int w = (int)MathF.Round(_baseWidth * scale);
             int h = (int)MathF.Round(_baseHeight * scale);
 
- // Limit
+            // Limit
             bool clamped = false;
             if (w > MAX_DIMENSION) { w = MAX_DIMENSION; clamped = true; }
             if (h > MAX_DIMENSION) { h = MAX_DIMENSION; clamped = true; }
@@ -160,16 +160,16 @@ namespace Tal.Forms
 
         #region Static Helper
 
- /// <summary>
- /// Pokazuje okno dialogowe i returns result. Wygodny jednolinijkowiec.
- /// </summary>
- /// <param name="owner">Okno właściciela (np. MainForm).</param>
- /// <param name="baseWidth">Szerokość bazowa (current backbuffer, np. 1200).</param>
- /// <param name="baseHeight">Wysokość bazowa (current backbuffer, np. 800).</param>
- /// <param name="scale">Wyjście: wybrany mnożnik.</param>
- /// <param name="fullFrame">Wyjście: full klatka vs sama scena 3D.</param>
- /// <param name="supersample">Wyjście: czy włączony supersampling.</param>
- /// <returns>true if użytkownik kliknął "Save...", false if anulował.</returns>
+        /// <summary>
+        /// Shows the dialog and returns the result. A convenient one-liner.
+        /// </summary>
+        /// <param name="owner">Owner window (e.g. MainForm).</param>
+        /// <param name="baseWidth">Base width (current backbuffer, e.g. 1200).</param>
+        /// <param name="baseHeight">Base height (current backbuffer, e.g. 800).</param>
+        /// <param name="scale">Output: selected multiplier.</param>
+        /// <param name="fullFrame">Output: full frame vs 3D scene only.</param>
+        /// <param name="supersample">Output: whether supersampling is enabled.</param>
+        /// <returns>true if the user clicked "Save...", false if cancelled.</returns>
         public static bool ShowSettings(IWin32Window owner,
                                         int baseWidth, int baseHeight,
                                         out float scale, out bool fullFrame,

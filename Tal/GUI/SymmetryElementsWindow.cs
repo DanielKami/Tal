@@ -95,7 +95,7 @@ namespace Tal.GUI
             _chkShowGlidePlanes.Checked = f.ShowGlidePlanes;
             _chkShowInversionCenters.Checked = f.ShowInversionCenters;
 
-            // Colors — osie obrotu
+            // Colors — rotation axes
             _btnColorRotation2.BackColor = FloatToColor(f.SymmetryAxis2ColorR, f.SymmetryAxis2ColorG, f.SymmetryAxis2ColorB);
             _btnColorRotation3.BackColor = FloatToColor(f.SymmetryAxis3ColorR, f.SymmetryAxis3ColorG, f.SymmetryAxis3ColorB);
             _btnColorRotation4.BackColor = FloatToColor(f.SymmetryAxis4ColorR, f.SymmetryAxis4ColorG, f.SymmetryAxis4ColorB);
@@ -114,7 +114,7 @@ namespace Tal.GUI
             _btnColorScrew64.BackColor = FloatToColor(f.SymmetryScrew64ColorR, f.SymmetryScrew64ColorG, f.SymmetryScrew64ColorB);
             _btnColorScrew65.BackColor = FloatToColor(f.SymmetryScrew65ColorR, f.SymmetryScrew65ColorG, f.SymmetryScrew65ColorB);
 
-            // Colors — rotoinwersje
+            // Colors — rotoinversions
             _btnColorRotoinv3.BackColor = FloatToColor(f.SymmetryRotoinv3ColorR, f.SymmetryRotoinv3ColorG, f.SymmetryRotoinv3ColorB);
             _btnColorRotoinv4.BackColor = FloatToColor(f.SymmetryRotoinv4ColorR, f.SymmetryRotoinv4ColorG, f.SymmetryRotoinv4ColorB);
             _btnColorRotoinv6.BackColor = FloatToColor(f.SymmetryRotoinv6ColorR, f.SymmetryRotoinv6ColorG, f.SymmetryRotoinv6ColorB);
@@ -180,7 +180,6 @@ namespace Tal.GUI
         private static void RefreshView()
         {
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             var mainForm = MainForm.Instance;
             if (mainForm == null) return;
@@ -232,7 +231,6 @@ namespace Tal.GUI
             f.ShowGlidePlanes = _chkShowGlidePlanes.Checked;
             f.ShowInversionCenters = _chkShowInversionCenters.Checked;
 
-            f.MarkDirty();
             RefreshView();
         }
 
@@ -248,7 +246,6 @@ namespace Tal.GUI
             f.SymmetryCenterRadius = _trkCenterRadius.Value / 100f;
 
             UpdateSliderLabels();
-            f.MarkDirty();
             RefreshView();
         }
 
@@ -295,7 +292,6 @@ namespace Tal.GUI
                 case "_btnColorCenter": f.SymmetryCenterColorR = r; f.SymmetryCenterColorG = g; f.SymmetryCenterColorB = b; break;
             }
 
-            f.MarkDirty();
             RefreshView();
         }
 

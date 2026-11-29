@@ -16,9 +16,9 @@ namespace Tal
     {
         #region Public API
 
- /// <summary>
- /// Calculates and assigns hydrophobicity values.
- /// </summary>
+        /// <summary>
+        /// Calculates and assigns hydrophobicity values.
+        /// </summary>
         public void CalculateAndAssignHydrophobicity()
         {
             try
@@ -56,9 +56,9 @@ namespace Tal
 
         #region Default Fallback
 
- /// <summary>
- /// Sets default hydrophobicity values based on atomic number.
- /// </summary>
+        /// <summary>
+        /// Sets default hydrophobicity values based on atomic number.
+        /// </summary>
         private void SetDefaultHydrophobicity()
         {
             for (int i = 0; i < SymetryEquivalents.Count; i++)
@@ -89,17 +89,45 @@ namespace Tal
 
         #region Propagation to 3D atoms
 
- /// <summary>
- /// Copies hydrophobicity from symmetry equivalents to 3D atoms
- /// by matching Cartesian positions.
- /// </summary>
+        /// <summary>
+        /// Copies hydrophobicity from the symmetry equivalents / asymmetric unit to the 3D atoms, the same
+        /// way as <see cref="CopyChargesTo3DAtoms"/>: by (symmetry operation, asymmetric atom) =
+        /// (SymmetryEquivalentNumberInCell, AsymmetricIndexPlusOne), with a coordinate match only for atoms
+        /// without that index. Until 3.7.6 every 3D atom was compared with every symmetry equivalent
+        /// (3D Cartesian against fractional coordinates — O(N·M) and practically never matching).
+        /// </summary>
         private void CopyHydrophobicityTo3DAtoms()
         {
             if (atom == null || NumberOfAtoms == 0 || SymetryEquivalents == null || SymetryEquivalents.Count == 0)
                 return;
 
+            var bySymmetry = new Dictionary<long, float>(SymetryEquivalents.Count);
+            for (int j = 0; j < SymetryEquivalents.Count; j++)
+            {
+                var s = SymetryEquivalents[j];
+                if (s.AsymmetricIndexPlusOne <= 0) continue;
+                long key = ((long)s.SymmetryEquivalentNumberInCell << 32) | (uint)s.AsymmetricIndexPlusOne;
+                if (!bySymmetry.ContainsKey(key)) bySymmetry[key] = s.Hydrophobicity;
+            }
+
             for (int i = 0; i < NumberOfAtoms; i++)
             {
+                int asymPlusOne = atom[i].AsymmetricIndexPlusOne;
+                if (asymPlusOne > 0)
+                {
+                    long key = ((long)atom[i].SymmetryEquivalentNumberInCell << 32) | (uint)asymPlusOne;
+                    if (bySymmetry.TryGetValue(key, out float h))
+                    {
+                        atom[i].Hydrophobicity = h;
+                        continue;
+                    }
+                    if (AsymmetricPart != null && asymPlusOne <= AsymmetricPart.Count)
+                    {
+                        atom[i].Hydrophobicity = AsymmetricPart[asymPlusOne - 1].Hydrophobicity;
+                        continue;
+                    }
+                }
+
                 for (int j = 0; j < SymetryEquivalents.Count; j++)
                 {
                     float dx = Math.Abs(atom[i].Coordinate.X - SymetryEquivalents[j].x);

@@ -54,7 +54,7 @@ namespace Tal
 
             // ⭐ Rule:
             //   - are selected → append (add new ones to existing)
-            //   - no selected → replace (zacznij od new)
+            //   - nothing selected → replace (start anew)
             bool append = hasExistingSelection;
 
             Lasso.CloseAndFillGaps();

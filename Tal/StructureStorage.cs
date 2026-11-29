@@ -13,11 +13,11 @@ using Tal.Parsers;
 
 namespace Tal
 {
- /// <summary>
- /// Singleton storage manager for crystallographic structure data.
- /// Handles loading, storing, and managing multiple structures from various file formats
- /// (CIF, RES/INS, XYZ). Implements INotifyPropertyChanged for UI updates.
- /// </summary>
+    /// <summary>
+    /// Singleton storage manager for crystallographic structure data.
+    /// Handles loading, storing, and managing multiple structures from various file formats
+    /// (CIF, RES/INS, XYZ). Implements INotifyPropertyChanged for UI updates.
+    /// </summary>
     public class StructureStorage : INotifyPropertyChanged
     {
         #region Private Fields
@@ -30,14 +30,14 @@ namespace Tal
 
         #region Events
 
- /// <summary>Event raised when a property value changes.</summary>
+        /// <summary>Event raised when a property value changes.</summary>
         public event PropertyChangedEventHandler PropertyChanged;
 
         #endregion
 
         #region Singleton
 
- /// <summary>Gets the singleton instance of the StructureStorage.</summary>
+        /// <summary>Gets the singleton instance of the StructureStorage.</summary>
         public static StructureStorage Instance => _instance ??= new StructureStorage();
 
         #endregion
@@ -50,13 +50,13 @@ namespace Tal
 
         #region Public Properties
 
- /// <summary>Collection of all loaded structures.</summary>
+        /// <summary>Collection of all loaded structures.</summary>
         public ObservableCollection<StructureData> Structures { get; } = new ObservableCollection<StructureData>();
 
- /// <summary>Dictionary mapping file paths to lists of structures.</summary>
+        /// <summary>Dictionary mapping file paths to lists of structures.</summary>
         public Dictionary<string, List<StructureData>> StructuresByFile { get; } = new Dictionary<string, List<StructureData>>();
 
- /// <summary>Currently selected structure.</summary>
+        /// <summary>Currently selected structure.</summary>
         public StructureData SelectedStructure
         {
             get => _selectedStructure;
@@ -71,25 +71,25 @@ namespace Tal
             }
         }
 
- /// <summary>Indicates whether a structure is currently selected.</summary>
+        /// <summary>Indicates whether a structure is currently selected.</summary>
         public bool HasSelectedStructure => SelectedStructure != null;
 
- /// <summary>Current file path being processed.</summary>
+        /// <summary>Current file path being processed.</summary>
         public string CurrentFilePath => _currentFilePath;
 
- /// <summary>Total number of structures.</summary>
+        /// <summary>Total number of structures.</summary>
         public int StructureCount => Structures.Count;
 
         #endregion
 
         #region Public Methods
 
- /// <summary>
- /// Loads a file and adds its structures to the storage.
- /// For CIF files with multiple 'data_' blocks, each block is parsed separately.
- /// </summary>
- /// <param name="filePath">Path to the file to load.</param>
- /// <returns>True if loading was successful.</returns>
+        /// <summary>
+        /// Loads a file and adds its structures to the storage.
+        /// For CIF files with multiple 'data_' blocks, each block is parsed separately.
+        /// </summary>
+        /// <param name="filePath">Path to the file to load.</param>
+        /// <returns>True if loading was successful.</returns>
         public bool LoadFile(string filePath)
         {
             try
@@ -157,7 +157,7 @@ namespace Tal
                     return false;
                 }
 
- // Add all structures to storage
+                // Add all structures to storage
                 foreach (var structure in structures)
                 {
                     structure.SourceFileName = fileName;
@@ -200,28 +200,28 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Gets structures from a specific file by file path (key in StructuresByFile).
- /// </summary>
+        /// <summary>
+        /// Gets structures from a specific file by file path (key in StructuresByFile).
+        /// </summary>
         public List<StructureData> GetStructuresFromFile(string filePath)
         {
             if (string.IsNullOrEmpty(filePath))
                 return new List<StructureData>();
 
- // 1) Try by full path (dictionary key)
+            // 1) Try by full path (dictionary key)
             if (StructuresByFile.TryGetValue(filePath, out var structures))
                 return structures;
 
- // 2) Fallback — by file name (SourceFileName)
+            // 2) Fallback — by file name (SourceFileName)
             return Structures
                 .Where(s => string.Equals(s.SourceFileName, filePath,
                                            StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
 
- /// <summary>
- /// Gets structures from a file identified by its SourceFileName.
- /// </summary>
+        /// <summary>
+        /// Gets structures from a file identified by its SourceFileName.
+        /// </summary>
         public List<StructureData> GetStructuresBySourceFileName(string sourceFileName)
         {
             if (string.IsNullOrEmpty(sourceFileName))
@@ -233,9 +233,9 @@ namespace Tal
                 .ToList();
         }
 
- /// <summary>
- /// Removes all structures associated with a file.
- /// </summary>
+        /// <summary>
+        /// Removes all structures associated with a file.
+        /// </summary>
         public bool RemoveFile(string filePath)
         {
             if (!StructuresByFile.TryGetValue(filePath, out var toRemove))
@@ -253,9 +253,9 @@ namespace Tal
             return true;
         }
 
- /// <summary>
- /// Clears all structures from storage.
- /// </summary>
+        /// <summary>
+        /// Clears all structures from storage.
+        /// </summary>
         public void Clear()
         {
             Structures.Clear();
@@ -269,11 +269,11 @@ namespace Tal
 
         #region File Loading Methods
 
- /// <summary>
- /// Loads structures from a CIF file.
- /// Splits the file into 'data_...' blocks via CifDivider.Divide(),
- /// then parses each block separately with CifParser.Parse().
- /// </summary>
+        /// <summary>
+        /// Loads structures from a CIF file.
+        /// Splits the file into 'data_...' blocks via CifDivider.Divide(),
+        /// then parses each block separately with CifParser.Parse().
+        /// </summary>
         private List<StructureData> LoadCif(string content, string filePath)
         {
             var result = new List<StructureData>();
@@ -281,7 +281,7 @@ namespace Tal
             if (string.IsNullOrEmpty(content))
                 return result;
 
- // Step 1: Split file into 'data_...' blocks
+            // Step 1: Split file into 'data_...' blocks
             var blocks = CifDivider.Divide(content, filePath);
 
             System.Diagnostics.Debug.WriteLine(
@@ -295,7 +295,7 @@ namespace Tal
                 return result;
             }
 
- // Step 2: Parse each block separately
+            // Step 2: Parse each block separately
             for (int i = 0; i < blocks.Count; i++)
             {
                 var block = blocks[i];
@@ -331,7 +331,7 @@ namespace Tal
                         continue;
                     }
 
- // Structure name — priority for 'data_...' block name
+                    // Structure name — priority for 'data_...' block name
                     if (!string.IsNullOrEmpty(block.Name))
                         structure.Name = block.Name;
                     else
@@ -358,9 +358,9 @@ namespace Tal
             return result;
         }
 
- /// <summary>
- /// Loads structures from a RES/INS file.
- /// </summary>
+        /// <summary>
+        /// Loads structures from a RES/INS file.
+        /// </summary>
         private List<StructureData> LoadRes(string content, string filePath)
         {
             var result = new List<StructureData>();
@@ -520,11 +520,11 @@ namespace Tal
 
         #region Conversion Methods
 
- /// <summary>
- /// Converts CifData to StructureData.
- /// Copies all metadata: unit cell, symmetry, atoms, refinement,
- /// reflections, experiment details, and publication metadata.
- /// </summary>
+        /// <summary>
+        /// Converts CifData to StructureData.
+        /// Copies all metadata: unit cell, symmetry, atoms, refinement,
+        /// reflections, experiment details, and publication metadata.
+        /// </summary>
         private StructureData ConvertCifToStructure(CifData cifData, string filePath)
         {
             var structure = new StructureData
@@ -549,15 +549,16 @@ namespace Tal
                 ChemicalName = cifData.chemical_name_common ?? "",
                 Formula = cifData.formula_sum ?? "",
                 FormulaWeight = cifData.formula_weight,
+                FormulaUnitsZ = cifData.formula_units_Z,
                 Temperature = cifData.measurement_temperature,
                 RFactor = cifData.s_R_factor_gt
             };
 
- // ⭐ Copy symmetry operations
+            // ⭐ Copy symmetry operations
             if (cifData.SymmetryOperations != null)
                 structure.SymmetryOperations.AddRange(cifData.SymmetryOperations);
 
- // ⭐ Copy atoms
+            // ⭐ Copy atoms
             foreach (var cifAtom in cifData.atom)
             {
                 var atom = new SimpleAtom
@@ -585,9 +586,9 @@ namespace Tal
                 structure.Atoms.Add(atom);
             }
 
- // ═══════════════════════════════════════════════════════════
- // ⭐ NEW: Refinement statistics
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // ⭐ NEW: Refinement statistics
+            // ═══════════════════════════════════════════════════════════
             structure.R1_Observed = cifData.s_R_factor_gt;
             structure.R1_All = cifData._refine_ls_R_factor_all;
             structure.wR2_All = cifData.refine_wR2;
@@ -603,9 +604,9 @@ namespace Tal
             structure.DiffDensityRMS = cifData.refine_diff_rms;
             structure.WeightingScheme = cifData.refine_weighting ?? "";
 
- // ═══════════════════════════════════════════════════════════
- // ⭐ NEW: Reflection statistics
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // ⭐ NEW: Reflection statistics
+            // ═══════════════════════════════════════════════════════════
             structure.ReflnsTotal = cifData.reflns_total;
             structure.ReflnsObserved = cifData.reflns_gt;
             structure.ReflnsThreshold = cifData.reflns_threshold ?? "";
@@ -614,9 +615,9 @@ namespace Tal
             structure.ThetaMin = cifData.theta_min;
             structure.ThetaMax = cifData.theta_max;
 
- // ═══════════════════════════════════════════════════════════
- // ⭐ NEW: Experiment
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // ⭐ NEW: Experiment
+            // ═══════════════════════════════════════════════════════════
             structure.F000 = cifData.F_000;
             structure.Wavelength = cifData.wavelength;
             structure.RadiationType = cifData.radiation_type ?? "";
@@ -632,9 +633,9 @@ namespace Tal
             structure.AbsorptionCoefficient = cifData.exptl_absorpt_coefficient_mu;
             structure.DensityDiffrn = cifData.exptl_crystal_density_diffrn;
 
- // ═══════════════════════════════════════════════════════════
- // ⭐ NEW: Audit / Publication
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // ⭐ NEW: Audit / Publication
+            // ═══════════════════════════════════════════════════════════
             structure.AuditCreationDate = cifData.audit_creation_date ?? "";
             structure.AuditCreationMethod = cifData.audit_creation_method ?? "";
             structure.PublTitle = cifData.publ_title ?? "";
@@ -645,18 +646,18 @@ namespace Tal
             return structure;
         }
 
- /// <summary>
- /// Converts ResData to StructureData.
- /// Copies all metadata: unit cell, symmetry, atoms, and refinement
- /// statistics parsed from REM lines.
- ///
- /// KEY: Atomic number for each atom is determined from the SYMBOL
- /// elementu (resAtom.element, setionego przez ResParser
- /// na podstawie mapowania SFAC), a NIE z sztywnej tabeli
- /// MapSfacTypeToAtomicNumber. Thanks to this, files with non-standard
- /// SFAC order (e.g. "C H O" instead of "C H N O") map 
- /// correctly.
- /// </summary>
+        /// <summary>
+        /// Converts ResData to StructureData.
+        /// Copies all metadata: unit cell, symmetry, atoms, and refinement
+        /// statistics parsed from REM lines.
+        ///
+        /// KEY: Atomic number for each atom is determined from the SYMBOL
+        /// element (resAtom.element, set by ResParser
+        /// from the SFAC mapping), and NOT from the fixed table
+        /// MapSfacTypeToAtomicNumber. Thanks to this, files with non-standard
+        /// SFAC order (e.g. "C H O" instead of "C H N O") map 
+        /// correctly.
+        /// </summary>
         private StructureData ConvertResToStructure(ResData resData, string filePath)
         {
             var structure = new StructureData
@@ -683,23 +684,24 @@ namespace Tal
                 SpaceGroupName = resData.space_group_name_HM ?? "",
                 Formula = resData.formula_sum ?? "",
                 FormulaWeight = resData.formula_weight,
+                FormulaUnitsZ = resData.formula_units_Z,
                 Temperature = resData.measurement_temperature,
                 RFactor = resData.s_R_factor_gt
             };
 
- // ⭐ Copy symmetry operations
+            // ⭐ Copy symmetry operations
             if (resData.SymmetryOperations != null)
                 structure.SymmetryOperations.AddRange(resData.SymmetryOperations);
 
- // ═══════════════════════════════════════════════════════════════
- // ⭐ Copy atoms — atomic number z SYMBOLU ELEMENTU
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // ⭐ Copy atoms — atomic number from the ELEMENT SYMBOL
+            // ═══════════════════════════════════════════════════════════════
             foreach (var resAtom in resData.atom)
             {
- // ── Atomic number ───────────────────────────────────────────
- // Priorytet:
- // 1. resAtom.element (symbol z SFAC) → SymbolToAtomicNumber
- // 2. resAtom.type (numer SFAC) → MapSfacTypeToAtomicNumber (fallback)
+                // ── Atomic number ───────────────────────────────────────────
+                // Priorytet:
+                // 1. resAtom.element (symbol from SFAC) → SymbolToAtomicNumber
+                // 2. resAtom.type (SFAC number) → MapSfacTypeToAtomicNumber (fallback)
                 int atomicNumber = 6;   // C — ultimate fallback
 
                 if (!string.IsNullOrEmpty(resAtom.element))
@@ -708,13 +710,13 @@ namespace Tal
 
                     if (atomicNumber <= 0)
                     {
- // Unknown symbol — use SFAC number as fallback
+                        // Unknown symbol — use SFAC number as fallback
                         atomicNumber = MapSfacTypeToAtomicNumber(resAtom.type);
                     }
                 }
                 else
                 {
- // No element (old RES without SFAC) — use SFAC number
+                    // No element (old RES without SFAC) — use SFAC number
                     atomicNumber = MapSfacTypeToAtomicNumber(resAtom.type);
                 }
 
@@ -723,7 +725,7 @@ namespace Tal
                     $"sfacType={resAtom.type} element='{resAtom.element}' " +
                     $"→ atomicNumber={atomicNumber}");
 
- // ── Create SimpleAtom ───────────────────────────────────────
+                // ── Create SimpleAtom ───────────────────────────────────────
                 var atom = new SimpleAtom
                 {
                     Name = resAtom.name ?? "Unknown",
@@ -750,9 +752,9 @@ namespace Tal
                 structure.Atoms.Add(atom);
             }
 
- // ═══════════════════════════════════════════════════════════════
- // ⭐ Refinement statistics (from REM lines)
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // ⭐ Refinement statistics (from REM lines)
+            // ═══════════════════════════════════════════════════════════════
             structure.R1_Observed = resData.s_R_factor_gt;
             structure.R1_All = resData._refine_ls_R_factor_all;
             structure.wR2_All = resData.wR2;
@@ -767,9 +769,9 @@ namespace Tal
             structure.DiffDensityMin = resData.refine_diff_min;
             structure.DiffDensityRMS = 0f;   // not available in RES
 
- // ═══════════════════════════════════════════════════════════════
- // ⭐ Experiment
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // ⭐ Experiment
+            // ═══════════════════════════════════════════════════════════════
             structure.F000 = resData.F_000;
             structure.Wavelength = resData.wavelength;
 
@@ -780,9 +782,9 @@ namespace Tal
 
         #region Helper Methods
 
- /// <summary>
- /// Maps SFAC type to atomic number.
- /// </summary>
+        /// <summary>
+        /// Maps SFAC type to atomic number.
+        /// </summary>
         private int MapSfacTypeToAtomicNumber(int sfacType)
         {
             switch (sfacType)
@@ -804,35 +806,20 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Gets the element symbol for an atomic number.
- /// </summary>
+        /// <summary>
+        /// Gets the element symbol for an atomic number.
+        /// </summary>
         private string GetElementSymbol(int atomicNumber)
-        {
-            string[] elements = {
-                "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg",
-                "Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr",
-                "Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br",
-                "Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd",
-                "Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La",
-                "Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er",
-                "Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au",
-                "Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th",
-                "Pa","U","Np","Pu","Am","Cm","Bk","Cf"
-            };
-            if (atomicNumber > 0 && atomicNumber <= elements.Length)
-                return elements[atomicNumber - 1];
-            return "C";
-        }
+            => ElementTable.GetSymbol(atomicNumber, "C");
 
         #endregion
 
         #region INotifyPropertyChanged
 
- /// <summary>
- /// Raises the PropertyChanged event.
- /// </summary>
- /// <param name="name">The name of the property that changed.</param>
+        /// <summary>
+        /// Raises the PropertyChanged event.
+        /// </summary>
+        /// <param name="name">The name of the property that changed.</param>
         protected void OnPropertyChanged([CallerMemberName] string name = null)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));

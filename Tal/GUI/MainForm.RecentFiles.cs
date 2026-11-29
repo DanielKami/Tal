@@ -27,7 +27,7 @@ namespace Tal
 
         /// <summary>
         /// Adds a file to the recently opened list.
-        /// Called from OnOpen and LoadCifFile after a successful load.
+        /// Called from OpenFileInternal after a successful load.
         /// </summary>
         public void AddToRecentFiles(string filePath)
         {

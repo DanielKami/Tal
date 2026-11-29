@@ -12,42 +12,31 @@ using Tal;
 
 namespace Tal.Parsers
 {
- /// <summary>
- /// Parses Crystallographic Information File (CIF) content into structured data.
- /// Handles unit cell parameters, atomic coordinates, symmetry operations,
- /// refinement statistics, reflection statistics, experiment details,
- /// anisotropic displacement parameters, and publication metadata.
- ///
- /// ⭐ FIX CCDC: obsługa obu wariantów kluczy anizotropowych:
- /// _atom_site_aniso_U_11 → "U11" (after normalisation)
- /// _atom_site_aniso_U11 → "U11"
- /// Normalizacja + checksnie obu wariantów w warunku wejścia.
- /// </summary>
+    /// <summary>
+    /// Parses Crystallographic Information File (CIF) content into structured data.
+    /// Handles unit cell parameters, atomic coordinates, symmetry operations,
+    /// refinement statistics, reflection statistics, experiment details,
+    /// anisotropic displacement parameters, and publication metadata.
+    ///
+    /// ⭐ FIX CCDC: handle both variants of the anisotropic keys:
+    /// _atom_site_aniso_U_11 → "U11" (after normalisation)
+    /// _atom_site_aniso_U11 → "U11"
+    /// Normalisation + check of both variants in the entry condition.
+    /// </summary>
     public static class CifParser
     {
         #region Constants
 
- /// <summary>Array of chemical element symbols indexed by atomic number (1-based).</summary>
-        private static readonly string[] _elements = new string[]
-        {
-            "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg",
-            "Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr",
-            "Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br",
-            "Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd",
-            "Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La",
-            "Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er",
-            "Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au",
-            "Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th",
-            "Pa","U","Np","Pu","Am","Cm","Bk","Cf"
-        };
+        /// <summary>Array of chemical element symbols indexed by atomic number (1-based).</summary>
+        private static readonly string[] _elements = ElementTable.Symbols;
 
         #endregion
 
         #region Public Methods
 
- /// <summary>
- /// Parses CIF content and populates the CifData object.
- /// </summary>
+        /// <summary>
+        /// Parses CIF content and populates the CifData object.
+        /// </summary>
         public static bool Parse(string content, CifData cif)
         {
             if (string.IsNullOrEmpty(content))
@@ -68,35 +57,35 @@ namespace Tal.Parsers
 
             var lines = Regex.Split(content, "\r\n|\r|\n");
 
- // ⭐ Słowniki tworzone RAZ — przekazywane without ref (są typami referencyjnymi)
+            // ⭐ Dictionaries created ONCE — passed without ref (they are reference types)
             var atomFlags = new Dictionary<string, int>();
             var anisoFlags = new Dictionary<string, int>();
 
- // ---- Step 1: Simple values ----
+            // ---- Step 1: Simple values ----
             ParseSimpleValues(lines, cif);
 
- // ---- Step 2: Symmetry operations ----
+            // ---- Step 2: Symmetry operations ----
             ParseSymmetryOperations(lines, cif);
 
- // ---- Step 3: Normalize space group ----
+            // ---- Step 3: Normalize space group ----
             NormalizeSpaceGroup(cif);
 
- // ---- Step 4: Find atom_site loop ----
+            // ---- Step 4: Find atom_site loop ----
             ParseAtomSiteLoop(lines, cif, atomFlags, out bool hasAtomFlags);
 
- // ---- Step 5: Find anisotropic displacement loop ----
+            // ---- Step 5: Find anisotropic displacement loop ----
             ParseAnisotropicLoop(lines, cif, anisoFlags, out bool hasAnisoFlags);
 
- // ---- Step 6: Parse single-line anisotropic data (legacy format) ----
+            // ---- Step 6: Parse single-line anisotropic data (legacy format) ----
             ParseSingleLineAnisotropic(lines, cif);
 
- // ---- Step 7: Set default isotropic values if missing ----
+            // ---- Step 7: Set default isotropic values if missing ----
             SetDefaultIsotropicValues(cif);
 
- // ---- Step 8: Assign atomic numbers from names if not set ----
+            // ---- Step 8: Assign atomic numbers from names if not set ----
             AssignAtomicNumbersFromNames(cif);
 
- // ---- Step 9: Log summary ----
+            // ---- Step 9: Log summary ----
             LogParsingSummary(cif);
 
             cif.completed = true;
@@ -105,9 +94,9 @@ namespace Tal.Parsers
             return true;
         }
 
- /// <summary>
- /// Parses a CIF file that may contain MULTIPLE data blocks.
- /// </summary>
+        /// <summary>
+        /// Parses a CIF file that may contain MULTIPLE data blocks.
+        /// </summary>
         public static List<CifData> ParseMultiBlock(string content, string filePath = "")
         {
             var result = new List<CifData>();
@@ -130,7 +119,7 @@ namespace Tal.Parsers
                     result.Add(cif);
                     System.Diagnostics.Debug.WriteLine(
                         $"[CifParser]   ✓ Block '{block.Name}': {cif.atom.Count} atoms, " +
-                        $"grupa {cif.space_group_IT_number}");
+                        $"group {cif.space_group_IT_number}");
                 }
                 else
                 {
@@ -146,9 +135,9 @@ namespace Tal.Parsers
 
         #region Private Helpers
 
- /// <summary>
- /// Counts occurrences of 'data_' directives.
- /// </summary>
+        /// <summary>
+        /// Counts occurrences of 'data_' directives.
+        /// </summary>
         private static int CountDataBlocks(string content)
         {
             if (string.IsNullOrEmpty(content))
@@ -172,9 +161,9 @@ namespace Tal.Parsers
 
         #region Private Parsing Methods
 
- /// <summary>
- /// Parses simple CIF values.
- /// </summary>
+        /// <summary>
+        /// Parses simple CIF values.
+        /// </summary>
         private static void ParseSimpleValues(string[] lines, CifData cif)
         {
             for (int i = 0; i < lines.Length; i++)
@@ -184,7 +173,7 @@ namespace Tal.Parsers
                 if (line.StartsWith("#")) continue;
                 if (!line.StartsWith("_")) continue;
 
- // UNIT CELL
+                // UNIT CELL
                 if (line.StartsWith("_cell_length_a")) { cif.a = GetValue(line); cif.a_e = GetError(line); }
                 else if (line.StartsWith("_cell_length_b")) { cif.b = GetValue(line); cif.b_e = GetError(line); }
                 else if (line.StartsWith("_cell_length_c")) { cif.c = GetValue(line); cif.c_e = GetError(line); }
@@ -199,7 +188,7 @@ namespace Tal.Parsers
                 else if (line.StartsWith("_cell_measurement_temperature")) { cif.measurement_temperature = GetValue(line); }
                 else if (line.StartsWith("_cell_measurement_wavelength")) { if (cif.wavelength == 0) cif.wavelength = GetValue(line); }
 
- // SYMMETRY
+                // SYMMETRY
                 else if (line.StartsWith("_space_group_IT_number")) { cif.space_group_IT_number = (int)GetValue(line); }
                 else if (line.StartsWith("_symmetry_Int_Tables_number")) { if (cif.space_group_IT_number == 0) cif.space_group_IT_number = (int)GetValue(line); }
                 else if (line.StartsWith("_space_group_name_H-M_alt")) { cif.space_group_name_HM = GetStringValue(line); }
@@ -207,7 +196,7 @@ namespace Tal.Parsers
                 else if (line.StartsWith("_symmetry_space_group_name_H-M")) { if (string.IsNullOrEmpty(cif.space_group_name_HM)) cif.space_group_name_HM = GetStringValue(line); }
                 else if (line.StartsWith("_space_group_name_Hall")) { cif.space_group_name_hall = GetStringValue(line); }
 
- // CHEMICAL METADATA
+                // CHEMICAL METADATA
                 else if (line.StartsWith("_chemical_name_common")) { cif.chemical_name_common = GetStringValue(line); }
                 else if (line.StartsWith("_chemical_name_systematic")) { cif.chemical_name_systematic = GetStringValue(line); }
                 else if (line.StartsWith("_chemical_formula_sum")) { cif.formula_sum = GetStringValue(line); }
@@ -215,10 +204,10 @@ namespace Tal.Parsers
                 else if (line.StartsWith("_chemical_formula_weight")) { cif.formula_weight = GetValue(line); }
                 else if (line.StartsWith("_chemical_oxdiff_usercomment")) { cif.chemical_oxdiff_usercomment = GetStringValue(line); }
 
- // TEMPERATURE
+                // TEMPERATURE
                 else if (line.StartsWith("_diffrn_ambient_temperature")) { if (cif.measurement_temperature == 0) cif.measurement_temperature = GetValue(line); }
 
- // REFINEMENT STATISTICS
+                // REFINEMENT STATISTICS
                 else if (line.StartsWith("_refine_ls_R_factor_gt")) { cif.s_R_factor_gt = GetValue(line); }
                 else if (line.StartsWith("_refine_ls_R_factor_obs")) { if (cif.s_R_factor_gt == 0) cif.s_R_factor_gt = GetValue(line); }
                 else if (line.StartsWith("_refine_ls_R_factor_all")) { cif._refine_ls_R_factor_all = GetValue(line); }
@@ -238,7 +227,7 @@ namespace Tal.Parsers
                 else if (line.StartsWith("_refine_diff_density_min")) { cif.refine_diff_min = GetValue(line); }
                 else if (line.StartsWith("_refine_diff_density_rms")) { cif.refine_diff_rms = GetValue(line); }
 
- // REFLECTION STATISTICS
+                // REFLECTION STATISTICS
                 else if (line.StartsWith("_reflns_number_total")) { cif.reflns_total = (int)GetValue(line); }
                 else if (line.StartsWith("_reflns_number_gt")) { cif.reflns_gt = (int)GetValue(line); }
                 else if (line.StartsWith("_reflns_number_observed")) { if (cif.reflns_gt == 0) cif.reflns_gt = (int)GetValue(line); }
@@ -248,7 +237,7 @@ namespace Tal.Parsers
                 else if (line.StartsWith("_diffrn_reflns_theta_min")) { cif.theta_min = GetValue(line); }
                 else if (line.StartsWith("_diffrn_reflns_theta_max")) { cif.theta_max = GetValue(line); }
 
- // EXPERIMENT
+                // EXPERIMENT
                 else if (line.StartsWith("_exptl_crystal_F_000")) { cif.F_000 = GetValue(line); }
                 else if (line.StartsWith("_exptl_crystal_f_000")) { if (cif.F_000 == 0) cif.F_000 = GetValue(line); }
                 else if (line.StartsWith("_diffrn_radiation_wavelength")) { cif.wavelength = GetValue(line); }
@@ -268,7 +257,7 @@ namespace Tal.Parsers
                 else if (line.StartsWith("_exptl_crystal_density_diffrn")) { cif.exptl_crystal_density_diffrn = GetValue(line); }
                 else if (line.StartsWith("_exptl_crystal_density_method")) { cif.exptl_crystal_density_method = GetStringValue(line); }
 
- // AUDIT / PUBLICATION
+                // AUDIT / PUBLICATION
                 else if (line.StartsWith("_audit_creation_date")) { cif.audit_creation_date = GetStringValue(line); }
                 else if (line.StartsWith("_audit_creation_method")) { cif.audit_creation_method = GetStringValue(line); }
                 else if (line.StartsWith("_publ_section_title")) { cif.publ_title = GetStringValue(line); }
@@ -281,9 +270,9 @@ namespace Tal.Parsers
             }
         }
 
- /// <summary>
- /// Normalizes the space group name and assigns the International Tables number.
- /// </summary>
+        /// <summary>
+        /// Normalizes the space group name and assigns the International Tables number.
+        /// </summary>
         private static void NormalizeSpaceGroup(CifData cif)
         {
             System.Diagnostics.Debug.WriteLine("═══════════════════════════════════════════");
@@ -294,7 +283,7 @@ namespace Tal.Parsers
             System.Diagnostics.Debug.WriteLine($"[CifParser][SG]   cell: a={cif.a} b={cif.b} c={cif.c} α={cif.alp} β={cif.bet} γ={cif.gam}");
             System.Diagnostics.Debug.WriteLine("═══════════════════════════════════════════");
 
- // 1. Próba z nazwy grupy
+            // 1. Try the group name
             if (cif.space_group_IT_number == 0 &&
                 !string.IsNullOrEmpty(cif.space_group_name_HM) &&
                 cif.space_group_name_HM != "?")
@@ -316,7 +305,7 @@ namespace Tal.Parsers
                 }
             }
 
- // 2. Detekcja przez ZBIÓR OPERACJI
+            // 2. Detection by the OPERATION SET
             if (cif.space_group_IT_number == 0 &&
                 cif.SymmetryOperations != null &&
                 cif.SymmetryOperations.Count > 0)
@@ -349,7 +338,7 @@ namespace Tal.Parsers
                 }
             }
 
- // 3. Fallback — P1
+            // 3. Fallback — P1
             if (cif.space_group_IT_number == 0)
             {
                 System.Diagnostics.Debug.WriteLine(
@@ -364,9 +353,9 @@ namespace Tal.Parsers
             System.Diagnostics.Debug.WriteLine("═══════════════════════════════════════════");
         }
 
- /// <summary>
- /// Returns name space group for numeru.
- /// </summary>
+        /// <summary>
+        /// Returns the space-group name for the number.
+        /// </summary>
         private static string GetSpaceGroupNameFromNumber(int groupNumber)
         {
             foreach (var entry in SymmetryElements.SymmetryOperations)
@@ -380,9 +369,9 @@ namespace Tal.Parsers
             return "";
         }
 
- /// <summary>
- /// Parses symmetry operations from a loop_ structure.
- /// </summary>
+        /// <summary>
+        /// Parses symmetry operations from a loop_ structure.
+        /// </summary>
         private static void ParseSymmetryOperations(string[] lines, CifData cif)
         {
             for (int i = 0; i < lines.Length; i++)
@@ -432,9 +421,9 @@ namespace Tal.Parsers
             }
         }
 
- /// <summary>
- /// Removes leading numeric index from a symmetry line.
- /// </summary>
+        /// <summary>
+        /// Removes leading numeric index from a symmetry line.
+        /// </summary>
         private static string StripLeadingIndex(string op)
         {
             if (string.IsNullOrEmpty(op))
@@ -453,11 +442,11 @@ namespace Tal.Parsers
             return op;
         }
 
- /// <summary>
- /// Parses the atom_site loop containing atomic coordinates and properties.
- /// ⭐ Słownik przekazywany without ref (typ referencyjny) — modyfikowany in-place.
- /// ⭐ hasAtomFlags returnsne przez out.
- /// </summary>
+        /// <summary>
+        /// Parses the atom_site loop containing atomic coordinates and properties.
+        /// ⭐ Dictionary passed without ref (reference type) — modified in place.
+        /// ⭐ hasAtomFlags returned through out.
+        /// </summary>
         private static void ParseAtomSiteLoop(string[] lines, CifData cif,
             Dictionary<string, int> atomFlags, out bool hasAtomFlags)
         {
@@ -478,7 +467,7 @@ namespace Tal.Parsers
                 {
                     string flag = lines[j].Trim();
 
- // ⭐ Wyklucz flagi anizotropowe — one należą do innego loop_
+                    // ⭐ Exclude the anisotropic flags — they belong to another loop_
                     if (flag.Contains("_atom_site_") && !flag.Contains("_atom_site_aniso_"))
                     {
                         string key = flag.Replace("_atom_site_", "").Trim();
@@ -521,22 +510,22 @@ namespace Tal.Parsers
                     }
 
                     hasAtomFlags = true;
-                    return;   // ⭐ znaleziono i sparsowano — koniec
+                    return;   // ⭐ found and parsed — done
                 }
             }
 
             System.Diagnostics.Debug.WriteLine(
-                "[CifParser] ❌ Nie znaleziono bloku atom_site!");
+                "[CifParser] ❌ atom_site loop not found!");
         }
 
- /// <summary>
- /// Parses the anisotropic displacement parameter loop.
- ///
- /// ⭐ FIX CCDC: obsługa obu wariantów kluczy anizotropowych:
- /// _atom_site_aniso_U_11 → "U11" (after normalisation)
- /// _atom_site_aniso_U11 → "U11"
- /// Pełne logs diagnostyczne na każdym etapie.
- /// </summary>
+        /// <summary>
+        /// Parses the anisotropic displacement parameter loop.
+        ///
+        /// ⭐ FIX CCDC: handle both variants of the anisotropic keys:
+        /// _atom_site_aniso_U_11 → "U11" (after normalisation)
+        /// _atom_site_aniso_U11 → "U11"
+        /// Full diagnostic logs at every stage.
+        /// </summary>
         private static void ParseAnisotropicLoop(string[] lines, CifData cif,
             Dictionary<string, int> anisoFlags, out bool hasAnisoFlags)
         {
@@ -562,10 +551,10 @@ namespace Tal.Parsers
 
                     if (flag.Contains("_atom_site_aniso_"))
                     {
- // ⭐ Zachowaj surowy klucz do logs
+                        // ⭐ Keep the raw key for the logs
                         string rawKey = flag.Replace("_atom_site_aniso_", "").Trim();
 
- // ⭐ NORMALIZACJA: "U_11" → "U11", "U11" → "U11"
+                        // ⭐ NORMALISATION: "U_11" → "U11", "U11" → "U11"
                         string key = NormalizeAnisoKey(rawKey);
 
                         anisoFlags[key] = j - start;
@@ -578,7 +567,7 @@ namespace Tal.Parsers
                     j++;
                 }
 
- // ⭐ Check all warianty kluczy (after normalisation)
+                // ⭐ Check all key variants (after normalisation)
                 bool hasU11 = anisoFlags.ContainsKey("U11");
                 bool hasU22 = anisoFlags.ContainsKey("U22");
                 bool hasU33 = anisoFlags.ContainsKey("U33");
@@ -619,13 +608,13 @@ namespace Tal.Parsers
 
                         var data = new AnisoData { label = label };
 
- // ⭐ Lokalne funkcje — without ref, safe
+                        // ⭐ Local functions — without ref, safe
                         float GetVal(string baseKey)
                         {
                             if (anisoFlags.TryGetValue(baseKey, out int idx) && parts.Length > idx)
                                 return GetValue(parts[idx]);
 
- // fallback: "U11" → "U_11"
+                            // fallback: "U11" → "U_11"
                             string altKey = baseKey.Insert(1, "_");
                             if (anisoFlags.TryGetValue(altKey, out int idx2) && parts.Length > idx2)
                                 return GetValue(parts[idx2]);
@@ -667,34 +656,34 @@ namespace Tal.Parsers
                     AssignAnisotropicDataToAtoms(cif, tempU);
 
                     hasAnisoFlags = true;
-                    return;   // ⭐ sparsowano — koniec
+                    return;   // ⭐ parsed — done
                 }
             }
 
             System.Diagnostics.Debug.WriteLine(
-                "[CifParser][ANISO] ❌ Nie znaleziono bloku anizotropowego!");
+                "[CifParser][ANISO] ❌ anisotropic (atom_site_aniso) loop not found!");
         }
 
- /// <summary>
- /// ⭐ Normalisee klucz anizotropowy: usuwa podkreślnik between U a cyframi.
- /// Przykłady: "U_11" → "U11", "U11" → "U11", "U_12" → "U12"
- /// </summary>
+        /// <summary>
+        /// ⭐ Normalises the anisotropic key: removes the underscore between U and the digits.
+        /// Examples: "U_11" → "U11", "U11" → "U11", "U_12" → "U12"
+        /// </summary>
         private static string NormalizeAnisoKey(string key)
         {
             if (string.IsNullOrEmpty(key)) return key;
 
- // U_11 → U11
+            // U_11 → U11
             if (key.Length >= 3 && key[0] == 'U' && key[1] == '_')
                 return "U" + key.Substring(2);
 
- // U11 → U11 (without changes)
+            // U11 → U11 (without changes)
             return key;
         }
 
- /// <summary>
- /// Assigns anisotropic displacement data to the corresponding atoms.
- /// ⭐ FIX: dopasowanie exact + case-insensitive fallback, full logs.
- /// </summary>
+        /// <summary>
+        /// Assigns anisotropic displacement data to the corresponding atoms.
+        /// ⭐ FIX: exact match + case-insensitive fallback, full logs.
+        /// </summary>
         private static void AssignAnisotropicDataToAtoms(CifData cif, Dictionary<string, AnisoData> tempU)
         {
             System.Diagnostics.Debug.WriteLine(
@@ -709,16 +698,16 @@ namespace Tal.Parsers
 
             foreach (var atom in cif.atom)
             {
- // ⭐ Próbuj najpierw dokładne dopasowanie, then case-insensitive
+                // ⭐ Try an exact match first, then case-insensitive
                 AnisoData u = null;
 
                 if (tempU.TryGetValue(atom.name, out u))
                 {
- // exact match — ok
+                    // exact match — ok
                 }
                 else
                 {
- // fallback: dopasowanie without rozróżniania wielkości liter
+                    // fallback: case-insensitive match
                     var key = tempU.Keys.FirstOrDefault(k =>
                         string.Equals(k, atom.name, StringComparison.OrdinalIgnoreCase));
 
@@ -768,13 +757,13 @@ namespace Tal.Parsers
                 $"[CifParser][ANISO-ASSIGN] ── matched={matched}, unmatched={unmatched}");
         }
 
- /// <summary>
- /// Parses single-line anisotropic data (legacy format without loop_).
- /// ⭐ FIX: pomija, if Uani already setione z loop_ (ochrona before nadpisaniem).
- /// </summary>
+        /// <summary>
+        /// Parses single-line anisotropic data (legacy format without loop_).
+        /// ⭐ FIX: skips if Uani was already set from loop_ (protection against overwriting).
+        /// </summary>
         private static void ParseSingleLineAnisotropic(string[] lines, CifData cif)
         {
- // ⭐ NIE parsuj, if already mamy Uani z loop_
+            // ⭐ Do NOT parse if we already have Uani from loop_
             if (cif.atom.Any(a => a.adp_type == "Uani"))
             {
                 System.Diagnostics.Debug.WriteLine(
@@ -836,9 +825,9 @@ namespace Tal.Parsers
             }
         }
 
- /// <summary>
- /// Sets default isotropic values for atoms that don't have them.
- /// </summary>
+        /// <summary>
+        /// Sets default isotropic values for atoms that don't have them.
+        /// </summary>
         private static void SetDefaultIsotropicValues(CifData cif)
         {
             if (cif.atom.Count > 0)
@@ -856,9 +845,9 @@ namespace Tal.Parsers
             }
         }
 
- /// <summary>
- /// Assigns atomic numbers from atom names if not already set.
- /// </summary>
+        /// <summary>
+        /// Assigns atomic numbers from atom names if not already set.
+        /// </summary>
         private static void AssignAtomicNumbersFromNames(CifData cif)
         {
             foreach (var atom in cif.atom)
@@ -868,9 +857,9 @@ namespace Tal.Parsers
             }
         }
 
- /// <summary>
- /// Logs a summary of the parsing results.
- /// </summary>
+        /// <summary>
+        /// Logs a summary of the parsing results.
+        /// </summary>
         private static void LogParsingSummary(CifData cif)
         {
             System.Diagnostics.Debug.WriteLine($"[CifParser] ========== PARSING SUMMARY ==========");
@@ -896,9 +885,9 @@ namespace Tal.Parsers
 
         #region Atom Parsing
 
- /// <summary>
- /// Parses a single atom line from the atom_site loop.
- /// </summary>
+        /// <summary>
+        /// Parses a single atom line from the atom_site loop.
+        /// </summary>
         private static Atom ParseAtomLine(string line, Dictionary<string, int> flags)
         {
             var parts = SplitLine(line);
@@ -921,7 +910,7 @@ namespace Tal.Parsers
             if (flags.ContainsKey("fract_z") && parts.Length > flags["fract_z"])
             { atom.z = GetValue(parts[flags["fract_z"]]); atom.z_e = GetError(parts[flags["fract_z"]]); }
 
- // U_iso_or_equiv
+            // U_iso_or_equiv
             if (flags.ContainsKey("U_iso_or_equiv") && parts.Length > flags["U_iso_or_equiv"])
             {
                 string isoValue = parts[flags["U_iso_or_equiv"]];
@@ -940,13 +929,13 @@ namespace Tal.Parsers
                 atom.iso = 0.05f;
             }
 
- // Occupancy
+            // Occupancy
             if (flags.ContainsKey("occupancy") && parts.Length > flags["occupancy"])
             { atom.occ = GetValue(parts[flags["occupancy"]]); atom.occ_e = GetError(parts[flags["occupancy"]]); }
             else
                 atom.occ = 1;
 
- // ADP type
+            // ADP type
             if (flags.ContainsKey("adp_type") && parts.Length > flags["adp_type"])
             {
                 atom.adp_type = parts[flags["adp_type"]];
@@ -959,15 +948,15 @@ namespace Tal.Parsers
                     atom.adp_type = "Uani";
             }
 
- // Site symmetry order
+            // Site symmetry order
             if (flags.ContainsKey("site_symmetry_order") && parts.Length > flags["site_symmetry_order"])
                 atom.symmetry_order = (int)GetValue(parts[flags["site_symmetry_order"]]);
 
- // Calculation flag
+            // Calculation flag
             if (flags.ContainsKey("calc_flag") && parts.Length > flags["calc_flag"])
                 atom.calc_flag = parts[flags["calc_flag"]];
 
- // Disorder group
+            // Disorder group
             if (flags.ContainsKey("disorder_group") && parts.Length > flags["disorder_group"])
                 atom.disorder_group = (int)GetValue(parts[flags["disorder_group"]]);
 
@@ -978,17 +967,17 @@ namespace Tal.Parsers
 
         #region Utility Methods
 
- /// <summary>
- /// Splits a line by whitespace into an array of tokens.
- /// </summary>
+        /// <summary>
+        /// Splits a line by whitespace into an array of tokens.
+        /// </summary>
         private static string[] SplitLine(string line)
         {
             return Regex.Split(line.Trim(), @"\s+").Where(s => !string.IsNullOrEmpty(s)).ToArray();
         }
 
- /// <summary>
- /// Extracts a numeric value from a CIF line.
- /// </summary>
+        /// <summary>
+        /// Extracts a numeric value from a CIF line.
+        /// </summary>
         private static float GetValue(string line)
         {
             if (string.IsNullOrEmpty(line)) return 0;
@@ -1023,9 +1012,9 @@ namespace Tal.Parsers
             return (float)(esd * Math.Pow(10.0, -decimals));
         }
 
- /// <summary>
- /// Extracts a string value from a CIF line (removes quotes and semicolons).
- /// </summary>
+        /// <summary>
+        /// Extracts a string value from a CIF line (removes quotes and semicolons).
+        /// </summary>
         private static string GetStringValue(string line)
         {
             if (string.IsNullOrEmpty(line)) return "";
@@ -1041,9 +1030,9 @@ namespace Tal.Parsers
             return result;
         }
 
- /// <summary>
- /// Gets the atomic number from an element symbol.
- /// </summary>
+        /// <summary>
+        /// Gets the atomic number from an element symbol.
+        /// </summary>
         private static int GetAtomicNumber(string symbol)
         {
             if (string.IsNullOrEmpty(symbol)) return 6;
@@ -1079,9 +1068,9 @@ namespace Tal.Parsers
             return 6;
         }
 
- /// <summary>
- /// Gets the atomic number from an atom label (e.g., "C1" → 6).
- /// </summary>
+        /// <summary>
+        /// Gets the atomic number from an atom label (e.g., "C1" → 6).
+        /// </summary>
         private static int GetAtomicNumberFromName(string name)
         {
             if (string.IsNullOrEmpty(name)) return 6;
@@ -1113,9 +1102,9 @@ namespace Tal.Parsers
 
         #region Helper Classes
 
- /// <summary>
- /// Helper class for storing anisotropic displacement data with uncertainties.
- /// </summary>
+        /// <summary>
+        /// Helper class for storing anisotropic displacement data with uncertainties.
+        /// </summary>
         private class AnisoData
         {
             public string label;

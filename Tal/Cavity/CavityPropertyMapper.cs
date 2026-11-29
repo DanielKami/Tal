@@ -15,32 +15,32 @@ using XnaVector4 = Microsoft.Xna.Framework.Vector4;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Maps atomic properties (charge, hydrophobicity, etc.) onto cavity surfaces.
- /// Optimized using BinarySearch on sorted X data from VoxelScanner for fast atom lookup.
- /// Preserves original weighted average logsc for smooth color transitions.
- /// All colors are XNA Vector4 (Microsoft.Xna.Framework.Vector4).
- /// </summary>
+    /// <summary>
+    /// Maps atomic properties (charge, hydrophobicity, etc.) onto cavity surfaces.
+    /// Optimized using BinarySearch on sorted X data from VoxelScanner for fast atom lookup.
+    /// Preserves the original weighted-average logic for smooth color transitions.
+    /// All colors are XNA Vector4 (Microsoft.Xna.Framework.Vector4).
+    /// </summary>
     public class CavityPropertyMapper : IDisposable
     {
         #region Property Types
 
- /// <summary>
- /// Defines the types of molecular properties that can be mapped to cavity surfaces.
- /// </summary>
+        /// <summary>
+        /// Defines the types of molecular properties that can be mapped to cavity surfaces.
+        /// </summary>
         public enum PropertyType
         {
- /// <summary>No property mapping applied.</summary>
+            /// <summary>No property mapping applied.</summary>
             None = 0,
- /// <summary>Atomic charge values.</summary>
+            /// <summary>Atomic charge values.</summary>
             Charge = 1,
- /// <summary>Hydrophobicity values.</summary>
+            /// <summary>Hydrophobicity values.</summary>
             Hydrophobicity = 2,
- /// <summary>Atomic number of elements.</summary>
+            /// <summary>Atomic number of elements.</summary>
             AtomicNumber = 3,
- /// <summary>Van der Waals radius.</summary>
+            /// <summary>Van der Waals radius.</summary>
             VdWRadius = 4,
- /// <summary>Atomic occupancy values.</summary>
+            /// <summary>Atomic occupancy values.</summary>
             Occupancy = 5
         }
 
@@ -57,24 +57,30 @@ namespace Tal.Cavity
         private Color _fallbackColor = Color.Gray;
         private bool _disposed = false;
 
- // Cache for atom properties and positions
+        // Cache for atom properties and positions
         private float[] _cachedPropertyValues;
         private SysVector3[] _cachedAtomPositions;
         private int _cachedAtomCount = -1;
         private int _cachedPropertyType = -1;
 
- // Thread-local buffer for nearby atom searches
+        // One mapping run at a time per mapper. Each run starts with ClearCache() and rebuilds the
+        // cache, so a second run (e.g. the colour-contrast slider fired again while the previous
+        // mapping was still in Parallel.For) nulled _cachedAtomPositions under the running workers
+        // → NullReferenceException in FindNearbyAtomsFastSpatial.
+        private readonly SemaphoreSlim _applyGate = new SemaphoreSlim(1, 1);
+
+        // Thread-local buffer for nearby atom searches
         private readonly ThreadLocal<List<NearbyAtom>> _nearbyAtomsBufferLocal;
 
- // Collection of all buffers for cleanup
+        // Collection of all buffers for cleanup
         private readonly List<List<NearbyAtom>> _allBuffers = new List<List<NearbyAtom>>();
         private readonly object _bufferLock = new object();
 
- // Performance and safety constants
+        // Performance and safety constants
         private const float MIN_DISTANCE_SQ = 0.0001f;
         private const int MAX_SAFE_VERTICES = 1_000_000;
 
- // Debug and performance tracking
+        // Debug and performance tracking
         private int _totalCavitiesProcessed = 0;
         private int _totalVerticesProcessed = 0;
         private int _totalErrors = 0;
@@ -84,12 +90,12 @@ namespace Tal.Cavity
 
         #region Constructor
 
- /// <summary>
- /// Initializes a new instance of the CavityPropertyMapper.
- /// </summary>
- /// <param name="molecule">The molecule containing atomic data.</param>
- /// <param name="cavities">The collection of cavities to map properties onto.</param>
- /// <exception cref="ArgumentNullException">Thrown when molecule is null.</exception>
+        /// <summary>
+        /// Initializes a new instance of the CavityPropertyMapper.
+        /// </summary>
+        /// <param name="molecule">The molecule containing atomic data.</param>
+        /// <param name="cavities">The collection of cavities to map properties onto.</param>
+        /// <exception cref="ArgumentNullException">Thrown when molecule is null.</exception>
         public CavityPropertyMapper(Molecule molecule, List<Cavity> cavities)
         {
             _molecule = molecule ?? throw new ArgumentNullException(nameof(molecule));
@@ -107,9 +113,9 @@ namespace Tal.Cavity
 
         #region Public Properties
 
- /// <summary>
- /// Gets or sets the current property type to map.
- /// </summary>
+        /// <summary>
+        /// Gets or sets the current property type to map.
+        /// </summary>
         public PropertyType CurrentProperty
         {
             get => _currentProperty;
@@ -124,9 +130,9 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Gets or sets the search radius for finding nearby atoms.
- /// </summary>
+        /// <summary>
+        /// Gets or sets the search radius for finding nearby atoms.
+        /// </summary>
         public float SearchRadius
         {
             get => _searchRadius;
@@ -141,27 +147,27 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Gets or sets whether to use weighted average for property interpolation.
- /// </summary>
+        /// <summary>
+        /// Gets or sets whether to use weighted average for property interpolation.
+        /// </summary>
         public bool UseWeightedAverage
         {
             get => _useWeightedAverage;
             set => _useWeightedAverage = value;
         }
 
- /// <summary>
- /// Gets or sets the fallback value used when no nearby atoms are found.
- /// </summary>
+        /// <summary>
+        /// Gets or sets the fallback value used when no nearby atoms are found.
+        /// </summary>
         public float FallbackValue
         {
             get => _fallbackValue;
             set => _fallbackValue = value;
         }
 
- /// <summary>
- /// Gets or sets the fallback color used when no nearby atoms are found.
- /// </summary>
+        /// <summary>
+        /// Gets or sets the fallback color used when no nearby atoms are found.
+        /// </summary>
         public Microsoft.Xna.Framework.Color FallbackColor
         {
             get => _fallbackColor;
@@ -172,10 +178,10 @@ namespace Tal.Cavity
 
         #region Buffer Management
 
- /// <summary>
- /// Retrieves a thread-local buffer for storing nearby atom data.
- /// </summary>
- /// <returns>A list for storing NearbyAtom structures.</returns>
+        /// <summary>
+        /// Retrieves a thread-local buffer for storing nearby atom data.
+        /// </summary>
+        /// <returns>A list for storing NearbyAtom structures.</returns>
         private List<NearbyAtom> GetBuffer()
         {
             var buffer = _nearbyAtomsBufferLocal.Value;
@@ -191,9 +197,9 @@ namespace Tal.Cavity
             return buffer;
         }
 
- /// <summary>
- /// Clears all thread-local buffers and releases resources.
- /// </summary>
+        /// <summary>
+        /// Clears all thread-local buffers and releases resources.
+        /// </summary>
         private void ClearAllBuffers()
         {
             try
@@ -229,15 +235,31 @@ namespace Tal.Cavity
 
         #region Main Methods
 
- /// <summary>
- /// Applies the specified property to all cavities asynchronously.
- /// </summary>
- /// <param name="propertyType">The property type to map.</param>
- /// <param name="cancellationToken">Cancellation token for the operation.</param>
- /// <returns>A task representing the asynchronous operation.</returns>
+        /// <summary>
+        /// Applies the specified property to all cavities asynchronously.
+        /// </summary>
+        /// <param name="propertyType">The property type to map.</param>
+        /// <param name="cancellationToken">Cancellation token for the operation.</param>
+        /// <returns>A task representing the asynchronous operation.</returns>
         public async Task ApplyPropertyToCavitiesAsync(
             PropertyType propertyType,
             CancellationToken cancellationToken = default)
+        {
+            await _applyGate.WaitAsync(cancellationToken);
+            try
+            {
+                if (_disposed) return;
+                await ApplyPropertyToCavitiesCoreAsync(propertyType, cancellationToken);
+            }
+            finally
+            {
+                _applyGate.Release();
+            }
+        }
+
+        private async Task ApplyPropertyToCavitiesCoreAsync(
+            PropertyType propertyType,
+            CancellationToken cancellationToken)
         {
             Debug.WriteLine($"[PropertyMapper] ========== APPLY PROPERTY START ==========");
             Debug.WriteLine($"[PropertyMapper] PropertyType: {propertyType}");
@@ -323,9 +345,9 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Resets the property mapper to its initial state.
- /// </summary>
+        /// <summary>
+        /// Resets the property mapper to its initial state.
+        /// </summary>
         public void Reset()
         {
             ClearCache();
@@ -339,9 +361,9 @@ namespace Tal.Cavity
             Debug.WriteLine("[PropertyMapper] Reset complete");
         }
 
- /// <summary>
- /// Resets the colors of all cavities to their default state.
- /// </summary>
+        /// <summary>
+        /// Resets the colors of all cavities to their default state.
+        /// </summary>
         public void ResetCavityColors()
         {
             Debug.WriteLine($"[PropertyMapper] ResetCavityColors: {_cavities?.Count ?? 0} cavities");
@@ -359,13 +381,13 @@ namespace Tal.Cavity
 
         #region Spatial Data Application (Optimized)
 
- /// <summary>
- /// Applies property mapping using optimized spatial search with BinarySearch on X coordinates.
- /// </summary>
- /// <param name="propertyType">The property type to map.</param>
- /// <param name="scanner">The VoxelScanner containing spatial data.</param>
- /// <param name="cancellationToken">Cancellation token for the operation.</param>
- /// <returns>A task representing the asynchronous operation.</returns>
+        /// <summary>
+        /// Applies property mapping using optimized spatial search with BinarySearch on X coordinates.
+        /// </summary>
+        /// <param name="propertyType">The property type to map.</param>
+        /// <param name="scanner">The VoxelScanner containing spatial data.</param>
+        /// <param name="cancellationToken">Cancellation token for the operation.</param>
+        /// <returns>A task representing the asynchronous operation.</returns>
         private async Task ApplyPropertyWithSpatialDataAsync(
             PropertyType propertyType,
             VoxelScanner scanner,
@@ -421,12 +443,12 @@ namespace Tal.Cavity
             }, cancellationToken);
         }
 
- /// <summary>
- /// Applies property mapping to a single cavity using spatial search optimization.
- /// </summary>
- /// <param name="cavity">The cavity to map properties onto.</param>
- /// <param name="propertyType">The property type to map.</param>
- /// <param name="scanner">The VoxelScanner containing spatial data.</param>
+        /// <summary>
+        /// Applies property mapping to a single cavity using spatial search optimization.
+        /// </summary>
+        /// <param name="cavity">The cavity to map properties onto.</param>
+        /// <param name="propertyType">The property type to map.</param>
+        /// <param name="scanner">The VoxelScanner containing spatial data.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void ApplyPropertyToCavitySpatial(Cavity cavity, PropertyType propertyType, VoxelScanner scanner)
         {
@@ -443,7 +465,10 @@ namespace Tal.Cavity
             var positions = cavity.Vertices;
             var colors = new XnaVector4[vertCount];
 
+            // snapshot of the cache: the fields are read once per cavity, never inside the vertex loop
             var cachedValues = _cachedPropertyValues;
+            var cachedPositions = _cachedAtomPositions;
+            int cachedCount = _cachedAtomCount;
             float fallback = _fallbackValue;
             float radius = _searchRadius;
             float radiusSq = radius * radius;
@@ -451,7 +476,7 @@ namespace Tal.Cavity
             float contrast = GetContrast(propertyType);
             var managerPropertyType = (ColorManager.PropertyType)propertyType;
 
- // Set dynamic range for the property based on molecule data
+            // Set dynamic range for the property based on molecule data
             SetDynamicRange(propertyType);
 
             XnaVector4 fallbackColor4 = new XnaVector4(
@@ -469,7 +494,7 @@ namespace Tal.Cavity
             {
                 SysVector3 pos = positions[i];
 
-                FindNearbyAtomsFastSpatial(pos, radius, radiusSq, scanner, nearbyBuffer);
+                FindNearbyAtomsFastSpatial(pos, radius, radiusSq, scanner, cachedPositions, cachedCount, nearbyBuffer);
 
                 if (nearbyBuffer.Count == 0)
                 {
@@ -498,37 +523,46 @@ namespace Tal.Cavity
             Debug.WriteLine($"[PropertyMapper] Cavity {cavity.Id}: Spatial - processed {processedVertices}/{vertCount} vertices, {verticesWithNoNearby} fallback, property={propertyType}");
         }
 
- /// <summary>
- /// Finds nearby atoms using optimized spatial search with BinarySearch on X coordinates.
- /// </summary>
- /// <param name="position">The position to search around.</param>
- /// <param name="radius">The search radius.</param>
- /// <param name="radiusSq">The squared search radius for distance comparisons.</param>
- /// <param name="scanner">The VoxelScanner containing spatial data.</param>
- /// <param name="output">The list to populate with nearby atoms.</param>
+        /// <summary>
+        /// Finds nearby atoms using optimized spatial search with BinarySearch on X coordinates.
+        /// </summary>
+        /// <param name="position">The position to search around.</param>
+        /// <param name="radius">The search radius.</param>
+        /// <param name="radiusSq">The squared search radius for distance comparisons.</param>
+        /// <param name="scanner">The VoxelScanner containing spatial data.</param>
+        /// <param name="atomPositions">Snapshot of the cached atom positions (may be null).</param>
+        /// <param name="atomCount">Snapshot of the cached atom count.</param>
+        /// <param name="output">The list to populate with nearby atoms.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void FindNearbyAtomsFastSpatial(
+        private static void FindNearbyAtomsFastSpatial(
             SysVector3 position,
             float radius,
             float radiusSq,
             VoxelScanner scanner,
+            SysVector3[] atomPositions,
+            int atomCount,
             List<NearbyAtom> output)
         {
-            if (scanner == null || !scanner.SpatialDataReady || _cachedAtomPositions == null)
+            output.Clear();
+
+            if (atomPositions == null || atomCount <= 0)
+                return;
+
+            if (scanner == null || !scanner.SpatialDataReady)
             {
-                FindNearbyAtomsLegacy(position, radiusSq, _cachedAtomPositions, _cachedAtomCount, output);
+                FindNearbyAtomsLegacy(position, radiusSq, atomPositions, atomCount, output);
                 return;
             }
 
             float px = position.X, py = position.Y, pz = position.Z;
-            int count = _cachedAtomCount;
+            int count = atomCount;
 
             var sortedX = scanner.SortedX;
             var sortedIndicesX = scanner.SortedIndicesX;
 
             if (sortedX == null || sortedIndicesX == null)
             {
-                FindNearbyAtomsLegacy(position, radiusSq, _cachedAtomPositions, _cachedAtomCount, output);
+                FindNearbyAtomsLegacy(position, radiusSq, atomPositions, atomCount, output);
                 return;
             }
 
@@ -536,13 +570,9 @@ namespace Tal.Cavity
             if (startIdx < 0) startIdx = ~startIdx;
             int endIdx = Array.BinarySearch(sortedX, px + radius);
             if (endIdx < 0) endIdx = ~endIdx;
-            endIdx = Math.Min(count, endIdx);
-
-            output.Clear();
+            endIdx = Math.Min(Math.Min(count, endIdx), sortedIndicesX.Length);
 
             if (startIdx >= endIdx) return;
-
-            var atomPositions = _cachedAtomPositions;
 
             for (int si = startIdx; si < endIdx; si++)
             {
@@ -573,12 +603,12 @@ namespace Tal.Cavity
 
         #region Legacy Application (Fallback)
 
- /// <summary>
- /// Applies property mapping using legacy fallback search (linear scan).
- /// </summary>
- /// <param name="propertyType">The property type to map.</param>
- /// <param name="cancellationToken">Cancellation token for the operation.</param>
- /// <returns>A task representing the asynchronous operation.</returns>
+        /// <summary>
+        /// Applies property mapping using legacy fallback search (linear scan).
+        /// </summary>
+        /// <param name="propertyType">The property type to map.</param>
+        /// <param name="cancellationToken">Cancellation token for the operation.</param>
+        /// <returns>A task representing the asynchronous operation.</returns>
         private async Task ApplyPropertyLegacyAsync(
             PropertyType propertyType,
             CancellationToken cancellationToken = default)
@@ -630,11 +660,11 @@ namespace Tal.Cavity
             }, cancellationToken);
         }
 
- /// <summary>
- /// Applies property mapping to a single cavity using legacy fallback method.
- /// </summary>
- /// <param name="cavity">The cavity to map properties onto.</param>
- /// <param name="propertyType">The property type to map.</param>
+        /// <summary>
+        /// Applies property mapping to a single cavity using legacy fallback method.
+        /// </summary>
+        /// <param name="cavity">The cavity to map properties onto.</param>
+        /// <param name="propertyType">The property type to map.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void ApplyPropertyToCavityLegacy(Cavity cavity, PropertyType propertyType)
         {
@@ -653,13 +683,14 @@ namespace Tal.Cavity
 
             var cachedPositions = _cachedAtomPositions;
             var cachedValues = _cachedPropertyValues;
+            int cachedCount = _cachedAtomCount;
             float radiusSq = _searchRadius * _searchRadius;
             bool useWeighted = _useWeightedAverage;
             float fallback = _fallbackValue;
             float contrast = GetContrast(propertyType);
             var managerPropertyType = (ColorManager.PropertyType)propertyType;
 
- // Set dynamic range for the property based on molecule data
+            // Set dynamic range for the property based on molecule data
             SetDynamicRange(propertyType);
 
             XnaVector4 fallbackColor4 = new XnaVector4(
@@ -675,7 +706,7 @@ namespace Tal.Cavity
                 SysVector3 pos = positions[i];
 
                 nearbyBuffer.Clear();
-                FindNearbyAtomsLegacy(pos, radiusSq, cachedPositions, _cachedAtomCount, nearbyBuffer);
+                FindNearbyAtomsLegacy(pos, radiusSq, cachedPositions, cachedCount, nearbyBuffer);
 
                 if (nearbyBuffer.Count == 0)
                 {
@@ -700,16 +731,16 @@ namespace Tal.Cavity
             cavity.LastMappedProperty = propertyType;
         }
 
- /// <summary>
- /// Finds nearby atoms using legacy linear scan fallback method.
- /// </summary>
- /// <param name="position">The position to search around.</param>
- /// <param name="radiusSq">The squared search radius.</param>
- /// <param name="atomPositions">Array of atom positions.</param>
- /// <param name="atomCount">Number of atoms to search.</param>
- /// <param name="output">The list to populate with nearby atoms.</param>
+        /// <summary>
+        /// Finds nearby atoms using legacy linear scan fallback method.
+        /// </summary>
+        /// <param name="position">The position to search around.</param>
+        /// <param name="radiusSq">The squared search radius.</param>
+        /// <param name="atomPositions">Array of atom positions.</param>
+        /// <param name="atomCount">Number of atoms to search.</param>
+        /// <param name="output">The list to populate with nearby atoms.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void FindNearbyAtomsLegacy(
+        private static void FindNearbyAtomsLegacy(
             SysVector3 position,
             float radiusSq,
             SysVector3[] atomPositions,
@@ -747,13 +778,13 @@ namespace Tal.Cavity
 
         #region Property Value Helpers
 
- /// <summary>
- /// Computes the weighted average of property values from nearby atoms.
- /// </summary>
- /// <param name="nearbyAtoms">List of nearby atoms with distances.</param>
- /// <param name="propertyValues">Array of property values indexed by atom index.</param>
- /// <param name="fallback">Fallback value to return if no valid data exists.</param>
- /// <returns>The weighted average property value.</returns>
+        /// <summary>
+        /// Computes the weighted average of property values from nearby atoms.
+        /// </summary>
+        /// <param name="nearbyAtoms">List of nearby atoms with distances.</param>
+        /// <param name="propertyValues">Array of property values indexed by atom index.</param>
+        /// <param name="fallback">Fallback value to return if no valid data exists.</param>
+        /// <returns>The weighted average property value.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static float GetWeightedAveragePropertyFast(
             List<NearbyAtom> nearbyAtoms,
@@ -778,13 +809,13 @@ namespace Tal.Cavity
             return weightSum > 0 ? weightedSum / weightSum : fallback;
         }
 
- /// <summary>
- /// Gets the property value from the nearest atom.
- /// </summary>
- /// <param name="nearbyAtoms">List of nearby atoms sorted by distance.</param>
- /// <param name="propertyValues">Array of property values indexed by atom index.</param>
- /// <param name="fallback">Fallback value to return if no valid data exists.</param>
- /// <returns>The property value of the nearest atom.</returns>
+        /// <summary>
+        /// Gets the property value from the nearest atom.
+        /// </summary>
+        /// <param name="nearbyAtoms">List of nearby atoms sorted by distance.</param>
+        /// <param name="propertyValues">Array of property values indexed by atom index.</param>
+        /// <param name="fallback">Fallback value to return if no valid data exists.</param>
+        /// <returns>The property value of the nearest atom.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static float GetNearestPropertyFast(
             List<NearbyAtom> nearbyAtoms,
@@ -799,11 +830,11 @@ namespace Tal.Cavity
             return propertyValues[atomIndex];
         }
 
- /// <summary>
- /// Gets the contrast multiplier for the specified property type.
- /// </summary>
- /// <param name="propertyType">The property type.</param>
- /// <returns>The contrast multiplier.</returns>
+        /// <summary>
+        /// Gets the contrast multiplier for the specified property type.
+        /// </summary>
+        /// <param name="propertyType">The property type.</param>
+        /// <returns>The contrast multiplier.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private float GetContrast(PropertyType propertyType)
         {
@@ -819,12 +850,12 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Gets the property value for a given atom.
- /// </summary>
- /// <param name="atom">The atom to query.</param>
- /// <param name="propertyType">The property type to retrieve.</param>
- /// <returns>The property value.</returns>
+        /// <summary>
+        /// Gets the property value for a given atom.
+        /// </summary>
+        /// <param name="atom">The atom to query.</param>
+        /// <param name="propertyType">The property type to retrieve.</param>
+        /// <returns>The property value.</returns>
         private float GetPropertyValue(Molecule.AtomSimple atom, PropertyType propertyType)
         {
             switch (propertyType)
@@ -845,12 +876,12 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Gets the property value for an atom by its index in the asymmetric unit.
- /// </summary>
- /// <param name="atomIndex">The atom index.</param>
- /// <param name="propertyType">The property type to retrieve.</param>
- /// <returns>The property value.</returns>
+        /// <summary>
+        /// Gets the property value for an atom by its index in the asymmetric unit.
+        /// </summary>
+        /// <param name="atomIndex">The atom index.</param>
+        /// <param name="propertyType">The property type to retrieve.</param>
+        /// <returns>The property value.</returns>
         private float GetPropertyValueAsymmetric(int atomIndex, PropertyType propertyType)
         {
             var atom = _molecule.atom[atomIndex];
@@ -873,10 +904,10 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Sets the dynamic range for property visualization based on molecule data.
- /// </summary>
- /// <param name="propertyType">The property type to configure.</param>
+        /// <summary>
+        /// Sets the dynamic range for property visualization based on molecule data.
+        /// </summary>
+        /// <param name="propertyType">The property type to configure.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void SetDynamicRange(PropertyType propertyType)
         {
@@ -923,10 +954,10 @@ namespace Tal.Cavity
 
         #region Cache Building
 
- /// <summary>
- /// Builds the property cache from the VoxelScanner data.
- /// </summary>
- /// <param name="propertyType">The property type to cache.</param>
+        /// <summary>
+        /// Builds the property cache from the VoxelScanner data.
+        /// </summary>
+        /// <param name="propertyType">The property type to cache.</param>
         private void BuildCacheFromScanner(PropertyType propertyType)
         {
             Debug.WriteLine($"[PropertyMapper] ========== BUILD CACHE START ==========");
@@ -970,7 +1001,7 @@ namespace Tal.Cavity
                     _cachedAtomCount = atomCount;
                     _cachedPropertyType = (int)propertyType;
 
- // Build property map from asymmetric unit and symmetry equivalents
+                    // Build property map from asymmetric unit and symmetry equivalents
                     var propertyMap = BuildPropertyMap(propertyType);
 
                     int mappedCount = 0;
@@ -995,7 +1026,7 @@ namespace Tal.Cavity
                         float bestValue = _fallbackValue;
                         bool found = false;
 
- // Search in a 3x3x3 neighborhood for matching fractional coordinates
+                        // Search in a 3x3x3 neighborhood for matching fractional coordinates
                         for (int dx = -1; dx <= 1; dx++)
                         {
                             for (int dy = -1; dy <= 1; dy++)
@@ -1041,17 +1072,17 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Builds a property map from asymmetric unit and symmetry equivalent atoms.
- /// </summary>
- /// <param name="propertyType">The property type to map.</param>
- /// <returns>A dictionary mapping fractional coordinates to property values.</returns>
+        /// <summary>
+        /// Builds a property map from asymmetric unit and symmetry equivalent atoms.
+        /// </summary>
+        /// <param name="propertyType">The property type to map.</param>
+        /// <returns>A dictionary mapping fractional coordinates to property values.</returns>
         private Dictionary<(int x, int y, int z), float> BuildPropertyMap(PropertyType propertyType)
         {
             const float scale = 100000f;
             var propertyMap = new Dictionary<(int x, int y, int z), float>();
 
- // Add symmetry equivalents first
+            // Add symmetry equivalents first
             if (_molecule.SymetryEquivalents != null && _molecule.SymetryEquivalents.Count > 0)
             {
                 foreach (var atom in _molecule.SymetryEquivalents)
@@ -1071,7 +1102,7 @@ namespace Tal.Cavity
                 }
             }
 
- // Add asymmetric part if no symmetry equivalents found
+            // Add asymmetric part if no symmetry equivalents found
             if (propertyMap.Count == 0 && _molecule.AsymmetricPart != null)
             {
                 foreach (var atom in _molecule.AsymmetricPart)
@@ -1094,10 +1125,10 @@ namespace Tal.Cavity
             return propertyMap;
         }
 
- /// <summary>
- /// Builds a fallback cache using the molecule's symmetry equivalents.
- /// </summary>
- /// <param name="propertyType">The property type to cache.</param>
+        /// <summary>
+        /// Builds a fallback cache using the molecule's symmetry equivalents.
+        /// </summary>
+        /// <param name="propertyType">The property type to cache.</param>
         private void BuildFallbackCache(PropertyType propertyType)
         {
             Debug.WriteLine($"[PropertyMapper] BuildFallbackCache: {propertyType}");
@@ -1136,10 +1167,10 @@ namespace Tal.Cavity
             Debug.WriteLine($"[PropertyMapper] Fallback cache built: {atomCount} atoms");
         }
 
- /// <summary>
- /// Builds a cache using only the asymmetric unit atoms.
- /// </summary>
- /// <param name="propertyType">The property type to cache.</param>
+        /// <summary>
+        /// Builds a cache using only the asymmetric unit atoms.
+        /// </summary>
+        /// <param name="propertyType">The property type to cache.</param>
         private void BuildAsymmetricCache(PropertyType propertyType)
         {
             Debug.WriteLine($"[PropertyMapper] BuildAsymmetricCache: {propertyType}");
@@ -1168,9 +1199,9 @@ namespace Tal.Cavity
             Debug.WriteLine($"[PropertyMapper] Asymmetric cache built: {atomCount} atoms");
         }
 
- /// <summary>
- /// Clears the internal cache.
- /// </summary>
+        /// <summary>
+        /// Clears the internal cache.
+        /// </summary>
         private void ClearCache()
         {
             Debug.WriteLine("[PropertyMapper] Clearing cache");
@@ -1184,10 +1215,10 @@ namespace Tal.Cavity
 
         #region Utility Methods
 
- /// <summary>
- /// Gets a dictionary mapping property types to their display names.
- /// </summary>
- /// <returns>A dictionary of property type names.</returns>
+        /// <summary>
+        /// Gets a dictionary mapping property types to their display names.
+        /// </summary>
+        /// <returns>A dictionary of property type names.</returns>
         public Dictionary<PropertyType, string> GetPropertyNames()
         {
             return new Dictionary<PropertyType, string>
@@ -1201,11 +1232,11 @@ namespace Tal.Cavity
             };
         }
 
- /// <summary>
- /// Gets the display name for a property type.
- /// </summary>
- /// <param name="type">The property type.</param>
- /// <returns>The display name.</returns>
+        /// <summary>
+        /// Gets the display name for a property type.
+        /// </summary>
+        /// <param name="type">The property type.</param>
+        /// <returns>The display name.</returns>
         public static string GetPropertyTypeName(PropertyType type)
         {
             switch (type)
@@ -1224,19 +1255,19 @@ namespace Tal.Cavity
 
         #region IDisposable
 
- /// <summary>
- /// Disposes the property mapper and releases all resources.
- /// </summary>
+        /// <summary>
+        /// Disposes the property mapper and releases all resources.
+        /// </summary>
         public void Dispose()
         {
             Dispose(true);
             GC.SuppressFinalize(this);
         }
 
- /// <summary>
- /// Protected dispose implementation.
- /// </summary>
- /// <param name="disposing">True if called from Dispose, false if from finalizer.</param>
+        /// <summary>
+        /// Protected dispose implementation.
+        /// </summary>
+        /// <param name="disposing">True if called from Dispose, false if from finalizer.</param>
         protected virtual void Dispose(bool disposing)
         {
             if (_disposed) return;
@@ -1250,7 +1281,7 @@ namespace Tal.Cavity
                 }
                 catch
                 {
- // Ignore errors during dispose
+                    // Ignore errors during dispose
                 }
                 ClearCache();
             }
@@ -1262,21 +1293,21 @@ namespace Tal.Cavity
 
         #region Helper Struct
 
- /// <summary>
- /// Represents a nearby atom with its index and distance.
- /// </summary>
+        /// <summary>
+        /// Represents a nearby atom with its index and distance.
+        /// </summary>
         private struct NearbyAtom
         {
- /// <summary>The index of the atom in the cache.</summary>
+            /// <summary>The index of the atom in the cache.</summary>
             public int AtomIndex;
- /// <summary>The distance from the query point.</summary>
+            /// <summary>The distance from the query point.</summary>
             public float Distance;
 
- /// <summary>
- /// Initializes a new NearbyAtom.
- /// </summary>
- /// <param name="atomIndex">The atom index.</param>
- /// <param name="distance">The distance from the query point.</param>
+            /// <summary>
+            /// Initializes a new NearbyAtom.
+            /// </summary>
+            /// <param name="atomIndex">The atom index.</param>
+            /// <param name="distance">The distance from the query point.</param>
             public NearbyAtom(int atomIndex, float distance)
             {
                 AtomIndex = atomIndex;

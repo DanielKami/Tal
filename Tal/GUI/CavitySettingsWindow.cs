@@ -355,7 +355,6 @@ namespace Tal.Forms
 
             // ⭐ Reset Progressive AA + refresh the scene
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
         }
 
@@ -430,7 +429,6 @@ namespace Tal.Forms
             RegenerateCavityMesh();
             // ⭐ Reset Progressive AA + refresh the scene
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             this.lblStatus.Text = $"Smoothing set to {Flags.Instance.smuth} - mesh regenerated";
         }
@@ -497,7 +495,6 @@ namespace Tal.Forms
             }
             // ⭐ Reset Progressive AA + refresh the scene
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         private async void CmbPropertyType_SelectedIndexChanged(object sender, EventArgs e)
@@ -525,14 +522,12 @@ namespace Tal.Forms
 
             // ⭐ Reset Progressive AA + refresh the scene
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         private async void CmbWeighting_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (_loadingProjection) return;
             Flags.Instance.CavityPropertyWeighting = this.cmbWeighting.SelectedIndex == 0 ? 0 : 1;
-            Flags.Instance.MarkDirty();
             await ReapplyPropertyMapAsync();
         }
 
@@ -597,7 +592,6 @@ namespace Tal.Forms
             doc?.RefreshView();
 
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         #endregion
@@ -651,7 +645,6 @@ namespace Tal.Forms
 
             // ⭐ Reset Progressive AA + refresh documents 3D
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             mainForm.RefreshAllDocuments();
             mainForm.RefreshMorphologyDocuments();
 
@@ -674,11 +667,35 @@ namespace Tal.Forms
             return (CavityPropertyMapper.PropertyType)(index + 1);
         }
 
+        // Property mapping runs one at a time. Requests arriving while a mapping is in progress
+        // (contrast slider, weighting, charge model, property list) wait; when several pile up only
+        // the newest one runs - it reads the current settings, so the final colours are up to date.
+        private readonly SemaphoreSlim _propertyMapGate = new SemaphoreSlim(1, 1);
+        private int _propertyMapRequest;
+
         /// <summary>
-        /// Applies cavity property mapping.
+        /// Applies cavity property mapping (serialized, newest request wins).
         /// </summary>
         /// <param name="propertyType">The property type to map.</param>
         private async Task ApplyCavityPropertyAsync(CavityPropertyMapper.PropertyType propertyType)
+        {
+            int request = ++_propertyMapRequest;   // UI thread only
+            await _propertyMapGate.WaitAsync();
+            try
+            {
+                // a newer request is already queued behind this one - it will do the mapping
+                if (request != _propertyMapRequest) return;
+                if (this.IsDisposed) return;
+
+                await ApplyCavityPropertyCoreAsync(propertyType);
+            }
+            finally
+            {
+                _propertyMapGate.Release();
+            }
+        }
+
+        private async Task ApplyCavityPropertyCoreAsync(CavityPropertyMapper.PropertyType propertyType)
         {
             System.Diagnostics.Debug.WriteLine("[CavitySettings] ========== APPLY PROPERTY START ==========");
             System.Diagnostics.Debug.WriteLine($"[CavitySettings] PropertyType: {propertyType}");
@@ -1053,7 +1070,6 @@ namespace Tal.Forms
 
                 // ⭐ Reset Progressive AA + refresh the scene
                 Flags.Instance.VisualRevision++;
-                Flags.Instance.MarkDirty();
 
                 var doc2 = mainForm.GetActiveDocument();
                 if (doc2 != null) doc2.RefreshView();
@@ -1183,6 +1199,13 @@ namespace Tal.Forms
             var mainForm = Application.OpenForms["MainForm"] as MainForm;
             if (mainForm == null) return;
 
+            // Detection / VdW analysis is still using the detector on a worker thread
+            if (mainForm.IsCavityJobRunning)
+            {
+                this.lblStatus.Text = "⏳ Cavity calculation running — clear after it finishes";
+                return;
+            }
+
             var doc = mainForm.GetActiveDocument();
             if (doc == null) return;
 
@@ -1222,14 +1245,12 @@ namespace Tal.Forms
                 // ⭐ Restore flags to defaults
                 Flags.Instance.CavityDrawMode = 0;
                 Flags.Instance.CavityPropertyType = 0;
-                Flags.Instance.UseSDFCorrection = false;
                 Flags.Instance.SDFNeedsRebuild = false;
                 Flags.Instance.ForceSDFRecalculation = false;
 
                 // ⭐ Refresh
                 doc.RefreshView();
                 Flags.Instance.VisualRevision++;
-                Flags.Instance.MarkDirty();
 
                 this.lblCavityCount.Text = "Cavities: 0";
                 this.lblStatus.Text = "🧹 Cavities cleared";
@@ -1386,7 +1407,6 @@ namespace Tal.Forms
             renderer.ForceRefresh();
             doc.RefreshView();
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         private int ResolveCavityIdAtIndex(int index)
@@ -1424,7 +1444,6 @@ namespace Tal.Forms
             renderer.ForceRefresh();
             doc.RefreshView();
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         private void BtnCavitiesAll_Click(object sender, EventArgs e)
@@ -1441,7 +1460,6 @@ namespace Tal.Forms
             r?.ForceRefresh();
             doc?.RefreshView();
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         private void BtnCavitiesNone_Click(object sender, EventArgs e)
@@ -1458,7 +1476,6 @@ namespace Tal.Forms
             r?.ForceRefresh();
             doc?.RefreshView();
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         #endregion

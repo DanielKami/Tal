@@ -14,37 +14,37 @@ namespace Tal.Hirshfeld
 {
     public static class HirshfeldProperties
     {
- /// <summary>
- /// ⭐ FIX #1: Minimum squared distance below which an atom is ignored.
- /// Reduced from 1e-6f (1e-3 Å) to 1e-10f (1e-5 Å).
- ///
- /// The mesh vertex is NOT an atom, so "self-distance" does not exist.
- /// The old 1e-3 Å threshold was rejecting legitimate nearby atoms.
- /// </summary>
+        /// <summary>
+        /// ⭐ FIX #1: Minimum squared distance below which an atom is ignored.
+        /// Reduced from 1e-6f (1e-3 Å) to 1e-10f (1e-5 Å).
+        ///
+        /// The mesh vertex is NOT an atom, so "self-distance" does not exist.
+        /// The old 1e-3 Å threshold was rejecting legitimate nearby atoms.
+        /// </summary>
         private const float MIN_DIST_SQ = 1e-10f;
 
- /// <summary>
- /// Computes d_e, d_i and d_norm for all mesh vertices.
- ///
- /// ⭐ v3: d_norm always accumulates both terms. Missing atoms use
- /// a safe fallback (r_vdW * 2) instead of being skipped.
- /// </summary>
- /// <summary>
- /// Computes d_e, d_i and d_norm for all mesh vertices.
- ///
- /// ⭐ v4: d_norm uses soft-min over K nearest atoms (no Voronoi jumps).
- /// d_e / d_i remain pure nearest-neighbor (for fingerprint).
- /// </summary>
- /// <summary>
- /// Computes d_e, d_i, d_norm, charge and hydrophobicity for all mesh vertices.
- ///
- /// ⭐ v4: d_norm uses soft-min over K nearest atoms (no Voronoi jumps).
- /// d_e / d_i remain pure nearest-neighbor (for fingerprint).
- ///
- /// ⭐ v5: Added charge + hydrophobicity via weighted gaussian average.
- /// Charge: from SceneAtom.Charge (from Molecule.Atom.charge).
- /// Hydrophobicity: from SceneAtom.Hydrophobicity.
- /// </summary>
+        /// <summary>
+        /// Computes d_e, d_i and d_norm for all mesh vertices.
+        ///
+        /// ⭐ v3: d_norm always accumulates both terms. Missing atoms use
+        /// a safe fallback (r_vdW * 2) instead of being skipped.
+        /// </summary>
+        /// <summary>
+        /// Computes d_e, d_i and d_norm for all mesh vertices.
+        ///
+        /// ⭐ v4: d_norm uses soft-min over K nearest atoms (no Voronoi jumps).
+        /// d_e / d_i remain pure nearest-neighbor (for fingerprint).
+        /// </summary>
+        /// <summary>
+        /// Computes d_e, d_i, d_norm, charge and hydrophobicity for all mesh vertices.
+        ///
+        /// ⭐ v4: d_norm uses soft-min over K nearest atoms (no Voronoi jumps).
+        /// d_e / d_i remain pure nearest-neighbor (for fingerprint).
+        ///
+        /// ⭐ v5: Added charge + hydrophobicity via weighted gaussian average.
+        /// Charge: from SceneAtom.Charge (from Molecule.Atom.charge).
+        /// Hydrophobicity: from SceneAtom.Hydrophobicity.
+        /// </summary>
         public static void Compute(
             HirshfeldSurface surface,
             IReadOnlyList<SceneAtom> targetAtoms,
@@ -83,9 +83,9 @@ namespace Tal.Hirshfeld
                 return;
             }
 
- // ═══════════════════════════════════════════════════════════════
- // Prepare flat arrays of positions + VdW radii + names
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // Prepare flat arrays of positions + VdW radii + names
+            // ═══════════════════════════════════════════════════════════════
             var targetPos = new (Vector3 pos, float rvdw, string name)[targetCount];
             var outerPos = new (Vector3 pos, float rvdw, string name)[outerCount];
 
@@ -103,12 +103,14 @@ namespace Tal.Hirshfeld
                 outerPos[i] = (sa.CartPosition, rvdw, sa.Name ?? "?");
             }
 
- // ═══════════════════════════════════════════════════════════════
- // Alokuj tablice resultowe
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // Allocate the result arrays
+            // ═══════════════════════════════════════════════════════════════
             surface.DE = new float[n];
             surface.DI = new float[n];
             surface.DNorm = new float[n];
+            surface.DNormSoftMin = new float[n];
+            surface.DNormNearest = new float[n];
             surface.NearestOuterAtom = new int[n];
             surface.NearestInnerAtom = new int[n];
             surface.NearestOuterAtomName = new string[n];
@@ -118,9 +120,9 @@ namespace Tal.Hirshfeld
                 $"Mapping d_e/d_i ({n} verts, {targetCount} target, {outerCount} outer)...",
                 0.92f);
 
- // ═══════════════════════════════════════════════════════════════
- // Parametry soft-min for d_norm
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // Soft-min parameters for d_norm
+            // ═══════════════════════════════════════════════════════════════
             const float MIN_DIST_SQ = 1e-10f;
             const float SOFTMIN_BETA = 8.0f;   // 6–12: higher = closer to hard nearest
             const int K_NEAREST = 8;
@@ -132,16 +134,16 @@ namespace Tal.Hirshfeld
                 CancellationToken = ct
             };
 
- // ═══════════════════════════════════════════════════════════════
- // MAIN LOOP — d_e / d_i / d_norm per-vertex
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // MAIN LOOP — d_e / d_i / d_norm per-vertex
+            // ═══════════════════════════════════════════════════════════════
             System.Threading.Tasks.Parallel.For(0, n, options, vi =>
             {
                 ct.ThrowIfCancellationRequested();
 
                 Vector3 p = surface.Vertices[vi];
 
- // ── Nearest OUTER (for d_e + names) + K nearest for soft-min ──
+                // ── Nearest OUTER (for d_e + names) + K nearest for soft-min ──
                 float bestOuterSq = float.MaxValue;
                 int bestOuterIdx = -1;
                 float bestOuterR = 1.7f;
@@ -188,7 +190,7 @@ namespace Tal.Hirshfeld
                     }
                 }
 
- // ── Nearest INNER (for d_i + names) + K nearest for soft-min ──
+                // ── Nearest INNER (for d_i + names) + K nearest for soft-min ──
                 float bestInnerSq = float.MaxValue;
                 int bestInnerIdx = -1;
                 float bestInnerR = 1.7f;
@@ -235,7 +237,7 @@ namespace Tal.Hirshfeld
                     }
                 }
 
- // ── Pure nearest-neighbor distances (fingerprint) ──
+                // ── Pure nearest-neighbor distances (fingerprint) ──
                 float de = bestOuterSq < float.MaxValue ? MathF.Sqrt(bestOuterSq) : 0f;
                 float di = bestInnerSq < float.MaxValue ? MathF.Sqrt(bestInnerSq) : 0f;
 
@@ -246,7 +248,7 @@ namespace Tal.Hirshfeld
                 surface.NearestOuterAtomName[vi] = bestOuterName;
                 surface.NearestInnerAtomName[vi] = bestInnerName;
 
- // ── Soft-min d_norm (no Voronoi discontinuities) ──
+                // ── Soft-min d_norm (no Voronoi discontinuities) ──
                 float SoftNormTerm(Span<(float d2, float r)> near, int count)
                 {
                     float sumW = 0f, sumTerm = 0f;
@@ -268,27 +270,44 @@ namespace Tal.Hirshfeld
                 if (dnorm < -3f) dnorm = -3f;
                 if (dnorm > 3f) dnorm = 3f;
 
-                surface.DNorm[vi] = dnorm;
+                surface.DNormSoftMin[vi] = dnorm;
+
+                // ── CrystalExplorer d_norm: nearest inner and outer atom only ──
+                // (d_i − r_i)/r_i + (d_e − r_e)/r_e with the vdW radii of those two atoms;
+                // continuous within a Voronoi cell, steps where the nearest atom changes.
+                float dnormNearest = 0f;
+                if (bestOuterIdx >= 0 && bestOuterR > 1e-4f) dnormNearest += (de - bestOuterR) / bestOuterR;
+                if (bestInnerIdx >= 0 && bestInnerR > 1e-4f) dnormNearest += (di - bestInnerR) / bestInnerR;
+
+                if (dnormNearest < -3f) dnormNearest = -3f;
+                if (dnormNearest > 3f) dnormNearest = 3f;
+
+                surface.DNormNearest[vi] = dnormNearest;
             });
 
- // ═══════════════════════════════════════════════════════════════
- // Originals before color smoothing (nie used, ale zostawione)
- // ═══════════════════════════════════════════════════════════════
+            // d_norm shown and used: the definition chosen in the Hirshfeld window (default soft-min)
+            surface.DNorm = (float[])(Flags.Instance.HirshfeldDNormMode == 1
+                ? surface.DNormNearest
+                : surface.DNormSoftMin).Clone();
+
+            // ═══════════════════════════════════════════════════════════════
+            // Originals before colour smoothing (not used, but kept)
+            // ═══════════════════════════════════════════════════════════════
             surface.DNormOriginal = (float[])surface.DNorm.Clone();
             surface.DEOriginal = (float[])surface.DE.Clone();
             surface.DIOriginal = (float[])surface.DI.Clone();
 
- // ═══════════════════════════════════════════════════════════════
- // ⭐ Charge + Hydrophobicity — weighted average per-vertex
- //
- // Waga = exp(-d² / 2σ²) — gaussowski kernel around vertex.
- // σ = 0.6 Å — covers nearest neighbours (~1-2 atoms).
- //
- // Outer atoms have weight × 0.7 (are farther, influence less).
- //
- // Charge: bierzemy z SceneAtom.Charge (z Molecule.Atom.charge).
- // Hydrophobicity: bierzemy z SceneAtom.Hydrophobicity.
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // ⭐ Charge + Hydrophobicity — weighted average per-vertex
+            //
+            // Weight = exp(-d² / 2σ²) — Gaussian kernel around the vertex.
+            // σ = 0.6 Å — covers nearest neighbours (~1-2 atoms).
+            //
+            // Outer atoms have weight × 0.7 (are farther, influence less).
+            //
+            // Charge: taken from SceneAtom.Charge (from Molecule.Atom.charge).
+            // Hydrophobicity: taken from SceneAtom.Hydrophobicity.
+            // ═══════════════════════════════════════════════════════════════
             surface.Charge = new float[n];
             surface.Hydrophobicity = new float[n];
 
@@ -332,7 +351,7 @@ namespace Tal.Hirshfeld
                 float sumQ = 0f;
                 float sumH = 0f;
 
- // Atomy target — full waga
+                // Target atoms — full weight
                 for (int j = 0; j < targetCount; j++)
                 {
                     var (apos, _, _) = targetPos[j];
@@ -343,7 +362,7 @@ namespace Tal.Hirshfeld
                     sumH += w * targetHydro[j];
                 }
 
- // Atomy outer — waga × 0.7
+                // Outer atoms — weight × 0.7
                 for (int j = 0; j < outerCount; j++)
                 {
                     var (apos, _, _) = outerPos[j];
@@ -375,9 +394,9 @@ namespace Tal.Hirshfeld
             surface.HydrophobicityMin = globalHydroMin < float.MaxValue ? globalHydroMin : -0.5f;
             surface.HydrophobicityMax = globalHydroMax > float.MinValue ? globalHydroMax : +0.5f;
 
- // ═══════════════════════════════════════════════════════════════
- // Diagnostyka
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // Diagnostyka
+            // ═══════════════════════════════════════════════════════════════
             int dnormNegCount = 0, dnormPosCount = 0;
             int zeroDE = 0, zeroDI = 0, zeroDNorm = 0;
             float dnormMin = 0f, dnormMax = 0f;
@@ -394,7 +413,7 @@ namespace Tal.Hirshfeld
                 if (MathF.Abs(d) < 1e-6f) zeroDNorm++;
             }
 
- // ⭐ Check whether atoms have non-zero charge / hydrophobicity at all
+            // ⭐ Check whether atoms have non-zero charge / hydrophobicity at all
             bool allZeroCharge = true;
             bool allZeroHydro = true;
 

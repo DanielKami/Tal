@@ -15,15 +15,15 @@ using SysVector3 = System.Numerics.Vector3;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Fast sphere fit analyzer - optimized for large cavities.
- /// STATIC - no state, all results stored in Cavity objects.
- /// </summary>
+    /// <summary>
+    /// Fast sphere fit analyzer - optimized for large cavities.
+    /// STATIC - no state, all results stored in Cavity objects.
+    /// </summary>
     public static class SphereFitAnalyzer
     {
- // ============================================================
- // CONSTANTS
- // ============================================================
+        // ============================================================
+        // CONSTANTS
+        // ============================================================
 
         private const float MIN_SDF_VALUE_SMALL = 0.3f;
         private const float MIN_SDF_VALUE_LARGE = 0.5f;
@@ -33,9 +33,9 @@ namespace Tal.Cavity
         private const float SEPARATION_FACTOR = 0.5f;
         private const float WALL_THRESHOLD = 0.01f;
 
- // ============================================================
- // WYNIK - POJEDYNCZA KULA
- // ============================================================
+        // ============================================================
+        // RESULT — SINGLE SPHERE
+        // ============================================================
 
         public class SphereFitResult
         {
@@ -58,9 +58,9 @@ namespace Tal.Cavity
             public float Diameter => MaxSphereRadius * 2f;
         }
 
- // ============================================================
- // STRUCTURA LOKALNEGO MAKSIMUM
- // ============================================================
+        // ============================================================
+        // LOCAL MAXIMUM STRUCTURE
+        // ============================================================
 
         private class LocalMaximum
         {
@@ -73,33 +73,33 @@ namespace Tal.Cavity
                                     fz < WALL_THRESHOLD || fz > 1.0f - WALL_THRESHOLD;
         }
 
- // ============================================================
- // PRYWATNE LOGOWANIE
- //
- // ⭐ REFACTOR: LogToDebug deleguje do SafeDebugLogger.
- // - Worker threads (w tym Parallel.For): ConcurrentQueue.Enqueue
- // - UI thread: Drain() once per second (Timer in MainForm)
- // - ZERO Application.OpenForms w hot path
- // - ZERO cross-thread UI calls z threads roboczych
- // ============================================================
+        // ============================================================
+        // PRIVATE LOGGING
+        //
+        // ⭐ REFACTOR: LogToDebug delegates to SafeDebugLogger.
+        // - Worker threads (including Parallel.For): ConcurrentQueue.Enqueue
+        // - UI thread: Drain() once per second (Timer in MainForm)
+        // - ZERO Application.OpenForms in the hot path
+        // - ZERO cross-thread UI calls from worker threads
+        // ============================================================
 
- /// <summary>
- /// Logs a message via SafeDebugLogger. Thread-safe, non-blocking.
- /// </summary>
+        /// <summary>
+        /// Logs a message via SafeDebugLogger. Thread-safe, non-blocking.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void LogToDebug(string message, System.Drawing.Color? color = null)
         {
             SafeDebugLogger.LogTagged("[SphereFit]", message, color);
         }
 
- // ============================================================
- // PUBLICZNE METODY - STATYCZNE
- // ============================================================
+        // ============================================================
+        // PUBLIC METHODS — STATIC
+        // ============================================================
 
- /// <summary>
- /// Analyzes all cavities and finds spheres.
- /// Results are stored directly in Cavity objects.
- /// </summary>
+        /// <summary>
+        /// Analyzes all cavities and finds spheres.
+        /// Results are stored directly in Cavity objects.
+        /// </summary>
         public static int AnalyzeAllCavities(
             List<Cavity> cavities,
             Action<int, int> progressCallback = null,
@@ -185,17 +185,17 @@ namespace Tal.Cavity
             return processed;
         }
 
- /// <summary>
- /// Gets the number of spheres for a cavity.
- /// </summary>
+        /// <summary>
+        /// Gets the number of spheres for a cavity.
+        /// </summary>
         public static int GetSphereCount(Cavity cavity)
         {
             return cavity?.SphereFits?.Count ?? 0;
         }
 
- /// <summary>
- /// Gets the largest sphere for a cavity.
- /// </summary>
+        /// <summary>
+        /// Gets the largest sphere for a cavity.
+        /// </summary>
         public static SphereFitResult GetLargestSphere(Cavity cavity)
         {
             if (cavity == null || cavity.SphereFits == null || cavity.SphereFits.Count == 0)
@@ -203,9 +203,9 @@ namespace Tal.Cavity
             return cavity.SphereFits.OrderByDescending(s => s.MaxSphereRadius).FirstOrDefault();
         }
 
- /// <summary>
- /// Gets all spheres for a cavity.
- /// </summary>
+        /// <summary>
+        /// Gets all spheres for a cavity.
+        /// </summary>
         public static List<SphereFitResult> GetSpheres(Cavity cavity)
         {
             if (cavity == null || cavity.SphereFits == null)
@@ -213,9 +213,9 @@ namespace Tal.Cavity
             return new List<SphereFitResult>(cavity.SphereFits);
         }
 
- // ============================================================
- // PRYWATNE METODY - ANALIZA
- // ============================================================
+        // ============================================================
+        // PRIVATE METHODS — ANALYSIS
+        // ============================================================
 
         private static void FindSpheresSmallCavity(Cavity cavity)
         {
@@ -654,9 +654,9 @@ namespace Tal.Cavity
             return selected;
         }
 
- // ============================================================
- // KLASY POMOCNICZE
- // ============================================================
+        // ============================================================
+        // HELPER CLASSES
+        // ============================================================
 
         public class CavitySpheresResult
         {

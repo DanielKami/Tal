@@ -10,9 +10,9 @@ using MathHelper = Microsoft.Xna.Framework.MathHelper;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Parameters for mesh generation using Marching Cubes algorithm.
- /// </summary>
+    /// <summary>
+    /// Parameters for mesh generation using Marching Cubes algorithm.
+    /// </summary>
     public class MeshParameters
     {
         public float IsoLevel { get; set; } = 0.0f;
@@ -30,10 +30,10 @@ namespace Tal.Cavity
         public Action<string, int, int> ProgressCallback { get; set; }
     }
 
- /// <summary>
- /// Base class for cavity detection with shared utilities.
- /// Provides VdW radius lookup, symmetry operations, color generation, and mesh parameters.
- /// </summary>
+    /// <summary>
+    /// Base class for cavity detection with shared utilities.
+    /// Provides VdW radius lookup, symmetry operations, color generation, and mesh parameters.
+    /// </summary>
     public class CavityDetectorBase
     {
         #region Constants
@@ -62,9 +62,9 @@ namespace Tal.Cavity
 
         #region Structures
 
- /// <summary>
- /// Minimal atom data structure for cavity detection.
- /// </summary>
+        /// <summary>
+        /// Minimal atom data structure for cavity detection.
+        /// </summary>
         public struct AtomData
         {
             public float X, Y, Z;
@@ -85,42 +85,42 @@ namespace Tal.Cavity
 
         #region VdW Radius and Atomic Number Lookup
 
- /// <summary>
- /// Gets the van der Waals radius for an atom name and atomic number.
- /// Uses the central VdwParameters table.
- /// </summary>
+        /// <summary>
+        /// Gets the van der Waals radius for an atom name and atomic number.
+        /// Uses the central VdwParameters table.
+        /// </summary>
         protected float GetVdwRadius(string atomType, int atomicNumber)
         {
             if (string.IsNullOrEmpty(atomType))
                 return VdwParameters.GetRadius(atomicNumber);
 
- // Check cache
+            // Check cache
             if (_vdwRadiusCache.TryGetValue(atomType, out float radius))
                 return radius;
 
- // Get from central table
+            // Get from central table
             radius = VdwParameters.GetRadius(atomType);
 
- // If not found, use atomic number
+            // If not found, use atomic number
             if (radius <= 0)
                 radius = VdwParameters.GetRadius(atomicNumber);
 
- // Store in cache
+            // Store in cache
             _vdwRadiusCache[atomType] = radius;
             return radius;
         }
 
- /// <summary>
- /// Gets the van der Waals radius for an atomic number.
- /// </summary>
+        /// <summary>
+        /// Gets the van der Waals radius for an atomic number.
+        /// </summary>
         protected float GetVdwRadiusByAtomicNumber(int atomicNumber)
         {
             return VdwParameters.GetRadius(atomicNumber);
         }
 
- /// <summary>
- /// Gets the atomic number for an atom name.
- /// </summary>
+        /// <summary>
+        /// Gets the atomic number for an atom name.
+        /// </summary>
         protected int GetAtomicNumber(string atomType)
         {
             if (string.IsNullOrEmpty(atomType))
@@ -137,9 +137,9 @@ namespace Tal.Cavity
             return number;
         }
 
- /// <summary>
- /// Gets the ionic radius for an atom name.
- /// </summary>
+        /// <summary>
+        /// Gets the ionic radius for an atom name.
+        /// </summary>
         protected float GetIonicRadius(string atomType)
         {
             if (string.IsNullOrEmpty(atomType))
@@ -148,9 +148,9 @@ namespace Tal.Cavity
             return VdwParameters.GetIonicRadius(atomType);
         }
 
- /// <summary>
- /// Gets the ionic radius for an atomic number.
- /// </summary>
+        /// <summary>
+        /// Gets the ionic radius for an atomic number.
+        /// </summary>
         protected float GetIonicRadius(int atomicNumber)
         {
             return VdwParameters.GetIonicRadius(atomicNumber);
@@ -160,10 +160,10 @@ namespace Tal.Cavity
 
         #region Symmetry Operations
 
- /// <summary>
- /// Gets the symmetry matrix for a molecule.
- /// Uses caching for performance.
- /// </summary>
+        /// <summary>
+        /// Gets the symmetry matrix for a molecule.
+        /// Uses caching for performance.
+        /// </summary>
         protected List<SymmetryElements.ReadSymm> GetSymmetryMatrixForMolecule(Molecule molecule)
         {
             if (molecule == null)
@@ -209,9 +209,9 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Gets the number of symmetry operations for a molecule.
- /// </summary>
+        /// <summary>
+        /// Gets the number of symmetry operations for a molecule.
+        /// </summary>
         protected int GetSymmetryCount(Molecule molecule)
         {
             var matrix = GetSymmetryMatrixForMolecule(molecule);
@@ -230,9 +230,9 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Creates the identity symmetry matrix (space group P1).
- /// </summary>
+        /// <summary>
+        /// Creates the identity symmetry matrix (space group P1).
+        /// </summary>
         private List<SymmetryElements.ReadSymm> GetIdentitySymmetry()
         {
             var list = new List<SymmetryElements.ReadSymm>();
@@ -247,9 +247,9 @@ namespace Tal.Cavity
             return list;
         }
 
- /// <summary>
- /// Deprecated - use GetSymmetryMatrixForMolecule(Molecule molecule) instead.
- /// </summary>
+        /// <summary>
+        /// Deprecated - use GetSymmetryMatrixForMolecule(Molecule molecule) instead.
+        /// </summary>
         [Obsolete("Use GetSymmetryMatrixForMolecule(Molecule molecule) instead")]
         protected int GetSymmetryCount()
         {
@@ -260,9 +260,9 @@ namespace Tal.Cavity
 
         #region Color Generation
 
- /// <summary>
- /// Generates a color from HSV values.
- /// </summary>
+        /// <summary>
+        /// Generates a color from HSV values.
+        /// </summary>
         public static Microsoft.Xna.Framework.Color ColorFromHSV(float h, float s, float v)
         {
             h = h - (float)Math.Floor(h);
@@ -287,9 +287,9 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Generates a deterministic color from an ID using golden ratio.
- /// </summary>
+        /// <summary>
+        /// Generates a deterministic color from an ID using golden ratio.
+        /// </summary>
         public static Microsoft.Xna.Framework.Color GenerateColorFromId(int id)
         {
             float goldenRatio = 0.618033988749895f;
@@ -301,9 +301,9 @@ namespace Tal.Cavity
 
         #region Mesh Parameters
 
- /// <summary>
- /// Gets mesh parameters for a given smoothing level (1-5).
- /// </summary>
+        /// <summary>
+        /// Gets mesh parameters for a given smoothing level (1-5).
+        /// </summary>
         public static MeshParameters GetMeshParametersForSmoothingLevel(int smoothingLevel)
         {
             // Delegate to CavityRenderer — same table as the Cavity Settings spinner (0–10).
@@ -315,9 +315,9 @@ namespace Tal.Cavity
 
         #region Vector3 Comparer
 
- /// <summary>
- /// Equality comparer for System.Numerics.Vector3 with tolerance.
- /// </summary>
+        /// <summary>
+        /// Equality comparer for System.Numerics.Vector3 with tolerance.
+        /// </summary>
         public class SysVector3Comparer : IEqualityComparer<System.Numerics.Vector3>
         {
             private const float Tolerance = 0.0001f;
@@ -349,10 +349,10 @@ namespace Tal.Cavity
 
         #region Resolution Validation
 
- /// <summary>
- /// Checks if the resolution is appropriate for the cell size.
- /// Uses static Flags.MAX_VOXELS limit (auto-detected for 64-bit systems).
- /// </summary>
+        /// <summary>
+        /// Checks if the resolution is appropriate for the cell size.
+        /// Uses static Flags.MAX_VOXELS limit (auto-detected for 64-bit systems).
+        /// </summary>
         public static bool IsResolutionValidForCell(float resolution, Molecule molecule)
         {
             if (molecule == null) return true;
@@ -370,7 +370,7 @@ namespace Tal.Cavity
                 + 2 * cosAlpha * cosBeta * cosGamma
             );
 
- // ⭐ Use double for calculation, then check against long limit
+            // ⭐ Use double for calculation, then check against long limit
             double estimatedVoxelsDouble = realVolume / (resolution * resolution * resolution);
 
             if (estimatedVoxelsDouble > long.MaxValue)
@@ -380,10 +380,10 @@ namespace Tal.Cavity
             return estimatedVoxels <= Flags.MAX_VOXELS;
         }
 
- /// <summary>
- /// Gets the recommended resolution for a given cell.
- /// Uses static Flags.MAX_VOXELS limit (auto-detected for 64-bit systems).
- /// </summary>
+        /// <summary>
+        /// Gets the recommended resolution for a given cell.
+        /// Uses static Flags.MAX_VOXELS limit (auto-detected for 64-bit systems).
+        /// </summary>
         public static float GetRecommendedResolution(Molecule molecule)
         {
             if (molecule == null) return 0.15f;
@@ -393,7 +393,7 @@ namespace Tal.Cavity
             float c = molecule.c;
 
             float volume = a * b * c;
- // ⭐ Use static Flags.MAX_VOXELS (not Flags.Instance)
+            // ⭐ Use static Flags.MAX_VOXELS (not Flags.Instance)
             float recommendedRes = (float)Math.Pow(volume / Flags.MAX_VOXELS, 1.0 / 3.0);
             recommendedRes = (float)Math.Ceiling(recommendedRes * 100) / 100;
             return MathHelper.Clamp(recommendedRes, 0.08f, 0.25f);

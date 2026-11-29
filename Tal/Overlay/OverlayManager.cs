@@ -43,9 +43,9 @@ namespace Tal.Overlay
         public IReadOnlyList<OverlayMoleculeData> OverlayMolecules => _overlayMolecules.AsReadOnly();
         public int TotalAtomCount => _overlayMolecules.Sum(m => m.WorkingAtoms?.Count ?? 0);
 
- // ============================================================
- // ⭐ LOGOWANIE
- // ============================================================
+        // ============================================================
+        // ⭐ LOGGING
+        // ============================================================
 
         private void LogToDebug(string message, System.Drawing.Color? color = null)
         {
@@ -83,19 +83,19 @@ namespace Tal.Overlay
             LogToDebug($"\n{message}", color ?? System.Drawing.Color.Yellow);
         }
 
- // ============================================================
- // ⭐ METODY CENTROWANIA
- // ============================================================
+        // ============================================================
+        // ⭐ CENTRING METHODS
+        // ============================================================
 
- // OverlayManager.cs - CenterMolecule
+        // OverlayManager.cs - CenterMolecule
 
- // OverlayManager.cs - CenterMolecule
+        // OverlayManager.cs - CenterMolecule
 
         private void CenterMolecule(OverlayMoleculeData molData)
         {
             if (molData.WorkingAtoms == null || molData.WorkingAtoms.Count == 0) return;
 
- // ⭐ ZAPISZ KOLOR I STYL
+            // ⭐ SAVE COLOUR AND STYLE
             Vector3 currentColor = molData.Color;
             int currentStyle = molData.WorkingAtoms.Count > 0 ? molData.WorkingAtoms[0].style : 2;
 
@@ -147,7 +147,7 @@ namespace Tal.Overlay
                 for (int i = 0; i < molData.OriginalRingPoints.Length; i++)
                     molData.OriginalRingPoints[i] -= center;
 
- // ⭐ PRZYWRÓĆ KOLOR
+            // ⭐ RESTORE COLOUR
             molData.Color = currentColor;
 
             LogToDebug($"  ✅ Molecule centered", System.Drawing.Color.LightGreen);
@@ -171,11 +171,11 @@ namespace Tal.Overlay
             return (points[0] + points[1] + points[2]) / 3;
         }
 
- // ============================================================
- // ⭐ DODAWANIE MOLEKUŁ
- // ============================================================
+        // ============================================================
+        // ⭐ ADDING MOLECULES
+        // ============================================================
 
- // OverlayManager.cs - Fixed method AddSelectedMolecule
+        // OverlayManager.cs - Fixed method AddSelectedMolecule
 
 
         /// <summary>
@@ -339,7 +339,7 @@ namespace Tal.Overlay
             LogToDebug($"📄 Source document: {sourceDocument.Text}", System.Drawing.Color.LightGray);
             LogToDebug($"📦 Molecule: {molecule.NumberOfAtoms} atoms", System.Drawing.Color.LightGray);
 
- // ⭐ ZBIERZ NUMERY MOLEKUŁ Z ZAZNACZONYCH ATOMÓW
+            // ⭐ COLLECT THE MOLECULE NUMBERS OF THE SELECTED ATOMS
             var selectedMoleculeNumbers = new HashSet<int>();
             for (int i = 0; i < molecule.NumberOfAtoms; i++)
             {
@@ -353,7 +353,7 @@ namespace Tal.Overlay
                     }
                     else
                     {
- // ⭐ ATOMY BEZ NUMERU MOLEKUŁY - traktujemy jako osobne
+                        // ⭐ ATOMS WITHOUT A MOLECULE NUMBER — treated as separate
                         selectedMoleculeNumbers.Add(-i - 1);
                         LogToDebug($"  Selected atom {i}: {molecule.atom[i].name} (no molecule number)", System.Drawing.Color.LightBlue);
                     }
@@ -368,7 +368,7 @@ namespace Tal.Overlay
 
             LogToDebug($"🎯 Found {selectedMoleculeNumbers.Count} unique molecules to add", System.Drawing.Color.LightGray);
 
- // ⭐⭐⭐ ZAWSZE DODAJEMY WSZYSTKIE MOLEKUŁY JAKO JEDEN REKORD ⭐⭐⭐
+            // ⭐⭐⭐ ALL MOLECULES ARE ALWAYS ADDED AS ONE RECORD ⭐⭐⭐
 
             var molData = new OverlayMoleculeData
             {
@@ -383,7 +383,7 @@ namespace Tal.Overlay
                 IsSelection = false
             };
 
- // ⭐ ZBIERZ WSZYSTKIE ATOMY Z WSZYSTKICH ZAZNACZONYCH MOLEKUŁ
+            // ⭐ COLLECT ALL ATOMS OF ALL SELECTED MOLECULES
             var refPoints = new List<Vector3>();
             var refNames = new List<string>();
             var refIndices = new List<int>();
@@ -391,7 +391,7 @@ namespace Tal.Overlay
 
             foreach (int molNum in selectedMoleculeNumbers)
             {
- // ⭐ DODAJ WSZYSTKIE ATOMY Z TEJ MOLEKUŁY
+                // ⭐ ADD ALL ATOMS OF THIS MOLECULE
                 for (int i = 0; i < molecule.NumberOfAtoms; i++)
                 {
                     int atomMolNum = molecule.atom[i].IndividualMoleculeInCell;
@@ -413,7 +413,7 @@ namespace Tal.Overlay
                         molData.OriginalAtoms.Add(atom);
                         totalAtomsAdded++;
 
- // ⭐ ZBIERZ PUNKTY REFERENCYJNE (TYLKO Z ZAZNACZONYCH ATOMÓW)
+                        // ⭐ COLLECT THE REFERENCE POINTS (ONLY FROM THE SELECTED ATOMS)
                         if (molecule.atom[i].selected && refPoints.Count < 3)
                         {
                             refPoints.Add(molecule.atom[i].Coordinate);
@@ -427,7 +427,7 @@ namespace Tal.Overlay
 
             LogToDebug($"  Added {totalAtomsAdded} atoms from {selectedMoleculeNumbers.Count} molecules", System.Drawing.Color.LightGray);
 
- // ⭐ ZAPISZ ORYGINALNE PUNKTY REFERENCYJNE
+            // ⭐ SAVE THE ORIGINAL REFERENCE POINTS
             if (refPoints.Count == 3)
             {
                 molData.OriginalReferencePoints = refPoints.ToArray();
@@ -440,21 +440,21 @@ namespace Tal.Overlay
                 LogToDebug($"⚠️ Only {refPoints.Count} reference points for {molData.Name} (need 3 for fitting)", System.Drawing.Color.Orange);
             }
 
- // ⭐ INICJALIZUJ DANE ROBOCZE (KOPIA ORYGINAŁÓW)
+            // ⭐ INITIALISE THE WORKING DATA (COPY OF THE ORIGINALS)
             molData.InitializeWorkingData();
             LogToDebug($"  Initialized working data with {molData.WorkingAtoms.Count} atoms", System.Drawing.Color.LightGray);
 
- // ⭐ CENTRUJ
+            // ⭐ CENTRUJ
             CenterMolecule(molData);
             LogToDebug($"  ✅ Molecule centered", System.Drawing.Color.Green);
 
- // ⭐ ZASTOSUJ TRANSFORMACJĘ NA ROBOCZYCH DANYCH
+            // ⭐ APPLY THE TRANSFORMATION TO THE WORKING DATA
             ApplyTransformationToMolecule(molData);
 
             _overlayMolecules.Add(molData);
             LogToDebug($"  ✅ {molData.Name} added to overlay", System.Drawing.Color.Green);
 
- // ⭐⭐⭐ AUTOMATYCZNIE DOPASUJ IF TO NIE PIERWSZA MOLEKUŁA ⭐⭐⭐
+            // ⭐⭐⭐ AUTOMATICALLY FIT IF THIS IS NOT THE FIRST MOLECULE ⭐⭐⭐
             if (_overlayMolecules.Count > 1)
             {
                 LogToDebug($"  🔧 Auto-fitting {molData.Name} to base molecule", System.Drawing.Color.Yellow);
@@ -467,9 +467,9 @@ namespace Tal.Overlay
             OnMoleculesChanged();
         }
 
- // ============================================================
- // Automatic fit to the base molecule
- // ============================================================
+        // ============================================================
+        // Automatic fit to the base molecule
+        // ============================================================
 
         private void AutoFitMolecule(OverlayMoleculeData molecule)
         {
@@ -499,11 +499,11 @@ namespace Tal.Overlay
             }
         }
 
- // ============================================================
- // ⭐ TRANSFORMACJE
- // ============================================================
+        // ============================================================
+        // ⭐ TRANSFORMATIONS
+        // ============================================================
 
- // OverlayManager.cs - SetTransformationForMolecule
+        // OverlayManager.cs - SetTransformationForMolecule
 
         public void SetTransformationForMolecule(int moleculeId, TransformationMode newMode)
         {
@@ -517,14 +517,14 @@ namespace Tal.Overlay
             LogToDebugHeader($"🔄 TRANSFORMATION: {molData.CurrentTransformation} → {newMode}", System.Drawing.Color.Cyan);
             LogToDebug($"📦 Molecule: {molData.Name}", System.Drawing.Color.LightGray);
 
- // ⭐⭐ DLA MIRROR - UŻYJ OSOBNEJ METODY ⭐⭐
+            // ⭐⭐ FOR MIRROR — USE A SEPARATE METHOD ⭐⭐
             if (newMode == TransformationMode.Mirror)
             {
                 ApplyMirrorToMolecule(moleculeId);
                 return;
             }
 
- // ⭐ ZAPISZ KOLOR I STYL
+            // ⭐ SAVE COLOUR AND STYLE
             Vector3 currentColor = molData.Color;
             int currentStyle = molData.WorkingAtoms.Count > 0 ? molData.WorkingAtoms[0].style : 2;
 
@@ -532,7 +532,7 @@ namespace Tal.Overlay
 
             molData.ResetToOriginal();
 
- // ⭐ PRZYWRÓĆ KOLOR I STYL
+            // ⭐ RESTORE COLOUR AND STYLE
             molData.Color = currentColor;
             for (int i = 0; i < molData.WorkingAtoms.Count; i++)
             {
@@ -548,17 +548,17 @@ namespace Tal.Overlay
 
             OnMoleculesChanged();
         }
- /// <summary>
- /// Pobiera styl z pierwszeo atom w molekule.
- /// </summary>
+        /// <summary>
+        /// Gets the style of the first atom in the molecule.
+        /// </summary>
         private int GetMoleculeStyle(OverlayMoleculeData molData)
         {
             if (molData.WorkingAtoms == null || molData.WorkingAtoms.Count == 0)
-                return 2; // Domyślnie Balls & Sticks
+                return 2; // Default: Balls & Sticks
 
             return molData.WorkingAtoms[0].style;
         }
- // OverlayManager.cs - ApplyTransformationToMolecule
+        // OverlayManager.cs - ApplyTransformationToMolecule
 
         private void ApplyTransformationToMolecule(OverlayMoleculeData molData)
         {
@@ -571,7 +571,7 @@ namespace Tal.Overlay
             LogToDebug($"    [{transform.M21:F2}, {transform.M22:F2}, {transform.M23:F2}]", System.Drawing.Color.LightGray);
             LogToDebug($"    [{transform.M31:F2}, {transform.M32:F2}, {transform.M33:F2}]", System.Drawing.Color.LightGray);
 
- // ⭐ ZAPISZ AKTUALNY KOLOR I STYL
+            // ⭐ SAVE THE CURRENT COLOUR AND STYLE
             Vector3 currentColor = molData.Color;
             int currentStyle = molData.WorkingAtoms.Count > 0 ? molData.WorkingAtoms[0].style : 2;
 
@@ -587,14 +587,14 @@ namespace Tal.Overlay
                 if (atom.Transformation != Matrix.Identity)
                     atom.Transformation = TransformMatrix(atom.Transformation, transform);
 
- // ⭐ ZACHOWAJ KOLOR I STYL
+                // ⭐ KEEP COLOUR AND STYLE
                 atom.CustomColor = currentColor;
                 atom.style = currentStyle;
 
                 molData.WorkingAtoms[i] = atom;
             }
 
- // ⭐ TRANSFORMUJ PUNKTY REFERENCYJNE
+            // ⭐ TRANSFORM THE REFERENCE POINTS
             if (molData.WorkingReferencePoints != null)
             {
                 for (int i = 0; i < molData.WorkingReferencePoints.Length; i++)
@@ -609,7 +609,7 @@ namespace Tal.Overlay
                     molData.WorkingRingPoints[i] = Vector3.Transform(molData.WorkingRingPoints[i], transform);
             }
 
- // ⭐ ZACHOWAJ KOLOR W MOLEKULE
+            // ⭐ KEEP THE COLOUR IN THE MOLECULE
             molData.Color = currentColor;
 
             RecalculateBondsForMolecule(molData);
@@ -638,11 +638,11 @@ namespace Tal.Overlay
             }
         }
 
- // ============================================================
- // 3-point fit, then centroid shift
- // ============================================================
+        // ============================================================
+        // 3-point fit, then centroid shift
+        // ============================================================
 
- // OverlayManager.cs - FitMoleculeTopoints (z iteraccavitiesi)
+        // OverlayManager.cs - FitMoleculeTopoints (with iterations)
 
 
         /// <summary>
@@ -654,13 +654,13 @@ namespace Tal.Overlay
             Vector3[] sourcePoints,
             Vector3[] targetPoints)
         {
- // ⭐ UŻYJ ITERACYJNEGO DOPASOWANIA (5 ITERACJI)
+            // ⭐ USE ITERATIVE FITTING (5 ITERATIONS)
             IterativeFit(sourceMolecule, sourcePoints, targetPoints);
         }
 
- // ============================================================
- // ⭐ ROTACJA 3-PUNKTOWA
- // ============================================================
+        // ============================================================
+        // ⭐ 3-POINT ROTATION
+        // ============================================================
 
         private Quaternion FindBestRotation3Points(Vector3[] source, Vector3[] target)
         {
@@ -765,9 +765,9 @@ namespace Tal.Overlay
             return q;
         }
 
- // ============================================================
- // ⭐ PRZELICZANIE WIĄZAŃ
- // ============================================================
+        // ============================================================
+        // ⭐ BOND RECALCULATION
+        // ============================================================
 
         private void RecalculateBondsForMolecule(OverlayMoleculeData molData)
         {
@@ -804,7 +804,7 @@ namespace Tal.Overlay
                         bond_corr = Flags.Instance.BOND_FACTOR_METALS;
                     }
 
-                    float maxDistance = (GetVdwRadius(atomI.AtomicNumber) + GetVdwRadius(atomJ.AtomicNumber)) * bond_corr;
+                    float maxDistance = (VdwParameters.GetRadius(atomI.AtomicNumber) + VdwParameters.GetRadius(atomJ.AtomicNumber)) * bond_corr;
 
                     if (distance < Flags.Instance.MAX_ATOM_DISTANCE && distance < maxDistance && distance > 0.01f)
                     {
@@ -868,14 +868,9 @@ namespace Tal.Overlay
                    (atomicNumber >= 87 && atomicNumber <= 112);
         }
 
-        private float GetVdwRadius(int atomicNumber)
-        {
-            return VdwParameters.GetRadius(atomicNumber);
-        }
-
- // ============================================================
- // ⭐ METODY POMOCNICZE
- // ============================================================
+        // ============================================================
+        // ⭐ HELPER METHODS
+        // ============================================================
 
         private Molecule.Atom CopyAtom(Molecule.Atom source)
         {
@@ -924,9 +919,9 @@ namespace Tal.Overlay
             );
         }
 
- // ============================================================
- // ⭐ ZARZĄDZANIE LISTĄ
- // ============================================================
+        // ============================================================
+        // ⭐ LIST MANAGEMENT
+        // ============================================================
 
         public void ClearOverlayMolecules()
         {
@@ -959,9 +954,9 @@ namespace Tal.Overlay
             }
         }
 
- // ============================================================
- // ⭐ KOLORY I STYLE
- // ============================================================
+        // ============================================================
+        // ⭐ COLOURS AND STYLES
+        // ============================================================
 
         public void SetMoleculeColor(int moleculeId, Vector3 color)
         {
@@ -999,12 +994,12 @@ namespace Tal.Overlay
         }
 
 
- // OverlayManager.cs - AddSelectedAtoms
+        // OverlayManager.cs - AddSelectedAtoms
 
- /// <summary>
- /// Adds atoms based on selected atoms from the active document.
- /// Zaznaczone atoms są always dodawane jako JEDEN obiekt.
- /// </summary>
+        /// <summary>
+        /// Adds atoms based on selected atoms from the active document.
+        /// Selected atoms are always added as ONE object.
+        /// </summary>
         public void AddSelectedAtoms(MonoGameDocument sourceDocument, TransformationMode transformationMode)
         {
             LogToDebugHeader("═══════════════════════════════════════════════════", System.Drawing.Color.Cyan);
@@ -1027,7 +1022,7 @@ namespace Tal.Overlay
             LogToDebug($"📄 Source document: {sourceDocument.Text}", System.Drawing.Color.LightGray);
             LogToDebug($"📦 Molecule: {molecule.NumberOfAtoms} atoms", System.Drawing.Color.LightGray);
 
- // ⭐ ZBIERZ ZAZNACZONE ATOMY
+            // ⭐ COLLECT THE SELECTED ATOMS
             var selectedIndices = new List<int>();
             for (int i = 0; i < molecule.NumberOfAtoms; i++)
             {
@@ -1046,7 +1041,7 @@ namespace Tal.Overlay
 
             LogToDebug($"🎯 Found {selectedIndices.Count} selected atoms", System.Drawing.Color.LightGray);
 
- // ⭐ ZAWSZE DODAJEMY WSZYSTKIE ZAZNACZONE ATOMY JAKO JEDEN OBIEKT
+            // ⭐ ALL SELECTED ATOMS ARE ALWAYS ADDED AS ONE OBJECT
             var molData = new OverlayMoleculeData
             {
                 Id = _nextId++,
@@ -1062,12 +1057,12 @@ namespace Tal.Overlay
 
             LogToDebug($"  Creating {molData.Name} with {selectedIndices.Count} atoms", System.Drawing.Color.LightGray);
 
- // ⭐ ZBIERZ 3 ZAZNACZONE ATOMY (PUNKTY REFERENCYJNE)
+            // ⭐ COLLECT 3 SELECTED ATOMS (REFERENCE POINTS)
             var refPoints = new List<Vector3>();
             var refNames = new List<string>();
             var refIndices = new List<int>();
 
- // ⭐ DODAJ WSZYSTKIE ZAZNACZONE ATOMY
+            // ⭐ ADD ALL SELECTED ATOMS
             foreach (int idx in selectedIndices)
             {
                 var atom = CopyAtom(molecule.atom[idx]);
@@ -1083,7 +1078,7 @@ namespace Tal.Overlay
                 }
             }
 
- // ⭐ ZAPISZ ORYGINALNE PUNKTY REFERENCYJNE
+            // ⭐ SAVE THE ORIGINAL REFERENCE POINTS
             if (refPoints.Count == 3)
             {
                 molData.OriginalReferencePoints = refPoints.ToArray();
@@ -1096,21 +1091,21 @@ namespace Tal.Overlay
                 LogToDebug($"⚠️ Only {refPoints.Count} reference points for {molData.Name} (need 3 for fitting)", System.Drawing.Color.Orange);
             }
 
- // ⭐ INICJALIZUJ DANE ROBOCZE (KOPIA ORYGINAŁÓW)
+            // ⭐ INITIALISE THE WORKING DATA (COPY OF THE ORIGINALS)
             molData.InitializeWorkingData();
             LogToDebug($"  Initialized working data with {molData.WorkingAtoms.Count} atoms", System.Drawing.Color.LightGray);
 
- // ⭐ CENTRUJ
+            // ⭐ CENTRUJ
             CenterMolecule(molData);
             LogToDebug($"  ✅ Molecule centered", System.Drawing.Color.Green);
 
- // ⭐ ZASTOSUJ TRANSFORMACJĘ NA ROBOCZYCH DANYCH
+            // ⭐ APPLY THE TRANSFORMATION TO THE WORKING DATA
             ApplyTransformationToMolecule(molData);
 
             _overlayMolecules.Add(molData);
             LogToDebug($"  ✅ {molData.Name} added to overlay", System.Drawing.Color.Green);
 
- // ⭐⭐⭐ AUTOMATYCZNIE DOPASUJ IF TO NIE PIERWSZA MOLEKUŁA ⭐⭐⭐
+            // ⭐⭐⭐ AUTOMATICALLY FIT IF THIS IS NOT THE FIRST MOLECULE ⭐⭐⭐
             if (_overlayMolecules.Count > 1)
             {
                 LogToDebug($"  🔧 Auto-fitting {molData.Name} to base molecule", System.Drawing.Color.Yellow);
@@ -1123,11 +1118,11 @@ namespace Tal.Overlay
             OnMoleculesChanged();
         }
 
- // OverlayManager.cs - add tę metodę at the end klasy
+        // OverlayManager.cs
 
- /// <summary>
- /// Checks czy molecule jest bazową (pierwszą) w nakładce.
- /// </summary>
+        /// <summary>
+        /// Checks whether the molecule is the base (first) one in the overlay.
+        /// </summary>
         public bool IsBaseMolecule(int moleculeId)
         {
             var first = _overlayMolecules.FirstOrDefault();
@@ -1135,17 +1130,17 @@ namespace Tal.Overlay
             return first.Id == moleculeId;
         }
 
- /// <summary>
- /// Returns ID pierwszej (bazowej) molecule or -1 if no.
- /// </summary>
+        /// <summary>
+        /// Returns the ID of the first (base) molecule or -1 if there is none.
+        /// </summary>
         public int GetBaseMoleculeId()
         {
             var first = _overlayMolecules.FirstOrDefault();
             return first?.Id ?? -1;
         }
- /// <summary>
- /// Adds all atoms from the symmetry equivalents of the active document.
- /// </summary>
+        /// <summary>
+        /// Adds all atoms from the symmetry equivalents of the active document.
+        /// </summary>
         public void AddSelectedStructure(MonoGameDocument sourceDocument, TransformationMode transformationMode)
         {
             LogToDebugHeader("═══════════════════════════════════════════════════", System.Drawing.Color.Cyan);
@@ -1183,12 +1178,12 @@ namespace Tal.Overlay
 
             LogToDebug($"  Creating structure {molData.Name}", System.Drawing.Color.LightGray);
 
- // ⭐ ZBIERZ 3 ZAZNACZONE ATOMY (PUNKTY REFERENCYJNE)
+            // ⭐ COLLECT 3 SELECTED ATOMS (REFERENCE POINTS)
             var refPoints = new List<Vector3>();
             var refNames = new List<string>();
             var refIndices = new List<int>();
 
- // ⭐ DODAJ WSZYSTKIE ATOMY
+            // ⭐ ADD ALL ATOMS
             for (int i = 0; i < molecule.NumberOfAtoms; i++)
             {
                 var atom = CopyAtom(molecule.atom[i]);
@@ -1204,7 +1199,7 @@ namespace Tal.Overlay
                 }
             }
 
- // ⭐ ZAPISZ ORYGINALNE PUNKTY REFERENCYJNE
+            // ⭐ SAVE THE ORIGINAL REFERENCE POINTS
             if (refPoints.Count == 3)
             {
                 molData.OriginalReferencePoints = refPoints.ToArray();
@@ -1217,21 +1212,21 @@ namespace Tal.Overlay
                 LogToDebug($"⚠️ Only {refPoints.Count} reference points for {molData.Name} (need 3 for fitting)", System.Drawing.Color.Orange);
             }
 
- // ⭐ INICJALIZUJ DANE ROBOCZE (KOPIA ORYGINAŁÓW)
+            // ⭐ INITIALISE THE WORKING DATA (COPY OF THE ORIGINALS)
             molData.InitializeWorkingData();
             LogToDebug($"  Initialized working data with {molData.WorkingAtoms.Count} atoms", System.Drawing.Color.LightGray);
 
- // ⭐ CENTRUJ
+            // ⭐ CENTRUJ
             CenterMolecule(molData);
             LogToDebug($"  ✅ Molecule centered", System.Drawing.Color.Green);
 
- // ⭐ ZASTOSUJ TRANSFORMACJĘ NA ROBOCZYCH DANYCH
+            // ⭐ APPLY THE TRANSFORMATION TO THE WORKING DATA
             ApplyTransformationToMolecule(molData);
 
             _overlayMolecules.Add(molData);
             LogToDebug($"  ✅ {molData.Name} added to overlay", System.Drawing.Color.Green);
 
- // ⭐⭐⭐ AUTOMATYCZNIE DOPASUJ IF TO NIE PIERWSZA MOLEKUŁA ⭐⭐⭐
+            // ⭐⭐⭐ AUTOMATICALLY FIT IF THIS IS NOT THE FIRST MOLECULE ⭐⭐⭐
             if (_overlayMolecules.Count > 1)
             {
                 LogToDebug($"  🔧 Auto-fitting {molData.Name} to base molecule", System.Drawing.Color.Yellow);
@@ -1244,13 +1239,13 @@ namespace Tal.Overlay
             OnMoleculesChanged();
         }
 
- // OverlayManager.cs - MapBasisToBasis
- // Mapuje punkt świata z lokalnej bazy SOURCE (pivotSource, xs,ys,zs)
- // do odpowiadającego punktu w bazie TARGET (pivotTarget, xt,yt,zt).
- // Obie bazy muszą be ortonormalne i have tę samą skrętność (obie
- // zbudowane przez ys/yt = Cross(zs/zt, xs/xt)) — wtedy result jest
- // poprawnym obrotem sztywnym (rigid rotation), without potrzeby
- // ręcznego checksnia/odwracania wyznacznika.
+        // OverlayManager.cs - MapBasisToBasis
+        // Maps a world point from the local SOURCE frame (pivotSource, xs,ys,zs)
+        // to the corresponding point in the TARGET frame (pivotTarget, xt,yt,zt).
+        // Both frames must be orthonormal and have the same handedness (both
+        // built with ys/yt = Cross(zs/zt, xs/xt)) — then the result is
+        // a proper rigid rotation, without the need
+        // without manually checking or flipping the determinant.
         private Vector3 MapBasisToBasis(
             Vector3 worldPoint,
             Vector3 pivotSource, Vector3 pivotTarget,
@@ -1264,10 +1259,10 @@ namespace Tal.Overlay
             return pivotTarget + a * xt + b * yt + c * zt;
         }
 
- // OverlayManager.cs - IterativeFit
- //sourceMolecule molecule to rotate after finding rotations
- //sourcepoints - 3 points of the molecule we want to rotate so they overlay targetpoints
- //targetpoints points to which we wont rotate our ourcepoints 
+        // OverlayManager.cs - IterativeFit
+        //sourceMolecule molecule to rotate after finding rotations
+        //sourcepoints - 3 points of the molecule we want to rotate so they overlay targetpoints
+        //targetpoints points to which we wont rotate our ourcepoints 
         public void IterativeFit(
             OverlayMoleculeData sourceMolecule,
             Vector3[] sourcePoints,
@@ -1280,7 +1275,7 @@ namespace Tal.Overlay
 
             if (sourcePoints == null || targetPoints == null ||
                 sourcePoints.Length != 3 || targetPoints.Length != 3)
-                throw new ArgumentException("Dokładnie 3 punkty");
+                throw new ArgumentException("Exactly 3 points are required");
 
             Vector3 currentColor = sourceMolecule.Color;
             int currentStyle = sourceMolecule.WorkingAtoms.Count > 0
@@ -1291,9 +1286,9 @@ namespace Tal.Overlay
                 initialError += Vector3.Distance(sourcePoints[i], targetPoints[i]);
             LogToDebug($"  Initial error: {initialError:F4} Å", System.Drawing.Color.Red);
 
- // ------------------------------------------------------------------
- // 1. Lokalna baza SOURCE (rightskrętna, licząc od sourcepoints[0])
- // ------------------------------------------------------------------
+            // ------------------------------------------------------------------
+            // 1. Local SOURCE frame (right-handed, relative to sourcepoints[0])
+            // ------------------------------------------------------------------
             Vector3 xs = sourcePoints[1] - sourcePoints[0];
             if (xs.LengthSquared() < 1e-12f) { LogToDebug("❌ P0-P1 (source) za blisko siebie", System.Drawing.Color.Red); return; }
             xs.Normalize();
@@ -1305,9 +1300,9 @@ namespace Tal.Overlay
 
             Vector3 ys = Vector3.Cross(zs, xs); // already normalised (xs, zs orthogonal and unit)
 
- // ------------------------------------------------------------------
- // 2. Lokalna baza TARGET (ta sama konwencja => ta sama skrętność)
- // ------------------------------------------------------------------
+            // ------------------------------------------------------------------
+            // 2. Local TARGET frame (same convention => same handedness)
+            // ------------------------------------------------------------------
             Vector3 xt = targetPoints[1] - targetPoints[0];
             if (xt.LengthSquared() < 1e-12f) { LogToDebug("❌ P0-P1 (target) za blisko siebie", System.Drawing.Color.Red); return; }
             xt.Normalize();
@@ -1319,21 +1314,21 @@ namespace Tal.Overlay
 
             Vector3 yt = Vector3.Cross(zt, xt);
 
- // ------------------------------------------------------------------
- // 3. Mapowanie punkt-after-punkcie between bazami (without mnożenia matrixy!)
- //
- // For dowolnego wektora v liczonego relative to sourcepoints[0]:
- // a = v·xs, b = v·ys, c = v·zs (coordinates w bazie SOURCE)
- // Ten sam punkt w bazie TARGET (czyli after obrocie) to:
- // v' = a*xt + b*yt + c*zt
- // Because obie bazy są zbudowane tą samą konwencją (right-handed),
- // to jest poprawny obrót — without potrzeby ręcznego odwracania det.
- //
- // (Previous version budowała matrixe Ms/Mt i liczyła
- // R = Mtᵀ * Ms, after czym stosowała ją jako v*R. W konwencji
- // wektorów-wierszy używanej przez Vector3.Transform to dawało
- // obrót ODWROTNY do zamierzonego — stąd błędny result.)
- // ------------------------------------------------------------------
+            // ------------------------------------------------------------------
+            // 3. Point-by-point mapping between the frames (no matrix multiplication!)
+            //
+            // For any vector v measured relative to sourcepoints[0]:
+            // a = v·xs, b = v·ys, c = v·zs (coordinates in the SOURCE frame)
+            // The same point in the TARGET frame (i.e. after the rotation) is:
+            // v' = a*xt + b*yt + c*zt
+            // Because both frames are built with the same convention (right-handed),
+            // this is a proper rotation — no need to flip det manually.
+            //
+            // (The previous version built the matrices Ms/Mt and computed
+            // R = Mtᵀ * Ms, then applied it as v*R. In the row-vector
+            // convention used by Vector3.Transform this gave
+            // the INVERSE of the intended rotation — hence the wrong result.)
+            // ------------------------------------------------------------------
             Vector3 pivotSource = sourcePoints[0];
             Vector3 pivotTarget = targetPoints[0];
 
@@ -1341,9 +1336,9 @@ namespace Tal.Overlay
             LogToDebug($"  xs=({xs.X:F3},{xs.Y:F3},{xs.Z:F3}) ys=({ys.X:F3},{ys.Y:F3},{ys.Z:F3}) zs=({zs.X:F3},{zs.Y:F3},{zs.Z:F3})");
             LogToDebug($"  xt=({xt.X:F3},{xt.Y:F3},{xt.Z:F3}) yt=({yt.X:F3},{yt.Y:F3},{yt.Z:F3}) zt=({zt.X:F3},{zt.Y:F3},{zt.Z:F3})");
 
- // ------------------------------------------------------------------
- // 4. Aplikacja do molecule
- // ------------------------------------------------------------------
+            // ------------------------------------------------------------------
+            // 4. Apply to the molecule
+            // ------------------------------------------------------------------
             for (int i = 0; i < sourceMolecule.WorkingAtoms.Count; i++)
             {
                 var atom = sourceMolecule.WorkingAtoms[i];
@@ -1420,9 +1415,9 @@ namespace Tal.Overlay
             RecalculateBondsForMolecule(sourceMolecule);
             sourceMolecule.Color = currentColor;
 
- // ------------------------------------------------------------------
- // 5. Raport
- // ------------------------------------------------------------------
+            // ------------------------------------------------------------------
+            // 5. Raport
+            // ------------------------------------------------------------------
             float finalError = 0f;
             for (int i = 0; i < 3; i++)
                 finalError += Vector3.Distance(
@@ -1441,7 +1436,7 @@ namespace Tal.Overlay
         }
 
 
- // OverlayManager.cs - ApplyMirrorToMolecule
+        // OverlayManager.cs - ApplyMirrorToMolecule
 
         public enum MirrorAxis
         {
@@ -1450,14 +1445,14 @@ namespace Tal.Overlay
             Z   // Reflection in XY plane (invert Z)
         }
 
- /// <summary>
- /// Zastosowuje operation lustra (odbicia) do molecule.
- /// </summary>
- // OverlayManager.cs - ApplyMirrorToMolecule
- /// <summary>
- /// Zastosowuje operation lustra (odbicie relative to planes XY).
- /// To wystarczy, ponieważ algorytm dopasowania i tak dostosuje orientację.
- /// </summary>
+        /// <summary>
+        /// Applies the mirror (reflection) operation to the molecule.
+        /// </summary>
+        // OverlayManager.cs - ApplyMirrorToMolecule
+        /// <summary>
+        /// Applies the mirror operation (reflection in the XY plane).
+        /// That is enough, because the fitting algorithm adjusts the orientation anyway.
+        /// </summary>
         public void ApplyMirrorToMolecule(int moleculeId)
         {
             var molData = _overlayMolecules.FirstOrDefault(m => m.Id == moleculeId);
@@ -1466,27 +1461,27 @@ namespace Tal.Overlay
             LogToDebugHeader($"🪞 MIRROR (reflection across XY plane)", System.Drawing.Color.Cyan);
             LogToDebug($"📦 Molecule: {molData.Name}", System.Drawing.Color.LightGray);
 
- // ⭐ ZAPISZ KOLOR I STYL
+            // ⭐ SAVE COLOUR AND STYLE
             Vector3 currentColor = molData.Color;
             int currentStyle = molData.WorkingAtoms.Count > 0 ? molData.WorkingAtoms[0].style : 2;
 
- // ⭐ RESETUJ DO ORYGINAŁÓW
+            // ⭐ RESET TO THE ORIGINALS
             molData.ResetToOriginal();
 
- // Mirror: reflect in the XY plane (Z → −Z)
+            // Mirror: reflect in the XY plane (Z → −Z)
             for (int i = 0; i < molData.WorkingAtoms.Count; i++)
             {
                 var atom = molData.WorkingAtoms[i];
                 atom.Coordinate = new Vector3(atom.Coordinate.X, atom.Coordinate.Y, -atom.Coordinate.Z);
 
- // ⭐ ZACHOWAJ KOLOR I STYL
+                // ⭐ KEEP COLOUR AND STYLE
                 atom.CustomColor = currentColor;
                 atom.style = currentStyle;
 
                 molData.WorkingAtoms[i] = atom;
             }
 
- // ⭐ ZAKTUALIZUJ PUNKTY REFERENCYJNE
+            // ⭐ UPDATE THE REFERENCE POINTS
             if (molData.WorkingReferencePoints != null)
             {
                 for (int i = 0; i < molData.WorkingReferencePoints.Length; i++)
@@ -1508,13 +1503,13 @@ namespace Tal.Overlay
                 }
             }
 
- // ⭐⭐⭐ USTAW TRANSFORMACJĘ ⭐⭐⭐
+            // ⭐⭐⭐ SET THE TRANSFORMATION ⭐⭐⭐
             molData.CurrentTransformation = TransformationMode.Mirror;
 
- // ⭐ ZACHOWAJ KOLOR
+            // ⭐ KEEP THE COLOUR
             molData.Color = currentColor;
 
- // ⭐ PRZELICZ WIĄZANIA
+            // ⭐ RECALCULATE BONDS
             RecalculateBondsForMolecule(molData);
 
             LogToDebug($"✅ Mirror applied", System.Drawing.Color.Green);
@@ -1522,9 +1517,9 @@ namespace Tal.Overlay
             OnMoleculesChanged();
         }
 
- // ============================================================
- // ⭐ ZDARZENIA
- // ============================================================
+        // ============================================================
+        // ⭐ EVENTS
+        // ============================================================
 
         private void OnMoleculesChanged()
         {

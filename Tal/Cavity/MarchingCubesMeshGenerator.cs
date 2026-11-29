@@ -21,11 +21,11 @@ using XnaMatrix = Microsoft.Xna.Framework.Matrix;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Generates triangle meshes from density grids using the Marching Cubes algorithm.
- /// Fully optimized with parallel processing, pre-computed tables, fast vertex merging, and smoothing.
- /// All vectors use System.Numerics types except for final rendering conversion.
- /// </summary>
+    /// <summary>
+    /// Generates triangle meshes from density grids using the Marching Cubes algorithm.
+    /// Fully optimized with parallel processing, pre-computed tables, fast vertex merging, and smoothing.
+    /// All vectors use System.Numerics types except for final rendering conversion.
+    /// </summary>
     public static class MarchingCubesMeshGenerator
     {
         #region Thread-Safe List Pool
@@ -64,7 +64,7 @@ namespace Tal.Cavity
             public (int e0, int e1, int e2)[] Triangles;
         }
 
- /// <summary>Represents a triangle mesh with vertices, indices, normals and color.</summary>
+        /// <summary>Represents a triangle mesh with vertices, indices, normals and color.</summary>
         public class MeshData : IDisposable
         {
             public List<SysVector3> Vertices { get; set; } = new List<SysVector3>();
@@ -121,7 +121,7 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>Result containing both raw and smoothed mesh.</summary>
+        /// <summary>Result containing both raw and smoothed mesh.</summary>
         public class MeshResult
         {
             public MeshData RawMesh { get; set; }
@@ -147,26 +147,26 @@ namespace Tal.Cavity
         #endregion
 
         #region Private Logging Methods
- //
- // ⭐ REFACTOR: LogToDebug / LogProgress delegate to SafeDebugLogger.
- // - Worker threads (w tym Parallel.For): only ConcurrentQueue.Enqueue
- // - UI thread: Drain() once per second (Timer in MainForm)
- // - ZERO Application.OpenForms w hot path
- // - ZERO cross-thread UI calls z threads roboczych
- //
+        //
+        // ⭐ REFACTOR: LogToDebug / LogProgress delegate to SafeDebugLogger.
+        // - Worker threads (including Parallel.For): only ConcurrentQueue.Enqueue
+        // - UI thread: Drain() once per second (Timer in MainForm)
+        // - ZERO Application.OpenForms in the hot path
+        // - ZERO cross-thread UI calls from worker threads
+        //
 
- /// <summary>
- /// Logs a message via SafeDebugLogger. Thread-safe, non-blocking.
- /// </summary>
+        /// <summary>
+        /// Logs a message via SafeDebugLogger. Thread-safe, non-blocking.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void LogToDebug(string message, System.Drawing.Color? color = null)
         {
             SafeDebugLogger.LogTagged("[MC]", message, color);
         }
 
- /// <summary>
- /// Logs progress information with percentage.
- /// </summary>
+        /// <summary>
+        /// Logs progress information with percentage.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void LogProgress(string message, float percent, System.Drawing.Color? color = null)
         {
@@ -179,24 +179,24 @@ namespace Tal.Cavity
         #endregion
 
         #region Safe UI Access
- //
- // ⭐ REFACTOR: SafeSetStatus / SafeSetStatusWithDetails delegate to
- // MainForm.Instance.PostStatus, which ZAWSZE marshalluje przez
- // BeginInvoke (fire-and-forget) — safe z threads roboczych.
- //
+        //
+        // ⭐ REFACTOR: SafeSetStatus / SafeSetStatusWithDetails delegate to
+        // MainForm.Instance.PostStatus, which ALWAYS marshals through
+        // BeginInvoke (fire-and-forget) — safe from worker threads.
+        //
 
- /// <summary>
- /// Safe status update from any thread. Always marshalls to UI thread.
- /// </summary>
+        /// <summary>
+        /// Safe status update from any thread. Always marshalls to UI thread.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void SafeSetStatus(string message, string icon = "")
         {
             MainForm.Instance?.PostStatus(message, "", icon);
         }
 
- /// <summary>
- /// Safe status update with details from any thread. Always marshalls to UI thread.
- /// </summary>
+        /// <summary>
+        /// Safe status update with details from any thread. Always marshalls to UI thread.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void SafeSetStatusWithDetails(string message, string details, string icon = "")
         {
@@ -460,10 +460,10 @@ namespace Tal.Cavity
                             nextProgress = current;
                             int percent = Math.Min(100, current * 100 / total);
 
- // ⭐ SafeDebugLogger — without Application.OpenForms, queue 1 Hz
+                            // ⭐ SafeDebugLogger — without Application.OpenForms, queue 1 Hz
                             LogProgress($"MC progress: {current}/{total} cavities done", percent);
 
- // ⭐ PostStatus — ZAWSZE BeginInvoke (fire-and-forget)
+                            // ⭐ PostStatus — ALWAYS BeginInvoke (fire-and-forget)
                             MainForm.Instance?.PostStatus(
                                 $"Generating mesh: {current}/{total} cavities", "", "⏳");
                             MainForm.Instance?.PostProgress(percent);
@@ -1088,7 +1088,7 @@ namespace Tal.Cavity
                         {
                             float percent = 20 + 60.0f * processed / voxelCount;
 
- // ⭐ SafeDebugLogger — queue 1 Hz, without Application.OpenForms
+                            // ⭐ SafeDebugLogger — queue 1 Hz, without Application.OpenForms
                             LogProgress($"Cavity {cavityId}: MC processing {processed}/{voxelCount} voxels", percent);
                         }
                     });

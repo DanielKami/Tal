@@ -49,9 +49,9 @@ namespace Tal.Forms
             this.panelBottom.SuspendLayout();
             this.SuspendLayout();
 
- // 
- // panelTop
- // 
+            // 
+            // panelTop
+            // 
             this.panelTop.Controls.Add(this.btnCustomise);
             this.panelTop.Controls.Add(this.txtCurrentStructure);
             this.panelTop.Controls.Add(this.lblCurrentStructure);
@@ -62,9 +62,9 @@ namespace Tal.Forms
             this.panelTop.Size = new System.Drawing.Size(900, 60);
             this.panelTop.TabIndex = 0;
 
- // 
- // lblCurrentStructure
- // 
+            // 
+            // lblCurrentStructure
+            // 
             this.lblCurrentStructure.AutoSize = true;
             this.lblCurrentStructure.Location = new System.Drawing.Point(12, 10);
             this.lblCurrentStructure.Name = "lblCurrentStructure";
@@ -72,18 +72,18 @@ namespace Tal.Forms
             this.lblCurrentStructure.TabIndex = 0;
             this.lblCurrentStructure.Text = "Current structure:";
 
- // 
- // txtCurrentStructure
- // 
+            // 
+            // txtCurrentStructure
+            // 
             this.txtCurrentStructure.Location = new System.Drawing.Point(130, 7);
             this.txtCurrentStructure.Name = "txtCurrentStructure";
             this.txtCurrentStructure.ReadOnly = true;
             this.txtCurrentStructure.Size = new System.Drawing.Size(500, 23);
             this.txtCurrentStructure.TabIndex = 1;
 
- // 
- // btnCustomise
- // 
+            // 
+            // btnCustomise
+            // 
             this.btnCustomise.Location = new System.Drawing.Point(12, 33);
             this.btnCustomise.Name = "btnCustomise";
             this.btnCustomise.Size = new System.Drawing.Size(90, 23);
@@ -91,9 +91,9 @@ namespace Tal.Forms
             this.btnCustomise.Text = "Customise...";
             this.btnCustomise.UseVisualStyleBackColor = true;
 
- // 
- // panelButtons
- // 
+            // 
+            // panelButtons
+            // 
             this.panelButtons.AutoScroll = true;
             this.panelButtons.BackColor = System.Drawing.SystemColors.Control;
             this.panelButtons.Controls.Add(this.btnStructure);
@@ -117,9 +117,9 @@ namespace Tal.Forms
             this.panelButtons.Size = new System.Drawing.Size(130, 540);
             this.panelButtons.TabIndex = 1;
 
- // 
- // btnStructure
- // 
+            // 
+            // btnStructure
+            // 
             this.btnStructure.Location = new System.Drawing.Point(6, 6);
             this.btnStructure.Name = "btnStructure";
             this.btnStructure.Size = new System.Drawing.Size(110, 30);
@@ -127,9 +127,9 @@ namespace Tal.Forms
             this.btnStructure.Text = "Structure";
             this.btnStructure.UseVisualStyleBackColor = true;
 
- // 
- // btnDiagram
- // 
+            // 
+            // btnDiagram
+            // 
             this.btnDiagram.Location = new System.Drawing.Point(6, 40);
             this.btnDiagram.Name = "btnDiagram";
             this.btnDiagram.Size = new System.Drawing.Size(110, 30);
@@ -137,9 +137,9 @@ namespace Tal.Forms
             this.btnDiagram.Text = "Diagram";
             this.btnDiagram.UseVisualStyleBackColor = true;
 
- // 
- // btnAtoms
- // 
+            // 
+            // btnAtoms
+            // 
             this.btnAtoms.Location = new System.Drawing.Point(6, 74);
             this.btnAtoms.Name = "btnAtoms";
             this.btnAtoms.Size = new System.Drawing.Size(110, 30);
@@ -147,9 +147,9 @@ namespace Tal.Forms
             this.btnAtoms.Text = "Atoms";
             this.btnAtoms.UseVisualStyleBackColor = true;
 
- // 
- // btnBonds
- // 
+            // 
+            // btnBonds
+            // 
             this.btnBonds.Location = new System.Drawing.Point(6, 108);
             this.btnBonds.Name = "btnBonds";
             this.btnBonds.Size = new System.Drawing.Size(110, 30);
@@ -157,9 +157,9 @@ namespace Tal.Forms
             this.btnBonds.Text = "Bonds";
             this.btnBonds.UseVisualStyleBackColor = true;
 
- // 
- // btnBonds
- // 
+            // 
+            // btnBonds
+            // 
             this.btnHBonds.Location = new System.Drawing.Point(6, 448);
             this.btnHBonds.Name = "btnHBonds";
             this.btnHBonds.Size = new System.Drawing.Size(110, 30);
@@ -187,9 +187,9 @@ namespace Tal.Forms
             this.btnSmiles.UseVisualStyleBackColor = true;
 
 
- // 
- // btnContacts
- // 
+            // 
+            // btnContacts
+            // 
             this.btnContacts.Location = new System.Drawing.Point(6, 142);
             this.btnContacts.Name = "btnContacts";
             this.btnContacts.Size = new System.Drawing.Size(110, 30);
@@ -197,9 +197,9 @@ namespace Tal.Forms
             this.btnContacts.Text = "Contacts";
             this.btnContacts.UseVisualStyleBackColor = true;
 
- // 
- // btnCentroids
- // 
+            // 
+            // btnCentroids
+            // 
             this.btnCentroids.Location = new System.Drawing.Point(6, 176);
             this.btnCentroids.Name = "btnCentroids";
             this.btnCentroids.Size = new System.Drawing.Size(110, 30);
@@ -207,9 +207,9 @@ namespace Tal.Forms
             this.btnCentroids.Text = "Centroids";
             this.btnCentroids.UseVisualStyleBackColor = true;
 
- // 
- // btnPlanes
- // 
+            // 
+            // btnPlanes
+            // 
             this.btnPlanes.Location = new System.Drawing.Point(6, 210);
             this.btnPlanes.Name = "btnPlanes";
             this.btnPlanes.Size = new System.Drawing.Size(110, 30);
@@ -217,9 +217,9 @@ namespace Tal.Forms
             this.btnPlanes.Text = "Planes";
             this.btnPlanes.UseVisualStyleBackColor = true;
 
- // 
- // btnSymmetry
- // 
+            // 
+            // btnSymmetry
+            // 
             this.btnSymmetry.Location = new System.Drawing.Point(6, 244);
             this.btnSymmetry.Name = "btnSymmetry";
             this.btnSymmetry.Size = new System.Drawing.Size(110, 30);
@@ -227,9 +227,9 @@ namespace Tal.Forms
             this.btnSymmetry.Text = "Symmetry";
             this.btnSymmetry.UseVisualStyleBackColor = true;
 
- // 
- // btnDistances
- // 
+            // 
+            // btnDistances
+            // 
             this.btnDistances.Location = new System.Drawing.Point(6, 278);
             this.btnDistances.Name = "btnDistances";
             this.btnDistances.Size = new System.Drawing.Size(110, 30);
@@ -237,9 +237,9 @@ namespace Tal.Forms
             this.btnDistances.Text = "Distances";
             this.btnDistances.UseVisualStyleBackColor = true;
 
- // 
- // btnAngles
- // 
+            // 
+            // btnAngles
+            // 
             this.btnAngles.Location = new System.Drawing.Point(6, 312);
             this.btnAngles.Name = "btnAngles";
             this.btnAngles.Size = new System.Drawing.Size(110, 30);
@@ -247,9 +247,9 @@ namespace Tal.Forms
             this.btnAngles.Text = "Angles";
             this.btnAngles.UseVisualStyleBackColor = true;
 
- // 
- // btnTorsions
- // 
+            // 
+            // btnTorsions
+            // 
             this.btnTorsions.Location = new System.Drawing.Point(6, 346);
             this.btnTorsions.Name = "btnTorsions";
             this.btnTorsions.Size = new System.Drawing.Size(110, 30);
@@ -257,9 +257,9 @@ namespace Tal.Forms
             this.btnTorsions.Text = "Torsions";
             this.btnTorsions.UseVisualStyleBackColor = true;
 
- // 
- // btnAllAngles
- // 
+            // 
+            // btnAllAngles
+            // 
             this.btnAllAngles.Location = new System.Drawing.Point(6, 380);
             this.btnAllAngles.Name = "btnAllAngles";
             this.btnAllAngles.Size = new System.Drawing.Size(110, 30);
@@ -267,9 +267,9 @@ namespace Tal.Forms
             this.btnAllAngles.Text = "All Angles";
             this.btnAllAngles.UseVisualStyleBackColor = true;
 
- // 
- // btnAllTorsions
- // 
+            // 
+            // btnAllTorsions
+            // 
             this.btnAllTorsions.Location = new System.Drawing.Point(6, 414);
             this.btnAllTorsions.Name = "btnAllTorsions";
             this.btnAllTorsions.Size = new System.Drawing.Size(110, 30);
@@ -277,9 +277,9 @@ namespace Tal.Forms
             this.btnAllTorsions.Text = "All Torsions";
             this.btnAllTorsions.UseVisualStyleBackColor = true;
 
- // 
- // panelTableScroll
- // 
+            // 
+            // panelTableScroll
+            // 
             this.panelTableScroll.AutoScroll = true;
             this.panelTableScroll.BackColor = System.Drawing.Color.White;
             this.panelTableScroll.Controls.Add(this.table);
@@ -289,9 +289,9 @@ namespace Tal.Forms
             this.panelTableScroll.Size = new System.Drawing.Size(770, 540);
             this.panelTableScroll.TabIndex = 2;
 
- // 
- // table
- // 
+            // 
+            // table
+            // 
             this.table.AutoSize = false;
             this.table.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.table.ColumnCount = 2;
@@ -304,9 +304,9 @@ namespace Tal.Forms
             this.table.Size = new System.Drawing.Size(8000, 40);
             this.table.TabIndex = 0;
 
- // 
- // panelBottom
- // 
+            // 
+            // panelBottom
+            // 
             this.panelBottom.Controls.Add(this.btnExportExcel);
             this.panelBottom.Controls.Add(this.btnCopySmiles);
             this.panelBottom.Controls.Add(this.btnClose);
@@ -316,9 +316,9 @@ namespace Tal.Forms
             this.panelBottom.Size = new System.Drawing.Size(900, 40);
             this.panelBottom.TabIndex = 3;
 
- // 
- // btnClose
- // 
+            // 
+            // btnClose
+            // 
             this.btnCopySmiles.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.btnCopySmiles.Location = new System.Drawing.Point(300, 6);
             this.btnCopySmiles.Name = "btnCopySmiles";
@@ -341,9 +341,9 @@ namespace Tal.Forms
             this.btnClose.Text = "Close";
             this.btnClose.UseVisualStyleBackColor = true;
 
- // 
- // StructureInfoWindow
- // 
+            // 
+            // StructureInfoWindow
+            // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(900, 640);
@@ -362,7 +362,7 @@ namespace Tal.Forms
             this.ResumeLayout(false);
         }
 
- // Controls
+        // Controls
         private System.Windows.Forms.Panel panelTop;
         private System.Windows.Forms.Label lblCurrentStructure;
         private System.Windows.Forms.TextBox txtCurrentStructure;

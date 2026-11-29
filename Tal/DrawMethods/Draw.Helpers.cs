@@ -16,23 +16,23 @@ namespace Tal.DrawMethods
     {
         #region GetAtomColor — per-atom color dispatcher
 
- /// <summary>
- /// Returns the display color of an atom according to the current
- /// <see cref="Flags.ColorMode"/> flag.
- ///
- /// Modes:
- /// 0 — CPK (default)
- /// 1 — symmetry equivalent
- /// 2 — molecule
- /// 3 — symmetry × molecule
- /// 4 — custom color (fallback to CPK)
- /// 5 — charge (from ColorManager)
- /// 6 — hydrophobicity (from ColorManager)
- /// other — CPK fallback
- ///
- /// ⚠️ This is the SLOW PATH — only called when ColorMode is 1, 2, 3, 5, 6.
- /// Modes 0 and 4 are handled inline in PrepareAtomColors.
- /// </summary>
+        /// <summary>
+        /// Returns the display color of an atom according to the current
+        /// <see cref="Flags.ColorMode"/> flag.
+        ///
+        /// Modes:
+        /// 0 — CPK (default)
+        /// 1 — symmetry equivalent
+        /// 2 — molecule
+        /// 3 — symmetry × molecule
+        /// 4 — custom color (fallback to CPK)
+        /// 5 — charge (from ColorManager)
+        /// 6 — hydrophobicity (from ColorManager)
+        /// other — CPK fallback
+        ///
+        /// ⚠️ This is the SLOW PATH — only called when ColorMode is 1, 2, 3, 5, 6.
+        /// Modes 0 and 4 are handled inline in PrepareAtomColors.
+        /// </summary>
         private Vector3 GetAtomColor(int atomIndex)
         {
             if (_molecule == null || atomIndex < 0 || atomIndex >= _molecule.NumberOfAtoms)
@@ -85,10 +85,10 @@ namespace Tal.DrawMethods
 
         #region Palettes — symmetry / molecule
 
- /// <summary>
- /// Fixed palette for symmetry equivalents (mode 1).
- /// Negative index → neutral gray.
- /// </summary>
+        /// <summary>
+        /// Fixed palette for symmetry equivalents (mode 1).
+        /// Negative index → neutral gray.
+        /// </summary>
         private Vector3 GetSymmetryColor(int symNum)
         {
             if (symNum < 0) return new Vector3(0.6f, 0.6f, 0.6f);
@@ -108,10 +108,10 @@ namespace Tal.DrawMethods
             return colors[symNum % colors.Length];
         }
 
- /// <summary>
- /// Fixed palette for individual molecules (mode 2).
- /// Negative index → neutral gray.
- /// </summary>
+        /// <summary>
+        /// Fixed palette for individual molecules (mode 2).
+        /// Negative index → neutral gray.
+        /// </summary>
         private Vector3 GetMoleculeColor(int molNum)
         {
             if (molNum < 0) return new Vector3(0.6f, 0.6f, 0.6f);
@@ -128,12 +128,12 @@ namespace Tal.DrawMethods
             return colors[molNum % colors.Length];
         }
 
- /// <summary>
- /// Deterministic hash-based color for (symmetry, molecule) pairs (mode 3).
- ///
- /// Same key always produces the same color — good for stable visualization
- /// of many small molecules in a cell.
- /// </summary>
+        /// <summary>
+        /// Deterministic hash-based color for (symmetry, molecule) pairs (mode 3).
+        ///
+        /// Same key always produces the same color — good for stable visualization
+        /// of many small molecules in a cell.
+        /// </summary>
         private Vector3 GetSymmetryMoleculeColor(int key)
         {
             if (key < 0) return new Vector3(0.6f, 0.6f, 0.6f);
@@ -148,19 +148,19 @@ namespace Tal.DrawMethods
 
         #region IsMetal — atomic number classification
 
- /// <summary>
- /// Returns true if the atomic number corresponds to a metal.
- ///
- /// Used to pick BallRadiusMetal vs BallRadiusNonMetal.
- ///
- /// Groups included:
- /// - Alkali + alkaline earth: 3-4, 11-12
- /// - Transition + post-transition: 19-31, 37-50, 55-83
- /// - Actinides up to Z=112
- ///
- /// Note: includes metalloids like B (5) are NOT included, but
- /// includes elements up to Copernicium (112).
- /// </summary>
+        /// <summary>
+        /// Returns true if the atomic number corresponds to a metal.
+        ///
+        /// Used to pick BallRadiusMetal vs BallRadiusNonMetal.
+        ///
+        /// Groups included:
+        /// - Alkali + alkaline earth: 3-4, 11-12
+        /// - Transition + post-transition: 19-31, 37-50, 55-83
+        /// - Actinides up to Z=112
+        ///
+        /// Note: includes metalloids like B (5) are NOT included, but
+        /// includes elements up to Copernicium (112).
+        /// </summary>
         private bool IsMetal(int atomicNumber)
         {
             return atomicNumber >= 3 && atomicNumber <= 4 ||
@@ -175,10 +175,10 @@ namespace Tal.DrawMethods
 
         #region GetBackgroundColorVector — Flags.color2 → Vector3
 
- /// <summary>
- /// Returns the background color as a normalized Vector3.
- /// Used for depth cue blending.
- /// </summary>
+        /// <summary>
+        /// Returns the background color as a normalized Vector3.
+        /// Used for depth cue blending.
+        /// </summary>
         private Vector3 GetBackgroundColorVector()
         {
             var bg = Flags.Instance.color2;
@@ -189,25 +189,25 @@ namespace Tal.DrawMethods
 
         #region GetLabelFont — font selection
 
- /// <summary>
- /// Returns the SpriteFont to use for labels, based on
- /// <see cref="Flags.LabelFontName"/>.
- ///
- /// Fallback chain:
- /// "Arial" → ArialFont (if loaded) → SpriteFont
- /// "Times New Roman" → TimesFont (if loaded) → SpriteFont
- /// anything else → SpriteFont (default)
- ///
- /// ⚠️ TODO: <c>Flags.LabelFontBold</c> is read in the original code
- /// but never used. Likely dead code — verify whether bold variants
- /// are pre-loaded by the content pipeline, and if so, remove the flag
- /// or implement bold selection here.
- /// </summary>
+        /// <summary>
+        /// Returns the SpriteFont to use for labels, based on
+        /// <see cref="Flags.LabelFontName"/>.
+        ///
+        /// Fallback chain:
+        /// "Arial" → ArialFont (if loaded) → SpriteFont
+        /// "Times New Roman" → TimesFont (if loaded) → SpriteFont
+        /// anything else → SpriteFont (default)
+        ///
+        /// ⚠️ TODO: <c>Flags.LabelFontBold</c> is read in the original code
+        /// but never used. Likely dead code — verify whether bold variants
+        /// are pre-loaded by the content pipeline, and if so, remove the flag
+        /// or implement bold selection here.
+        /// </summary>
         private SpriteFont GetLabelFont()
         {
             string name = Flags.Instance.LabelFontName ?? "Segoe UI";
 
- // TODO: unused — verify if needed in future refactor
+            // TODO: unused — verify if needed in future refactor
             bool bold = Flags.Instance.LabelFontBold;
 
             if (name.Equals("Arial", StringComparison.OrdinalIgnoreCase))

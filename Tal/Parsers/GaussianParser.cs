@@ -17,13 +17,13 @@ namespace Tal.Parsers
     {
         public string FileName { get; set; } = "";
         public string Title { get; set; } = "";
-        public string Route { get; set; } = "";           // np. "#p B3LYP/6-31G(d) Opt"
+        public string Route { get; set; } = "";           // e.g. "#p B3LYP/6-31G(d) Opt"
         public int Charge { get; set; } = 0;
         public int Multiplicity { get; set; } = 1;
 
         public List<GaussianAtom> atom = new List<GaussianAtom>();
         public bool completed;
-        public bool isBohr;                               // true jeśli współrzędne w Bohr
+        public bool isBohr;                               // true if the coordinates are in Bohr
 
         public void Clean()
         {
@@ -40,35 +40,24 @@ namespace Tal.Parsers
     {
         public string element = "";
         public int type;                  // atomic number
-        public float x, y, z;             // Cartesian (Å po konwersji)
-        public int freeze = 0;            // 0 = free, -1 = frozen (z Opt)
-        public string name = "";          // opcjonalna etykieta
+        public float x, y, z;             // Cartesian (Å after conversion)
+        public int freeze = 0;            // 0 = free, -1 = frozen (from Opt)
+        public string name = "";          // optional label
     }
 
- /// <summary>
- /// Parser files wsadowych Gaussian (.gjf / .com / .gau).
- /// Wyciąga:
- /// - Route section
- /// - Title
- /// - Charge / Multiplicity
- /// - Geometrię kartezjańską (Angstrom or Bohr)
- /// </summary>
+    /// <summary>
+    /// Parser for Gaussian input files (.gjf / .com / .gau).
+    /// Extracts:
+    /// - Route section
+    /// - Title
+    /// - Charge / Multiplicity
+    /// - Cartesian geometry (Angstrom or Bohr)
+    /// </summary>
     public static class GaussianParser
     {
-        private static readonly string[] _elements = new string[]
-        {
-            "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg",
-            "Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr",
-            "Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br",
-            "Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd",
-            "Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La",
-            "Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er",
-            "Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au",
-            "Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th",
-            "Pa","U","Np","Pu","Am","Cm","Bk","Cf"
-        };
+        private static readonly string[] _elements = ElementTable.Symbols;
 
- // Dummy / ghost atoms
+        // Dummy / ghost atoms
         private static readonly HashSet<string> _dummies = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "X", "BQ", "XX", "GH"
@@ -86,7 +75,7 @@ namespace Tal.Parsers
             var lines = Regex.Split(content, "\r\n|\r|\n");
             int i = 0;
 
- // ---------- 1. Link0 lines (%...) ----------
+            // ---------- 1. Link0 lines (%...) ----------
             while (i < lines.Length)
             {
                 string t = lines[i].Trim();
@@ -98,8 +87,8 @@ namespace Tal.Parsers
                 break;
             }
 
- // ---------- 2. Route section (#...) ----------
- // Może be wieloliniowa
+            // ---------- 2. Route section (#...) ----------
+            // May span several lines
             var routeLines = new List<string>();
             while (i < lines.Length)
             {
@@ -115,7 +104,7 @@ namespace Tal.Parsers
                     i++;
                     continue;
                 }
- // Czasem Route without # na kolejnych liniach
+                // Sometimes the Route continues without # on the following lines
                 if (routeLines.Count > 0)
                 {
                     routeLines.Add(t);
@@ -126,20 +115,20 @@ namespace Tal.Parsers
             }
             gau.Route = string.Join(" ", routeLines).Trim();
 
- // Skip ewentualne empty linie
+            // Skip any empty lines
             while (i < lines.Length && string.IsNullOrWhiteSpace(lines[i])) i++;
 
- // ---------- 3. Title ----------
+            // ---------- 3. Title ----------
             if (i < lines.Length)
             {
                 gau.Title = lines[i].Trim();
                 i++;
             }
 
- // Skip empty linie after tytule
+            // Skip empty lines after the title
             while (i < lines.Length && string.IsNullOrWhiteSpace(lines[i])) i++;
 
- // ---------- 4. Charge Multiplicity ----------
+            // ---------- 4. Charge Multiplicity ----------
             if (i < lines.Length)
             {
                 var cm = Regex.Split(lines[i].Trim(), @"\s+");
@@ -153,19 +142,19 @@ namespace Tal.Parsers
                 i++;
             }
 
- // ---------- 5. Geometry (Cartesian) ----------
- // Formaty:
- // C 0.000 0.000 0.000
- // C 0 0.000 0.000 0.000 (z freeze flag)
- // 6 0.000 0.000 0.000 (numer atomowy)
- // C(Fragment=1) 0.0 0.0 0.0 (rzadziej)
+            // ---------- 5. Geometry (Cartesian) ----------
+            // Formaty:
+            // C 0.000 0.000 0.000
+            // C 0 0.000 0.000 0.000 (with freeze flag)
+            // 6 0.000 0.000 0.000 (atomic number)
+            // C(Fragment=1) 0.0 0.0 0.0 (less common)
 
             while (i < lines.Length)
             {
                 string line = lines[i].Trim();
                 i++;
 
- // Koniec geometrii – empty linia or new sekcja
+                // End of the geometry – empty line or a new section
                 if (string.IsNullOrWhiteSpace(line))
                     break;
                 if (line.StartsWith("--") || line.StartsWith("Variables:", StringComparison.OrdinalIgnoreCase) ||
@@ -179,13 +168,13 @@ namespace Tal.Parsers
                     gau.atom.Add(atom);
                 else
                 {
- // If linia nie pasuje do atom – prawdopodobnie koniec bloku
- // (np. Z-matrix or connectivity)
+                    // If the line does not match an atom — probably the end of the block
+                    // (e.g. Z-matrix or connectivity)
                     break;
                 }
             }
 
- // Konversion Bohr → Å if wykryto
+            // Bohr → Å conversion if detected
             if (gau.isBohr)
             {
                 const float bohr2ang = 0.529177210903f;
@@ -206,7 +195,7 @@ namespace Tal.Parsers
 
         private static GaussianAtom ParseCartesianAtom(string line)
         {
- // Remove ewentualne komentarze at the end linii
+            // Remove any comments at the end of the line
             int excl = line.IndexOf('!');
             if (excl >= 0) line = line.Substring(0, excl).Trim();
 
@@ -217,14 +206,14 @@ namespace Tal.Parsers
             {
                 string elemToken = parts[0];
 
- // Czasem element ma dodatkowe info: C(Fragment=1) or C-13
-                elemToken = Regex.Replace(elemToken, @"\(.*\)", "");   // usuń (Fragment=…)
-                elemToken = Regex.Replace(elemToken, @"-.*", "");      // usuń -13 (izotop)
+                // Sometimes the element carries extra info: C(Fragment=1) or C-13
+                elemToken = Regex.Replace(elemToken, @"\(.*\)", "");   // remove (Fragment=…)
+                elemToken = Regex.Replace(elemToken, @"-.*", "");      // remove -13 (isotope)
 
                 string element;
                 int atomicNum = 0;
 
- // Czy to numer atomowy?
+                // Is it an atomic number?
                 if (int.TryParse(elemToken, out int z) && z > 0 && z <= 118)
                 {
                     atomicNum = z;
@@ -233,7 +222,7 @@ namespace Tal.Parsers
                 else
                 {
                     element = elemToken;
- // Dummy atoms
+                    // Dummy atoms
                     if (_dummies.Contains(element))
                         element = "X";
                     atomicNum = GetAtomicNumber(element);
@@ -242,7 +231,7 @@ namespace Tal.Parsers
                 int idx = 1;
                 int freeze = 0;
 
- // Opcjonalna flaga freeze (0 or -1)
+                // Optional freeze flag (0 or -1)
                 if (parts.Length >= 5 && (parts[1] == "0" || parts[1] == "-1"))
                 {
                     int.TryParse(parts[1], out freeze);
@@ -282,7 +271,7 @@ namespace Tal.Parsers
                 ? gau.Title
                 : Path.GetFileNameWithoutExtension(filePath);
 
- // Skróć bardzo długie tytuły
+            // Shorten very long titles
             if (name.Length > 80) name = name.Substring(0, 77) + "...";
 
             var structure = new StructureData
@@ -305,7 +294,7 @@ namespace Tal.Parsers
             int idx = 1;
             foreach (var ga in gau.atom)
             {
- // Pomicavities dummy atoms (X, Bq) – optionally
+                // Skip dummy atoms (X, Bq) – optionally
                 if (ga.element.Equals("X", StringComparison.OrdinalIgnoreCase) ||
                     ga.element.Equals("Bq", StringComparison.OrdinalIgnoreCase))
                     continue;
@@ -332,22 +321,7 @@ namespace Tal.Parsers
 
         #region Utilities
 
-        private static int GetAtomicNumber(string symbol)
-        {
-            if (string.IsNullOrEmpty(symbol)) return 6;
-            string clean = symbol.Trim();
-            for (int i = 0; i < _elements.Length; i++)
-                if (string.Equals(_elements[i], clean, StringComparison.OrdinalIgnoreCase))
-                    return i + 1;
-            if (clean.Length >= 1)
-            {
-                string one = clean.Substring(0, 1);
-                for (int i = 0; i < _elements.Length; i++)
-                    if (string.Equals(_elements[i], one, StringComparison.OrdinalIgnoreCase))
-                        return i + 1;
-            }
-            return 6;
-        }
+        private static int GetAtomicNumber(string symbol) => ElementTable.GetAtomicNumber(symbol);
 
         private static void LogSummary(GaussianData gau)
         {

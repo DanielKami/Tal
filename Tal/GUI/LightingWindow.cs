@@ -26,7 +26,7 @@ namespace Tal.Forms
         {
             this.AutoScroll = true;
 
-            // Podpinamy zdarzenia - FIRST LIGHT
+            // Subscribe to events — FIRST LIGHT
             _chkLightingEnabled.CheckedChanged += ChkLightingEnabled_CheckedChanged;
             _chkPerPixelLighting.CheckedChanged += ChkPerPixelLighting_CheckedChanged;
             _trackDirectionX.Scroll += TrackDirectionX_Scroll;
@@ -46,7 +46,7 @@ namespace Tal.Forms
             _trackLight2AmbientIntensity.Scroll += TrackLight2AmbientIntensity_Scroll;
             _trackLight2SpecularIntensity.Scroll += TrackLight2SpecularIntensity_Scroll;
 
-            // Przyciski
+            // Buttons
             _btnReset.Click += BtnReset_Click;
             _btnApply.Click += BtnApply_Click;
         }
@@ -54,7 +54,7 @@ namespace Tal.Forms
 
 
         ///
-        /// ⭐ KLUCZOWE: inkrementuje LightingRevision, so that Progressive AA
+        /// ⭐ KEY: increments LightingRevision so that Progressive AA
         ///    reset frame accumulation (otherwise it mixes frames with different lighting).
         /// </summary>
         private void SyncLightingToRenderer()
@@ -89,7 +89,7 @@ namespace Tal.Forms
             Flags.Instance.Enabled = _chkLightingEnabled.Checked;
             Flags.Instance.VisualRevision++;
             UpdatePreview();
-            SyncLightingToRenderer(); // ⭐ DODAJ
+            SyncLightingToRenderer(); // ⭐ ADD
         }
 
         private void TrackDirectionX_Scroll(object sender, EventArgs e)
@@ -98,7 +98,7 @@ namespace Tal.Forms
             Flags.Instance.VisualRevision++;
             UpdateLabels();
             UpdatePreview();
-            SyncLightingToRenderer(); // ⭐ DODAJ
+            SyncLightingToRenderer(); // ⭐ ADD
         }
 
         private void TrackDirectionY_Scroll(object sender, EventArgs e)
@@ -107,7 +107,7 @@ namespace Tal.Forms
             Flags.Instance.VisualRevision++;
             UpdateLabels();
             UpdatePreview();
-            SyncLightingToRenderer(); // ⭐ DODAJ
+            SyncLightingToRenderer(); // ⭐ ADD
         }
 
         private void TrackDirectionZ_Scroll(object sender, EventArgs e)
@@ -115,7 +115,7 @@ namespace Tal.Forms
             Flags.Instance.DirectionZ = _trackDirectionZ.Value / 100f;
             UpdateLabels();
             UpdatePreview();
-            SyncLightingToRenderer(); // ⭐ DODAJ
+            SyncLightingToRenderer(); // ⭐ ADD
         }
 
         private void TrackSpecularPower_Scroll(object sender, EventArgs e)
@@ -124,7 +124,7 @@ namespace Tal.Forms
             _labelSpecularPower.Text = $"{Flags.Instance.SpecularPower:F0}";
             Flags.Instance.VisualRevision++;
             UpdatePreview();
-            SyncLightingToRenderer(); // ⭐ DODAJ
+            SyncLightingToRenderer(); // ⭐ ADD
         }
 
         private void TrackSpecularIntensity_Scroll(object sender, EventArgs e)
@@ -132,7 +132,7 @@ namespace Tal.Forms
             Flags.Instance.SpecularIntensity = _trackSpecularIntensity.Value / 100f;
             _labelSpecularIntensity.Text = $"{Flags.Instance.SpecularIntensity:F2}";
             UpdatePreview();
-            SyncLightingToRenderer(); // ⭐ DODAJ
+            SyncLightingToRenderer(); // ⭐ ADD
         }
 
         private void TrackDiffuseIntensity_Scroll(object sender, EventArgs e)
@@ -141,7 +141,7 @@ namespace Tal.Forms
             _labelDiffuseIntensity.Text = $"{Flags.Instance.DiffuseIntensity:F2}";
             Flags.Instance.VisualRevision++;
             UpdatePreview();
-            SyncLightingToRenderer(); // ⭐ DODAJ
+            SyncLightingToRenderer(); // ⭐ ADD
         }
 
         private void TrackAmbientIntensity_Scroll(object sender, EventArgs e)
@@ -150,12 +150,12 @@ namespace Tal.Forms
             _labelAmbientIntensity.Text = $"{Flags.Instance.AmbientIntensity:F2}";
             Flags.Instance.VisualRevision++;
             UpdatePreview();
-            SyncLightingToRenderer(); // ⭐ DODAJ
+            SyncLightingToRenderer(); // ⭐ ADD
         }
         //........................
 
         // ============================================================
-        // ⭐ ZDARZENIA - FIRST LIGHT
+        // ⭐ EVENTS — FIRST LIGHT
         // ============================================================
 
 
@@ -217,7 +217,7 @@ namespace Tal.Forms
         {
             Flags.Instance.VisualRevision++;
             Flags.Instance.PerPixelLighting = _chkPerPixelLighting.Checked;
-            SyncLightingToRenderer(); // ⭐ SYNCHRONIZUJ Z RENDEREREM
+            SyncLightingToRenderer(); // ⭐ SYNC WITH THE RENDERER
         }
 
         private void TrackLight2SpecularIntensity_Scroll(object sender, EventArgs e)
@@ -230,7 +230,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // ⭐ ZDARZENIA - PRZYCISKI
+        // ⭐ EVENTS — BUTTONS
         // ============================================================
 
         private void BtnReset_Click(object sender, EventArgs e)
@@ -251,7 +251,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // ⭐ METODY POMOCNICZE
+        // ⭐ HELPER METHODS
         // ============================================================
 
         private void LoadFromFlags()
@@ -314,7 +314,7 @@ namespace Tal.Forms
                                       Flags.Instance.Light2DiffuseIntensity +
                                       Flags.Instance.Light2AmbientIntensity;
 
-                // Normalizuj do zakresu 0-1
+                // Normalise to the range 0-1
                 float normalized = Math.Min(totalIntensity, 1.0f);
                 int val = (int)(normalized * 255);
                 _colorPreviewPanel.BackColor = Color.FromArgb(val, val, val);

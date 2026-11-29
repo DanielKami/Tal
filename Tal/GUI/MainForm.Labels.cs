@@ -340,7 +340,7 @@ namespace Tal
             if (!_isLabelMoveMode) return;
 
             // ═══════════════════════════════════════════════════════════
-            // POMIAR ETYKIETY POMIARU (measurement label)
+            // MEASUREMENT LABEL (measurement label)
             // ═══════════════════════════════════════════════════════════
             if (_isDraggingMeasurementLabel && _selectedMeasurementIndex >= 0)
             {
@@ -387,13 +387,12 @@ namespace Tal
                 float newOffsetY = _labelDragStartOffset.offsetY + deltaY / halfH;
                 molecule.SetAxisLabelOffset(_selectedAxisLabelIndex, newOffsetX, newOffsetY);
                 Flags.Instance.VisualRevision++;
-                Flags.Instance.MarkDirty();
                 RefreshActiveDocument();
                 return;
             }
 
             // ═══════════════════════════════════════════════════════════
-            // POMIAR ETYKIETY ATOMU (atom label)
+            // ATOM LABEL MEASUREMENT (atom label)
             // ═══════════════════════════════════════════════════════════
             if (_isDraggingLabel && _selectedLabelIndex >= 0)
             {

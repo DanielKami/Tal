@@ -98,28 +98,28 @@ namespace Tal
         #region Active Document Changed
 
         /// <summary>
-        /// ⭐ Called when user switches tab / aktywuje inny document
-        /// or zamyka document (via DocumentClosed).
+        /// ⭐ Called when the user switches tab / activates another document
+        /// or closes a document (via DocumentClosed).
         ///
         /// Strategia:
-        ///   - ONLY active window renderuje (60 FPS)
-        ///   - All nieaktywne windows → RenderingSuspended = true (timer zatrzymany, 0% CPU/GPU)
-        ///   - After closing ostatniego document → all remaining resumed
+        ///   - ONLY the active window renders (60 FPS)
+        ///   - All inactive windows → RenderingSuspended = true (timer stopped, 0% CPU/GPU)
+        ///   - After closing the last document → all remaining resumed
         ///
-        /// Reset accumulation Progressive AA w nowym aktywnym dokumencie is konieczny,
-        /// bo snapshoty (stara camera, stara VisualRevision) are nieaktualne.
+        /// Resetting the Progressive AA accumulation in the newly active document is necessary,
+        /// because the snapshots (old camera, old VisualRevision) are stale.
         /// </summary>
         /// <summary>
-        /// ⭐ Called when user switches tab / aktywuje inny document
-        /// or zamyka document (via DocumentClosed).
+        /// ⭐ Called when the user switches tab / activates another document
+        /// or closes a document (via DocumentClosed).
         ///
         /// Strategia:
-        ///   - ONLY active window renderuje (60 FPS)
-        ///   - All nieaktywne windows → RenderingSuspended = true (timer zatrzymany, 0% CPU/GPU)
-        ///   - After closing ostatniego document → all remaining resumed
+        ///   - ONLY the active window renders (60 FPS)
+        ///   - All inactive windows → RenderingSuspended = true (timer stopped, 0% CPU/GPU)
+        ///   - After closing the last document → all remaining resumed
         ///
-        /// Reset accumulation Progressive AA w nowym aktywnym dokumencie is konieczny,
-        /// bo snapshoty (stara camera, stara VisualRevision) are nieaktualne.
+        /// Resetting the Progressive AA accumulation in the newly active document is necessary,
+        /// because the snapshots (old camera, old VisualRevision) are stale.
         ///
         /// ⭐ NEW: Raises ActiveMoleculeChanged — tool windows
         ///    (HydrogenNormalizationWindow and others) can auto-refresh.
@@ -133,7 +133,7 @@ namespace Tal
 
             // ═══════════════════════════════════════════════════════════════
             // STEP 1: Update state of ALL documents
-            //         (active → resumed, nieaktywne → suspended)
+            //         (active → resumed, inactive → suspended)
             // ═══════════════════════════════════════════════════════════════
             foreach (var doc in dockPanel.Documents)
             {
@@ -173,7 +173,7 @@ namespace Tal
             }
 
             // ═══════════════════════════════════════════════════════════════
-            // KROK 3: Reset accumulation + deferred refresh active document
+            // STEP 3: Reset accumulation + deferred refresh of the active document
             //
             // ⭐ DO NOT call RefreshView synchronously — we are inside a handler
             //    ActiveDocumentChanged/DocumentClosed, the document may be in the middle of
@@ -230,8 +230,8 @@ namespace Tal
         /// ⭐ Called when a DockContent is removed from the DockPanel.
         /// Used instead of the non-existent DocumentClosed event.
         ///
-        /// Scenariusz: user zamyka active window z 3 open.
-        ///   - ContentRemoved leci DLA ZAMYKANEGO document (still before Dispose)
+        /// Scenario: the user closes the active window with 3 open.
+        ///   - ContentRemoved fires FOR THE DOCUMENT BEING CLOSED (still before Dispose)
         ///   - ActiveDocumentChanged may NOT fire (DockPanel does not switch by itself)
         ///   - We must manually: (a) set the new active, (b) resume it, (c) suspend the rest
         /// </summary>
@@ -240,7 +240,7 @@ namespace Tal
         /// Used instead of the non-existent DocumentClosed event.
         ///
         /// KEY: when closing MainForm, the Handle may already be destroyed
-        /// (albo during niszczenia). Wtedy BeginInvoke rzuca InvalidOperationException.
+        /// (or while it is being destroyed). Then BeginInvoke throws InvalidOperationException.
         /// The IsHandleCreated + IsDisposed guard catches this.
         /// </summary>
         private void OnContentRemoved(IDockContent content)
@@ -255,7 +255,7 @@ namespace Tal
             if (IsDisposed || !IsHandleCreated)
             {
                 System.Diagnostics.Debug.WriteLine(
-                    "[MainForm.OnContentRemoved] MainForm nie ma uchwytu okna — pomijam BeginInvoke");
+                    "[MainForm.OnContentRemoved] MainForm has no window handle — skipping BeginInvoke");
                 return;
             }
 
@@ -264,11 +264,11 @@ namespace Tal
             if (_isClosing)
             {
                 System.Diagnostics.Debug.WriteLine(
-                    "[MainForm.OnContentRemoved] MainForm jest zamykany — pomijam BeginInvoke");
+                    "[MainForm.OnContentRemoved] MainForm is closing — skipping BeginInvoke");
                 return;
             }
 
-            // ⭐ KROK 3: Safe BeginInvoke w try/catch
+            // ⭐ STEP 3: Safe BeginInvoke in try/catch
             try
             {
                 BeginInvoke(new Action(() =>

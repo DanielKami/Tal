@@ -12,24 +12,24 @@ using XnaColor = Microsoft.Xna.Framework.Color;
 
 namespace Tal.DrawMethods
 {
- /// <summary>
- /// Provides static helper methods for rendering geometric primitives
- /// in 2D and 3D using MonoGame.
- /// </summary>
+    /// <summary>
+    /// Provides static helper methods for rendering geometric primitives
+    /// in 2D and 3D using MonoGame.
+    /// </summary>
     public static class GraphiscHelper
     {
         #region 3D Lines
 
- /// <summary>
- /// Draws a 3D line between two points.
- /// </summary>
- /// <param name="vector1">The start point.</param>
- /// <param name="vector2">The end point.</param>
- /// <param name="color">The line color.</param>
- /// <param name="view">The view matrix.</param>
- /// <param name="projection">The projection matrix.</param>
- /// <param name="graphicsDevice">The graphics device.</param>
- /// <param name="basicEffect">The basic effect for rendering.</param>
+        /// <summary>
+        /// Draws a 3D line between two points.
+        /// </summary>
+        /// <param name="vector1">The start point.</param>
+        /// <param name="vector2">The end point.</param>
+        /// <param name="color">The line color.</param>
+        /// <param name="view">The view matrix.</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="graphicsDevice">The graphics device.</param>
+        /// <param name="basicEffect">The basic effect for rendering.</param>
         public static void Line(Vector3 vector1, Vector3 vector2, XnaColor color,
                                 Matrix view, Matrix projection, GraphicsDevice graphicsDevice, BasicEffect basicEffect)
         {
@@ -56,15 +56,15 @@ namespace Tal.DrawMethods
 
         #region 2D Lines
 
- /// <summary>
- /// Draws a 2D line between two points.
- /// </summary>
- /// <param name="vector1">The start point.</param>
- /// <param name="vector2">The end point.</param>
- /// <param name="color">The line color.</param>
- /// <param name="projection">The projection matrix.</param>
- /// <param name="graphicsDevice">The graphics device.</param>
- /// <param name="basicEffect">The basic effect for rendering.</param>
+        /// <summary>
+        /// Draws a 2D line between two points.
+        /// </summary>
+        /// <param name="vector1">The start point.</param>
+        /// <param name="vector2">The end point.</param>
+        /// <param name="color">The line color.</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="graphicsDevice">The graphics device.</param>
+        /// <param name="basicEffect">The basic effect for rendering.</param>
         public static void Line(Vector2 vector1, Vector2 vector2, XnaColor color,
                                 Matrix projection, GraphicsDevice graphicsDevice, BasicEffect basicEffect)
         {
@@ -91,14 +91,14 @@ namespace Tal.DrawMethods
 
         #region 2D Polylines
 
- /// <summary>
- /// Draws a closed 2D polyline (polygon) from a list of points.
- /// </summary>
- /// <param name="Position">The list of points defining the polygon.</param>
- /// <param name="color">The line color.</param>
- /// <param name="projection">The projection matrix.</param>
- /// <param name="graphicsDevice">The graphics device.</param>
- /// <param name="basicEffect">The basic effect for rendering.</param>
+        /// <summary>
+        /// Draws a closed 2D polyline (polygon) from a list of points.
+        /// </summary>
+        /// <param name="Position">The list of points defining the polygon.</param>
+        /// <param name="color">The line color.</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="graphicsDevice">The graphics device.</param>
+        /// <param name="basicEffect">The basic effect for rendering.</param>
         public static void MultiLine(List<Vector2> Position, XnaColor color,
                                      Matrix projection, GraphicsDevice graphicsDevice, BasicEffect basicEffect)
         {
@@ -128,16 +128,16 @@ namespace Tal.DrawMethods
 
         #region 2D Circles
 
- /// <summary>
- /// Draws a 2D circle outline.
- /// </summary>
- /// <param name="Position">The center position.</param>
- /// <param name="Radius">The circle radius.</param>
- /// <param name="color">The circle color.</param>
- /// <param name="projection">The projection matrix.</param>
- /// <param name="graphicsDevice">The graphics device.</param>
- /// <param name="basicEffect">The basic effect for rendering.</param>
- /// <param name="NumberOfVertices">The number of vertices for circle approximation (default: 360).</param>
+        /// <summary>
+        /// Draws a 2D circle outline.
+        /// </summary>
+        /// <param name="Position">The center position.</param>
+        /// <param name="Radius">The circle radius.</param>
+        /// <param name="color">The circle color.</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="graphicsDevice">The graphics device.</param>
+        /// <param name="basicEffect">The basic effect for rendering.</param>
+        /// <param name="NumberOfVertices">The number of vertices for circle approximation (default: 360).</param>
         public static void Circle(Vector2 Position, float Radius, XnaColor color,
                                   Matrix projection, GraphicsDevice graphicsDevice, BasicEffect basicEffect,
                                   int NumberOfVertices = 360)
@@ -169,18 +169,18 @@ namespace Tal.DrawMethods
 
         #region 2D Filled Rectangles
 
- /// <summary>
- /// Draws a filled 2D rectangle with color gradient.
- /// </summary>
- /// <param name="Position">The top-left position.</param>
- /// <param name="DimensionX">The rectangle width.</param>
- /// <param name="DimensionY">The rectangle height.</param>
- /// <param name="z">The Z-depth value.</param>
- /// <param name="color1">The color at the top-left corner.</param>
- /// <param name="color2">The color at the bottom-right corner.</param>
- /// <param name="projection">The projection matrix.</param>
- /// <param name="graphicsDevice">The graphics device.</param>
- /// <param name="basicEffect">The basic effect for rendering.</param>
+        /// <summary>
+        /// Draws a filled 2D rectangle with color gradient.
+        /// </summary>
+        /// <param name="Position">The top-left position.</param>
+        /// <param name="DimensionX">The rectangle width.</param>
+        /// <param name="DimensionY">The rectangle height.</param>
+        /// <param name="z">The Z-depth value.</param>
+        /// <param name="color1">The color at the top-left corner.</param>
+        /// <param name="color2">The color at the bottom-right corner.</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="graphicsDevice">The graphics device.</param>
+        /// <param name="basicEffect">The basic effect for rendering.</param>
         public static void FiledRectangle(Vector2 Position, float DimensionX, float DimensionY, float z,
                                   XnaColor color1, XnaColor color2, Matrix projection,
                                   GraphicsDevice graphicsDevice, BasicEffect basicEffect)
@@ -215,25 +215,25 @@ namespace Tal.DrawMethods
             graphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, 2);
         }
 
- /// <summary>
- /// Draws a filled 2D rectangle with color gradient using Vector4 colors.
- /// </summary>
- /// <param name="Position">The top-left position.</param>
- /// <param name="DimensionX">The rectangle width.</param>
- /// <param name="DimensionY">The rectangle height.</param>
- /// <param name="z">The Z-depth value.</param>
- /// <param name="color1">The color at the top-left corner (Vector4).</param>
- /// <param name="color2">The color at the bottom-right corner (Vector4).</param>
- /// <param name="projection">The projection matrix.</param>
- /// <param name="graphicsDevice">The graphics device.</param>
- /// <param name="basicEffect">The basic effect for rendering.</param>
+        /// <summary>
+        /// Draws a filled 2D rectangle with color gradient using Vector4 colors.
+        /// </summary>
+        /// <param name="Position">The top-left position.</param>
+        /// <param name="DimensionX">The rectangle width.</param>
+        /// <param name="DimensionY">The rectangle height.</param>
+        /// <param name="z">The Z-depth value.</param>
+        /// <param name="color1">The color at the top-left corner (Vector4).</param>
+        /// <param name="color2">The color at the bottom-right corner (Vector4).</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="graphicsDevice">The graphics device.</param>
+        /// <param name="basicEffect">The basic effect for rendering.</param>
         public static void FiledRectangle(Vector2 Position, float DimensionX, float DimensionY, float z,
                                           Vector4 color1, Vector4 color2, Matrix projection,
                                           GraphicsDevice graphicsDevice, BasicEffect basicEffect)
         {
             if (graphicsDevice == null || basicEffect == null) return;
 
- // Convert Vector4 to XnaColor
+            // Convert Vector4 to XnaColor
             XnaColor c1 = new XnaColor(color1.X, color1.Y, color1.Z, color1.W);
             XnaColor c2 = new XnaColor(color2.X, color2.Y, color2.Z, color2.W);
 
@@ -244,17 +244,17 @@ namespace Tal.DrawMethods
 
         #region 2D Filled Rectangles with Texture
 
- /// <summary>
- /// Draws a filled 2D rectangle with a texture.
- /// </summary>
- /// <param name="Position">The top-left position.</param>
- /// <param name="DimensionX">The rectangle width.</param>
- /// <param name="DimensionY">The rectangle height.</param>
- /// <param name="z">The Z-depth value.</param>
- /// <param name="alpha">The transparency alpha value.</param>
- /// <param name="tex">The texture to apply.</param>
- /// <param name="graphicsDevice">The graphics device.</param>
- /// <param name="basicEffect">The basic effect for rendering.</param>
+        /// <summary>
+        /// Draws a filled 2D rectangle with a texture.
+        /// </summary>
+        /// <param name="Position">The top-left position.</param>
+        /// <param name="DimensionX">The rectangle width.</param>
+        /// <param name="DimensionY">The rectangle height.</param>
+        /// <param name="z">The Z-depth value.</param>
+        /// <param name="alpha">The transparency alpha value.</param>
+        /// <param name="tex">The texture to apply.</param>
+        /// <param name="graphicsDevice">The graphics device.</param>
+        /// <param name="basicEffect">The basic effect for rendering.</param>
         public static void FiledRectangleTexture(Vector2 Position, float DimensionX, float DimensionY, float z,
                                                  float alpha, Texture2D tex, GraphicsDevice graphicsDevice,
                                                  BasicEffect basicEffect)
@@ -292,17 +292,17 @@ namespace Tal.DrawMethods
 
         #region 2D Rectangle Outlines
 
- /// <summary>
- /// Draws a 2D rectangle outline.
- /// </summary>
- /// <param name="Position">The top-left position.</param>
- /// <param name="Width">The rectangle width.</param>
- /// <param name="Height">The rectangle height.</param>
- /// <param name="z">The Z-depth value.</param>
- /// <param name="color">The line color.</param>
- /// <param name="projection">The projection matrix.</param>
- /// <param name="graphicsDevice">The graphics device.</param>
- /// <param name="basicEffect">The basic effect for rendering.</param>
+        /// <summary>
+        /// Draws a 2D rectangle outline.
+        /// </summary>
+        /// <param name="Position">The top-left position.</param>
+        /// <param name="Width">The rectangle width.</param>
+        /// <param name="Height">The rectangle height.</param>
+        /// <param name="z">The Z-depth value.</param>
+        /// <param name="color">The line color.</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="graphicsDevice">The graphics device.</param>
+        /// <param name="basicEffect">The basic effect for rendering.</param>
         public static void RectangleOutline(Vector2 Position, float Width, float Height, float z,
                                             XnaColor color, Matrix projection,
                                             GraphicsDevice graphicsDevice, BasicEffect basicEffect)
@@ -322,16 +322,16 @@ namespace Tal.DrawMethods
 
         #region 3D Filled Triangles
 
- /// <summary>
- /// Draws a filled 3D triangle with vertex colors.
- /// </summary>
- /// <param name="vertices">The triangle vertices with colors.</param>
- /// <param name="world">The world matrix.</param>
- /// <param name="view">The view matrix.</param>
- /// <param name="projection">The projection matrix.</param>
- /// <param name="VLight">The light direction.</param>
- /// <param name="graphicsDevice">The graphics device.</param>
- /// <param name="basicEffect">The basic effect for rendering.</param>
+        /// <summary>
+        /// Draws a filled 3D triangle with vertex colors.
+        /// </summary>
+        /// <param name="vertices">The triangle vertices with colors.</param>
+        /// <param name="world">The world matrix.</param>
+        /// <param name="view">The view matrix.</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="VLight">The light direction.</param>
+        /// <param name="graphicsDevice">The graphics device.</param>
+        /// <param name="basicEffect">The basic effect for rendering.</param>
         public static void FiledTriangle(VertexPositionColor[] vertices, Matrix world, Matrix view,
                                          Matrix projection, Vector3 VLight,
                                          GraphicsDevice graphicsDevice, BasicEffect basicEffect)
@@ -361,17 +361,17 @@ namespace Tal.DrawMethods
             }
         }
 
- /// <summary>
- /// Draws a filled 3D triangle with normals and textures.
- /// </summary>
- /// <param name="vertices">The triangle vertices with normals and texture coordinates.</param>
- /// <param name="color">The base color.</param>
- /// <param name="world">The world matrix.</param>
- /// <param name="VLight">The light direction.</param>
- /// <param name="view">The view matrix.</param>
- /// <param name="projection">The projection matrix.</param>
- /// <param name="graphicsDevice">The graphics device.</param>
- /// <param name="basicEffect">The basic effect for rendering.</param>
+        /// <summary>
+        /// Draws a filled 3D triangle with normals and textures.
+        /// </summary>
+        /// <param name="vertices">The triangle vertices with normals and texture coordinates.</param>
+        /// <param name="color">The base color.</param>
+        /// <param name="world">The world matrix.</param>
+        /// <param name="VLight">The light direction.</param>
+        /// <param name="view">The view matrix.</param>
+        /// <param name="projection">The projection matrix.</param>
+        /// <param name="graphicsDevice">The graphics device.</param>
+        /// <param name="basicEffect">The basic effect for rendering.</param>
         public static void FiledTriangle(VertexPositionNormalTexture[] vertices, Vector3 color, Matrix world,
                                          Vector3 VLight, Matrix view, Matrix projection,
                                          GraphicsDevice graphicsDevice, BasicEffect basicEffect)
@@ -382,7 +382,7 @@ namespace Tal.DrawMethods
             rasterizerState.CullMode = CullMode.None;
             graphicsDevice.RasterizerState = rasterizerState;
 
- // Create 1x1 white texture if needed
+            // Create 1x1 white texture if needed
             Texture2D texture = new Texture2D(graphicsDevice, 1, 1);
             texture.SetData(new XnaColor[] { XnaColor.White });
 

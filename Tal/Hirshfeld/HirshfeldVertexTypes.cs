@@ -11,14 +11,14 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// Vertex typu Position + Normal + Color (Vector4) — dedykowany for
- /// meshu surface Hirshfelda. Pozwala na lighting per-pixel
- /// (BasicEffect.PreferPerPixelLighting) + colour per-vertex
- /// (d_norm / d_e / d_i or own colour bazowy).
- ///
- /// Layout: Position (12B) | Normal (12B) | Color (16B) = 40 bytes.
- /// </summary>
+    /// <summary>
+    /// Vertex of type Position + Normal + Color (Vector4) — dedicated to the
+    /// of the Hirshfeld surface mesh. Allows per-pixel lighting
+    /// (BasicEffect.PreferPerPixelLighting) + colour per-vertex
+    /// (d_norm / d_e / d_i or its own base colour).
+    ///
+    /// Layout: Position (12B) | Normal (12B) | Color (16B) = 40 bytes.
+    /// </summary>
     public struct VertexPositionNormalColor4 : IVertexType
     {
         public Vector3 Position;

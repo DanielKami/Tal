@@ -16,15 +16,15 @@ namespace Tal.Cavity
 {
     public partial class CavityRenderer
     {
- /// <summary>
- /// ⭐ Main path: CavitySurface shader + ONE shared VB/IB for the entire scene.
- /// Sortowanie back-to-front RAZ for entire sceny.
- ///
- /// ⭐ Wersja 3.1:
- /// - Sorting ALWAYS (all cavities are transparent)
- /// - Sortemy when: pierwszy raz after changesie batcha, camera rusza,
- /// or the camera stopped but rotated > 5° since the last sort
- /// </summary>
+        /// <summary>
+        /// ⭐ Main path: CavitySurface shader + ONE shared VB/IB for the entire scene.
+        /// Back-to-front sorting ONCE for the whole scene.
+        ///
+        /// ⭐ Version 3.1:
+        /// - Sorting ALWAYS (all cavities are transparent)
+        /// - We sort when: the first time after a batch change, the camera moves,
+        /// or the camera stopped but rotated > 5° since the last sort
+        /// </summary>
         private void DrawCavitiesWithShader(Matrix scaleRotate)
         {
             if (_camera == null || _graphicsDevice == null || _graphicsDevice.IsDisposed) return;
@@ -43,21 +43,21 @@ namespace Tal.Cavity
                 || _sceneBatchUsesTopologyColors != useTopologyColors)
                 _sceneBatchDirty = true;
 
- // ⭐ All cavities are transparent → always DepthRead + AlphaBlend + sorting.
- // DepthRead = ZWrite off, ZTest on — correct for transparency.
+            // ⭐ All cavities are transparent → always DepthRead + AlphaBlend + sorting.
+            // DepthRead = ZWrite off, ZTest on — correct for transparency.
             _graphicsDevice.DepthStencilState = DepthStencilState.DepthRead;
             _graphicsDevice.BlendState = BlendState.AlphaBlend;
             _graphicsDevice.RasterizerState = RasterizerState.CullNone;
 
- // ═══ Rebuild batch if dirty ═══
+            // ═══ Rebuild batch if dirty ═══
             if (_sceneBatchDirty)
                 BuildSceneBatch(useVertexColors, useTopologyColors);
 
             if (_sceneVB == null || _sceneIB == null || _sceneVertCount == 0)
                 return;
 
- // ═══ Sortowanie sceny ═══
- // Always sort when needed — all cavities are transparent.
+            // ═══ Scene sorting ═══
+            // Always sort when needed — all cavities are transparent.
             bool activelyMoving = _camera != null && _camera.IsActivelyMoving;
             bool rotatedEnough = HasCameraRotatedEnoughForScene();
 
@@ -67,7 +67,7 @@ namespace Tal.Cavity
                 SaveSceneSortAngles();
             }
 
- // ═══ Set parametery globalne ═══
+            // ═══ Set the global parameters ═══
             var fx = _cavitySurfaceEffect;
 
             fx.Parameters["World"]?.SetValue(world);
@@ -92,7 +92,7 @@ namespace Tal.Cavity
             fx.Parameters["SpecularPower"]?.SetValue(_lightingCache.SpecularPower);
             fx.Parameters["Alpha"]?.SetValue(_transparency);
 
- // ═══ ONE draw call for the entire scene ═══
+            // ═══ ONE draw call for the entire scene ═══
             _graphicsDevice.SetVertexBuffer(_sceneVB);
             _graphicsDevice.Indices = _sceneIB;
 

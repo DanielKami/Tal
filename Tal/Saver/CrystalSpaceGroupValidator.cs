@@ -12,12 +12,12 @@ namespace Tal.Saver
 {
     public static class CrystalSpaceGroupValidator
     {
- /// <summary>
- /// Checks czy space group structure jest w standardowej orientacji.
- /// </summary>
- /// <returns>
- /// null if OK, albo komunikat warning if grupa jest niestandardowa.
- /// </returns>
+        /// <summary>
+        /// Checks whether the space group of the structure is in the standard orientation.
+        /// </summary>
+        /// <returns>
+        /// null if OK, or a warning message if the group is non-standard.
+        /// </returns>
         public static string Validate(StructureData structure)
         {
             if (structure == null) return null;
@@ -36,9 +36,9 @@ namespace Tal.Saver
                     group = num;
             }
 
-            if (group < 1) return null;   // nie znamy grupy
+            if (group < 1) return null;   // group unknown
 
- // ⭐ Standard = orientation 0 → pierwszy wpis grupy w tabeli
+            // ⭐ Standard = orientation 0 → first entry of the group in the table
             string standardName = SpaceGroupTransformer.GetStandardName(group);
             string standardNorm = SymmetryElements.NormalizeSpaceGroupName(standardName);
 

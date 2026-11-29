@@ -56,12 +56,12 @@ namespace Tal.Hirshfeld
 
         private readonly List<AtomEntry> _allAtoms = new List<AtomEntry>();
 
-        public float BlurSigma { get; set; } = 0f;   // ⭐ domyślnie 0
-        public int BlurIterations { get; set; } = 0; // ⭐ domyślnie 0
+        public float BlurSigma { get; set; } = 0f;   // ⭐ default 0
+        public int BlurIterations { get; set; } = 0; // ⭐ default 0
 
- /// <summary>
- /// Density computation mode: STO (by default) or Gaussian.
- /// </summary>
+        /// <summary>
+        /// Density computation mode: STO (by default) or Gaussian.
+        /// </summary>
         public bool UseSto { get; set; } = true;
 
         public HirshfeldSurface Surface => _surface;
@@ -200,7 +200,7 @@ namespace Tal.Hirshfeld
                 LogWRDistribution("after compute");
                 ct.ThrowIfCancellationRequested();
 
- // ⭐ Blur — only if user jawnie seti (by default OFF)
+                // ⭐ Blur — only if the user sets it explicitly (OFF by default)
                 if (BlurSigma > 0.01f && BlurIterations > 0)
                 {
                     LogStep("KROK 6/9",
@@ -400,7 +400,7 @@ namespace Tal.Hirshfeld
             ref int stoCount,
             ref int gaussCount)
         {
- // ⭐ Try STO — if the database is loaded and the LUT exists
+            // ⭐ Try STO — if the database is loaded and the LUT exists
             if (UseSto && StoDatabase.IsLoaded)
             {
                 string symbol = StoDatabase.AtomicNumberToSymbol(sa.AtomicNumber);
@@ -426,7 +426,7 @@ namespace Tal.Hirshfeld
                 }
             }
 
- // ⭐ Fallback: Gaussian
+            // ⭐ Fallback: Gaussian
             gaussCount++;
 
             var atomSimple = new Molecule.AtomSimple
@@ -612,7 +612,7 @@ namespace Tal.Hirshfeld
                 ct.ThrowIfCancellationRequested();
                 var iterSw = Stopwatch.StartNew();
 
- // X pass
+                // X pass
                 Parallel.For(0, nyLocal, options, j =>
                 {
                     int jStride = nxLocal * j;
@@ -634,7 +634,7 @@ namespace Tal.Hirshfeld
                     }
                 });
 
- // Y pass
+                // Y pass
                 Parallel.For(0, nxLocal, options, i =>
                 {
                     for (int k = 0; k < nzLocal; k++)
@@ -655,7 +655,7 @@ namespace Tal.Hirshfeld
                     }
                 });
 
- // Z pass
+                // Z pass
                 Parallel.For(0, nxLocal, options, i =>
                 {
                     for (int j = 0; j < nyLocal; j++)
@@ -718,7 +718,7 @@ namespace Tal.Hirshfeld
 
             var sw = Stopwatch.StartNew();
 
- // ⭐ Optymalizacja threads — we use WSZYSTKICH rdzeni
+            // ⭐ Thread optimisation — we use ALL cores
             int threadCount = Environment.ProcessorCount;
             if (threadCount < 1) threadCount = 1;
             if (threadCount > totalAtoms) threadCount = Math.Max(1, totalAtoms);
@@ -774,7 +774,7 @@ namespace Tal.Hirshfeld
             int nxL = nx, nyL = ny, nzL = nz;
             int strideZ = nx * ny;
 
- // ⭐ Round-robin partition — even load
+            // ⭐ Round-robin partition — even load
             var threadIndices = new List<int>[threadCount];
             for (int t = 0; t < threadCount; t++)
                 threadIndices[t] = new List<int>(totalAtoms / threadCount + 1);
@@ -791,7 +791,7 @@ namespace Tal.Hirshfeld
                 CancellationToken = ct
             };
 
- // ⭐ Main loop — Parallel.For over threads
+            // ⭐ Main loop — Parallel.For over threads
             Parallel.For(0, threadCount, parallelOptions, threadIdx =>
             {
                 var myIndices = threadIndices[threadIdx];
@@ -895,9 +895,9 @@ namespace Tal.Hirshfeld
 
             if (i0 > i1 || j0 > j1 || k0 > k1) return;
 
- // ⭐ Zoptymalizowana loop:
- // - cutoff checksny raz per (i,j), nie per (i,j,k)
- // - sequential access do rhoTarget in the inner k loop
+            // ⭐ Zoptymalizowana loop:
+            // - the cutoff is checked once per (i,j), not per (i,j,k)
+            // - sequential access do rhoTarget in the inner k loop
             for (int i = i0; i <= i1; i++)
             {
                 float px = bminX + i * step;

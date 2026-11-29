@@ -12,11 +12,11 @@ using Tal.Saver;
 
 namespace Tal
 {
- /// <summary>
- /// Writes a StructureData object to a CIF (IUCr) file.
- /// Uses SymmetryHelper / SymmetryElements so symmetry operations
- /// are never guessed.
- /// </summary>
+    /// <summary>
+    /// Writes a StructureData object to a CIF (IUCr) file.
+    /// Uses SymmetryHelper / SymmetryElements so symmetry operations
+    /// are never guessed.
+    /// </summary>
     public static class CifWriter
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -34,16 +34,16 @@ namespace Tal
                 sb.AppendLine($"data_{dataName}");
                 sb.AppendLine();
 
- // ─────────────────────────────────────────────
- // Audit / software
- // ─────────────────────────────────────────────
+                // ─────────────────────────────────────────────
+                // Audit / software
+                // ─────────────────────────────────────────────
                 sb.AppendLine($"_audit_creation_date               {DateTime.Now:yyyy-MM-dd}");
                 sb.AppendLine($"_audit_creation_method             'TAL crystallographic application'");
                 sb.AppendLine();
 
- // ─────────────────────────────────────────────
- // Chemical info
- // ─────────────────────────────────────────────
+                // ─────────────────────────────────────────────
+                // Chemical info
+                // ─────────────────────────────────────────────
                 WriteText(sb, "_chemical_name_common", s.ChemicalName ?? s.Name);
                 if (!string.IsNullOrWhiteSpace(s.Formula))
                     WriteText(sb, "_chemical_formula_sum", s.Formula);
@@ -51,9 +51,9 @@ namespace Tal
                     WriteFloat(sb, "_chemical_formula_weight", s.FormulaWeight, "F3");
                 sb.AppendLine();
 
- // ─────────────────────────────────────────────
- // Unit cell
- // ─────────────────────────────────────────────
+                // ─────────────────────────────────────────────
+                // Unit cell
+                // ─────────────────────────────────────────────
                 WriteFloat(sb, "_cell_length_a", s.a, "F5", s.a_Error);
                 WriteFloat(sb, "_cell_length_b", s.b, "F5", s.b_Error);
                 WriteFloat(sb, "_cell_length_c", s.c, "F5", s.c_Error);
@@ -64,6 +64,9 @@ namespace Tal
                 if (s.Volume > 0.1f)
                     WriteFloat(sb, "_cell_volume", s.Volume, "F2");
 
+                if (s.FormulaUnitsZ > 0.01f)
+                    sb.AppendLine($"{"_cell_formula_units_Z",-34} {MathHelperTal.FormatCount(s.FormulaUnitsZ)}");
+
                 if (s.Temperature > 0.1f)
                     WriteFloat(sb, "_diffrn_ambient_temperature", s.Temperature, "F1");
 
@@ -72,9 +75,9 @@ namespace Tal
 
                 sb.AppendLine();
 
- // ─────────────────────────────────────────────
- // Space group
- // ─────────────────────────────────────────────
+                // ─────────────────────────────────────────────
+                // Space group
+                // ─────────────────────────────────────────────
                 if (s.SpaceGroup > 0 && s.SpaceGroup <= 230)
                     sb.AppendLine($"_space_group_IT_number             {s.SpaceGroup}");
 
@@ -83,9 +86,9 @@ namespace Tal
 
                 sb.AppendLine();
 
- // ─────────────────────────────────────────────
- // Symmetry operations (never guessed)
- // ─────────────────────────────────────────────
+                // ─────────────────────────────────────────────
+                // Symmetry operations (never guessed)
+                // ─────────────────────────────────────────────
                 var ops = SymmetryHelper.GetOperationStrings(s);
 
                 sb.AppendLine("loop_");
@@ -97,9 +100,9 @@ namespace Tal
                 }
                 sb.AppendLine();
 
- // ─────────────────────────────────────────────
- // Atom sites
- // ─────────────────────────────────────────────
+                // ─────────────────────────────────────────────
+                // Atom sites
+                // ─────────────────────────────────────────────
                 bool hasAniso = s.Atoms.Any(a =>
                     string.Equals(a.AdpType, "Uani", StringComparison.OrdinalIgnoreCase) &&
                     (Math.Abs(a.U11) > 1e-8 || Math.Abs(a.U22) > 1e-8 || Math.Abs(a.U33) > 1e-8));
@@ -142,9 +145,9 @@ namespace Tal
                 }
                 sb.AppendLine();
 
- // ─────────────────────────────────────────────
- // Anisotropic displacement parameters
- // ─────────────────────────────────────────────
+                // ─────────────────────────────────────────────
+                // Anisotropic displacement parameters
+                // ─────────────────────────────────────────────
                 if (hasAniso)
                 {
                     sb.AppendLine("loop_");
@@ -171,7 +174,7 @@ namespace Tal
                     sb.AppendLine();
                 }
 
- // ─────────────────────────────────────────────
+                // ─────────────────────────────────────────────
                 File.WriteAllText(path, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                 return true;
             }
@@ -188,7 +191,7 @@ namespace Tal
         {
             if (string.IsNullOrWhiteSpace(value)) return;
             string v = value.Trim();
- // CIF string quoting rules (simple but safe)
+            // CIF string quoting rules (simple but safe)
             if (v.Contains('\n') || v.Contains('\r'))
             {
                 sb.AppendLine(tag);
@@ -198,7 +201,7 @@ namespace Tal
             }
             else if (v.Contains(' ') || v.Contains('\'') || v.Contains('"') || v.StartsWith("_"))
             {
- // prefer single quotes; escape internal single quotes by doubling
+                // prefer single quotes; escape internal single quotes by doubling
                 string escaped = v.Replace("'", "''");
                 sb.AppendLine($"{tag,-34} '{escaped}'");
             }
@@ -212,7 +215,7 @@ namespace Tal
         {
             if (error > 1e-8f)
             {
- // su value(esd) style – simplified
+                // su value(esd) style – simplified
                 string val = value.ToString(format, Inv);
                 string esd = FormatEsd(error);
                 sb.AppendLine($"{tag,-34} {val}({esd})");
@@ -227,7 +230,7 @@ namespace Tal
         {
             if (error > 1e-8f)
             {
- // rough digit matching
+                // rough digit matching
                 int digits = Math.Max(0, (int)Math.Ceiling(-Math.Log10(error)) + 1);
                 digits = Math.Clamp(digits, 3, 6);
                 string fmt = "F" + digits;
@@ -241,12 +244,12 @@ namespace Tal
         {
             if (error >= 1f) return ((int)Math.Round(error)).ToString(Inv);
             if (error >= 0.1f) return error.ToString("F1", Inv).Replace(".", "");
- // scientific-ish → just significant digits
+            // scientific-ish → just significant digits
             double log = Math.Floor(Math.Log10(error));
             double scaled = error / Math.Pow(10, log);
             int rounded = (int)Math.Round(scaled);
             if (rounded >= 10) { rounded /= 10; log += 1; }
- // return only the integer part of the esd as commonly done in CIF
+            // return only the integer part of the esd as commonly done in CIF
             return rounded.ToString(Inv);
         }
 

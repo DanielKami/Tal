@@ -25,7 +25,7 @@ namespace Tal.DrawMethods
         RotoinversionAxis
     }
 
- /// <summary>Pojedyncza KOPIA elementu symmetry w cell (shifted-cartesian).</summary>
+    /// <summary>A single COPY of a symmetry element in the cell (shifted Cartesian).</summary>
     public sealed class CellSymElement
     {
         public CellSymElementKind Kind;
@@ -33,24 +33,24 @@ namespace Tal.DrawMethods
         public int ScrewSubscript;
         public string GlideLetter = "";
 
- // Axis / rotoinversion: segment clipped to the cell
+        // Axis / rotoinversion: segment clipped to the cell
         public Vector3 SegmentStart;
         public Vector3 SegmentEnd;
         public Vector3 Direction;
         public bool HasSegment;
 
- // Plane: polygon of intersection with the cell
+        // Plane: polygon of intersection with the cell
         public Vector3[] Polygon = System.Array.Empty<Vector3>();
 
- // Punkt: centrum inversion
+        // Point: inversion centre
         public Vector3 Point;
 
- // Centre rotoinversion
+        // Centre rotoinversion
         public bool HasCenter;
         public Vector3 CenterPoint;
 
- // ⚠️ Color is NOT used for drawing (live-read in Draw).
- // Kept for backward compatibility.
+        // ⚠️ Color is NOT used for drawing (live-read in Draw).
+        // Kept for backward compatibility.
         public XnaColor Color;
 
         public string Label = "";
@@ -65,7 +65,7 @@ namespace Tal.DrawMethods
         private readonly List<CellSymElement> _elements = new();
         private bool _disposed;
 
- // Backup rebuild
+        // Backup rebuild
         private bool _needsRebuild = false;
         private Molecule _lastMolecule;
 
@@ -75,13 +75,13 @@ namespace Tal.DrawMethods
         private VertexPositionColor[] _markerBufferTx = new VertexPositionColor[8192];
         private Matrix _sr = Matrix.Identity;
 
- // ═══ Arrow geometry constants ═══
-        private const float ARROW_LEN = 0.35f;       // długość grotu (stożka)
-        private const float ARROW_RAD = 0.09f;       // promień grotu
-        private const float ARROW_GAP_FACTOR = 5f;   // grot odsunięty o 5×ARROW_LEN
-        private const float GLIDE_ARROW_LEN = 0.8f;  // długość strzałki poślizgu
+        // ═══ Arrow geometry constants ═══
+        private const float ARROW_LEN = 0.35f;       // arrowhead (cone) length
+        private const float ARROW_RAD = 0.09f;       // arrowhead radius
+        private const float ARROW_GAP_FACTOR = 5f;   // arrowhead offset by 5×ARROW_LEN
+        private const float GLIDE_ARROW_LEN = 0.8f;  // glide arrow length
 
- // ═══ LIVE READ — z Flagi, w each klatce ═══
+        // ═══ LIVE READ — from Flags, every frame ═══
         private static float AxisThickness => Flags.Instance.SymmetryAxisThickness;
         private static float MarkerSize => Flags.Instance.SymmetryMarkerSize;
         private static float InversionR => Flags.Instance.SymmetryCenterRadius;
@@ -340,13 +340,13 @@ namespace Tal.DrawMethods
 
         #region Public — Invalidate / Dispose
 
- /// <summary>
- /// Marks the _elements cache as stale. The next Draw()
- /// rebuilds _elements z _lastMolecule.
- ///
- /// Nie jest required do changes colouru (colour live z Flagi),
- /// ale jest backupem for changes geometrii.
- /// </summary>
+        /// <summary>
+        /// Marks the _elements cache as stale. The next Draw()
+        /// rebuilds _elements from _lastMolecule.
+        ///
+        /// Not required for colour changes (colour is read live from Flags),
+        /// but it is a backup for geometry changes.
+        /// </summary>
         public void Invalidate()
         {
             _needsRebuild = true;
@@ -809,11 +809,11 @@ namespace Tal.DrawMethods
 
         #region Colors — LIVE READ from Flags
 
- /// <summary>
- /// Returns current colour for elementu — odczytywany z Flags.Instance.
- /// Called przy each klatce w Draw(), so change w okienku
- /// Symmetry Elements jest visible immediately.
- /// </summary>
+        /// <summary>
+        /// Returns the current colour for the element — read from Flags.Instance.
+        /// Called every frame in Draw(), so a change in the
+        /// Symmetry Elements window is visible immediately.
+        /// </summary>
         private static XnaColor GetColorForElement(CellSymElementKind kind, int order, int sub)
         {
             var f = Flags.Instance;
@@ -877,7 +877,7 @@ namespace Tal.DrawMethods
         {
             if (_disposed || draw == null) return;
 
- // Backup rebuild — when someone called Invalidate()
+            // Backup rebuild — when someone called Invalidate()
             if (_needsRebuild && _lastMolecule != null)
             {
                 BuildFromMolecule(_lastMolecule);
@@ -895,7 +895,7 @@ namespace Tal.DrawMethods
             {
                 if (!ShouldDraw(el)) continue;
 
- // ⭐ LIVE COLOR READ
+                // ⭐ LIVE COLOR READ
                 XnaColor liveColor = GetColorForElement(el.Kind, el.Order, el.ScrewSubscript);
 
                 switch (el.Kind)
@@ -973,7 +973,7 @@ namespace Tal.DrawMethods
             }
         }
 
- // ── Axes: ARROW from face to tip (tip offset by 5×ARROW_LEN) ──
+        // ── Axes: ARROW from face to tip (tip offset by 5×ARROW_LEN) ──
 
         private void DrawAxisArrow(Draw draw, CellSymElement el, XnaColor color,
                                    Matrix sr, bool dashed)
@@ -1065,7 +1065,7 @@ namespace Tal.DrawMethods
                 DrawRing(draw, el.CenterPoint, el.Direction, MarkerSize * 0.55f, color);
         }
 
- // ── Centra inversion ──
+        // ── Centra inversion ──
 
         private void DrawInversionCenter(Draw draw, CellSymElement el, XnaColor color, Matrix sr)
         {
@@ -1081,7 +1081,7 @@ namespace Tal.DrawMethods
                 el.Point + Vector3.UnitZ * r, sr, AxisThickness * 0.6f);
         }
 
- // ── Planes ──
+        // ── Planes ──
 
         private void DrawPlane(Draw draw, CellSymElement el, XnaColor color,
                                Matrix sr, bool glide)
@@ -1094,11 +1094,11 @@ namespace Tal.DrawMethods
 
             var poly = el.Polygon;
 
- // Fan triangulation of the fill
+            // Fan triangulation of the fill
             for (int i = 1; i < poly.Length - 1; i++)
                 draw.DrawPlaneQuadPublic(poly[0], poly[i], poly[i + 1], poly[0], fill, sr);
 
- // Edges as rods
+            // Edges as rods
             SetColor(draw, color);
             for (int i = 0; i < poly.Length; i++)
             {
@@ -1147,7 +1147,7 @@ namespace Tal.DrawMethods
                 DrawRing(draw, pos, dir, MarkerSize * 0.45f, color);
         }
 
- /// <summary>Cone (tip) from basePos to tipPos.</summary>
+        /// <summary>Cone (tip) from basePos to tipPos.</summary>
         private void DrawConeAt(Draw draw, Vector3 basePos, Vector3 tipPos,
             XnaColor color, Matrix sr)
         {
@@ -1204,7 +1204,7 @@ namespace Tal.DrawMethods
             FlushMarkers(draw, v);
         }
 
- /// <summary>Ring perpendicular to the axis.</summary>
+        /// <summary>Ring perpendicular to the axis.</summary>
         private void DrawRing(Draw draw, Vector3 center, Vector3 axis,
             float radius, XnaColor color)
         {

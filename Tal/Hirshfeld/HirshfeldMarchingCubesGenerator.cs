@@ -16,11 +16,11 @@ using SysVector3 = System.Numerics.Vector3;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// Marching Cubes for surface Hirshfelda (flat arrays, stabilna).
- /// Kopia MarchingCubesMeshGenerator.GenerateTriangles z tabelami MarchingCubesTables.
- /// Does not modify the input density array.
- /// </summary>
+    /// <summary>
+    /// Marching Cubes for the Hirshfeld surface (flat arrays, stable).
+    /// Copy of MarchingCubesMeshGenerator.GenerateTriangles with the MarchingCubesTables tables.
+    /// Does not modify the input density array.
+    /// </summary>
     public static class HirshfeldMarchingCubesGenerator
     {
         #region Constants
@@ -117,12 +117,12 @@ namespace Tal.Hirshfeld
             public Action<string, float> ProgressCallback;
         }
 
- /// <summary>
- /// ⭐ v2.1 STABILNA: flat arrays + inline isoLevel + lock(vertices).
- ///
- /// Inside: reads density[i + nx*(j + ny*k)] and compares with isoLevel.
- /// "inside" = density[idx] > isoLevel.
- /// </summary>
+        /// <summary>
+        /// ⭐ v2.1 STABLE: flat arrays + inline isoLevel + lock(vertices).
+        ///
+        /// Inside: reads density[i + nx*(j + ny*k)] and compares with isoLevel.
+        /// "inside" = density[idx] > isoLevel.
+        /// </summary>
         public static HirshfeldMesh Extract(
             float[] density,
             int nx, int ny, int nz,
@@ -172,7 +172,7 @@ namespace Tal.Hirshfeld
             {
                 float iso = options.IsoLevel;
 
- // ⭐ Stride'y for flat indexing: idx = i + nx*(j + ny*k)
+                // ⭐ Stride'y for flat indexing: idx = i + nx*(j + ny*k)
                 int strideY = nx;
                 int strideZ = nx * ny;
 
@@ -194,7 +194,7 @@ namespace Tal.Hirshfeld
                 var optionsLocal = options;
                 var gridLocal = grid;
 
- // ⭐ Hoist do lokalnych — unikamy property access w hot loop
+                // ⭐ Hoist into locals — avoids property access in the hot loop
                 int nxL = nx;
                 int nyL = ny;
                 int nzL = nz;
@@ -206,7 +206,7 @@ namespace Tal.Hirshfeld
                 {
                     ct.ThrowIfCancellationRequested();
 
- // ⭐ stackalloc RAZ na thread
+                    // ⭐ stackalloc ONCE per thread
                     Span<SysVector3> points = stackalloc SysVector3[8];
                     Span<float> edgeT = stackalloc float[12];
                     Span<SysVector3> localVerts = stackalloc SysVector3[MAX_VERTS_PER_CUBE];
@@ -216,7 +216,7 @@ namespace Tal.Hirshfeld
                     {
                         for (int z = 0; z < nzL - 1; z++)
                         {
- // ⭐ Flat indexing — 1 pointer dereference per voxel
+                            // ⭐ Flat indexing — 1 pointer dereference per voxel
                             int baseIdx = x + strideYL * y + strideZL * z;
 
                             float v0 = density[baseIdx];                            // (x+0, y+0, z+0)
@@ -240,7 +240,7 @@ namespace Tal.Hirshfeld
 
                             if (cubeIndex == 0 || cubeIndex == 255) continue;
 
- // ═══ Positions of the 8 cube vertices ═══
+                            // ═══ Positions of the 8 cube vertices ═══
                             points[0] = gridLocal.GetPosition(x, y, z);
                             points[1] = gridLocal.GetPosition(x + 1, y, z);
                             points[2] = gridLocal.GetPosition(x + 1, y + 1, z);
@@ -575,18 +575,18 @@ namespace Tal.Hirshfeld
 
         #region Normals
 
- /// <summary>
- /// Computes per-vertex normals.
- ///
- /// ⭐ CHANGE: normals are now weighted by TRIANGLE AREA (not unit-normalized
- /// before accumulation). Marching Cubes produces very thin, needle-like
- /// triangles whose unit normal would otherwise have the same weight as
- /// a large triangle — this caused "speaky" lighting artifacts.
- ///
- /// Using the raw cross product (length = 2 × triangle area) gives a
- /// natural area weighting and produces smooth, physically plausible
- /// lighting on the surface.
- /// </summary>
+        /// <summary>
+        /// Computes per-vertex normals.
+        ///
+        /// ⭐ CHANGE: normals are now weighted by TRIANGLE AREA (not unit-normalized
+        /// before accumulation). Marching Cubes produces very thin, needle-like
+        /// triangles whose unit normal would otherwise have the same weight as
+        /// a large triangle — this caused "speaky" lighting artifacts.
+        ///
+        /// Using the raw cross product (length = 2 × triangle area) gives a
+        /// natural area weighting and produces smooth, physically plausible
+        /// lighting on the surface.
+        /// </summary>
         private static List<SysVector3> ComputeVertexNormals(HirshfeldMesh mesh)
         {
             int vc = mesh.VertexCount;
@@ -607,8 +607,8 @@ namespace Tal.Hirshfeld
                 SysVector3 b = verts[ib];
                 SysVector3 c = verts[ic];
 
- // ⭐ CHANGE: do NOT normalize the cross product.
- // Its length equals 2 × triangle area — natural area weighting.
+                // ⭐ CHANGE: do NOT normalize the cross product.
+                // Its length equals 2 × triangle area — natural area weighting.
                 SysVector3 n = SysVector3.Cross(b - a, c - a);
                 float lenSq = n.LengthSquared();
                 if (lenSq < 1e-12f) continue;

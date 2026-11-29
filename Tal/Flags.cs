@@ -14,58 +14,58 @@ using XnaColor = Microsoft.Xna.Framework.Color;
 
 namespace Tal
 {
- /// <summary>
- /// Singleton configuration manager for the TAL application.
- /// </summary>
+    /// <summary>
+    /// Singleton configuration manager for the TAL application.
+    /// </summary>
     public sealed class Flags
     {
-        public const string VERSION = "3.74";
+        public const string VERSION = "3.7.6";
         public static string Friend = "Symmetry replication · directional packing · cavity visibility";
 
- // ─────────────────────────────────────────────────────────────────
- // [1] SYSTEM LIMITS (STATIC — NOT SERIALIZED)
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [1] SYSTEM LIMITS (STATIC — NOT SERIALIZED)
+        // ─────────────────────────────────────────────────────────────────
 
         #region System Limits (static, not serialized)
 
- /// <summary>True if process is 64-bit.</summary>
+        /// <summary>True if process is 64-bit.</summary>
         public static readonly bool Is64Bit = Environment.Is64BitProcess;
 
- /// <summary>pointer size in bytes (4 for 32-bit, 8 for 64-bit).</summary>
+        /// <summary>pointer size in bytes (4 for 32-bit, 8 for 64-bit).</summary>
         public static readonly int PointerSize = IntPtr.Size;
 
- /// <summary>Detected physical memory in GB.</summary>
+        /// <summary>Detected physical memory in GB.</summary>
         public static readonly double PhysicalMemoryGB;
 
- /// <summary>Maximum number of voxels in the detection grid.</summary>
+        /// <summary>Maximum number of voxels in the detection grid.</summary>
         public static readonly long MAX_VOXELS;
 
- /// <summary>Maximum number of voxels for SDF operations.</summary>
+        /// <summary>Maximum number of voxels for SDF operations.</summary>
         public static readonly long MAX_SDF_VOXELS;
 
- /// <summary>Maximum number of voxels for Marching Cubes.</summary>
+        /// <summary>Maximum number of voxels for Marching Cubes.</summary>
         public static readonly long MAX_MC_VOXELS;
 
- /// <summary>Warning threshold for large grids.</summary>
+        /// <summary>Warning threshold for large grids.</summary>
         public static readonly long WARNING_VOXELS;
 
- /// <summary>Maximum number of mesh vertices.</summary>
+        /// <summary>Maximum number of mesh vertices.</summary>
         public static readonly int MAX_VERTICES;
 
- /// <summary>Maximum number of mesh triangles.</summary>
+        /// <summary>Maximum number of mesh triangles.</summary>
         public static readonly int MAX_TRIANGLES;
 
- /// <summary>Maximum single grid dimension.</summary>
+        /// <summary>Maximum single grid dimension.</summary>
         public static readonly int MAX_GRID_DIMENSION;
 
- /// <summary>Maximum array length (.NET hard limit).</summary>
+        /// <summary>Maximum array length (.NET hard limit).</summary>
         public static readonly int MAX_ARRAY_LENGTH = 0x7FEFFFFF;
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [2] SINGLETON IMPLEMENTATION
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [2] SINGLETON IMPLEMENTATION
+        // ─────────────────────────────────────────────────────────────────
 
         #region Singleton Implementation
 
@@ -74,12 +74,11 @@ namespace Tal
         private static readonly string CONFIG_FILE =
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tal_settings.json");
         private bool _isLoading = false;
-        private bool _isDirty = false;
 
- /// <summary>Public ctor — required for JSON deserialization.</summary>
+        /// <summary>Public ctor — required for JSON deserialization.</summary>
         public Flags() { }
 
- /// <summary>Singleton instance.</summary>
+        /// <summary>Singleton instance.</summary>
         public static Flags Instance
         {
             get
@@ -101,9 +100,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [3] STATIC CONSTRUCTOR — SYSTEM LIMIT DETECTION
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [3] STATIC CONSTRUCTOR — SYSTEM LIMIT DETECTION
+        // ─────────────────────────────────────────────────────────────────
 
         #region Static Constructor
 
@@ -178,9 +177,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [4] WIN32 INTEROP
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [4] WIN32 INTEROP
+        // ─────────────────────────────────────────────────────────────────
 
         #region Win32 Interop
 
@@ -209,15 +208,15 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [5] STATIC HELPERS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [5] STATIC HELPERS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Static Helpers
 
         public enum VoxelOperation { General, SDF, MarchingCubes }
 
- /// <summary>Checks if a voxel count is safe for a given operation.</summary>
+        /// <summary>Checks if a voxel count is safe for a given operation.</summary>
         public static bool IsVoxelCountSafe(long voxelCount, VoxelOperation operation = VoxelOperation.General)
         {
             long limit = operation switch
@@ -229,15 +228,15 @@ namespace Tal
             return voxelCount <= limit;
         }
 
- /// <summary>True if voxel count should trigger a warning.</summary>
+        /// <summary>True if voxel count should trigger a warning.</summary>
         public static bool ShouldWarnAboutVoxelCount(long voxelCount)
             => voxelCount > WARNING_VOXELS;
 
- /// <summary>Estimated memory usage for a voxel grid.</summary>
+        /// <summary>Estimated memory usage for a voxel grid.</summary>
         public static long EstimateMemoryUsage(long voxelCount, int bytesPerVoxel = 8)
             => voxelCount * bytesPerVoxel;
 
- /// <summary>Formats a byte size to human-readable text.</summary>
+        /// <summary>Formats a byte size to human-readable text.</summary>
         public static string FormatMemorySize(long bytes)
         {
             if (bytes < 1024) return $"{bytes} B";
@@ -248,89 +247,89 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [6] RUNTIME — VISUAL REVISION
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [6] RUNTIME — VISUAL REVISION
+        // ─────────────────────────────────────────────────────────────────
 
         #region Runtime — Visual Revision
 
- /// <summary>
- /// Incremented on every change affecting 3D scene appearance.
- /// Progressive AA compares this to reset accumulation.
- /// </summary>
+        /// <summary>
+        /// Incremented on every change affecting 3D scene appearance.
+        /// Progressive AA compares this to reset accumulation.
+        /// </summary>
         public int VisualRevision { get; set; } = 0;
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [7] RUNTIME — RENDER STATE (NOT SERIALIZED)
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [7] RUNTIME — RENDER STATE (NOT SERIALIZED)
+        // ─────────────────────────────────────────────────────────────────
 
         #region Runtime Render State (not serialized)
 
- /// <summary>
- /// Read-only in Draw.cs. Ratio of the current RenderTarget size to the
- /// window backbuffer size.
- /// </summary>
+        /// <summary>
+        /// Read-only in Draw.cs. Ratio of the current RenderTarget size to the
+        /// window backbuffer size.
+        /// </summary>
         [JsonIgnore]
         public float RenderTargetScale { get; set; } = 1.0f;
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [8] RENDERING QUALITY / ANTI-ALIASING
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [8] RENDERING QUALITY / ANTI-ALIASING
+        // ─────────────────────────────────────────────────────────────────
 
         #region Rendering Quality / Anti-Aliasing
 
- /// <summary>Scene supersampling (SSAA). 1 = off, 2 = 2×, 3 = 3×, 4 = 4×.</summary>
+        /// <summary>Scene supersampling (SSAA). 1 = off, 2 = 2×, 3 = 3×, 4 = 4×.</summary>
         public int SSAASamples { get; set; } = 2;
 
- /// <summary>MSAA for the 3D scene RenderTarget (not backbuffer). 0/2/4/8.</summary>
+        /// <summary>MSAA for the 3D scene RenderTarget (not backbuffer). 0/2/4/8.</summary>
         public int MSAAOnSceneRT { get; set; } = 4;
 
- /// <summary>Progressive AA — accumulate N frames when idle. 1/2/4/8/16.</summary>
+        /// <summary>Progressive AA — accumulate N frames when idle. 1/2/4/8/16.</summary>
         public int ProgressiveAASamples { get; set; } = 4;
 
- /// <summary>Backbuffer MSAA: 0/2/4/8. Requires window restart.</summary>
+        /// <summary>Backbuffer MSAA: 0/2/4/8. Requires window restart.</summary>
         public int MSAAOnBackbuffer { get; set; } = 8;
 
- /// <summary>Texture anisotropy level (1/2/4/8/16).</summary>
+        /// <summary>Texture anisotropy level (1/2/4/8/16).</summary>
         public int AnisotropyLevel { get; set; } = 4;
 
- /// <summary>Render scale for 3D scene (0.5 = downscale, 1 = native, &gt;1 = SSAA).</summary>
+        /// <summary>Render scale for 3D scene (0.5 = downscale, 1 = native, &gt;1 = SSAA).</summary>
         public float RenderScale { get; set; } = 1.0f;
 
- /// <summary>Sharpen strength after downsample (0..1).</summary>
+        /// <summary>Sharpen strength after downsample (0..1).</summary>
         public float SharpenStrength { get; set; } = 0.0f;
 
- /// <summary>Generic smoothing parameter (legacy).</summary>
+        /// <summary>Generic smoothing parameter (legacy).</summary>
         public int smuth { get; set; } = 4;
 
- /// <summary>Transparency level (legacy, 0..100).</summary>
+        /// <summary>Transparency level (legacy, 0..100).</summary>
         public int transparency { get; set; } = 10;
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [9] ATOM COLOR OVERRIDES
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [9] ATOM COLOR OVERRIDES
+        // ─────────────────────────────────────────────────────────────────
 
         #region Atom Color Overrides
 
- /// <summary>
- /// Per-element color overrides. Key = atomic number, value = [R, G, B].
- /// Only entries that differ from VdwParameters.DefaultColor are stored.
- /// Applied on Load() and after every change in AtomPropertiesWindow.
- /// </summary>
+        /// <summary>
+        /// Per-element color overrides. Key = atomic number, value = [R, G, B].
+        /// Only entries that differ from VdwParameters.DefaultColor are stored.
+        /// Applied on Load() and after every change in AtomPropertiesWindow.
+        /// </summary>
         [JsonInclude]
         public Dictionary<int, float[]> AtomColorOverrides { get; set; }
             = new Dictionary<int, float[]>();
 
- /// <summary>
- /// Applies overrides on top of VdwParameters.color.
- /// First resets VdwParameters.color to defaults, then applies each entry.
- /// </summary>
+        /// <summary>
+        /// Applies overrides on top of VdwParameters.color.
+        /// First resets VdwParameters.color to defaults, then applies each entry.
+        /// </summary>
         public void ApplyAtomColorOverrides()
         {
             VdwParameters.ResetAllColors();
@@ -352,9 +351,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [10] BACKGROUND COLORS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [10] BACKGROUND COLORS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Background Colors
 
@@ -406,9 +405,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [11] LIGHTING PARAMETERS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [11] LIGHTING PARAMETERS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Lighting Parameters
 
@@ -446,9 +445,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [12] APPLICATION SETTINGS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [12] APPLICATION SETTINGS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Application Settings
 
@@ -470,9 +469,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [13] BOND AND ATOM SETTINGS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [13] BOND AND ATOM SETTINGS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Bond and Atom Settings
 
@@ -484,7 +483,7 @@ namespace Tal
         public float H_acceptance_angle { get; set; } = 63.0f;
         public float BOND_FACTOR_METALS { get; set; } = 0.79f;
 
- /// <summary>Hard cutoff for covalent H–X bond (Å).</summary>
+        /// <summary>Hard cutoff for covalent H–X bond (Å).</summary>
         public float H_COVALENT_MAX_DISTANCE { get; set; } = 1.3f;
 
         public bool MoleculeUseBondFactorFromBonds { get; set; } = true;
@@ -506,9 +505,9 @@ namespace Tal
 
         public int view { get; set; } = 0;
 
- // ─────────────────────────────────────────────────────────────────
- // [14] BALLS & STICKS / STYLE
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [14] BALLS & STICKS / STYLE
+        // ─────────────────────────────────────────────────────────────────
 
         #region Balls and Sticks
 
@@ -528,9 +527,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [15] ATOM DISPLAY / ELLIPSOID
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [15] ATOM DISPLAY / ELLIPSOID
+        // ─────────────────────────────────────────────────────────────────
 
         #region Atom Display / Ellipsoid
 
@@ -544,9 +543,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [16] COLORING & LABELS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [16] COLORING & LABELS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Coloring and Labels
 
@@ -575,9 +574,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [17] DRAWING / VIEW / CELL
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [17] DRAWING / VIEW / CELL
+        // ─────────────────────────────────────────────────────────────────
 
         #region Drawing / View Settings
 
@@ -591,9 +590,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [18] DISPLAY OPTIONS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [18] DISPLAY OPTIONS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Display Options
 
@@ -613,9 +612,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [19] UNIT CELL LINE SETTINGS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [19] UNIT CELL LINE SETTINGS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Unit Cell Line Settings
 
@@ -624,9 +623,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [20] CELL REPETITION SETTINGS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [20] CELL REPETITION SETTINGS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Cell Repetition Settings
 
@@ -646,9 +645,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [21] EXPAND REPETITION SETTINGS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [21] EXPAND REPETITION SETTINGS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Expand Repetition Settings
 
@@ -664,9 +663,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [22] Z-CLIPPING
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [22] Z-CLIPPING
+        // ─────────────────────────────────────────────────────────────────
 
         #region Z-Clipping
 
@@ -677,9 +676,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [23] DEPTH CUE
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [23] DEPTH CUE
+        // ─────────────────────────────────────────────────────────────────
 
         #region Depth Cue
 
@@ -690,9 +689,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [24] SELECTION SETTINGS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [24] SELECTION SETTINGS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Selection Settings
 
@@ -701,9 +700,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [25] HYDROGEN BOND SETTINGS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [25] HYDROGEN BOND SETTINGS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Bond Display Settings
 
@@ -753,7 +752,7 @@ namespace Tal
         public int HBondDistanceMode
         {
             get => _hbondDistanceMode;
-            set { _hbondDistanceMode = Math.Clamp(value, 0, 1); MarkDirty(); }
+            set { _hbondDistanceMode = Math.Clamp(value, 0, 1); }
         }
 
         private float _hbondActualMinDistance = 1.5f;
@@ -761,7 +760,7 @@ namespace Tal
         public float HBondActualMinDistance
         {
             get => _hbondActualMinDistance;
-            set { _hbondActualMinDistance = Math.Max(0.1f, Math.Min(10f, value)); MarkDirty(); }
+            set { _hbondActualMinDistance = Math.Max(0.1f, Math.Min(10f, value)); }
         }
 
         private float _hbondActualMaxDistance = 3.5f;
@@ -769,7 +768,7 @@ namespace Tal
         public float HBondActualMaxDistance
         {
             get => _hbondActualMaxDistance;
-            set { _hbondActualMaxDistance = Math.Max(0.1f, Math.Min(10f, value)); MarkDirty(); }
+            set { _hbondActualMaxDistance = Math.Max(0.1f, Math.Min(10f, value)); }
         }
 
         [JsonInclude]
@@ -800,9 +799,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [26] SHORT CONTACTS SETTINGS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [26] SHORT CONTACTS SETTINGS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Short Contacts Settings
 
@@ -817,49 +816,49 @@ namespace Tal
         public float ShortContactsVdwMinus
         {
             get => _shortContactsVdwMinus;
-            set { _shortContactsVdwMinus = Math.Max(0.5f, Math.Min(10.0f, value)); MarkDirty(); }
+            set { _shortContactsVdwMinus = Math.Max(0.5f, Math.Min(10.0f, value)); }
         }
 
         [JsonInclude]
         public bool ShortContactsIntermolecular
         {
             get => _shortContactsIntermolecular;
-            set { _shortContactsIntermolecular = value; MarkDirty(); }
+            set { _shortContactsIntermolecular = value; }
         }
 
         [JsonInclude]
         public bool ShortContactsIntramolecular
         {
             get => _shortContactsIntramolecular;
-            set { _shortContactsIntramolecular = value; MarkDirty(); }
+            set { _shortContactsIntramolecular = value; }
         }
 
         [JsonInclude]
         public bool ShortContactsActive
         {
             get => _shortContactsActive;
-            set { _shortContactsActive = value; MarkDirty(); }
+            set { _shortContactsActive = value; }
         }
 
         [JsonInclude]
         public bool ShortContactsSelectWholeMolecule
         {
             get => _shortContactsSelectWholeMolecule;
-            set { _shortContactsSelectWholeMolecule = value; MarkDirty(); }
+            set { _shortContactsSelectWholeMolecule = value; }
         }
 
         [JsonInclude]
         public bool ShortContactsUseVdwSum
         {
             get => _shortContactsUseVdwSum;
-            set { _shortContactsUseVdwSum = value; MarkDirty(); }
+            set { _shortContactsUseVdwSum = value; }
         }
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [27] EXPAND CONTACTS SETTINGS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [27] EXPAND CONTACTS SETTINGS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Expand Contacts Settings
 
@@ -877,14 +876,14 @@ namespace Tal
         public float ExpandContactsMinDistance
         {
             get => _expandContactsMinDistance;
-            set { _expandContactsMinDistance = value; MarkDirty(); }
+            set { _expandContactsMinDistance = value; }
         }
 
         [JsonInclude]
         public int ExpandContactsSearchRange
         {
             get => _expandContactsSearchRange;
-            set { _expandContactsSearchRange = Math.Max(1, Math.Min(5, value)); MarkDirty(); }
+            set { _expandContactsSearchRange = Math.Max(1, Math.Min(5, value)); }
         }
 
         public bool ExpandContactsActive { get; set; } = false;
@@ -893,68 +892,68 @@ namespace Tal
         public bool ExpandContactsShowAll
         {
             get => _expandContactsShowAll;
-            set { _expandContactsShowAll = value; MarkDirty(); }
+            set { _expandContactsShowAll = value; }
         }
 
         [JsonInclude]
         public float ExpandContactsLineThickness
         {
             get => _expandContactsLineThickness;
-            set { _expandContactsLineThickness = Math.Max(0.005f, Math.Min(0.1f, value)); MarkDirty(); }
+            set { _expandContactsLineThickness = Math.Max(0.005f, Math.Min(0.1f, value)); }
         }
 
         [JsonInclude]
         public float ExpandContactsDashLength
         {
             get => _expandContactsDashLength;
-            set { _expandContactsDashLength = Math.Max(0.02f, Math.Min(0.5f, value)); MarkDirty(); }
+            set { _expandContactsDashLength = Math.Max(0.02f, Math.Min(0.5f, value)); }
         }
 
         [JsonInclude]
         public float ExpandContactsGapLength
         {
             get => _expandContactsGapLength;
-            set { _expandContactsGapLength = Math.Max(0.02f, Math.Min(0.5f, value)); MarkDirty(); }
+            set { _expandContactsGapLength = Math.Max(0.02f, Math.Min(0.5f, value)); }
         }
 
         [JsonInclude]
         public bool ExpandContactsShowLabels
         {
             get => _expandContactsShowLabels;
-            set { _expandContactsShowLabels = value; MarkDirty(); }
+            set { _expandContactsShowLabels = value; }
         }
 
         [JsonInclude]
         public int ExpandContactsMaxContacts
         {
             get => _expandContactsMaxContacts;
-            set { _expandContactsMaxContacts = Math.Max(5, Math.Min(50, value)); MarkDirty(); }
+            set { _expandContactsMaxContacts = Math.Max(5, Math.Min(50, value)); }
         }
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [28] SDF / CAVITIES
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [28] SDF / CAVITIES
+        // ─────────────────────────────────────────────────────────────────
 
         #region SDF / Cavity Settings
 
         public bool ShowCavities { get; set; } = false;
         public float Resolution { get; set; } = 0.10f;
 
- /// <summary>
- /// Voxel micro-tuning. When true, the nominal <see cref="Resolution"/> is only a target:
- /// the number of voxels along a, b and c is chosen independently (nearest integer to |a|/Resolution, ...)
- /// so that the actual voxel edges |a|/Na, |b|/Nb, |c|/Nc are as close as possible to the nominal value
- /// and tile the unit cell exactly. When false, the legacy rule N = floor(|a|/Resolution) is used.
- /// </summary>
+        /// <summary>
+        /// Voxel micro-tuning. When true, the nominal <see cref="Resolution"/> is only a target:
+        /// the number of voxels along a, b and c is chosen independently (nearest integer to |a|/Resolution, ...)
+        /// so that the actual voxel edges |a|/Na, |b|/Nb, |c|/Nc are as close as possible to the nominal value
+        /// and tile the unit cell exactly. When false, the legacy rule N = floor(|a|/Resolution) is used.
+        /// </summary>
         public bool MicroTuneVoxelSize { get; set; } = false;
 
- /// <summary>
- /// Search range of the micro-tuning, in percent of the nominal voxel size (0 = only the nearest integer N).
- /// Within +-range the number of voxels per axis is chosen jointly for a, b, c to minimise the deviation
- /// from the nominal size AND the mismatch between the three voxel edges (isotropic voxel).
- /// </summary>
+        /// <summary>
+        /// Search range of the micro-tuning, in percent of the nominal voxel size (0 = only the nearest integer N).
+        /// Within +-range the number of voxels per axis is chosen jointly for a, b, c to minimise the deviation
+        /// from the nominal size AND the mismatch between the three voxel edges (isotropic voxel).
+        /// </summary>
         public float MicroTuneRangePercent { get; set; } = 5.0f;
         public float VdWValue { get; set; } = 1.00f;
         public int CavityDrawMode { get; set; } = 0;
@@ -975,34 +974,33 @@ namespace Tal
         /// <summary>Partial-charge model: 0 = SQE (split-charge equilibration), 1 = Gasteiger-Marsili (PEOE).</summary>
         public int ChargeModel { get; set; } = 0;
 
- /// <summary>
- /// Single switch for cavity computation mode.
- ///
- /// false → pure VdW: effective radius = r_vdw * VdWValue + probe.
- /// Thermal motion (Uij/Uiso) is NOT read.
- ///
- /// true → thermal motion as found in the file:
- /// - atom with full Uij → ellipsoid
- /// - atom with only Uiso → sphere from sqrt(Uiso)
- /// - atom without data → pure VdW
- ///
- /// ⚠️ This flag does NOT distinguish anisotropy vs isotropy.
- /// The calculator differentiates based on atom data.
- ///
- /// ⚠️ JSON name kept as "UseAnisotropicVdW" for backward compat.
- /// </summary>
+        /// <summary>
+        /// Single switch for cavity computation mode.
+        ///
+        /// false → pure VdW: effective radius = r_vdw * VdWValue + probe.
+        /// Thermal motion (Uij/Uiso) is NOT read.
+        ///
+        /// true → thermal motion as found in the file:
+        /// - atom with full Uij → ellipsoid
+        /// - atom with only Uiso → sphere from sqrt(Uiso)
+        /// - atom without data → pure VdW
+        ///
+        /// ⚠️ This flag does NOT distinguish anisotropy vs isotropy.
+        /// The calculator differentiates based on atom data.
+        ///
+        /// ⚠️ JSON name kept as "UseAnisotropicVdW" for backward compat.
+        /// </summary>
         [JsonPropertyName("UseAnisotropicVdW")]
         public bool UseThermalMotion { get; set; } = false;
 
         public bool ForceSDFRecalculation { get; set; } = false;
         public bool SDFNeedsRebuild { get; set; } = false;
-        public bool UseSDFCorrection { get; set; } = true;
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [29] INTERACTION / MEASUREMENTS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [29] INTERACTION / MEASUREMENTS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Measurements
 
@@ -1023,9 +1021,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [30] INTERACTION MODE (SECONDARY WINDOW)
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [30] INTERACTION MODE (SECONDARY WINDOW)
+        // ─────────────────────────────────────────────────────────────────
 
         #region Secondary Window Settings
 
@@ -1037,9 +1035,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [31] LEGACY SETTINGS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [31] LEGACY SETTINGS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Legacy Settings
 
@@ -1051,9 +1049,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [32] HIRSHFELD d_norm COLOR MAPPING
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [32] HIRSHFELD d_norm COLOR MAPPING
+        // ─────────────────────────────────────────────────────────────────
 
         #region Hirshfeld d_norm color mapping
 
@@ -1061,13 +1059,19 @@ namespace Tal
         public float HirshfeldDNormWhiteBand { get; set; } = 0.1f;
         public float HirshfeldDNormColorClamp { get; set; } = 3.0f;
 
+        /// <summary>
+        /// d_norm definition: 0 = soft-min over the 8 nearest atoms on each side (smooth, default),
+        /// 1 = nearest atoms only, as in CrystalExplorer.
+        /// </summary>
+        public int HirshfeldDNormMode { get; set; } = 0;
+
         #endregion
 
         public bool NormalizeHydrogensInPresentation = false;
 
- // ─────────────────────────────────────────────────────────────────
- // [33] FILE
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [33] FILE
+        // ─────────────────────────────────────────────────────────────────
 
         #region File Settings
 
@@ -1075,23 +1079,23 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [34] SYMMETRY ELEMENTS DISPLAY
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [34] SYMMETRY ELEMENTS DISPLAY
+        // ─────────────────────────────────────────────────────────────────
 
         #region Symmetry Elements Display
 
- // ── Master switch ────────────────────────────────────────────────
+        // ── Master switch ────────────────────────────────────────────────
         public bool ShowSymmetryElements { get; set; } = false;
 
- // ── Rotation axes: 2, 3, 4, 6 ────────────────────────────────────
+        // ── Rotation axes: 2, 3, 4, 6 ────────────────────────────────────
         public bool ShowRotationAxes { get; set; } = true;   // OR of 2/3/4/6 (compat)
         public bool ShowRotationAxis2 { get; set; } = true;
         public bool ShowRotationAxis3 { get; set; } = true;
         public bool ShowRotationAxis4 { get; set; } = true;
         public bool ShowRotationAxis6 { get; set; } = true;
 
- // ── Screw axes: per subscript ────────────────────────────────────
+        // ── Screw axes: per subscript ────────────────────────────────────
         public bool ShowScrewAxes { get; set; } = true;      // OR of all below (compat)
         public bool ShowScrew21 { get; set; } = true;
         public bool ShowScrew31 { get; set; } = true;
@@ -1105,32 +1109,32 @@ namespace Tal
         public bool ShowScrew64 { get; set; } = true;
         public bool ShowScrew65 { get; set; } = true;
 
- // ── Rotoinversion axes: −3, −4, −6 ───────────────────────────────
+        // ── Rotoinversion axes: −3, −4, −6 ───────────────────────────────
         public bool ShowRotoinversionAxes { get; set; } = true;  // OR of 3/4/6
         public bool ShowRotoinv3 { get; set; } = true;
         public bool ShowRotoinv4 { get; set; } = true;
         public bool ShowRotoinv6 { get; set; } = true;
 
- // ── Planes / centers ─────────────────────────────────────────────
+        // ── Planes / centers ─────────────────────────────────────────────
         public bool ShowMirrorPlanes { get; set; } = true;
         public bool ShowGlidePlanes { get; set; } = true;
         public bool ShowInversionCenters { get; set; } = true;
 
- // ── Sizes ────────────────────────────────────────────────────────
- /// <summary>Rod thickness for axes (Å).</summary>
+        // ── Sizes ────────────────────────────────────────────────────────
+        /// <summary>Rod thickness for axes (Å).</summary>
         public float SymmetryAxisThickness { get; set; } = 0.020f;
 
- /// <summary>Scale factor for ITA markers (triangle, rhombus, hexagon, ring).</summary>
+        /// <summary>Scale factor for ITA markers (triangle, rhombus, hexagon, ring).</summary>
         public float SymmetryMarkerSize { get; set; } = 0.22f;
 
- /// <summary>Sphere radius for inversion centers (Å).</summary>
+        /// <summary>Sphere radius for inversion centers (Å).</summary>
         public float SymmetryCenterRadius { get; set; } = 0.07f;
 
- // ── Plane transparency (0..1) ────────────────────────────────────
+        // ── Plane transparency (0..1) ────────────────────────────────────
         public float SymmetryMirrorAlpha { get; set; } = 0.18f;
         public float SymmetryGlideAlpha { get; set; } = 0.13f;
 
- // ── Colors: rotation axes 2/3/4/6 ────────────────────────────────
+        // ── Colors: rotation axes 2/3/4/6 ────────────────────────────────
         public float SymmetryAxis2ColorR { get; set; } = 1.00f;
         public float SymmetryAxis2ColorG { get; set; } = 0.00f;
         public float SymmetryAxis2ColorB { get; set; } = 0.00f;
@@ -1147,84 +1151,84 @@ namespace Tal
         public float SymmetryAxis6ColorG { get; set; } = 0.50f;
         public float SymmetryAxis6ColorB { get; set; } = 0.00f;
 
- // ── Colors: screw axes (per subscript) ───────────────────────────
- // 2₁
+        // ── Colors: screw axes (per subscript) ───────────────────────────
+        // 2₁
         public float SymmetryScrew21ColorR { get; set; } = 1.00f;
         public float SymmetryScrew21ColorG { get; set; } = 0.55f;
         public float SymmetryScrew21ColorB { get; set; } = 0.55f;
 
- // 3₁
+        // 3₁
         public float SymmetryScrew31ColorR { get; set; } = 0.55f;
         public float SymmetryScrew31ColorG { get; set; } = 0.85f;
         public float SymmetryScrew31ColorB { get; set; } = 0.55f;
 
- // 3₂
+        // 3₂
         public float SymmetryScrew32ColorR { get; set; } = 0.35f;
         public float SymmetryScrew32ColorG { get; set; } = 0.70f;
         public float SymmetryScrew32ColorB { get; set; } = 0.35f;
 
- // 4₁
+        // 4₁
         public float SymmetryScrew41ColorR { get; set; } = 0.55f;
         public float SymmetryScrew41ColorG { get; set; } = 0.70f;
         public float SymmetryScrew41ColorB { get; set; } = 1.00f;
 
- // 4₂
+        // 4₂
         public float SymmetryScrew42ColorR { get; set; } = 0.35f;
         public float SymmetryScrew42ColorG { get; set; } = 0.55f;
         public float SymmetryScrew42ColorB { get; set; } = 0.90f;
 
- // 4₃
+        // 4₃
         public float SymmetryScrew43ColorR { get; set; } = 0.20f;
         public float SymmetryScrew43ColorG { get; set; } = 0.40f;
         public float SymmetryScrew43ColorB { get; set; } = 0.75f;
 
- // 6₁
+        // 6₁
         public float SymmetryScrew61ColorR { get; set; } = 1.00f;
         public float SymmetryScrew61ColorG { get; set; } = 0.75f;
         public float SymmetryScrew61ColorB { get; set; } = 0.45f;
 
- // 6₂
+        // 6₂
         public float SymmetryScrew62ColorR { get; set; } = 0.95f;
         public float SymmetryScrew62ColorG { get; set; } = 0.60f;
         public float SymmetryScrew62ColorB { get; set; } = 0.30f;
 
- // 6₃
+        // 6₃
         public float SymmetryScrew63ColorR { get; set; } = 0.85f;
         public float SymmetryScrew63ColorG { get; set; } = 0.45f;
         public float SymmetryScrew63ColorB { get; set; } = 0.15f;
 
- // 6₄
+        // 6₄
         public float SymmetryScrew64ColorR { get; set; } = 0.75f;
         public float SymmetryScrew64ColorG { get; set; } = 0.35f;
         public float SymmetryScrew64ColorB { get; set; } = 0.10f;
 
- // 6₅
+        // 6₅
         public float SymmetryScrew65ColorR { get; set; } = 0.65f;
         public float SymmetryScrew65ColorG { get; set; } = 0.25f;
         public float SymmetryScrew65ColorB { get; set; } = 0.05f;
 
- // ── Colors: rotoinversion axes ───────────────────────────────────
- // Generic fallback (used by older renderer code paths).
+        // ── Colors: rotoinversion axes ───────────────────────────────────
+        // Generic fallback (used by older renderer code paths).
         public float SymmetryRotoinvColorR { get; set; } = 0.67f;
         public float SymmetryRotoinvColorG { get; set; } = 0.35f;
         public float SymmetryRotoinvColorB { get; set; } = 0.90f;
 
- // −3
+        // −3
         public float SymmetryRotoinv3ColorR { get; set; } = 0.85f;
         public float SymmetryRotoinv3ColorG { get; set; } = 0.45f;
         public float SymmetryRotoinv3ColorB { get; set; } = 1.00f;
 
- // −4
+        // −4
         public float SymmetryRotoinv4ColorR { get; set; } = 0.60f;
         public float SymmetryRotoinv4ColorG { get; set; } = 0.30f;
         public float SymmetryRotoinv4ColorB { get; set; } = 0.90f;
 
- // −6
+        // −6
         public float SymmetryRotoinv6ColorR { get; set; } = 0.40f;
         public float SymmetryRotoinv6ColorG { get; set; } = 0.20f;
         public float SymmetryRotoinv6ColorB { get; set; } = 0.75f;
 
- // ── Colors: planes ───────────────────────────────────────────────
+        // ── Colors: planes ───────────────────────────────────────────────
         public float SymmetryMirrorColorR { get; set; } = 0.50f;
         public float SymmetryMirrorColorG { get; set; } = 0.50f;
         public float SymmetryMirrorColorB { get; set; } = 1.00f;
@@ -1233,53 +1237,43 @@ namespace Tal
         public float SymmetryGlideColorG { get; set; } = 0.80f;
         public float SymmetryGlideColorB { get; set; } = 1.00f;
 
- // ── Colors: inversion centers ────────────────────────────────────
+        // ── Colors: inversion centers ────────────────────────────────────
         public float SymmetryCenterColorR { get; set; } = 1.00f;
         public float SymmetryCenterColorG { get; set; } = 0.00f;
         public float SymmetryCenterColorB { get; set; } = 0.00f;
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [35] SERIALIZATION
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [35] SERIALIZATION
+        // ─────────────────────────────────────────────────────────────────
 
         #region Serialization Methods
 
+        private static readonly JsonSerializerOptions _saveOptions = new JsonSerializerOptions
+        {
+            WriteIndented = true
+        };
+
+        /// <summary>Saves the settings unless they are being loaded right now.</summary>
         public void Save()
         {
             if (_isLoading) return;
+            SaveForce();
+        }
+
+        /// <summary>Saves the settings unconditionally (used on exit).</summary>
+        public void SaveForce()
+        {
             try
             {
-                string json = JsonSerializer.Serialize(this, new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
+                string json = JsonSerializer.Serialize(this, _saveOptions);
                 File.WriteAllText(CONFIG_FILE, json);
-                _isDirty = false;
                 System.Diagnostics.Debug.WriteLine($"[Flags] Saved to {CONFIG_FILE}");
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[Flags] Save error: {ex.Message}");
-            }
-        }
-
-        public void SaveForce()
-        {
-            try
-            {
-                string json = JsonSerializer.Serialize(this, new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
-                File.WriteAllText(CONFIG_FILE, json);
-                _isDirty = false;
-                System.Diagnostics.Debug.WriteLine($"[Flags] Force saved to {CONFIG_FILE}");
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[Flags] Force save error: {ex.Message}");
             }
         }
 
@@ -1295,7 +1289,6 @@ namespace Tal
                     if (loaded != null)
                     {
                         CopyFrom(loaded);
-                        _isDirty = false;
 
                         ApplyAtomColorOverrides();
 
@@ -1323,21 +1316,11 @@ namespace Tal
             }
         }
 
-        public void MarkDirty()
-        {
-            if (!_isLoading)
-            {
-                _isDirty = true;
-            }
-        }
-
-        public bool IsDirty => _isDirty;
-
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [36] COPY FROM (JSON load merge)
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [36] COPY FROM (JSON load merge)
+        // ─────────────────────────────────────────────────────────────────
 
         #region Copy Methods
 
@@ -1345,7 +1328,7 @@ namespace Tal
         {
             if (other == null) return;
 
- // ── Application ──
+            // ── Application ──
             version = other.version;
             flag_start = other.flag_start;
             intro_duration = other.intro_duration;
@@ -1360,7 +1343,7 @@ namespace Tal
             PickingMode = other.PickingMode;
             CleanMeasurements = other.CleanMeasurements;
 
- // ── Labels ──
+            // ── Labels ──
             LabelColor = other.LabelColor;
             LabelShadowColor = other.LabelShadowColor;
             LabelScale = other.LabelScale;
@@ -1375,7 +1358,7 @@ namespace Tal
             ShowAxisLabels = other.ShowAxisLabels;
             AxisLabelScale = other.AxisLabelScale;
 
- // ── Display options ──
+            // ── Display options ──
             DrawPacking = other.DrawPacking;
             ShortContact = other.ShortContact;
             ShowAsymmetricUnit = other.ShowAsymmetricUnit;
@@ -1387,7 +1370,7 @@ namespace Tal
             SelectHydrogens = other.SelectHydrogens;
             SelectOnlyVisible = other.SelectOnlyVisible;
 
- // ── Cell repetition ──
+            // ── Cell repetition ──
             repeat_x = other.repeat_x;
             repeat_y = other.repeat_y;
             repeat_z = other.repeat_z;
@@ -1401,7 +1384,7 @@ namespace Tal
             ShiftNegativeZ = other.ShiftNegativeZ;
             ShiftPositiveZ = other.ShiftPositiveZ;
 
- // ── H-bonds ──
+            // ── H-bonds ──
             ShowAromaticRings = other.ShowAromaticRings;
             ShowMultipleBonds = other.ShowMultipleBonds;
             ShowHBonds = other.ShowHBonds;
@@ -1438,12 +1421,12 @@ namespace Tal
             _hBondColorG = other._hBondColorG;
             _hBondColorB = other._hBondColorB;
 
- // ── Atom color overrides ──
+            // ── Atom color overrides ──
             AtomColorOverrides = other.AtomColorOverrides != null
                 ? new Dictionary<int, float[]>(other.AtomColorOverrides)
                 : new Dictionary<int, float[]>();
 
- // ── Background colors ──
+            // ── Background colors ──
             _color1R = other._color1R;
             _color1G = other._color1G;
             _color1B = other._color1B;
@@ -1453,7 +1436,7 @@ namespace Tal
             _color2B = other._color2B;
             _color2A = other._color2A;
 
- // ── Style ──
+            // ── Style ──
             smuth = other.smuth;
             transparency = other.transparency;
             BallRadiusNonMetal = other.BallRadiusNonMetal;
@@ -1461,11 +1444,10 @@ namespace Tal
             StickRadius = other.StickRadius;
             StickRadiusFactor = other.StickRadiusFactor;
 
- // ── SDF / Cavity ──
+            // ── SDF / Cavity ──
             UseThermalMotion = other.UseThermalMotion;
             ForceSDFRecalculation = other.ForceSDFRecalculation;
             SDFNeedsRebuild = other.SDFNeedsRebuild;
-            UseSDFCorrection = other.UseSDFCorrection;
             ShowCavities = other.ShowCavities;
             Resolution = other.Resolution;
             MicroTuneVoxelSize = other.MicroTuneVoxelSize;
@@ -1478,7 +1460,7 @@ namespace Tal
             AtomColorContrastPercent = other.AtomColorContrastPercent;
             ChargeModel = other.ChargeModel;
 
- // ── Bonds / atoms ──
+            // ── Bonds / atoms ──
             MAX_ATOM_DISTANCE = other.MAX_ATOM_DISTANCE;
             MAX_H_ATOM_DISTANCE = other.MAX_H_ATOM_DISTANCE;
             MAX_BONDED_ATOMS = other.MAX_BONDED_ATOMS;
@@ -1493,7 +1475,7 @@ namespace Tal
             PolyhedronAlpha = other.PolyhedronAlpha;
             view = other.view;
 
- // ── Drawing / view ──
+            // ── Drawing / view ──
             Draw_cell = other.Draw_cell;
             DrawStereo = other.DrawStereo;
             Shift = other.Shift;
@@ -1502,14 +1484,14 @@ namespace Tal
             labels = other.labels;
             PerspectiveMode = other.PerspectiveMode;
 
- // ── Legacy ──
+            // ── Legacy ──
             Hydrogen_bonds1 = other.Hydrogen_bonds1;
             Hydrogen_bonds2 = other.Hydrogen_bonds2;
             expand1 = other.expand1;
             expand2 = other.expand2;
             merge = other.merge;
 
- // ── Expand repetition ──
+            // ── Expand repetition ──
             repeat_p_x = other.repeat_p_x;
             repeat_p_y = other.repeat_p_y;
             repeat_p_z = other.repeat_p_z;
@@ -1520,13 +1502,13 @@ namespace Tal
             repeatOld2_y = other.repeatOld2_y;
             repeatOld2_z = other.repeatOld2_z;
 
- // ── Style ──
+            // ── Style ──
             sticsSize = other.sticsSize;
             ballSize = other.ballSize;
             AtomStyle = other.AtomStyle;
             ShowHydrogenBonds = other.ShowHydrogenBonds;
 
- // ── Interaction ──
+            // ── Interaction ──
             Lasso = other.Lasso;
             LassoAtoms = other.LassoAtoms;
             PickAtoms = other.PickAtoms;
@@ -1541,10 +1523,10 @@ namespace Tal
             MeasureAngles2 = other.MeasureAngles2;
             MeasureTorsian2 = other.MeasureTorsian2;
 
- // ── File ──
+            // ── File ──
             CifFileName = other.CifFileName;
 
- // ── Lighting ──
+            // ── Lighting ──
             Enabled = other.Enabled;
             PerPixelLighting = other.PerPixelLighting;
             DirectionX = other.DirectionX;
@@ -1562,16 +1544,16 @@ namespace Tal
             Light2AmbientIntensity = other.Light2AmbientIntensity;
             Light2SpecularIntensity = other.Light2SpecularIntensity;
 
- // ── Atom display ──
+            // ── Atom display ──
             HydrogenBallScale = other.HydrogenBallScale;
 
- // ── Ellipsoid ──
+            // ── Ellipsoid ──
             EllipsoidDiskThickness = other.EllipsoidDiskThickness;
             EllipsoidBaseRadius = other.EllipsoidBaseRadius;
             ShowHydrogenIsoSpheres = other.ShowHydrogenIsoSpheres;
             EllipsoidProbability = other.EllipsoidProbability;
 
- // ── Expand contacts ──
+            // ── Expand contacts ──
             ExpandContactsMinDistance = other.ExpandContactsMinDistance;
             ExpandContactsSearchRange = other.ExpandContactsSearchRange;
             ExpandContactsLineThickness = other.ExpandContactsLineThickness;
@@ -1580,7 +1562,7 @@ namespace Tal
             ExpandContactsShowLabels = other.ExpandContactsShowLabels;
             ExpandContactsMaxContacts = other.ExpandContactsMaxContacts;
 
- // ── Short contacts ──
+            // ── Short contacts ──
             ShortContactsVdwMinus = other.ShortContactsVdwMinus;
             ShortContactsIntermolecular = other.ShortContactsIntermolecular;
             ShortContactsIntramolecular = other.ShortContactsIntramolecular;
@@ -1588,11 +1570,11 @@ namespace Tal
             ShortContactsSelectWholeMolecule = other.ShortContactsSelectWholeMolecule;
             ShortContactsUseVdwSum = other.ShortContactsUseVdwSum;
 
- // ── Cell lines ──
+            // ── Cell lines ──
             CellLineThickness = other.CellLineThickness;
             CellLineFactor = other.CellLineFactor;
 
- // ── Rendering quality ──
+            // ── Rendering quality ──
             SSAASamples = other.SSAASamples;
             MSAAOnSceneRT = other.MSAAOnSceneRT;
             ProgressiveAASamples = other.ProgressiveAASamples;
@@ -1601,19 +1583,20 @@ namespace Tal
             RenderScale = other.RenderScale;
             SharpenStrength = other.SharpenStrength;
 
- // ── Hirshfeld ──
+            // ── Hirshfeld ──
             HirshfeldDNormScale = other.HirshfeldDNormScale;
             HirshfeldDNormWhiteBand = other.HirshfeldDNormWhiteBand;
             HirshfeldDNormColorClamp = other.HirshfeldDNormColorClamp;
+            HirshfeldDNormMode = other.HirshfeldDNormMode;
 
             NormalizeHydrogensInPresentation = other.NormalizeHydrogensInPresentation;
 
- // ═════════════════════════════════════════════════════════════
- // Symmetry Elements
- // ═════════════════════════════════════════════════════════════
+            // ═════════════════════════════════════════════════════════════
+            // Symmetry Elements
+            // ═════════════════════════════════════════════════════════════
             ShowSymmetryElements = other.ShowSymmetryElements;
 
- // Visibility flags
+            // Visibility flags
             ShowRotationAxes = other.ShowRotationAxes;
             ShowRotationAxis2 = other.ShowRotationAxis2;
             ShowRotationAxis3 = other.ShowRotationAxis3;
@@ -1642,16 +1625,16 @@ namespace Tal
             ShowGlidePlanes = other.ShowGlidePlanes;
             ShowInversionCenters = other.ShowInversionCenters;
 
- // Sizes
+            // Sizes
             SymmetryAxisThickness = other.SymmetryAxisThickness;
             SymmetryMarkerSize = other.SymmetryMarkerSize;
             SymmetryCenterRadius = other.SymmetryCenterRadius;
 
- // Plane transparency
+            // Plane transparency
             SymmetryMirrorAlpha = other.SymmetryMirrorAlpha;
             SymmetryGlideAlpha = other.SymmetryGlideAlpha;
 
- // Axis colors
+            // Axis colors
             SymmetryAxis2ColorR = other.SymmetryAxis2ColorR;
             SymmetryAxis2ColorG = other.SymmetryAxis2ColorG;
             SymmetryAxis2ColorB = other.SymmetryAxis2ColorB;
@@ -1665,7 +1648,7 @@ namespace Tal
             SymmetryAxis6ColorG = other.SymmetryAxis6ColorG;
             SymmetryAxis6ColorB = other.SymmetryAxis6ColorB;
 
- // Screw colors (per subscript)
+            // Screw colors (per subscript)
             SymmetryScrew21ColorR = other.SymmetryScrew21ColorR;
             SymmetryScrew21ColorG = other.SymmetryScrew21ColorG;
             SymmetryScrew21ColorB = other.SymmetryScrew21ColorB;
@@ -1700,12 +1683,12 @@ namespace Tal
             SymmetryScrew65ColorG = other.SymmetryScrew65ColorG;
             SymmetryScrew65ColorB = other.SymmetryScrew65ColorB;
 
- // Rotoinversion colors — generic fallback
+            // Rotoinversion colors — generic fallback
             SymmetryRotoinvColorR = other.SymmetryRotoinvColorR;
             SymmetryRotoinvColorG = other.SymmetryRotoinvColorG;
             SymmetryRotoinvColorB = other.SymmetryRotoinvColorB;
 
- // Rotoinversion colors — per order
+            // Rotoinversion colors — per order
             SymmetryRotoinv3ColorR = other.SymmetryRotoinv3ColorR;
             SymmetryRotoinv3ColorG = other.SymmetryRotoinv3ColorG;
             SymmetryRotoinv3ColorB = other.SymmetryRotoinv3ColorB;
@@ -1716,7 +1699,7 @@ namespace Tal
             SymmetryRotoinv6ColorG = other.SymmetryRotoinv6ColorG;
             SymmetryRotoinv6ColorB = other.SymmetryRotoinv6ColorB;
 
- // Plane colors
+            // Plane colors
             SymmetryMirrorColorR = other.SymmetryMirrorColorR;
             SymmetryMirrorColorG = other.SymmetryMirrorColorG;
             SymmetryMirrorColorB = other.SymmetryMirrorColorB;
@@ -1724,7 +1707,7 @@ namespace Tal
             SymmetryGlideColorG = other.SymmetryGlideColorG;
             SymmetryGlideColorB = other.SymmetryGlideColorB;
 
- // Center color
+            // Center color
             SymmetryCenterColorR = other.SymmetryCenterColorR;
             SymmetryCenterColorG = other.SymmetryCenterColorG;
             SymmetryCenterColorB = other.SymmetryCenterColorB;
@@ -1732,9 +1715,9 @@ namespace Tal
 
         #endregion
 
- // ─────────────────────────────────────────────────────────────────
- // [37] RESET METHODS
- // ─────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────
+        // [37] RESET METHODS
+        // ─────────────────────────────────────────────────────────────────
 
         #region Reset Methods
 
@@ -1794,7 +1777,6 @@ namespace Tal
             AtomColorOverrides.Clear();
             VdwParameters.ResetAllColors();
 
-            MarkDirty();
             Save();
         }
 
@@ -1832,7 +1814,6 @@ namespace Tal
             AtomColorContrastPercent = 100;
             ChargeModel = 0;
             SDFNeedsRebuild = false;
-            UseSDFCorrection = true;
 
             Draw_cell = true;
             DrawStereo = false;
@@ -1865,8 +1846,8 @@ namespace Tal
             HirshfeldDNormScale = 1.2f;
             HirshfeldDNormWhiteBand = 0.08f;
             HirshfeldDNormColorClamp = 3.0f;
+            HirshfeldDNormMode = 0;
 
-            MarkDirty();
             Save();
         }
 
@@ -1875,7 +1856,6 @@ namespace Tal
             SDFNeedsRebuild = true;
             ForceSDFRecalculation = true;
             System.Diagnostics.Debug.WriteLine("[Flags] SDF rebuild requested");
-            MarkDirty();
             Save();
         }
 
@@ -1883,7 +1863,6 @@ namespace Tal
         {
             SDFNeedsRebuild = false;
             ForceSDFRecalculation = false;
-            MarkDirty();
             Save();
         }
 

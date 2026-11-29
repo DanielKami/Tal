@@ -80,10 +80,10 @@ namespace Tal.Cavity
 
         #region Invalidate
 
- /// <summary>
- /// Call when cavities, their colours, shift, or mesh changed — anything
- /// which requires rebuilding the shared VB/IB.
- /// </summary>
+        /// <summary>
+        /// Call when cavities, their colours, shift, or mesh changed — anything
+        /// which requires rebuilding the shared VB/IB.
+        /// </summary>
         public void InvalidateSceneBatch()
         {
             _sceneBatchDirty = true;
@@ -94,15 +94,15 @@ namespace Tal.Cavity
 
         #region Scene Batch Build
 
- /// <summary>
- /// Builds a shared VB/IB from all cavities in _cachedDrawList.
- /// Called raz, when batch jest dirty.
- /// </summary>
+        /// <summary>
+        /// Builds a shared VB/IB from all cavities in _cachedDrawList.
+        /// Called once, when the batch is dirty.
+        /// </summary>
         private void BuildSceneBatch(bool useVertexColors, bool useTopologyColors = false)
         {
             if (_graphicsDevice == null || _graphicsDevice.IsDisposed) return;
 
- // ═══ Policz size ═══
+            // ═══ Compute the size ═══
             int totalVerts = 0;
             int totalIndices = 0;
             int cavityCount = 0;
@@ -125,18 +125,18 @@ namespace Tal.Cavity
                 return;
             }
 
- // ═══ Pobierz buffery z puli ═══
+            // ═══ Get buffers from the pool ═══
             var vertexData = ArrayPool<VertexPositionNormalColor4>.Shared.Rent(totalVerts);
             var indices = ArrayPool<int>.Shared.Rent(totalIndices);
 
- // ⭐ Allocate flat arrays (if too small)
+            // ⭐ Allocate flat arrays (if too small)
             if (_sceneVerticesFlat == null || _sceneVerticesFlat.Length < totalVerts * 3)
                 _sceneVerticesFlat = new float[totalVerts * 3];
 
             if (_sceneOriginalIndices == null || _sceneOriginalIndices.Length < totalIndices)
                 _sceneOriginalIndices = new int[totalIndices];
 
- // ═══ Allocate ranges array ═══
+            // ═══ Allocate ranges array ═══
             if (_sceneRanges == null || _sceneRanges.Length < cavityCount)
                 _sceneRanges = new CavityRange[cavityCount];
             _sceneRangeCount = 0;
@@ -170,7 +170,7 @@ namespace Tal.Cavity
                     defaultColor = new XnaVector4(tc.X, tc.Y, tc.Z, cavity.BaseColor4.W);
                 }
 
- // ═══ Vertices ═══
+                // ═══ Vertices ═══
                 for (int i = 0; i < vertCount; i++)
                 {
                     var pos = mesh.Vertices[i];
@@ -183,7 +183,7 @@ namespace Tal.Cavity
                     _sceneVerticesFlat[flatIdx + 2] = pos.Z;
                 }
 
- // ═══ Indeksy z shiftm ═══
+                // ═══ Indices with the shift ═══
                 int idxCount = mesh.Indices.Count;
                 var srcIndices = mesh.Indices;
                 for (int i = 0; i < idxCount; i++)
@@ -193,7 +193,7 @@ namespace Tal.Cavity
                     _sceneOriginalIndices[idxOffset + i] = idx;
                 }
 
- // ═══ Save zakres ═══
+                // ═══ Save the range ═══
                 _sceneRanges[_sceneRangeCount++] = new CavityRange
                 {
                     StartVertex = vertOffset,
@@ -205,7 +205,7 @@ namespace Tal.Cavity
                 idxOffset += idxCount;
             }
 
- // ═══ Create VB ═══
+            // ═══ Create VB ═══
             _sceneVB?.Dispose();
             _sceneVB = new VertexBuffer(
                 _graphicsDevice,
@@ -214,7 +214,7 @@ namespace Tal.Cavity
                 BufferUsage.WriteOnly);
             _sceneVB.SetData(vertexData, 0, totalVerts);
 
- // ═══ Create IB ═══
+            // ═══ Create IB ═══
             _sceneIB?.Dispose();
             _sceneIB = new IndexBuffer(
                 _graphicsDevice,
@@ -226,13 +226,13 @@ namespace Tal.Cavity
             _sceneVertCount = totalVerts;
             _sceneIndexCount = totalIndices;
 
- // ═══ Przygotuj buffer na posortowane indexy ═══
+            // ═══ Prepare the buffer for the sorted indices ═══
             if (_sceneSortedIndices == null || _sceneSortedIndices.Length < totalIndices)
                 _sceneSortedIndices = new int[totalIndices];
 
             Array.Copy(indices, _sceneSortedIndices, totalIndices);
 
- // ═══ Return buffers to the pool ═══
+            // ═══ Return buffers to the pool ═══
             ArrayPool<VertexPositionNormalColor4>.Shared.Return(vertexData);
             ArrayPool<int>.Shared.Return(indices);
 
@@ -290,18 +290,18 @@ namespace Tal.Cavity
             _sceneLastSortPitch = pitch;
         }
 
- /// <summary>
- /// ⭐ Sorte WSZYSTKIE triangles sceny back-to-front.
- /// One sort for the entire scene, not per-cavity.
- ///
- /// ⭐ Wersja 2.0 — zoptymalizowana:
- /// - Array.Sort(keys, indices) zamiast Array.Sort(tuple, comparer)
- /// - float[] zamiast (int idx, float z)[] — mniej memory, no virtual calls
- /// - ArrayPool for obu tablic
- /// - Reversed copy order → back-to-front without Array.Reverse
- ///
- /// Gain: ~30-50% sort time on large scenes.
- /// </summary>
+        /// <summary>
+        /// ⭐ Sorts ALL triangles of the scene back-to-front.
+        /// One sort for the entire scene, not per-cavity.
+        ///
+        /// ⭐ Version 2.0 — optimised:
+        /// - Array.Sort(keys, indices) instead of Array.Sort(tuple, comparer)
+        /// - float[] instead of (int idx, float z)[] — less memory, no virtual calls
+        /// - ArrayPool for both arrays
+        /// - Reversed copy order → back-to-front without Array.Reverse
+        ///
+        /// Gain: ~30-50% sort time on large scenes.
+        /// </summary>
         private void SortSceneTrianglesBackToFront(Matrix world, Matrix view)
         {
             if (_sceneIB == null || _sceneSortedIndices == null) return;
@@ -312,9 +312,9 @@ namespace Tal.Cavity
 
             Matrix wv = world * view;
 
- // ⭐ Dwie osobne tablice: klucze (float Z) + indexy (int)
- // Array.Sort(keys, indices) sorte obie razem, without virtual calls,
- // without tuple boxing — znacznie szybciej than Array.Sort(tuple, IComparer).
+            // ⭐ Two separate arrays: keys (float Z) + indices (int)
+            // Array.Sort(keys, indices) sorts both together, without virtual calls,
+            // without tuple boxing — much faster than Array.Sort(tuple, IComparer).
             var keys = ArrayPool<float>.Shared.Rent(triCount);
             var order = ArrayPool<int>.Shared.Rent(triCount);
 
@@ -323,7 +323,7 @@ namespace Tal.Cavity
                 var original = _sceneOriginalIndices;
                 var verts = _sceneVerticesFlat;
 
- // ═══ Phase 1: view-space Z for each triangle centre ═══
+                // ═══ Phase 1: view-space Z for each triangle centre ═══
                 float m13 = wv.M13, m23 = wv.M23, m33 = wv.M33, m43 = wv.M43;
                 if (triCount >= 2048)
                 {
@@ -357,7 +357,7 @@ namespace Tal.Cavity
                 // ═══ Phase 2: sort ascending by Z ═══
 Array.Sort(keys, order, 0, triCount);
 
- // ═══ Faza 3: scopy indexy w order back-to-front ═══
+                // ═══ Phase 3: copy the indices in back-to-front order ═══
                 var sorted = _sceneSortedIndices;
                 for (int t = 0; t < triCount; t++)
                 {
@@ -368,7 +368,7 @@ Array.Sort(keys, order, 0, triCount);
                     sorted[dst + 2] = original[src + 2];
                 }
 
- // ═══ Faza 4: upload IB na GPU ═══
+                // ═══ Phase 4: upload the IB to the GPU ═══
                 _sceneIB.SetData(sorted, 0, _sceneIndexCount);
                 _sceneIndicesSorted = true;
             }

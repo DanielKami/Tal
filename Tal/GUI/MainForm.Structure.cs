@@ -18,56 +18,6 @@ namespace Tal
 
         #region Structure Management
 
-        public void LoadCifFile(string filePath)
-        {
-            System.Diagnostics.Debug.WriteLine($"[MainForm] LoadCifFile: {filePath}");
-
-            var storage = StructureStorage.Instance;
-            if (!storage.LoadFile(filePath))
-            {
-                SetStatus("Load error", "Structures: 0", "❌");
-                MessageBox.Show("Failed to load CIF file.", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            _structureListWindow?.UpdateList();
-            AddToRecentFiles(filePath);
-
-            string fileName = System.IO.Path.GetFileName(filePath);
-            SetStatus($"Loaded: {fileName}",
-                $"Structures: {storage.StructureCount}", "✅");
-
-            // ⭐ KEY: fetch structure by FULL PATH (unique key),
-            //    not by file name. So two files from the same
-            //    names from different directories are not mixed up.
-            var structuresFromThisFile = storage.GetStructuresFromFile(filePath);
-
-            if (structuresFromThisFile == null || structuresFromThisFile.Count == 0)
-            {
-                // Fallback — bardzo rzadko potrzebny
-                System.Diagnostics.Debug.WriteLine(
-                    $"[MainForm] ⚠️ No structures for path: {filePath}, trying by file name");
-                structuresFromThisFile = storage.GetStructuresBySourceFileName(fileName);
-            }
-
-            if (structuresFromThisFile == null || structuresFromThisFile.Count == 0)
-            {
-                System.Diagnostics.Debug.WriteLine(
-                    $"[MainForm] Brak struktur z pliku: {fileName}");
-                return;
-            }
-
-            System.Diagnostics.Debug.WriteLine(
-                $"[MainForm] Otwieram {structuresFromThisFile.Count} struktur z {fileName}");
-
-            // ⭐ Open ALL structures from this file
-            foreach (var structure in structuresFromThisFile)
-            {
-                OpenStructureInNewWindow(structure);
-            }
-        }
-
         public MonoGameDocument FindOpenStructureWindow(StructureData structure)
         {
             if (structure == null) return null;
@@ -111,9 +61,9 @@ namespace Tal
                     return;
                 }
 
-                // ⭐ RESET VIEW MODE BEFORE WCZYTANIEM NOWEJ STRUKTURY
+                // ⭐ RESET VIEW MODE BEFORE LOADING A NEW STRUCTURE
                 //    So that Molecule.AsignXYZ → Presentation() will use:
-                //      p=0 (Asymmetric), style z Presentation
+                //      p=0 (Asymmetric), style from Presentation
                 ResetViewModeForNewStructure();
 
                 // ⭐ NEW: check for a startup window to replace
@@ -140,13 +90,12 @@ namespace Tal
                     doc.Show(_dockPanel, DockState.Document);
                 }
 
-                // Zastosuj current styl
+                // Apply the current style
                 int currentStyle = _styleComboBox.SelectedIndex;
                 doc.SetStyle(currentStyle);
 
                 // ⭐ Reset Progressive AA — new contacts (lines) change the 3D scene
                 Flags.Instance.VisualRevision++;
-                Flags.Instance.MarkDirty();
 
                 SetStatus($"Opened: {structure.Name}",
                     $"Structures: {StructureStorage.Instance.StructureCount}", "🔬");
@@ -154,7 +103,7 @@ namespace Tal
                 // ⭐ NEW: Refresh window info if is open
                 RefreshStructureInfoWindow();
 
-                // ⭐ NEW: Zresetuj controls DisplayOptions do aktualnego stanu Flags
+                // ⭐ NEW: reset the DisplayOptions controls to the current Flags state
                 GetDisplayOptionsWindow()?.ResetForNewStructure();
 
                 // ═══════════════════════════════════════════════════════════════
@@ -163,7 +112,7 @@ namespace Tal
                 //
                 //    Call at the END of the method, when:
                 //      - molecule is already loaded (AsignXYZ has done its work)
-                //      - styl is zastosowany
+                //      - the style is applied
                 //      - StructureInfoWindow and DisplayOptions are synchronized
                 // ═══════════════════════════════════════════════════════════════
                 var newMolecule = doc.GetMolecule();
@@ -187,8 +136,8 @@ namespace Tal
         /// <summary>
         /// Refreshes Structure Info window content if it is open.
         /// Called when:
-        ///   - wczytano new file / otworzono structure
-        ///   - zmieniono active document (klik na tab)
+        ///   - a new file was loaded / a structure was opened
+        ///   - the active document changed (click on a tab)
         /// </summary>
         public void RefreshStructureInfoWindow()
         {
@@ -215,7 +164,7 @@ namespace Tal
         }
 
         /// <summary>
-        /// Finds window startup (z ad) ready do replacement.
+        /// Finds the startup window (with the ad) that is ready to be replaced.
         /// </summary>
         private MonoGameDocument FindStartupDocument()
         {
@@ -292,7 +241,7 @@ namespace Tal
             flags.ShiftNegativeZ = 0f;
             flags.ShiftPositiveZ = 1f;
 
-            // ⭐ 4. Sync DisplayOptionsWindow checkboxy
+            // ⭐ 4. Sync the DisplayOptionsWindow checkboxes
             GetDisplayOptionsWindow()?.ResetForNewStructure();
 
             // ⭐ 5. Sync PackingWindow

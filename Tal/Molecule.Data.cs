@@ -18,11 +18,11 @@ namespace Tal
     {
         #region CIF Loading
 
- /// <summary>
- /// Loads atom data from a StructureData object (CIF).
- /// Sets cell parameters, space group, symmetry operations,
- /// and builds AsymmetricPart. Then calls Presentation().
- /// </summary>
+        /// <summary>
+        /// Loads atom data from a StructureData object (CIF).
+        /// Sets cell parameters, space group, symmetry operations,
+        /// and builds AsymmetricPart. Then calls Presentation().
+        /// </summary>
         public void AsignXYZ(StructureData structure)
         {
             Name = structure.Name;
@@ -139,7 +139,7 @@ namespace Tal
 
             Presentation(Flags.Instance.GenerateEquvalents, Flags.Instance.Presentation);
 
- // ⭐ Copy refinement / experiment metadata from StructureData
+            // ⭐ Copy refinement / experiment metadata from StructureData
             CopyMetadataFromStructure(structure);
         }
 
@@ -147,15 +147,15 @@ namespace Tal
 
         #region RES/INS Loading
 
- /// <summary>
- /// Loads atom data from a RES/INS file.
- ///
- /// KEY: Atomic number determined from ELEMENT SYMBOL (resAtom.element,
- /// setionego przez ResParser na podstawie mapowania SFAC), a NIE z
- /// sztywnej tabeli MapSfacTypeToAtomicNumber. Thanks to this plik z
- /// non-standard SFAC order (e.g. "C H O" instead of "C H N O")
- /// mapuje correctly.
- /// </summary>
+        /// <summary>
+        /// Loads atom data from a RES/INS file.
+        ///
+        /// KEY: Atomic number determined from ELEMENT SYMBOL (resAtom.element,
+        /// set by ResParser from the SFAC mapping), and NOT from the
+        /// fixed table MapSfacTypeToAtomicNumber. Thanks to this a file with a
+        /// non-standard SFAC order (e.g. "C H O" instead of "C H N O")
+        /// maps correctly.
+        /// </summary>
         public void AsignXYZFromRes(ResData resData)
         {
             Matrix Amatrix = FractionaltoCarttesianMatrix(0, 0, 0);
@@ -168,9 +168,9 @@ namespace Tal
                 AtomSimple atom = new AtomSimple();
                 var resAtom = resData.atom[i];
 
- // ═══════════════════════════════════════════════════════════
- // ⭐ Atomic number z SYMBOLU ELEMENTU (nie z SFAC type!)
- // ═══════════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════════
+                // ⭐ Atomic number from the ELEMENT SYMBOL (not from the SFAC type!)
+                // ═══════════════════════════════════════════════════════════
                 int atomicNumber = 6;   // C — ultimate fallback
 
                 if (!string.IsNullOrEmpty(resAtom.element))
@@ -181,7 +181,7 @@ namespace Tal
                 }
                 else
                 {
- // Fallback for oldch RES without SFAC
+                    // Fallback for old RES files without SFAC
                     atomicNumber = MapSfacTypeToAtomicNumber(resAtom.type);
                 }
 
@@ -198,8 +198,8 @@ namespace Tal
                 atom.y = resAtom.y;
                 atom.z = resAtom.z;
 
- // Order: first copy fractional errors from RES,
- // then convert na Cartesian.
+                // Order: first copy fractional errors from RES,
+                // then convert to Cartesian.
                 atom.x_e = resAtom.x_e;
                 atom.y_e = resAtom.y_e;
                 atom.z_e = resAtom.z_e;
@@ -252,7 +252,7 @@ namespace Tal
                 AsymmetricPart.Add(atom);
             }
 
- // ⭐ Copy refinement / experiment metadata from ResData
+            // ⭐ Copy refinement / experiment metadata from ResData
             CopyMetadataFromRes(resData);
         }
 
@@ -260,15 +260,15 @@ namespace Tal
 
         #region SFAC Fallback
 
- /// <summary>
- /// WARNING: This method assumes STANDARD SHELX order:
- /// 1=C, 2=H, 3=N, 4=O, 5=S, 6=P, 7=F, 8=Cl, 9=Br, 10=I
- ///
- /// If the RES file has a different order (e.g. "C H O"), this method will give WRONG results.
- ///
- /// Preferuj resAtom.element (z ResParser) → SymbolToAtomicNumber.
- /// Use this method ONLY as a last-resort fallback when element is empty.
- /// </summary>
+        /// <summary>
+        /// WARNING: This method assumes STANDARD SHELX order:
+        /// 1=C, 2=H, 3=N, 4=O, 5=S, 6=P, 7=F, 8=Cl, 9=Br, 10=I
+        ///
+        /// If the RES file has a different order (e.g. "C H O"), this method will give WRONG results.
+        ///
+        /// Prefer resAtom.element (from ResParser) → SymbolToAtomicNumber.
+        /// Use this method ONLY as a last-resort fallback when element is empty.
+        /// </summary>
         private int MapSfacTypeToAtomicNumber(int sfacType)
         {
             switch (sfacType)
@@ -294,31 +294,31 @@ namespace Tal
 
         #region Symbol → Atomic Number
 
- /// <summary>
- /// Konversion symbolu elementu (np. "O", "Cl", "C1") na atomic number.
- /// Ignoruje cyfry, spacje, underscores w symbolu.
- /// </summary>
+        /// <summary>
+        /// Converts an element symbol (e.g. "O", "Cl", "C1") to the atomic number.
+        /// Ignores digits, spaces and underscores in the symbol.
+        /// </summary>
         public static int SymbolToAtomicNumber(string symbol)
         {
             if (string.IsNullOrEmpty(symbol)) return 0;
 
- // Remove digits, spaces, underscores, hyphens
+            // Remove digits, spaces, underscores, hyphens
             string clean = Regex.Replace(symbol, @"[\d\s\-_]", "").Trim();
 
             if (string.IsNullOrEmpty(clean)) return 0;
 
- // First try the central VdwParameters table
+            // First try the central VdwParameters table
             int z = VdwParameters.GetAtomicNumber(clean);
             if (z > 0) return z;
 
- // Fallback — pierwsze 2 znaki (np. "Clx" → "Cl")
+            // Fallback — first 2 characters (e.g. "Clx" → "Cl")
             if (clean.Length >= 2)
             {
                 z = VdwParameters.GetAtomicNumber(clean.Substring(0, 2));
                 if (z > 0) return z;
             }
 
- // Fallback — pierwszy znak (np. "Cx" → "C")
+            // Fallback — first character (e.g. "Cx" → "C")
             if (clean.Length >= 1)
             {
                 z = VdwParameters.GetAtomicNumber(clean.Substring(0, 1));

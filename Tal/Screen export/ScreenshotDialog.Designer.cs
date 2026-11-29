@@ -10,15 +10,15 @@ namespace Tal.Forms
 {
     partial class ScreenshotDialog
     {
- /// <summary>
- /// Required designer variable.
- /// </summary>
+        /// <summary>
+        /// Required designer variable.
+        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
- /// <summary>
- /// Clean up any resources being used.
- /// </summary>
- /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        /// <summary>
+        /// Clean up any resources being used.
+        /// </summary>
+        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -30,10 +30,10 @@ namespace Tal.Forms
 
         #region Windows Form Designer generated code
 
- /// <summary>
- /// Required method for Designer support - do not modify
- /// the contents of this method with the code editor.
- /// </summary>
+        /// <summary>
+        /// Required method for Designer support - do not modify
+        /// the contents of this method with the code editor.
+        /// </summary>
         private void InitializeComponent()
         {
             this.lblTitle = new System.Windows.Forms.Label();
@@ -51,9 +51,9 @@ namespace Tal.Forms
             this.grpContent.SuspendLayout();
             this.grpAdvanced.SuspendLayout();
             this.SuspendLayout();
- // 
- // lblTitle
- // 
+            // 
+            // lblTitle
+            // 
             this.lblTitle.AutoSize = true;
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point);
             this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(51)))), ((int)(((byte)(51)))));
@@ -62,9 +62,9 @@ namespace Tal.Forms
             this.lblTitle.Size = new System.Drawing.Size(134, 21);
             this.lblTitle.TabIndex = 0;
             this.lblTitle.Text = "Save Screenshot";
- // 
- // lblScale
- // 
+            // 
+            // lblScale
+            // 
             this.lblScale.AutoSize = true;
             this.lblScale.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
             this.lblScale.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(51)))), ((int)(((byte)(51)))));
@@ -73,9 +73,9 @@ namespace Tal.Forms
             this.lblScale.Size = new System.Drawing.Size(37, 15);
             this.lblScale.TabIndex = 1;
             this.lblScale.Text = "Scale:";
- // 
- // cmbScale
- // 
+            // 
+            // cmbScale
+            // 
             this.cmbScale.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbScale.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.cmbScale.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
@@ -84,9 +84,9 @@ namespace Tal.Forms
             this.cmbScale.Name = "cmbScale";
             this.cmbScale.Size = new System.Drawing.Size(120, 23);
             this.cmbScale.TabIndex = 2;
- // 
- // lblResolution
- // 
+            // 
+            // lblResolution
+            // 
             this.lblResolution.AutoSize = true;
             this.lblResolution.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point);
             this.lblResolution.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(100)))), ((int)(((byte)(160)))));
@@ -95,9 +95,9 @@ namespace Tal.Forms
             this.lblResolution.Size = new System.Drawing.Size(95, 15);
             this.lblResolution.TabIndex = 3;
             this.lblResolution.Text = "→ 1200 × 800 px";
- // 
- // grpContent
- // 
+            // 
+            // grpContent
+            // 
             this.grpContent.Controls.Add(this.radioFull);
             this.grpContent.Controls.Add(this.radioScene);
             this.grpContent.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
@@ -108,9 +108,9 @@ namespace Tal.Forms
             this.grpContent.TabIndex = 4;
             this.grpContent.TabStop = false;
             this.grpContent.Text = "Content";
- // 
- // radioFull
- // 
+            // 
+            // radioFull
+            // 
             this.radioFull.AutoSize = true;
             this.radioFull.Checked = true;
             this.radioFull.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
@@ -121,9 +121,9 @@ namespace Tal.Forms
             this.radioFull.TabStop = true;
             this.radioFull.Text = "Full frame  (3D + labels + color scale)";
             this.radioFull.UseVisualStyleBackColor = true;
- // 
- // radioScene
- // 
+            // 
+            // radioScene
+            // 
             this.radioScene.AutoSize = true;
             this.radioScene.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
             this.radioScene.Location = new System.Drawing.Point(12, 42);
@@ -132,9 +132,9 @@ namespace Tal.Forms
             this.radioScene.TabIndex = 1;
             this.radioScene.Text = "Scene only  (pure 3D)";
             this.radioScene.UseVisualStyleBackColor = true;
- // 
- // grpAdvanced
- // 
+            // 
+            // grpAdvanced
+            // 
             this.grpAdvanced.Controls.Add(this.chkSupersample);
             this.grpAdvanced.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
             this.grpAdvanced.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(51)))), ((int)(((byte)(51)))));
@@ -144,9 +144,9 @@ namespace Tal.Forms
             this.grpAdvanced.TabIndex = 5;
             this.grpAdvanced.TabStop = false;
             this.grpAdvanced.Text = "Advanced";
- // 
- // chkSupersample
- // 
+            // 
+            // chkSupersample
+            // 
             this.chkSupersample.AutoSize = true;
             this.chkSupersample.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
             this.chkSupersample.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(100)))), ((int)(((byte)(100)))));
@@ -156,9 +156,9 @@ namespace Tal.Forms
             this.chkSupersample.TabIndex = 0;
             this.chkSupersample.Text = "Supersample  (better anti-aliasing, slower)";
             this.chkSupersample.UseVisualStyleBackColor = true;
- // 
- // lblInfo
- // 
+            // 
+            // lblInfo
+            // 
             this.lblInfo.AutoSize = true;
             this.lblInfo.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point);
             this.lblInfo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(120)))), ((int)(((byte)(120)))), ((int)(((byte)(120)))));
@@ -167,9 +167,9 @@ namespace Tal.Forms
             this.lblInfo.Size = new System.Drawing.Size(326, 13);
             this.lblInfo.TabIndex = 6;
             this.lblInfo.Text = "Everything (atoms, labels, color scale) scales proportionally.";
- // 
- // btnSave
- // 
+            // 
+            // btnSave
+            // 
             this.btnSave.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(122)))), ((int)(((byte)(204)))));
             this.btnSave.DialogResult = System.Windows.Forms.DialogResult.OK;
             this.btnSave.FlatAppearance.BorderSize = 0;
@@ -184,9 +184,9 @@ namespace Tal.Forms
             this.btnSave.TabIndex = 7;
             this.btnSave.Text = "Save...";
             this.btnSave.UseVisualStyleBackColor = false;
- // 
- // btnCancel
- // 
+            // 
+            // btnCancel
+            // 
             this.btnCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
             this.btnCancel.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(200)))), ((int)(((byte)(200)))), ((int)(((byte)(200)))));
             this.btnCancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
@@ -198,9 +198,9 @@ namespace Tal.Forms
             this.btnCancel.TabIndex = 8;
             this.btnCancel.Text = "Cancel";
             this.btnCancel.UseVisualStyleBackColor = true;
- // 
- // ScreenshotDialog
- // 
+            // 
+            // ScreenshotDialog
+            // 
             this.AcceptButton = this.btnSave;
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;

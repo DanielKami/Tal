@@ -10,47 +10,47 @@ using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 
-namespace Tal.Core.PowderDiffraction
+namespace Tal.Planes
 {
- /// <summary>
- /// Computes the best-fit (least-squares) plane through a set of selected atoms.
- /// 
- /// The plane is found using eigendecomposition of the covariance matrix of
- /// the selected atom positions. The eigenvector corresponding to the SMALLEST
- /// eigenvalue is the plane normal (the direction of least variance).
- /// 
- /// Coordinate convention (must match CrystalPlane HKL planes):
- /// - Molecule.atom[i].Coordinate is stored WITH -MoleculeShift applied
- /// (see Molecule.CenterAtoms3D).
- /// - We ADD MoleculeShift back to get raw Cartesian coordinates.
- /// - The resulting plane.Corners are in raw Cartesian (WITHOUT shift),
- /// the same convention as HKL planes.
- /// - The Draw layer subtracts the CURRENT MoleculeShift at render time,
- /// which keeps the mean plane perfectly aligned with atoms even after
- /// re-centering.
- /// </summary>
+    /// <summary>
+    /// Computes the best-fit (least-squares) plane through a set of selected atoms.
+    /// 
+    /// The plane is found using eigendecomposition of the covariance matrix of
+    /// the selected atom positions. The eigenvector corresponding to the SMALLEST
+    /// eigenvalue is the plane normal (the direction of least variance).
+    /// 
+    /// Coordinate convention (must match CrystalPlane HKL planes):
+    /// - Molecule.atom[i].Coordinate is stored WITH -MoleculeShift applied
+    /// (see Molecule.CenterAtoms3D).
+    /// - We ADD MoleculeShift back to get raw Cartesian coordinates.
+    /// - The resulting plane.Corners are in raw Cartesian (WITHOUT shift),
+    /// the same convention as HKL planes.
+    /// - The Draw layer subtracts the CURRENT MoleculeShift at render time,
+    /// which keeps the mean plane perfectly aligned with atoms even after
+    /// re-centering.
+    /// </summary>
     public static class MeanPlaneCalculator
     {
         #region Public API
 
- /// <summary>
- /// Computes a mean plane from the given list of atom indices.
- /// 
- /// Requirements: at least 3 valid atom indices.
- /// 
- /// Fills the given CrystalPlane with:
- /// - plane.Center = centroid of selected atoms (Cartesian, WITHOUT shift)
- /// - plane.Corners = 4 corners of a rectangle in the plane (Cartesian, WITHOUT shift)
- /// - plane.A/B/C/D = plane equation coefficients (Ax + By + Cz + D = 0)
- /// - plane.Size = half-side length of the rectangle
- /// 
- /// Returns false if there are fewer than 3 valid atoms or the
- /// covariance matrix cannot be decomposed.
- /// </summary>
- /// <param name="molecule">The molecule containing the atoms.</param>
- /// <param name="plane">The CrystalPlane instance to fill in.</param>
- /// <param name="atomIndices">Indices of atoms to use (0-based, into molecule.atom).</param>
- /// <param name="size">Half-side length of the rectangle drawn in the plane.</param>
+        /// <summary>
+        /// Computes a mean plane from the given list of atom indices.
+        /// 
+        /// Requirements: at least 3 valid atom indices.
+        /// 
+        /// Fills the given CrystalPlane with:
+        /// - plane.Center = centroid of selected atoms (Cartesian, WITHOUT shift)
+        /// - plane.Corners = 4 corners of a rectangle in the plane (Cartesian, WITHOUT shift)
+        /// - plane.A/B/C/D = plane equation coefficients (Ax + By + Cz + D = 0)
+        /// - plane.Size = half-side length of the rectangle
+        /// 
+        /// Returns false if there are fewer than 3 valid atoms or the
+        /// covariance matrix cannot be decomposed.
+        /// </summary>
+        /// <param name="molecule">The molecule containing the atoms.</param>
+        /// <param name="plane">The CrystalPlane instance to fill in.</param>
+        /// <param name="atomIndices">Indices of atoms to use (0-based, into molecule.atom).</param>
+        /// <param name="size">Half-side length of the rectangle drawn in the plane.</param>
         public static bool CalculateMeanPlane(
             Molecule molecule,
             CrystalPlane plane,
@@ -63,10 +63,10 @@ namespace Tal.Core.PowderDiffraction
             if (atomIndices == null || atomIndices.Count < 3)
                 return false;
 
- // ─────────────────────────────────────────────────────────────
- // Step 1: collect atom positions in RAW Cartesian space
- // (add MoleculeShift back, since atom.Coordinate has -shift)
- // ─────────────────────────────────────────────────────────────
+            // ─────────────────────────────────────────────────────────────
+            // Step 1: collect atom positions in RAW Cartesian space
+            // (add MoleculeShift back, since atom.Coordinate has -shift)
+            // ─────────────────────────────────────────────────────────────
             Vector3 shift = molecule.MoleculeShift;
             var positions = new List<Vector3>(atomIndices.Count);
 
@@ -82,76 +82,21 @@ namespace Tal.Core.PowderDiffraction
             if (positions.Count < 3)
                 return false;
 
- // ─────────────────────────────────────────────────────────────
- // Step 2: centroid
- // ─────────────────────────────────────────────────────────────
-            Vector3 centroid = Vector3.Zero;
+            // Steps 2–5: least-squares fit (centroid + normal of least variance), double precision
+            var pts = new double[positions.Count][];
             for (int i = 0; i < positions.Count; i++)
-                centroid += positions[i];
-            centroid /= positions.Count;
+                pts[i] = new double[] { positions[i].X, positions[i].Y, positions[i].Z };
 
- // ─────────────────────────────────────────────────────────────
- // Step 3: covariance matrix (3x3, symmetric)
- // M[i,j] = mean( (p_i - c_i) * (p_j - c_j) )
- // ─────────────────────────────────────────────────────────────
-            double[,] covariance = new double[3, 3];
-
-            for (int k = 0; k < positions.Count; k++)
-            {
-                double dx = positions[k].X - centroid.X;
-                double dy = positions[k].Y - centroid.Y;
-                double dz = positions[k].Z - centroid.Z;
-
-                covariance[0, 0] += dx * dx;
-                covariance[0, 1] += dx * dy;
-                covariance[0, 2] += dx * dz;
-
-                covariance[1, 0] += dy * dx;
-                covariance[1, 1] += dy * dy;
-                covariance[1, 2] += dy * dz;
-
-                covariance[2, 0] += dz * dx;
-                covariance[2, 1] += dz * dy;
-                covariance[2, 2] += dz * dz;
-            }
-
- // Normalize by the number of points. Eigenvectors are scale-invariant,
- // but keeping values reasonable avoids numerical issues.
-            double invN = 1.0 / positions.Count;
-            for (int i = 0; i < 3; i++)
-                for (int j = 0; j < 3; j++)
-                    covariance[i, j] *= invN;
-
- // ─────────────────────────────────────────────────────────────
- // Step 4: eigendecomposition (Jacobi)
- // ─────────────────────────────────────────────────────────────
-            double[] eigenvalues;
-            double[,] eigenvectors;
-
-            if (!SymmetricEigen3x3(covariance, out eigenvalues, out eigenvectors))
+            if (!FitPlane(pts, out double[] c, out double[] n))
                 return false;
 
- // ─────────────────────────────────────────────────────────────
- // Step 5: normal = eigenvector with SMALLEST eigenvalue
- // (direction of least variance = plane normal)
- // ─────────────────────────────────────────────────────────────
-            int minIdx = 0;
-            if (eigenvalues[1] < eigenvalues[minIdx]) minIdx = 1;
-            if (eigenvalues[2] < eigenvalues[minIdx]) minIdx = 2;
-
-            Vector3 normal = new Vector3(
-                (float)eigenvectors[0, minIdx],
-                (float)eigenvectors[1, minIdx],
-                (float)eigenvectors[2, minIdx]
-            );
-
-            if (normal.LengthSquared() < 1e-9f)
-                return false;
+            Vector3 centroid = new Vector3((float)c[0], (float)c[1], (float)c[2]);
+            Vector3 normal = new Vector3((float)n[0], (float)n[1], (float)n[2]);
             normal.Normalize();
 
- // ─────────────────────────────────────────────────────────────
- // Step 6: fill the plane
- // ─────────────────────────────────────────────────────────────
+            // ─────────────────────────────────────────────────────────────
+            // Step 6: fill the plane
+            // ─────────────────────────────────────────────────────────────
             plane.Center = centroid;
             plane.Corners = PlaneGeometry.BuildRectangle(centroid, normal, size);
             plane.Size = size;
@@ -164,10 +109,48 @@ namespace Tal.Core.PowderDiffraction
             return true;
         }
 
- /// <summary>
- /// Returns indices of all currently selected atoms in the molecule.
- /// Reads molecule.atom[i].selected flag for each atom.
- /// </summary>
+        /// <summary>
+        /// Least-squares mean plane through the points (double precision): centroid <paramref name="centroid"/>
+        /// and unit normal <paramref name="normal"/> = eigenvector of the smallest eigenvalue of the scatter
+        /// matrix M[i,j] = mean((p_i − c_i)(p_j − c_j)). Returns false for fewer than 3 points or a failed
+        /// decomposition. Used by <see cref="CalculateMeanPlane"/> and by the esd propagation in Measure,
+        /// which refits the plane for numerical derivatives.
+        /// </summary>
+        public static bool FitPlane(double[][] pts, out double[] centroid, out double[] normal)
+        {
+            int n = pts.Length;
+            centroid = new double[3];
+            normal = new double[3];
+            if (n < 3) return false;
+
+            for (int i = 0; i < n; i++)
+                for (int a = 0; a < 3; a++) centroid[a] += pts[i][a] / n;
+
+            double[,] cov = new double[3, 3];
+            for (int i = 0; i < n; i++)
+                for (int a = 0; a < 3; a++)
+                    for (int b = 0; b < 3; b++)
+                        cov[a, b] += (pts[i][a] - centroid[a]) * (pts[i][b] - centroid[b]) / n;
+
+            if (!SymmetricEigen3x3(cov, out double[] ev, out double[,] vec))
+                return false;
+
+            int min = 0;
+            if (ev[1] < ev[min]) min = 1;
+            if (ev[2] < ev[min]) min = 2;
+
+            double[] v = { vec[0, min], vec[1, min], vec[2, min] };
+            double len = Math.Sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            if (len < 1e-12) return false;
+
+            normal[0] = v[0] / len; normal[1] = v[1] / len; normal[2] = v[2] / len;
+            return true;
+        }
+
+        /// <summary>
+        /// Returns indices of all currently selected atoms in the molecule.
+        /// Reads molecule.atom[i].selected flag for each atom.
+        /// </summary>
         public static List<int> CollectSelectedAtomIndices(Molecule molecule)
         {
             var result = new List<int>();
@@ -182,9 +165,9 @@ namespace Tal.Core.PowderDiffraction
             return result;
         }
 
- /// <summary>
- /// Counts currently selected atoms in the molecule.
- /// </summary>
+        /// <summary>
+        /// Counts currently selected atoms in the molecule.
+        /// </summary>
         public static int CountSelectedAtoms(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null)
@@ -203,32 +186,32 @@ namespace Tal.Core.PowderDiffraction
 
         #region Symmetric 3x3 Eigendecomposition (Jacobi)
 
- /// <summary>
- /// Computes eigenvalues and eigenvectors of a symmetric 3x3 matrix
- /// using the Jacobi eigenvalue algorithm.
- /// 
- /// The Jacobi method works by iteratively zeroing off-diagonal elements
- /// through a sequence of Givens rotations. It converges quadratically and
- /// is very stable for small symmetric matrices.
- /// 
- /// Input:
- /// A[3,3] - symmetric matrix (A[i,j] == A[j,i])
- /// 
- /// Output:
- /// eigenvalues[k] - k-th eigenvalue
- /// eigenvectors[i,k] - i-th component of k-th eigenvector
- /// (eigenvectors are COLUMNS of the output matrix)
- /// </summary>
+        /// <summary>
+        /// Computes eigenvalues and eigenvectors of a symmetric 3x3 matrix
+        /// using the Jacobi eigenvalue algorithm.
+        /// 
+        /// The Jacobi method works by iteratively zeroing off-diagonal elements
+        /// through a sequence of Givens rotations. It converges quadratically and
+        /// is very stable for small symmetric matrices.
+        /// 
+        /// Input:
+        /// A[3,3] - symmetric matrix (A[i,j] == A[j,i])
+        /// 
+        /// Output:
+        /// eigenvalues[k] - k-th eigenvalue
+        /// eigenvectors[i,k] - i-th component of k-th eigenvector
+        /// (eigenvectors are COLUMNS of the output matrix)
+        /// </summary>
         internal static bool SymmetricEigen3x3(double[,] A,
                                               out double[] eigenvalues,
                                               out double[,] eigenvectors)
         {
- // Work on a copy - we don't want to destroy the caller's matrix
+            // Work on a copy - we don't want to destroy the caller's matrix
             double[,] a = new double[3, 3];
             Array.Copy(A, a, 9);
 
- // V starts as identity, accumulates the rotations.
- // At the end, columns of V are the eigenvectors of A.
+            // V starts as identity, accumulates the rotations.
+            // At the end, columns of V are the eigenvectors of A.
             double[,] v = new double[3, 3];
             v[0, 0] = 1.0;
             v[1, 1] = 1.0;
@@ -239,7 +222,7 @@ namespace Tal.Core.PowderDiffraction
 
             for (int iter = 0; iter < MAX_ITER; iter++)
             {
- // Find the largest off-diagonal element
+                // Find the largest off-diagonal element
                 double off01 = Math.Abs(a[0, 1]);
                 double off02 = Math.Abs(a[0, 2]);
                 double off12 = Math.Abs(a[1, 2]);
@@ -248,11 +231,11 @@ namespace Tal.Core.PowderDiffraction
                 if (off02 > maxOff) maxOff = off02;
                 if (off12 > maxOff) maxOff = off12;
 
- // Converged?
+                // Converged?
                 if (maxOff < EPSILON)
                     break;
 
- // Choose which pair (p, q) to rotate
+                // Choose which pair (p, q) to rotate
                 int p, q;
                 if (off01 >= off02 && off01 >= off12)
                 {
@@ -267,7 +250,7 @@ namespace Tal.Core.PowderDiffraction
                     p = 1; q = 2;
                 }
 
- // Compute the rotation angle that zeroes a[p,q]
+                // Compute the rotation angle that zeroes a[p,q]
                 double app = a[p, p];
                 double aqq = a[q, q];
                 double apq = a[p, q];
@@ -276,8 +259,8 @@ namespace Tal.Core.PowderDiffraction
                 double c = Math.Cos(theta);
                 double s = Math.Sin(theta);
 
- // Apply the Jacobi rotation:
- // A' = G^T * A * G (only upper triangle + diagonal)
+                // Apply the Jacobi rotation:
+                // A' = G^T * A * G (only upper triangle + diagonal)
                 double[,] newA = new double[3, 3];
                 Array.Copy(a, newA, 9);
 
@@ -292,8 +275,8 @@ namespace Tal.Core.PowderDiffraction
                 newA[q, r] = s * a[p, r] + c * a[q, r];
                 newA[r, q] = newA[q, r];
 
- // Accumulate the rotation into the eigenvector matrix:
- // V = V * G
+                // Accumulate the rotation into the eigenvector matrix:
+                // V = V * G
                 for (int i = 0; i < 3; i++)
                 {
                     double vip = v[i, p];

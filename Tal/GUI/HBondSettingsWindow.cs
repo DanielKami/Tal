@@ -238,7 +238,6 @@ namespace Tal.Forms
             f.HBondColor = new Microsoft.Xna.Framework.Vector3(
                 c.R / 255f, c.G / 255f, c.B / 255f);
 
-            f.MarkDirty();
         }
 
         #endregion

@@ -19,7 +19,7 @@ namespace Tal.Forms
         public StructureListWindow()
         {
             InitializeComponent();
-            this.Text = "📋 Struktury";
+            this.Text = "📋 Structures";
             this.DockAreas = DockAreas.DockLeft | DockAreas.DockRight | DockAreas.Float;
             this.BackColor = System.Drawing.Color.FromArgb(248, 248, 250);
             this.Width = 560;
@@ -31,7 +31,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // ⭐ RYSOWANIE LISTY
+        // ⭐ LIST DRAWING
         // ============================================================
 
         private void StructureList_DrawItem(object sender, DrawListViewItemEventArgs e)
@@ -62,7 +62,7 @@ namespace Tal.Forms
 
             Color foreColor = isSelected ? Color.White : Color.FromArgb(51, 51, 51);
 
-            // ⭐ KOLUMNA 0 — NAZWA STRUKTURY
+            // ⭐ COLUMN 0 — STRUCTURE NAME
             var nameBounds = e.Item.SubItems[0].Bounds;
             using (var brush = new SolidBrush(foreColor))
             using (var font = new Font("Segoe UI", 10F, FontStyle.Regular))
@@ -76,7 +76,7 @@ namespace Tal.Forms
                 );
             }
 
-            // ⭐ KOLUMNA 1 — GRUPA PRZESTRZENNA (space symmetry)
+            // ⭐ COLUMN 1 — SPACE GROUP (space symmetry)
             var spaceGroupBounds = e.Item.SubItems[1].Bounds;
             string spaceGroupText = GetSpaceGroupText(structure);
             using (var brush = new SolidBrush(foreColor))
@@ -91,7 +91,7 @@ namespace Tal.Forms
                 );
             }
 
-            // ⭐ KOLUMNA 2 — KOLOROWY KWADRACIK
+            // ⭐ COLUMN 2 — COLOUR SWATCH
             var colorBounds = e.Item.SubItems[2].Bounds;
 
             Color structureColor;
@@ -127,13 +127,13 @@ namespace Tal.Forms
                 e.Graphics.FillRectangle(brush, x - 1, y - 1, squareSize + 2, squareSize + 2);
             }
 
-            // KOLOROWY KWADRACIK
+            // COLOUR SWATCH
             using (var brush = new SolidBrush(structureColor))
             {
                 e.Graphics.FillRectangle(brush, x, y, squareSize, squareSize);
             }
 
-            // RAMKA
+            // FRAME
             using (var pen = new Pen(Color.FromArgb(150, 150, 150), 1))
             {
                 e.Graphics.DrawRectangle(pen, x, y, squareSize, squareSize);
@@ -149,7 +149,7 @@ namespace Tal.Forms
                 }
             }
 
-            // RAMKA ZAZNACZENIA
+            // SELECTION FRAME
             if (isSelected)
             {
                 using (var pen = new Pen(Color.FromArgb(0, 122, 204), 2))
@@ -190,12 +190,12 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // ⭐ METODY POMOCNICZE
+        // ⭐ HELPER METHODS
         // ============================================================
 
         /// <summary>
         /// ⭐ Returns the space-group name of the structure.
-        /// Fallback: numer grupy, if nazwa pusta.
+        /// Fallback: group number if the name is empty.
         /// </summary>
         private string GetSpaceGroupText(StructureData structure)
         {
@@ -205,7 +205,7 @@ namespace Tal.Forms
             if (!string.IsNullOrWhiteSpace(structure.SpaceGroupName))
                 return structure.SpaceGroupName.Trim();
 
-            // Fallback: numer grupy (np. "14")
+            // Fallback: group number (e.g. "14")
             if (structure.SpaceGroup > 0)
                 return $"#{structure.SpaceGroup}";
 
@@ -276,7 +276,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // ⭐ PRZYCISKI
+        // ⭐ BUTTONS
         // ============================================================
 
         private void BtnOpenSelected_Click(object sender, EventArgs e)
@@ -306,14 +306,14 @@ namespace Tal.Forms
         private void BtnOpenNew_Click(object sender, EventArgs e)
         {
             using var dialog = new OpenFileDialog();
-            dialog.Filter = "Pliki CIF (*.cif)|*.cif|Pliki RES (*.res)|*.res|Pliki XYZ (*.xyz)|*.xyz|Pliki PDB (*.pdb)|*.pdb|Pliki MOL (*.mol)|*.mol|Wszystkie pliki (*.*)|*.*";
+            dialog.Filter = "CIF files (*.cif)|*.cif|RES files (*.res)|*.res|XYZ files (*.xyz)|*.xyz|PDB files (*.pdb)|*.pdb|MOL files (*.mol)|*.mol|All files (*.*)|*.*";
             dialog.Title = "Open File";
             dialog.Multiselect = false;
 
             if (dialog.ShowDialog() == DialogResult.OK)
             {
                 var mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
-                mainForm?.LoadCifFile(dialog.FileName);
+                mainForm?.OpenFileInternal(dialog.FileName, askWhenMultiple: false);
             }
         }
 
@@ -416,7 +416,6 @@ namespace Tal.Forms
             if (anyChanged)
             {
                 Flags.Instance.VisualRevision++;
-                Flags.Instance.MarkDirty();
             }
         }
 
@@ -456,7 +455,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // ⭐ METODY POMOCNICZE
+        // ⭐ HELPER METHODS
         // ============================================================
 
         private void OpenStructureInNewWindow(StructureData structure)
@@ -481,7 +480,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // ⭐ METODY PUBLICZNE
+        // ⭐ PUBLIC METHODS
         // ============================================================
 
         public void UpdateList()
@@ -491,7 +490,7 @@ namespace Tal.Forms
             _structureList.Groups.Clear();
 
             // ──────────────────────────────────────────────
-            // Grupowanie after nazwie file
+            // Grouping by file name
             // ──────────────────────────────────────────────
             var grouped = new Dictionary<string, List<StructureData>>(StringComparer.OrdinalIgnoreCase);
 
@@ -515,7 +514,7 @@ namespace Tal.Forms
                 var lvGroup = new ListViewGroup(
                     key: fileName,
                     headerText: count > 1
-                        ? $"📄  {fileName}   ({count} struktur)"
+                        ? $"📄  {fileName}   ({count} structures)"
                         : $"📄  {fileName}"
                 )
                 {
@@ -544,11 +543,11 @@ namespace Tal.Forms
                         displayName = structure.Name;
                     }
 
-                    // ⭐ Kolumna 1 = grupa przestrzenna (space symmetry)
+                    // ⭐ Column 1 = space group (space symmetry)
                     var item = new ListViewItem(new string[]
                     {
-                        displayName,                        // kolumna 0 — nazwa
-                        GetSpaceGroupText(structure),       // kolumna 1 — grupa przestrzenna
+                        displayName,                        // column 0 — name
+                        GetSpaceGroupText(structure),       // column 1 — space group
                         ""                                  // column 2 — colour (drawn manually)
                     })
                     {
@@ -568,8 +567,8 @@ namespace Tal.Forms
             _structureList.EndUpdate();
 
             _lblInfo.Text = grouped.Count == 0
-                ? "Brak struktur"
-                : $"{_storage.StructureCount} struktur w {grouped.Count} plikach";
+                ? "No structures"
+                : $"{_storage.StructureCount} structures in {grouped.Count} files";
 
             // Select first item if nothing is selected
             if (_structureList.Items.Count > 0 && _structureList.SelectedItems.Count == 0)

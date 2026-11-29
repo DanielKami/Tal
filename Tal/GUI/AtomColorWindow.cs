@@ -29,7 +29,7 @@ namespace Tal.Forms
 
             DockWindowConfig.SetupWindow(this, "Atom Color");
 
-            // ⭐ Podpisz zdarzenia
+            // ⭐ Subscribe to events
             _radioAtomicNumber.CheckedChanged += Radio_CheckedChanged;
             _radioSymmetry.CheckedChanged += Radio_CheckedChanged;
             _radioMolecule.CheckedChanged += Radio_CheckedChanged;
@@ -45,7 +45,7 @@ namespace Tal.Forms
             _colorDialog = new ColorDialog();
             _colorDialog.FullOpen = true;
 
-            // ⭐ WCZYTAJ ZAPISANY TRYB KOLOROWANIA
+            // ⭐ LOAD THE SAVED COLOURING MODE
             int savedColorMode = Flags.Instance.ColorMode;
             switch (savedColorMode)
             {
@@ -68,7 +68,7 @@ namespace Tal.Forms
                 default: _radioLabelNone.Checked = true; break;
             }
 
-            // ⭐ WCZYTAJ ZAPISANY COLOUR INDYWIDUALNY
+            // ⭐ LOAD THE SAVED INDIVIDUAL COLOUR
             _selectedIndividualColor = Flags.Instance.IndividualColor;
             Flags.Instance.VisualRevision++;
             UpdateColorButton();
@@ -128,7 +128,6 @@ namespace Tal.Forms
             if (_isUpdating) return;
             Flags.Instance.AtomColorContrastPercent = _trkContrast.Value;
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             var mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
             mainForm?.RefreshAllDocuments();
             int mode = GetSelectedMode();

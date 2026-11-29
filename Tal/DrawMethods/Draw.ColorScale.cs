@@ -17,22 +17,22 @@ namespace Tal.DrawMethods
     {
         #region DrawColorScale — dispatcher
 
- /// <summary>
- /// Determines which color scale (if any) should be shown, and
- /// draws it in the bottom-right corner.
- ///
- /// Priority:
- /// 1. Atom color mode 5 (charge) or 6 (hydrophobicity)
- /// 2. Cavity draw mode == CavityColorMap + valid CavityPropertyType
- /// 3. Nothing (return without drawing)
- ///
- /// Position:
- /// x = viewportWidth - scaleWidth - margin
- /// y = viewportHeight - scaleHeight - margin - 100×rts
- ///
- /// The 100×rts extra offset lifts the scale above the bottom
- /// of the viewport, leaving room for measurement labels.
- /// </summary>
+        /// <summary>
+        /// Determines which color scale (if any) should be shown, and
+        /// draws it in the bottom-right corner.
+        ///
+        /// Priority:
+        /// 1. Atom color mode 5 (charge) or 6 (hydrophobicity)
+        /// 2. Cavity draw mode == CavityColorMap + valid CavityPropertyType
+        /// 3. Nothing (return without drawing)
+        ///
+        /// Position:
+        /// x = viewportWidth - scaleWidth - margin
+        /// y = viewportHeight - scaleHeight - margin - 100×rts
+        ///
+        /// The 100×rts extra offset lifts the scale above the bottom
+        /// of the viewport, leaving room for measurement labels.
+        /// </summary>
         private void DrawColorScale()
         {
             SpriteFont font = GetLabelFont();
@@ -44,7 +44,7 @@ namespace Tal.DrawMethods
             ColorManager.PropertyType propertyType = ColorManager.PropertyType.None;
             string title = "";
 
- // ═══ Priority 1: atom color mode 5 / 6 ═══
+            // ═══ Priority 1: atom color mode 5 / 6 ═══
             if (mode == 5)
             {
                 showScale = true;
@@ -58,7 +58,7 @@ namespace Tal.DrawMethods
                 title = "Hydrophobicity";
             }
 
- // ═══ Priority 2: cavity color map ═══
+            // ═══ Priority 2: cavity color map ═══
             if (!showScale && _cavityRenderer != null)
             {
                 try
@@ -106,7 +106,7 @@ namespace Tal.DrawMethods
 
             if (!showScale) return;
 
- // ═══ Compute position (bottom-right corner) ═══
+            // ═══ Compute position (bottom-right corner) ═══
             float rts = Flags.Instance.RenderTargetScale;
 
             int viewportWidth = _graphicsDevice.Viewport.Width;
@@ -127,28 +127,28 @@ namespace Tal.DrawMethods
 
         #region DrawColorScaleInternal — actual drawing
 
- /// <summary>
- /// Draws the color scale widget at the given position.
- ///
- /// Layers (bottom to top):
- /// 1. Semi-transparent black background (rounded look via padding)
- /// 2. Horizontal gradient bar (segments via GraphiscHelper)
- /// 3. min / mid / max numeric labels
- /// 4. Title (top center)
- ///
- /// ⚠️ BUG FIX: scaleEffect is now in `using`. The original code
- /// could leak the BasicEffect if an exception was thrown
- /// between creation and dispose.
- ///
- /// ⚠️ The background size is computed from:
- /// padX = 12% of width
- /// padY = 8% of height
- /// titleH = max(15% of height, 10×rts) + measured title height
- /// labelH = 30×rts
- /// labelPad = 15×rts
- /// These paddings ensure the background encloses the title above,
- /// the bar, and the labels below without cutting them off.
- /// </summary>
+        /// <summary>
+        /// Draws the color scale widget at the given position.
+        ///
+        /// Layers (bottom to top):
+        /// 1. Semi-transparent black background (rounded look via padding)
+        /// 2. Horizontal gradient bar (segments via GraphiscHelper)
+        /// 3. min / mid / max numeric labels
+        /// 4. Title (top center)
+        ///
+        /// ⚠️ BUG FIX: scaleEffect is now in `using`. The original code
+        /// could leak the BasicEffect if an exception was thrown
+        /// between creation and dispose.
+        ///
+        /// ⚠️ The background size is computed from:
+        /// padX = 12% of width
+        /// padY = 8% of height
+        /// titleH = max(15% of height, 10×rts) + measured title height
+        /// labelH = 30×rts
+        /// labelPad = 15×rts
+        /// These paddings ensure the background encloses the title above,
+        /// the bar, and the labels below without cutting them off.
+        /// </summary>
         private void DrawColorScaleInternal(
             float x, float y, float width, float height,
             ColorManager.PropertyType propertyType, string title, float contrast = 1.0f)
@@ -158,15 +158,15 @@ namespace Tal.DrawMethods
 
             float rts = Flags.Instance.RenderTargetScale;
 
- // ═══ Read range from ColorManager ═══
+            // ═══ Read range from ColorManager ═══
             // v3.74: range of THIS property type (not the last range set by anyone) -
             // otherwise Charge/Hydrophobicity updates corrupt the Atomic Number scale.
             var range = ColorManager.GetPropertyRange(propertyType);
             float min = range.min;
             float max = range.max;
 
- // ═══ Create effect for 2D quads (background + segments) ═══
- // ⚠️ BUG FIX: now in `using` — see docstring.
+            // ═══ Create effect for 2D quads (background + segments) ═══
+            // ⚠️ BUG FIX: now in `using` — see docstring.
             using (var scaleEffect = new BasicEffect(_graphicsDevice)
             {
                 VertexColorEnabled = true,
@@ -180,7 +180,7 @@ namespace Tal.DrawMethods
                     0, 1000)
             })
             {
- // ═══ Compute background dimensions ═══
+                // ═══ Compute background dimensions ═══
                 float padX = width * 0.12f;
                 float padY = height * 0.08f;
                 float titleAreaHeight = Math.Max(height * 0.15f, 10f * rts);
@@ -191,14 +191,14 @@ namespace Tal.DrawMethods
                 float labelAreaHeight = 30f * rts;
                 float labelAreaExtraPad = 15f * rts;
 
- // ═══ Background color ═══
+                // ═══ Background color ═══
                 Vector4 bgColor = new Vector4(0, 0, 0, 0.45f);
 
                 float bgTop = y - padY - titleAreaHeight;
                 float bgHeight = height + padY + titleAreaHeight + padY
                                  + labelAreaHeight + labelAreaExtraPad;
 
- // ═══ Layer 1: background panel ═══
+                // ═══ Layer 1: background panel ═══
                 GraphiscHelper.FiledRectangle(
                     new Vector2(x - padX, bgTop),
                     width + 2 * padX,
@@ -209,9 +209,9 @@ namespace Tal.DrawMethods
                     _graphicsDevice,
                     scaleEffect);
 
- // ═══ Layer 2: gradient bar (segments) ═══
- // Each segment is 4×rts pixels wide; count depends on
- // total width so the bar covers the full area.
+                // ═══ Layer 2: gradient bar (segments) ═══
+                // Each segment is 4×rts pixels wide; count depends on
+                // total width so the bar covers the full area.
                 int segWidthPx = Math.Max(1, (int)(4 * rts));
                 int segments = (int)(width / segWidthPx);
                 if (segments < 1) segments = 1;
@@ -224,8 +224,8 @@ namespace Tal.DrawMethods
                     Vector4 colorVec = ColorManager.ValueToVector4(value, propertyType, contrast);
 
                     float segX = x + i * segWidth;
- // Last segment extends to the exact right edge — fixes
- // a sub-pixel gap due to floating-point rounding.
+                    // Last segment extends to the exact right edge — fixes
+                    // a sub-pixel gap due to floating-point rounding.
                     float segW = i == segments - 1 ? width - i * segWidth : segWidth;
 
                     GraphiscHelper.FiledRectangle(
@@ -238,7 +238,7 @@ namespace Tal.DrawMethods
                 }
             }
 
- // ═══ Begin SpriteBatch for text labels ═══
+            // ═══ Begin SpriteBatch for text labels ═══
             _spriteBatch.Begin(
                 SpriteSortMode.BackToFront,
                 BlendState.AlphaBlend,
@@ -260,7 +260,7 @@ namespace Tal.DrawMethods
             Vector2 maxSize = font.MeasureString(maxText) * labelScale;
             Vector2 titleSize = font.MeasureString(titleText) * titleScale;
 
- // ═══ Layer 3: min / mid / max labels below the bar ═══
+            // ═══ Layer 3: min / mid / max labels below the bar ═══
             float labelsY = y + height + 2 * rts + textYOffset;
 
             _spriteBatch.DrawString(font, minText,
@@ -278,7 +278,7 @@ namespace Tal.DrawMethods
                 new Vector2(x + width - maxSize.X / 2, labelsY),
                 XnaColor.White, 0, Vector2.Zero, labelScale, SpriteEffects.None, 0.95f);
 
- // ═══ Layer 4: title above the bar ═══
+            // ═══ Layer 4: title above the bar ═══
             _spriteBatch.DrawString(font, titleText,
                 new Vector2(x + width / 2 - titleSize.X / 2, y - titleSize.Y - 2 * rts + textYOffset),
                 XnaColor.White, 0, Vector2.Zero, titleScale, SpriteEffects.None, 0.95f);

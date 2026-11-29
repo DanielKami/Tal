@@ -15,40 +15,40 @@ namespace Tal.DrawMethods
     {
         #region Constants
 
- /// <summary>
- /// Scale factor that maps a unit-length rod (in model space)
- /// to 1 Å (in world space). Tuned for Small_rod.xnb.
- ///
- /// ⚠️ If the rod model is re-exported at a different base length,
- /// this constant must be updated.
- /// </summary>
+        /// <summary>
+        /// Scale factor that maps a unit-length rod (in model space)
+        /// to 1 Å (in world space). Tuned for Small_rod.xnb.
+        ///
+        /// ⚠️ If the rod model is re-exported at a different base length,
+        /// this constant must be updated.
+        /// </summary>
         private const float ROD_MODEL_SCALE = 0.0127f;
 
         #endregion
 
         #region DrawRodSegment — single solid segment
 
- /// <summary>
- /// Draws one solid rod segment from <paramref name="p1"/> to <paramref name="p2"/>
- /// with the given thickness, using the currently cached <see cref="_effectCache"/>
- /// material state.
- ///
- /// Used by:
- /// - H-bond solid lines (DrawSolidHBond → pipeline)
- /// - Measurement dashed lines (per dash)
- /// - Angle arc (per arc segment)
- /// - Crystal plane intersections
- /// - Short contact dashed lines (per dash)
- ///
- /// The rod is oriented along (p2 - p1). p1 is the pivot point.
- ///
- /// ⚠️ HOT PATH — called many times per frame for measurements /
- /// contacts with many segments. Keep allocation-free.
- /// </summary>
- /// <param name="p1">Start point in world space.</param>
- /// <param name="p2">End point in world space.</param>
- /// <param name="scaleRotate">Camera scale-rotate-translate matrix.</param>
- /// <param name="thickness">Rod radius (in Å).</param>
+        /// <summary>
+        /// Draws one solid rod segment from <paramref name="p1"/> to <paramref name="p2"/>
+        /// with the given thickness, using the currently cached <see cref="_effectCache"/>
+        /// material state.
+        ///
+        /// Used by:
+        /// - H-bond solid lines (DrawSolidHBond → pipeline)
+        /// - Measurement dashed lines (per dash)
+        /// - Angle arc (per arc segment)
+        /// - Crystal plane intersections
+        /// - Short contact dashed lines (per dash)
+        ///
+        /// The rod is oriented along (p2 - p1). p1 is the pivot point.
+        ///
+        /// ⚠️ HOT PATH — called many times per frame for measurements /
+        /// contacts with many segments. Keep allocation-free.
+        /// </summary>
+        /// <param name="p1">Start point in world space.</param>
+        /// <param name="p2">End point in world space.</param>
+        /// <param name="scaleRotate">Camera scale-rotate-translate matrix.</param>
+        /// <param name="thickness">Rod radius (in Å).</param>
         private void DrawRodSegment(Vector3 p1, Vector3 p2, Matrix scaleRotate, float thickness)
         {
             if (_cachedSmallRodMeshes == null || _smallRodTransforms == null) return;
@@ -60,15 +60,15 @@ namespace Tal.DrawMethods
 
             dir.Normalize();
 
- // ═══ Orientation: inverse of PrecomputedBondMatrix construction ═══
- // Rod model points along +X by default (length = 1 unit).
- // - Rotation Y by angleZ tilts out of XY plane (up/down)
- // - Rotation Z by angleXY rotates within XY plane (compass direction)
- //
- // angleZ = asin(dir.Z) → elevation
- // angleXY = 180° - atan2(dir.Y, dir.X) → azimuth + 180° offset
- // (offset needed because rod's base orientation is -X,
- // not +X, in the model)
+            // ═══ Orientation: inverse of PrecomputedBondMatrix construction ═══
+            // Rod model points along +X by default (length = 1 unit).
+            // - Rotation Y by angleZ tilts out of XY plane (up/down)
+            // - Rotation Z by angleXY rotates within XY plane (compass direction)
+            //
+            // angleZ = asin(dir.Z) → elevation
+            // angleXY = 180° - atan2(dir.Y, dir.X) → azimuth + 180° offset
+            // (offset needed because rod's base orientation is -X,
+            // not +X, in the model)
             float angleZ = (float)Math.Asin(Math.Clamp(dir.Z, -1.0f, 1.0f));
             float angleXY = -(float)(MathHelperTal.ToRadians(180) - Math.Atan2(dir.Y, dir.X));
 
@@ -83,7 +83,7 @@ namespace Tal.DrawMethods
                 Matrix.CreateTranslation(p1) *
                 scaleRotate;
 
- // ═══ Draw: single mesh, no batching (each segment is unique) ═══
+            // ═══ Draw: single mesh, no batching (each segment is unique) ═══
             foreach (ModelMesh mesh in _cachedSmallRodMeshes)
             {
                 Matrix world = _smallRodTransforms[mesh.ParentBone.Index] * segmentMatrix;
@@ -97,30 +97,30 @@ namespace Tal.DrawMethods
 
         #region DrawDashedRodSegment — segmented dashed line
 
- /// <summary>
- /// Draws a dashed rod line from <paramref name="start"/> to <paramref name="end"/>.
- ///
- /// Pattern: dash of <paramref name="dashLength"/>, gap of <paramref name="gapLength"/>,
- /// repeated until reaching <paramref name="end"/>.
- ///
- /// If <paramref name="totalLength"/> is shorter than one full pattern,
- /// draws a single shortened dash (no overflow into reverse direction —
- /// this was a bug in the original DrawDashedHBond, now fixed).
- ///
- /// Used by:
- /// - H-bond dashed lines (DrawDashedHBond)
- /// - Short contact lines (DrawDashedContactLine)
- /// - Measurement dashed lines (DrawDashedLine3D)
- ///
- /// ⚠️ The caller is responsible for setting _effectCache material
- /// (color, alpha, specular) before calling this method.
- /// </summary>
- /// <param name="start">Start point in world space.</param>
- /// <param name="end">End point in world space.</param>
- /// <param name="scaleRotate">Camera scale-rotate-translate matrix.</param>
- /// <param name="thickness">Rod radius (in Å).</param>
- /// <param name="dashLength">Length of each dash (in Å). Must be > 0.01.</param>
- /// <param name="gapLength">Length of each gap (in Å). Must be > 0.01.</param>
+        /// <summary>
+        /// Draws a dashed rod line from <paramref name="start"/> to <paramref name="end"/>.
+        ///
+        /// Pattern: dash of <paramref name="dashLength"/>, gap of <paramref name="gapLength"/>,
+        /// repeated until reaching <paramref name="end"/>.
+        ///
+        /// If <paramref name="totalLength"/> is shorter than one full pattern,
+        /// draws a single shortened dash (no overflow into reverse direction —
+        /// this was a bug in the original DrawDashedHBond, now fixed).
+        ///
+        /// Used by:
+        /// - H-bond dashed lines (DrawDashedHBond)
+        /// - Short contact lines (DrawDashedContactLine)
+        /// - Measurement dashed lines (DrawDashedLine3D)
+        ///
+        /// ⚠️ The caller is responsible for setting _effectCache material
+        /// (color, alpha, specular) before calling this method.
+        /// </summary>
+        /// <param name="start">Start point in world space.</param>
+        /// <param name="end">End point in world space.</param>
+        /// <param name="scaleRotate">Camera scale-rotate-translate matrix.</param>
+        /// <param name="thickness">Rod radius (in Å).</param>
+        /// <param name="dashLength">Length of each dash (in Å). Must be > 0.01.</param>
+        /// <param name="gapLength">Length of each gap (in Å). Must be > 0.01.</param>
         private void DrawDashedRodSegment(
             Vector3 start,
             Vector3 end,
@@ -136,7 +136,7 @@ namespace Tal.DrawMethods
 
             direction.Normalize();
 
- // ═══ Guard: clamp dash/gap to safe minimums ═══
+            // ═══ Guard: clamp dash/gap to safe minimums ═══
             if (dashLength < 0.01f) dashLength = 0.01f;
             if (gapLength < 0.01f) gapLength = 0.01f;
 
@@ -144,7 +144,7 @@ namespace Tal.DrawMethods
             int fullSegments = (int)(totalLength / patternLength);
             float remaining = totalLength - fullSegments * patternLength;
 
- // ═══ Full dash-gap patterns ═══
+            // ═══ Full dash-gap patterns ═══
             for (int i = 0; i < fullSegments; i++)
             {
                 float startT = i * patternLength / totalLength;
@@ -157,9 +157,9 @@ namespace Tal.DrawMethods
                 DrawRodSegment(p1, p2, scaleRotate, thickness);
             }
 
- // ═══ Final partial dash (only if remaining space exists) ═══
- // ⚠️ BUG FIX: original DrawDashedHBond did not check endT > startT,
- // which could produce a reversed segment for very short lines.
+            // ═══ Final partial dash (only if remaining space exists) ═══
+            // ⚠️ BUG FIX: original DrawDashedHBond did not check endT > startT,
+            // which could produce a reversed segment for very short lines.
             if (remaining > 0)
             {
                 float startT = fullSegments * patternLength / totalLength;

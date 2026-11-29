@@ -27,7 +27,7 @@ namespace Tal
         {
             ApplicationConfiguration.Initialize();
 
- // File association registration — idempotent, once per session
+            // File association registration — idempotent, once per session
             try
             {
                 MainForm.EnsureFileAssociations();
@@ -38,7 +38,7 @@ namespace Tal
                     $"[Program] EnsureFileAssociations failed: {ex.Message}");
             }
 
- // Extract existing files from arguments (handles "C:\x\y.cif" and C:\x\y.cif)
+            // Extract existing files from arguments (handles "C:\x\y.cif" and C:\x\y.cif)
             var startupFiles = ExtractExistingFiles(args);
 
             if (startupFiles.Count > 0)
@@ -48,9 +48,9 @@ namespace Tal
                     string.Join(", ", startupFiles));
             }
 
- // ═══════════════════════════════════════════════════════════
- // SINGLE INSTANCE — Mutex
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // SINGLE INSTANCE — Mutex
+            // ═══════════════════════════════════════════════════════════
             bool isFirstInstance;
             using var mutex = new Mutex(true, MUTEX_NAME, out isFirstInstance);
 
@@ -60,24 +60,24 @@ namespace Tal
                     "[Program] Another instance is running — sending files and exiting");
 
                 SendFilesToRunningInstance(startupFiles);
-                return;   // ⭐ NIE otwieraj drugiego okna
+                return;   // ⭐ Do NOT open a second window
             }
 
- // ═══════════════════════════════════════════════════════════
- // FIRST PROCESS — starts the pipe server (listens for subsequent files)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // FIRST PROCESS — starts the pipe server (listens for subsequent files)
+            // ═══════════════════════════════════════════════════════════
             StartPipeServer();
 
- // ═══════════════════════════════════════════════════════════
- // SPLASH
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // SPLASH
+            // ═══════════════════════════════════════════════════════════
             try
             {
+                // The splash runs its own message loop (so the loading dots animate) and closes
+                // itself after SplashForm.DisplayMs (2 s). Until 3.7.6 it was shown for 1.5 s
+                // with Thread.Sleep, which blocked the UI thread and froze the dots.
                 using var splash = new SplashForm();
-                splash.Show();
-                Application.DoEvents();
-                System.Threading.Thread.Sleep(1500);
-                splash.Close();
+                Application.Run(splash);
             }
             catch (Exception ex)
             {
@@ -89,9 +89,9 @@ namespace Tal
                     MessageBoxIcon.Warning);
             }
 
- // ═══════════════════════════════════════════════════════════
- // MAIN FORM
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // MAIN FORM
+            // ═══════════════════════════════════════════════════════════
             try
             {
                 Application.Run(new MainForm(startupFiles));
@@ -107,10 +107,10 @@ namespace Tal
 
         #region Argument Parsing
 
- /// <summary>
- /// Extracts only existing files from args, normalises paths.
- /// Handles "C:\x\y.cif" (with quotes) and C:\x\y.cif (without).
- /// </summary>
+        /// <summary>
+        /// Extracts only existing files from args, normalises paths.
+        /// Handles "C:\x\y.cif" (with quotes) and C:\x\y.cif (without).
+        /// </summary>
         private static List<string> ExtractExistingFiles(string[] args)
         {
             var result = new List<string>();
@@ -128,7 +128,7 @@ namespace Tal
                     {
                         string fullPath = Path.GetFullPath(candidate);
 
- // deduplikacja (case-insensitive)
+                        // deduplication (case-insensitive)
                         bool dup = false;
                         foreach (var existing in result)
                         {
@@ -167,7 +167,7 @@ namespace Tal
         {
             if (files == null || files.Count == 0)
             {
- // Nothing to send — simply exit
+                // Nothing to send — simply exit
                 return;
             }
 
@@ -186,7 +186,7 @@ namespace Tal
                 foreach (var f in files)
                     writer.WriteLine(f);
 
- // Pusty wiersz jako terminator (serwer i tak przerwie after EOF)
+                // Empty line as terminator (the server stops after EOF anyway)
                 writer.WriteLine();
 
                 System.Diagnostics.Debug.WriteLine(
@@ -224,10 +224,10 @@ namespace Tal
 
         #region IPC — Server (first process listens)
 
- /// <summary>
- /// Starts a background thread that listens on the NamedPipe.
- /// Each connection = list of file paths to open.
- /// </summary>
+        /// <summary>
+        /// Starts a background thread that listens on the NamedPipe.
+        /// Each connection = list of file paths to open.
+        /// </summary>
         private static void StartPipeServer()
         {
             var thread = new System.Threading.Thread(PipeServerLoop)
@@ -280,15 +280,15 @@ namespace Tal
                     System.Diagnostics.Debug.WriteLine(
                         $"[Pipe] Server loop error: {ex.Message}");
 
- // Short pause to avoid busy-loop on persistent error
+                    // Short pause to avoid busy-loop on persistent error
                     System.Threading.Thread.Sleep(500);
                 }
             }
         }
 
- /// <summary>
- /// Calls OpenFileInternal on the MainForm UI thread.
- /// </summary>
+        /// <summary>
+        /// Calls OpenFileInternal on the MainForm UI thread.
+        /// </summary>
         private static void DispatchToMainForm(string filePath)
         {
             var form = MainForm.Instance;
@@ -315,7 +315,7 @@ namespace Tal
 
                         form.OpenFileInternal(filePath);
 
- // Bring the window to the front
+                        // Bring the window to the front
                         if (form.WindowState == FormWindowState.Minimized)
                             form.WindowState = FormWindowState.Normal;
 

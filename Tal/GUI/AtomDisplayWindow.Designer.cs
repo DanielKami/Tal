@@ -16,7 +16,7 @@ namespace Tal.Forms
     {
         private System.ComponentModel.IContainer components = null;
 
-        // ⭐ DEKLARACJE KONTROLEK
+        // ⭐ CONTROL DECLARATIONS
         private Label _lblTitle;
 
         // ⭐ ROZMIARY KULEK
@@ -42,7 +42,7 @@ namespace Tal.Forms
 
         // ⭐ UNIT-CELL LINES
 
-        // ⭐ PARAMETRY ELIPSOID
+        // ⭐ ELLIPSOID PARAMETERS
         private GroupBox _grpEllipsoid;
         private CheckBox _chkEllipsoidDisks;
         private CheckBox _chkShowHydrogenIsoSpheres;
@@ -56,7 +56,7 @@ namespace Tal.Forms
         private TrackBar _trackEllipsoidBaseRadius;
         private Label _labelEllipsoidBaseRadiusValue;
 
-        // ⭐ PRZYCISKI
+        // ⭐ BUTTONS
         private Button _btnReset;
         private Button _btnApply;
         private Button _btnDefault;
@@ -382,7 +382,7 @@ namespace Tal.Forms
             // 
             // _grpEllipsoid
             // 
-            // ⭐ HEIGHT 245 (was 195) — 2 CheckBoxy + 3 TrackBars
+            // ⭐ HEIGHT 245 (was 195) — 2 CheckBoxes + 3 TrackBars
             _grpEllipsoid.Controls.Add(_chkShowHydrogenIsoSpheres);
             _grpEllipsoid.Controls.Add(_chkEllipsoidDisks);
             _grpEllipsoid.Controls.Add(_trackEllipsoidBaseRadius);

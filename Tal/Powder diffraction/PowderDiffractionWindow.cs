@@ -39,7 +39,7 @@ namespace Tal.Forms
 
         private bool _isUpdatingUI = false;
 
- // Kolory — used w Rendering.cs
+        // Colours — used in Rendering.cs
         internal static readonly GdiColor PlotBackground = GdiColor.White;
         internal static readonly GdiColor GridColor = GdiColor.FromArgb(230, 230, 235);
         internal static readonly GdiColor AxisColor = GdiColor.FromArgb(60, 60, 70);
@@ -59,17 +59,17 @@ namespace Tal.Forms
             _settings = new PowderDiffractionSettings();
             _peaks = new List<DiffractionPeak>();
 
- // Pobierz name pliku z molecule
+            // Get the file name from the molecule
             string fileName = !string.IsNullOrEmpty(_molecule.Name)
                 ? Path.GetFileNameWithoutExtension(_molecule.Name)
                 : "Untitled";
 
             this.Text = $"Diffraction Pattern - {fileName}";
 
- // Set default values
+            // Set default values
             chkShowDScale.Checked = false;
             chkShowBackground.Checked = true;
-            numericResolution.Value = 2;
+            numericResolution.Value = PowderDiffractionSettings.DefaultProfileResolution;
 
             // This control only sets how densely the drawn curve is sampled. It is NOT the
             // instrumental resolution and does not change the calculated peaks in any way.
@@ -106,7 +106,7 @@ namespace Tal.Forms
 
         private void WireEvents()
         {
- // Kontrolki
+            // Controls
             numericMinTheta.ValueChanged += (s, e) =>
             {
                 _settings.MinTwoTheta = (double)numericMinTheta.Value;
@@ -170,15 +170,13 @@ namespace Tal.Forms
                 CalculatePattern();
             };
 
- // Mysz
-            panelPlot.MouseDown += PanelPlot_MouseDown;
-            panelPlot.MouseMove += PanelPlot_MouseMove;
-            panelPlot.MouseUp += PanelPlot_MouseUp;
+            // Mouse (MouseDown / MouseMove / MouseUp / MouseLeave are subscribed in the Designer;
+            // until 3.7.6 the first three were subscribed here too and ran twice per event)
             panelPlot.MouseWheel += PanelPlot_MouseWheel;
             panelPlot.DoubleClick += PanelPlot_DoubleClick;
             panelPlot.MouseEnter += (s, e) => panelPlot.Focus();
 
- // Przyciski
+            // Buttons
             btnExport.Click += BtnExport_Click;
             btnCopy.Click += BtnCopy_Click;
         }
@@ -470,8 +468,7 @@ namespace Tal.Forms
 
                 if (version != _calcVersion || IsDisposed) return;   // superseded by a newer request
 
-                engine.ApplyCorrections(peaks);
-                _peaks = peaks.OrderBy(p => p.TwoTheta).ToList();
+                _peaks = peaks;   // CalculatePeaks already returns them sorted by 2θ (then by intensity)
 
                 toolTip.SetToolTip(labelStatus, string.Empty);
                 _unsupportedWarningShownFor = null;

@@ -10,59 +10,59 @@ using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 
-namespace Tal.Core.PowderDiffraction
+namespace Tal.Planes
 {
- /// <summary>
- /// Provides geometry calculations for crystallographic planes
- /// (hkl planes and mean planes).
- /// </summary>
+    /// <summary>
+    /// Provides geometry calculations for crystallographic planes
+    /// (hkl planes and mean planes).
+    /// </summary>
     public static class PlaneGeometry
     {
         #region HKL Intercepts
 
- /// <summary>
- /// Computes the corner points of a crystal plane (hkl) in FRACTIONAL coordinates.
- /// 
- /// The plane equation is: h·x + k·y + l·z = 1
- /// 
- /// Three cases are handled depending on how many Miller indices are zero:
- /// 
- /// 1. Zero non-zero indices (all zero) - invalid, returns empty list.
- /// 
- /// 2. ONE non-zero index (2 zeros) - the plane is a CELL FACE perpendicular
- /// to that axis. Example: (1 0 0) is the wall at x = 1/1 = 1.
- /// Returns 4 corners of that face.
- /// 
- /// 3. TWO non-zero indices (1 zero) - the plane is PARALLEL to the axis with
- /// the zero index and cuts the other two axes. Example: (1 1 0) is
- /// parallel to Z and cuts X at 1, Y at 1.
- /// Returns 4 corners (an edge swept along the parallel axis).
- /// 
- /// 4. THREE non-zero indices (0 zeros) - general case, plane cuts all 3 axes.
- /// Returns 3 intercept points with the axes.
- /// </summary>
+        /// <summary>
+        /// Computes the corner points of a crystal plane (hkl) in FRACTIONAL coordinates.
+        /// 
+        /// The plane equation is: h·x + k·y + l·z = 1
+        /// 
+        /// Three cases are handled depending on how many Miller indices are zero:
+        /// 
+        /// 1. Zero non-zero indices (all zero) - invalid, returns empty list.
+        /// 
+        /// 2. ONE non-zero index (2 zeros) - the plane is a CELL FACE perpendicular
+        /// to that axis. Example: (1 0 0) is the wall at x = 1/1 = 1.
+        /// Returns 4 corners of that face.
+        /// 
+        /// 3. TWO non-zero indices (1 zero) - the plane is PARALLEL to the axis with
+        /// the zero index and cuts the other two axes. Example: (1 1 0) is
+        /// parallel to Z and cuts X at 1, Y at 1.
+        /// Returns 4 corners (an edge swept along the parallel axis).
+        /// 
+        /// 4. THREE non-zero indices (0 zeros) - general case, plane cuts all 3 axes.
+        /// Returns 3 intercept points with the axes.
+        /// </summary>
         public static List<Vector3> GetHKLIntercepts(int h, int k, int l)
         {
- // Count how many indices are zero
+            // Count how many indices are zero
             int zeroCount = 0;
             if (h == 0) zeroCount++;
             if (k == 0) zeroCount++;
             if (l == 0) zeroCount++;
 
- // ─────────────────────────────────────────────────────────────
- // Case 1: all indices are zero → invalid plane
- // ─────────────────────────────────────────────────────────────
+            // ─────────────────────────────────────────────────────────────
+            // Case 1: all indices are zero → invalid plane
+            // ─────────────────────────────────────────────────────────────
             if (zeroCount == 3)
             {
                 return new List<Vector3>();
             }
 
- // ─────────────────────────────────────────────────────────────
- // Case 2: exactly ONE non-zero index → plane is a CELL FACE
- // ─────────────────────────────────────────────────────────────
+            // ─────────────────────────────────────────────────────────────
+            // Case 2: exactly ONE non-zero index → plane is a CELL FACE
+            // ─────────────────────────────────────────────────────────────
             if (zeroCount == 2)
             {
- // (h 0 0) → wall perpendicular to X at x = 1/h
+                // (h 0 0) → wall perpendicular to X at x = 1/h
                 if (h != 0 && k == 0 && l == 0)
                 {
                     float x = 1.0f / h;
@@ -75,7 +75,7 @@ namespace Tal.Core.PowderDiffraction
                     };
                 }
 
- // (0 k 0) → wall perpendicular to Y at y = 1/k
+                // (0 k 0) → wall perpendicular to Y at y = 1/k
                 if (k != 0 && h == 0 && l == 0)
                 {
                     float y = 1.0f / k;
@@ -88,7 +88,7 @@ namespace Tal.Core.PowderDiffraction
                     };
                 }
 
- // (0 0 l) → wall perpendicular to Z at z = 1/l
+                // (0 0 l) → wall perpendicular to Z at z = 1/l
                 if (l != 0 && h == 0 && k == 0)
                 {
                     float z = 1.0f / l;
@@ -102,12 +102,12 @@ namespace Tal.Core.PowderDiffraction
                 }
             }
 
- // ─────────────────────────────────────────────────────────────
- // Case 3: exactly TWO non-zero indices → plane is PARALLEL to one axis
- // ─────────────────────────────────────────────────────────────
+            // ─────────────────────────────────────────────────────────────
+            // Case 3: exactly TWO non-zero indices → plane is PARALLEL to one axis
+            // ─────────────────────────────────────────────────────────────
             if (zeroCount == 1)
             {
- // (0 k l) → parallel to X axis, cuts Y at 1/k and Z at 1/l
+                // (0 k l) → parallel to X axis, cuts Y at 1/k and Z at 1/l
                 if (h == 0 && k != 0 && l != 0)
                 {
                     float y0 = 1.0f / k;
@@ -121,7 +121,7 @@ namespace Tal.Core.PowderDiffraction
                     };
                 }
 
- // (h 0 l) → parallel to Y axis, cuts X at 1/h and Z at 1/l
+                // (h 0 l) → parallel to Y axis, cuts X at 1/h and Z at 1/l
                 if (k == 0 && h != 0 && l != 0)
                 {
                     float x0 = 1.0f / h;
@@ -135,7 +135,7 @@ namespace Tal.Core.PowderDiffraction
                     };
                 }
 
- // (h k 0) → parallel to Z axis, cuts X at 1/h and Y at 1/k
+                // (h k 0) → parallel to Z axis, cuts X at 1/h and Y at 1/k
                 if (l == 0 && h != 0 && k != 0)
                 {
                     float x0 = 1.0f / h;
@@ -150,10 +150,10 @@ namespace Tal.Core.PowderDiffraction
                 }
             }
 
- // ─────────────────────────────────────────────────────────────
- // Case 4: general case (all indices non-zero) → plane cuts all 3 axes
- // Returns 3 intercept points.
- // ─────────────────────────────────────────────────────────────
+            // ─────────────────────────────────────────────────────────────
+            // Case 4: general case (all indices non-zero) → plane cuts all 3 axes
+            // Returns 3 intercept points.
+            // ─────────────────────────────────────────────────────────────
             return new List<Vector3>
             {
                 new Vector3(1.0f / h, 0, 0),
@@ -166,27 +166,27 @@ namespace Tal.Core.PowderDiffraction
 
         #region Rectangle Builder
 
- /// <summary>
- /// Builds 4 corners of a rectangle lying in a plane defined by
- /// (center, normal). The rectangle has half-side length equal to `size`.
- /// 
- /// Algorithm:
- /// 1. Pick an arbitrary helper vector not parallel to the normal.
- /// 2. Compute two orthonormal basis vectors (u, v) inside the plane.
- /// 3. Return corners at center ± u·size ± v·size.
- /// </summary>
+        /// <summary>
+        /// Builds 4 corners of a rectangle lying in a plane defined by
+        /// (center, normal). The rectangle has half-side length equal to `size`.
+        /// 
+        /// Algorithm:
+        /// 1. Pick an arbitrary helper vector not parallel to the normal.
+        /// 2. Compute two orthonormal basis vectors (u, v) inside the plane.
+        /// 3. Return corners at center ± u·size ± v·size.
+        /// </summary>
         public static Vector3[] BuildRectangle(Vector3 center, Vector3 normal, float size)
         {
             normal.Normalize();
 
- // Pick a helper vector that is not parallel to the normal
+            // Pick a helper vector that is not parallel to the normal
             Vector3 helper = Math.Abs(normal.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
 
- // Build an orthonormal basis (u, v) inside the plane
+            // Build an orthonormal basis (u, v) inside the plane
             Vector3 u = Vector3.Normalize(Vector3.Cross(normal, helper));
             Vector3 v = Vector3.Normalize(Vector3.Cross(normal, u));
 
- // 4 corners in counter-clockwise order (as seen from +normal)
+            // 4 corners in counter-clockwise order (as seen from +normal)
             Vector3[] corners = new Vector3[4];
             corners[0] = center - u * size - v * size; // bottom-left
             corners[1] = center + u * size - v * size; // bottom-right
@@ -200,24 +200,24 @@ namespace Tal.Core.PowderDiffraction
 
         #region HKL Plane Calculator
 
- /// <summary>
- /// Computes the geometry of a crystal plane (hkl) in CARTESIAN coordinates.
- /// 
- /// Important convention (matching Molecule.PrepareUnitCell):
- /// U = Matrix.Transpose(fracToCart)
- /// p_cart = Vector3.Transform(p_frac, U)
- /// p_cart -= moleculeShift
- /// 
- /// The `moleculeShift` argument can be Vector3.Zero if the caller wants
- /// raw Cartesian coordinates (without centering). This is the case for
- /// PlanePropertiesWindow, which stores the plane WITHOUT shift so that
- /// Draw can apply the CURRENT shift at draw time.
- /// 
- /// After this method:
- /// - plane.Center = geometric center of the plane (Cartesian, -shift)
- /// - plane.Corners = 4 corners of the rectangle (Cartesian, -shift)
- /// - plane.A/B/C/D = plane equation coefficients
- /// </summary>
+        /// <summary>
+        /// Computes the geometry of a crystal plane (hkl) in CARTESIAN coordinates.
+        /// 
+        /// Important convention (matching Molecule.PrepareUnitCell):
+        /// U = Matrix.Transpose(fracToCart)
+        /// p_cart = Vector3.Transform(p_frac, U)
+        /// p_cart -= moleculeShift
+        /// 
+        /// The `moleculeShift` argument can be Vector3.Zero if the caller wants
+        /// raw Cartesian coordinates (without centering). This is the case for
+        /// PlanePropertiesWindow, which stores the plane WITHOUT shift so that
+        /// Draw can apply the CURRENT shift at draw time.
+        /// 
+        /// After this method:
+        /// - plane.Center = geometric center of the plane (Cartesian, -shift)
+        /// - plane.Corners = 4 corners of the rectangle (Cartesian, -shift)
+        /// - plane.A/B/C/D = plane equation coefficients
+        /// </summary>
         public static void CalculateHKLPlane(
             CrystalPlane plane,
             Matrix fracToCart,
@@ -227,17 +227,17 @@ namespace Tal.Core.PowderDiffraction
             var interceptsFrac = GetHKLIntercepts(plane.H, plane.K, plane.L);
             if (interceptsFrac.Count < 3)
             {
- // Invalid plane - nothing to do
+                // Invalid plane - nothing to do
                 plane.Corners = new Vector3[4];
                 plane.Center = Vector3.Zero;
                 return;
             }
 
- // ⭐ Transpose - same convention as Molecule.PrepareUnitCell
- // and Molecule.Calculate_SymmetryAtoms3D
+            // ⭐ Transpose - same convention as Molecule.PrepareUnitCell
+            // and Molecule.Calculate_SymmetryAtoms3D
             Matrix U = Matrix.Transpose(fracToCart);
 
- // Convert fractional intercepts to Cartesian and apply shift
+            // Convert fractional intercepts to Cartesian and apply shift
             var interceptsCart = new List<Vector3>(interceptsFrac.Count);
             foreach (var p in interceptsFrac)
             {
@@ -246,21 +246,21 @@ namespace Tal.Core.PowderDiffraction
                 interceptsCart.Add(cart);
             }
 
- // Compute the plane normal from the geometric points
- // (cross product of two edge vectors)
+            // Compute the plane normal from the geometric points
+            // (cross product of two edge vectors)
             Vector3 v1 = interceptsCart[1] - interceptsCart[0];
             Vector3 v2 = interceptsCart[2] - interceptsCart[0];
             Vector3 normal = Vector3.Cross(v1, v2);
 
             if (normal.LengthSquared() < 1e-9f)
             {
- // Degenerate case - fall back to Z axis
+                // Degenerate case - fall back to Z axis
                 normal = Vector3.UnitZ;
             }
             normal.Normalize();
 
- // ⭐ If we already have 4 corners (face or edge case),
- // use them directly. Otherwise build a rectangle around the center.
+            // ⭐ If we already have 4 corners (face or edge case),
+            // use them directly. Otherwise build a rectangle around the center.
             if (interceptsCart.Count == 4)
             {
                 plane.Corners = interceptsCart.ToArray();
@@ -269,7 +269,7 @@ namespace Tal.Core.PowderDiffraction
             }
             else
             {
- // General case - 3 intercepts, build a nice rectangle
+                // General case - 3 intercepts, build a nice rectangle
                 Vector3 center = (interceptsCart[0] + interceptsCart[1] + interceptsCart[2]) / 3f;
                 plane.Center = center;
                 plane.Corners = BuildRectangle(center, normal, size);
@@ -277,7 +277,7 @@ namespace Tal.Core.PowderDiffraction
 
             plane.Size = size;
 
- // Store plane equation coefficients: Ax + By + Cz + D = 0
+            // Store plane equation coefficients: Ax + By + Cz + D = 0
             plane.A = normal.X;
             plane.B = normal.Y;
             plane.C = normal.Z;
@@ -288,29 +288,29 @@ namespace Tal.Core.PowderDiffraction
 
         #region Plane Intersection
 
- /// <summary>
- /// Calculates linię przecięcia dwóch planes (precyzyjnie).
- /// 
- /// Punkt referencyjny = centre odcinka, which leży w OBU rectanglech.
- /// Length = dokładnie length tego odcinka.
- /// 
- /// Algorytm:
- /// 1. Kierunek linii = n1 × n2
- /// 2. Punkt startowy = Newton iterations
- /// 3. Find zakres t, w którym linia jest w prostokącie 1 (rzut 2D)
- /// 4. To samo for rectangle 2
- /// 5. Przecięcie zakresów → [t_min, t_max]
- /// 6. Wynik: punkt = point + t_mid * dir, length = (t_max - t_min) / 2
- /// </summary>
+        /// <summary>
+        /// Calculates the intersection line of two planes (precisely).
+        /// 
+        /// Reference point = centre of the segment, which lies in BOTH rectangles.
+        /// Length = exactly the length of that segment.
+        /// 
+        /// Algorithm:
+        /// 1. Kierunek linii = n1 × n2
+        /// 2. Starting point = Newton iterations
+        /// 3. Find the range of t in which the line lies in rectangle 1 (2D projection)
+        /// 4. The same for rectangle 2
+        /// 5. Intersection of the ranges → [t_min, t_max]
+        /// 6. Result: point = point + t_mid * dir, length = (t_max - t_min) / 2
+        /// </summary>
         public static PlaneIntersection ComputeIntersection(CrystalPlane p1, CrystalPlane p2)
         {
             var result = new PlaneIntersection();
 
             if (p1 == null || p2 == null) return result;
 
- // ═══════════════════════════════════════════════════════════════
- // 1. Kierunek linii = n1 × n2
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // 1. Kierunek linii = n1 × n2
+            // ═══════════════════════════════════════════════════════════════
 
             Vector3 n1 = new Vector3((float)p1.A, (float)p1.B, (float)p1.C);
             Vector3 n2 = new Vector3((float)p2.A, (float)p2.B, (float)p2.C);
@@ -328,25 +328,25 @@ namespace Tal.Core.PowderDiffraction
 
             if (dirLen < 1e-6f)
             {
- // Płaszczyzny równoległe
+                // Parallel planes
                 return result;
             }
 
             dir /= dirLen;
- // dir *= -1; // Odwróć kierunek, to był zgodny z konwencją (zwykle w bottom)
+            // dir *= -1; // Flip the direction to follow the convention (usually downwards)
             result.Direction = dir;
 
- // ═══════════════════════════════════════════════════════════════
- // 2. Punkt startowy (Newton iterations)
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // 2. Starting point (Newton iterations)
+            // ═══════════════════════════════════════════════════════════════
 
             Vector3 guess = (p1.Center + p2.Center) * 0.5f;
 
- // Krok 1: translate na planesę 1
+            // Step 1: project onto plane 1
             float d1_shifted = SignedDistanceToPlane(guess, p1);
             guess -= n1 * d1_shifted;
 
- // Krok 2: translate na planesę 2
+            // Step 2: project onto plane 2
             Vector3 n2_projected = n2 - Vector3.Dot(n2, n1) * n1;
             float n2_proj_len = n2_projected.Length();
 
@@ -361,21 +361,21 @@ namespace Tal.Core.PowderDiffraction
 
             guess -= n2_projected * (d2_shifted / n2_dot);
 
- // Krok 3: still raz na planesę 1 (for dokładności)
+            // Step 3: once more onto plane 1 (for accuracy)
             float d1_final = SignedDistanceToPlane(guess, p1);
             guess -= n1 * d1_final;
 
             Vector3 pointOnLine = guess;
 
- // ═══════════════════════════════════════════════════════════════
- // 3. Precyzyjne wyznaczenie zakresu t (przecięcie prostoangleów)
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // 3. Precise determination of the t range (intersection of the rectangles)
+            // ═══════════════════════════════════════════════════════════════
 
             float tMin, tMax;
 
             if (!TryComputeRectangleRange(p1, pointOnLine, dir, out tMin, out tMax))
             {
- // Fallback: planesa 1 nie ma prawidłowych corners
+                // Fallback: plane 1 has no valid corners
                 result.Point = pointOnLine;
                 result.HalfLength = ComputeIntersectionHalfLength(p1, p2);
                 return result;
@@ -389,22 +389,22 @@ namespace Tal.Core.PowderDiffraction
                 return result;
             }
 
- // Przecięcie zakresów
+            // Intersection of the ranges
             float tStart = Math.Max(tMin, tMin2);
             float tEnd = Math.Min(tMax, tMax2);
 
             if (tEnd < tStart)
             {
- // Linia exists ale nie przechodzi przez OBA prostoangley razem
- // Fallback: użyj poprzedniej metody (bounding box)
+                // The line exists but does not pass through BOTH rectangles together
+                // Fallback: use the previous method (bounding box)
                 result.Point = pointOnLine;
                 result.HalfLength = ComputeIntersectionHalfLength(p1, p2);
                 return result;
             }
 
- // ═══════════════════════════════════════════════════════════════
- // 4. Wyznacz punkt środkowy i length
- // ═══════════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════════
+            // 4. Determine the midpoint and the length
+            // ═══════════════════════════════════════════════════════════════
 
             float tMid = (tStart + tEnd) * 0.5f;
             float halfLen = (tEnd - tStart) * 0.5f;
@@ -415,17 +415,17 @@ namespace Tal.Core.PowderDiffraction
             return result;
         }
 
- /// <summary>
- /// Calculates zakres parameteru t, w którym linia (pointOnLine + t·dir)
- /// leży wewnątrz rectangle planes.
- /// 
- /// Metoda: rzut linii na lokalny system 2D rectangle (u, v),
- /// potem klasyczne przecięcie prostej z AABB (axis-aligned bounding box).
- /// 
- /// Zakres u, v jest wyliczany z min/max after WSZYSTKICH 4 corners —
- /// dzięki temu works for each order corners (prostoangle,
- /// dowolny czworoangle, hkl face, hkl edge).
- /// </summary>
+        /// <summary>
+        /// Calculates the range of the parameter t in which the line (pointOnLine + t·dir)
+        /// lies inside the plane's rectangle.
+        /// 
+        /// Method: project the line onto the local 2D frame of the rectangle (u, v),
+        /// then the classic intersection of a line with an AABB (axis-aligned bounding box).
+        /// 
+        /// The u, v range is computed from the min/max over ALL 4 corners —
+        /// thanks to this it works for any corner order (rectangle,
+        /// any quadrilateral, hkl face, hkl edge).
+        /// </summary>
         private static bool TryComputeRectangleRange(
             CrystalPlane plane,
             Vector3 pointOnLine,
@@ -457,8 +457,8 @@ namespace Tal.Core.PowderDiffraction
 
             Vector3 center = plane.Center;
 
- // ⭐ Policz zakres u, v after all 4 corners
- // (for bezpieczeństwa — niezależnie od order)
+            // ⭐ Compute the u, v range over all 4 corners
+            // (for safety — regardless of the order)
             float minU = float.MaxValue, maxU = float.MinValue;
             float minV = float.MaxValue, maxV = float.MinValue;
 
@@ -473,7 +473,7 @@ namespace Tal.Core.PowderDiffraction
                 if (pv > maxV) maxV = pv;
             }
 
- // Rzut linii na lokalny system (u, v)
+            // Project the line onto the local frame (u, v)
             Vector3 startVec = pointOnLine - center;
 
             float start_u = Vector3.Dot(startVec, u);
@@ -482,13 +482,13 @@ namespace Tal.Core.PowderDiffraction
             float dir_u = Vector3.Dot(dir, u);
             float dir_v = Vector3.Dot(dir, v);
 
- // --- Oś U ---
+            // --- U axis ---
             if (Math.Abs(dir_u) < 1e-9f)
             {
- // Linia równoległa do osi V — u must be w zakresie
+                // Line parallel to the V axis — u must lie within the range
                 if (start_u < minU || start_u > maxU)
                     return false;
- // u nie ogranicza t
+                    // u does not limit t
             }
             else
             {
@@ -498,7 +498,7 @@ namespace Tal.Core.PowderDiffraction
                 tMax = Math.Min(tMax, Math.Max(t1, t2));
             }
 
- // --- Oś V ---
+            // --- V axis ---
             if (Math.Abs(dir_v) < 1e-9f)
             {
                 if (start_v < minV || start_v > maxV)
@@ -515,10 +515,10 @@ namespace Tal.Core.PowderDiffraction
             return tMax >= tMin;
         }
 
- /// <summary>
- /// Odległość punktu od planes (ze znakiem).
- /// Dodatnia = punkt after stronie normalnej, ujemna = after przeciwnej.
- /// </summary>
+        /// <summary>
+        /// Signed distance of a point from the plane.
+        /// Positive = point on the side of the normal, negative = on the opposite side.
+        /// </summary>
         private static float SignedDistanceToPlane(Vector3 point, CrystalPlane plane)
         {
             Vector3 n = new Vector3((float)plane.A, (float)plane.B, (float)plane.C);
@@ -531,11 +531,11 @@ namespace Tal.Core.PowderDiffraction
             return Vector3.Dot(n, point) + d;
         }
 
- /// <summary>
- /// Fallback: length pół-odcinka na podstawie bounding-boxów planes.
- /// Used when precyzyjne obliczenie nie jest możliwe
- /// (np. no corners, or prostoangley nie przecinają wzdłuż linii).
- /// </summary>
+        /// <summary>
+        /// Fallback: half-segment length from the bounding boxes of the planes.
+        /// Used when the precise calculation is not possible
+        /// (e.g. no corners, or the rectangles do not intersect along the line).
+        /// </summary>
         private static float ComputeIntersectionHalfLength(CrystalPlane p1, CrystalPlane p2)
         {
             if (p1.Corners == null || p1.Corners.Length < 4) return 15f;

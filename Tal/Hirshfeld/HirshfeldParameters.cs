@@ -14,10 +14,10 @@ namespace Tal.Hirshfeld
 {
     #region AtomStoParams
 
- /// <summary>
- /// ⭐ Parametry density STO for atom (referencja do LUT).
- /// Used when we have the STO database (sto_atoms_neutral.json).
- /// </summary>
+    /// <summary>
+    /// ⭐ STO density parameters for the atom (reference to the LUT).
+    /// Used when we have the STO database (sto_atoms_neutral.json).
+    /// </summary>
     public readonly struct AtomStoParams
     {
         public readonly StoDensityLut Lut;
@@ -51,7 +51,7 @@ namespace Tal.Hirshfeld
             return Lut.SampleSq(d2);
         }
 
- /// <summary>Najszybsza version — when znamy already d².</summary>
+        /// <summary>Fastest version — when d² is already known.</summary>
         public float EvaluateD2(float d2)
         {
             if (Lut == null) return 0f;
@@ -64,9 +64,9 @@ namespace Tal.Hirshfeld
 
     #region AtomGaussParams
 
- /// <summary>
- /// Parametry gaussowskie density elektronewj atom.
- /// </summary>
+    /// <summary>
+    /// Gaussian electron-density parameters of the atom.
+    /// </summary>
     public readonly struct AtomGaussParams
     {
         public readonly bool IsAnisotropic;
@@ -151,30 +151,30 @@ namespace Tal.Hirshfeld
 
     #endregion
 
- /// <summary>
- /// Builder of Gaussian parameters from atoms.
- /// </summary>
+    /// <summary>
+    /// Builder of Gaussian parameters from atoms.
+    /// </summary>
     public static class HirshfeldParameters
     {
- // ═══════════════════════════════════════════════════════════════
- // KONFIGURACJA
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // CONFIGURATION
+        // ═══════════════════════════════════════════════════════════════
 
- /// <summary>
- /// ⭐ Cutoff for zbierania neighbours (outer atoms).
- ///
- /// v4: 10 → 15 Å.
- /// Increased so that more outer atoms enter rho_outer
- /// → better discrimination of w(r) at contact sites
- /// → ostrzejsza surface Hirshfelda.
- ///
- /// Also used as a cutoff for Gaussians (cutoff = CUT_OFF * sigma).
- /// </summary>
+        /// <summary>
+        /// ⭐ Cutoff for collecting neighbours (outer atoms).
+        ///
+        /// v4: 10 → 15 Å.
+        /// Increased so that more outer atoms enter rho_outer
+        /// → better discrimination of w(r) at contact sites
+        /// → sharper Hirshfeld surface.
+        ///
+        /// Also used as a cutoff for Gaussians (cutoff = CUT_OFF * sigma).
+        /// </summary>
         public const float CUT_OFF = 15f;
 
- // ═══════════════════════════════════════════════════════════════
- // BUILD
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // BUILD
+        // ═══════════════════════════════════════════════════════════════
 
         #region BuildFromAtom
 

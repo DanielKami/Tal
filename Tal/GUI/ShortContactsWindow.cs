@@ -13,7 +13,7 @@ namespace Tal.Forms
     public partial class ShortContactsWindow : DockContent
     {
         // ============================================================
-        // KONSTRUKTOR
+        // CONSTRUCTOR
         // ============================================================
 
         public ShortContactsWindow()
@@ -33,12 +33,12 @@ namespace Tal.Forms
             this._btnOk.Click += BtnOk_Click;
             this._btnCancel.Click += BtnCancel_Click;
 
-            // ⭐ WCZYTAJ STAN Z FLAGS
+            // ⭐ LOAD STATE FROM FLAGS
             LoadFromFlags();
         }
 
         // ============================================================
-        // WCZYTAJ STAN Z FLAGS
+        // LOAD STATE FROM FLAGS
         // ============================================================
 
         private void LoadFromFlags()
@@ -58,7 +58,7 @@ namespace Tal.Forms
             this._chkIntramolecular.Checked = Flags.Instance.ShortContactsIntramolecular;
             this._chkSelectWholeMolecule.Checked = Flags.Instance.ShortContactsSelectWholeMolecule;
 
-            // ⭐ Zasubskrybuj zdarzenia z powrotem
+            // ⭐ Subscribe to the events again
             this._numVdwMinus.ValueChanged += NumVdwMinus_ValueChanged;
             this._rbFixedDistance.CheckedChanged += RbFixedDistance_CheckedChanged;
             this._rbVdwSum.CheckedChanged += RbVdwSum_CheckedChanged;
@@ -154,7 +154,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // METODY POMOCNICZE
+        // HELPER METHODS
         // ============================================================
 
         private void UpdateStatus()
@@ -163,7 +163,7 @@ namespace Tal.Forms
             string info = $"Mode: {mode}, ";
             if (Flags.Instance.ShortContactsUseVdwSum)
             {
-                info += $"Value: vdW sum (no minus)";  // ⭐ Informacja że numerek nie jest używany
+                info += $"Value: vdW sum (no minus)";  // ⭐ Note that the number is not used
             }
             else
             {
@@ -192,7 +192,6 @@ namespace Tal.Forms
             Flags.Instance.ShortContact = true;
             Flags.Instance.ShortContactsActive = true;
             Flags.Instance.VisualRevision++;   // ⭐ reset Progressive AA
-            Flags.Instance.MarkDirty();
 
             mainForm.FindAllShortContacts();
 

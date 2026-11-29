@@ -10,17 +10,17 @@ using Microsoft.Xna.Framework;
 
 namespace Tal.DrawMethods
 {
- /// <summary>
- /// Iteracyjny algorytm QuickHull 3D.
- /// Returns a list of triangles (indices into the input list) forming the surface
- /// convex hull. Triangles are oriented CCW when viewed from outside.
- /// </summary>
+    /// <summary>
+    /// Iterative QuickHull 3D algorithm.
+    /// Returns a list of triangles (indices into the input list) forming the surface
+    /// convex hull. Triangles are oriented CCW when viewed from outside.
+    /// </summary>
     public static class ConvexHull3D
     {
         private struct Face
         {
-            public int A, B, C;       // indeksy wierzchołków
-            public Vector3 Normal;    // normalna (outward)
+            public int A, B, C;       // vertex indices
+            public Vector3 Normal;    // normal (outward)
             public float D;           // plane: n·x + D = 0
             public bool Alive;
 
@@ -47,15 +47,15 @@ namespace Tal.DrawMethods
             public float Distance(Vector3 p) => Vector3.Dot(Normal, p) + D;
         }
 
- /// <summary>
- /// Returns convex hull triangles or null when fewer than 4 points / all coplanar.
- /// </summary>
+        /// <summary>
+        /// Returns convex hull triangles or null when fewer than 4 points / all coplanar.
+        /// </summary>
         public static List<(int, int, int)> Compute(List<Vector3> points)
         {
             int n = points.Count;
             if (n < 4) return null;
 
- // 1. Find skrajne punkty (min/max X, Y, Z) — 6 points
+            // 1. Find the extreme points (min/max X, Y, Z) — 6 points
             int iMinX = 0, iMaxX = 0, iMinY = 0, iMaxY = 0, iMinZ = 0, iMaxZ = 0;
             for (int i = 1; i < n; i++)
             {
@@ -67,7 +67,7 @@ namespace Tal.DrawMethods
                 if (points[i].Z > points[iMaxZ].Z) iMaxZ = i;
             }
 
- // 2. Find the pair of most distant points
+            // 2. Find the pair of most distant points
             int[] candidates = { iMinX, iMaxX, iMinY, iMaxY, iMinZ, iMaxZ };
             int p0 = 0, p1 = 1;
             float bestDist = 0;
@@ -86,7 +86,7 @@ namespace Tal.DrawMethods
                 }
             }
 
- // 3. Find the third point — farthest from line p0-p1
+            // 3. Find the third point — farthest from line p0-p1
             int p2 = -1;
             float bestArea = 0;
             Vector3 lineDir = points[p1] - points[p0];
@@ -105,7 +105,7 @@ namespace Tal.DrawMethods
             if (p2 < 0 || bestArea < 1e-6f)
                 return null;
 
- // 4. Find the fourth point — farthest from plane p0-p1-p2
+            // 4. Find the fourth point — farthest from plane p0-p1-p2
             Vector3 planeN = Vector3.Normalize(Vector3.Cross(
                 points[p1] - points[p0],
                 points[p2] - points[p0]));
@@ -124,15 +124,15 @@ namespace Tal.DrawMethods
             }
 
             if (p3 < 0 || bestDist4 < 1e-6f)
-                return null;   // wszystkie punkty współpłaszczyznowe
+                return null;   // all points coplanar
 
- // 5. Build the starting tetrahedron (4 faces)
+            // 5. Build the starting tetrahedron (4 faces)
             var faces = new List<Face>(64);
 
- // Check orientation and build 4 faces so normals are outward
+            // Check orientation and build 4 faces so normals are outward
             AddTetrahedron(faces, points, p0, p1, p2, p3);
 
- // 6. Iteracyjnie dodawaj punkty
+            // 6. Add points iteratively
             var assigned = new bool[n];
             assigned[p0] = assigned[p1] = assigned[p2] = assigned[p3] = true;
 
@@ -142,7 +142,7 @@ namespace Tal.DrawMethods
 
             while (outsidePoints.Count > 0)
             {
- // Find punkt poza hull
+                // Find a point outside the hull
                 int bestPt = -1;
                 int bestFace = -1;
                 float maxDist = 1e-6f;
@@ -162,9 +162,9 @@ namespace Tal.DrawMethods
                     }
                 }
 
-                if (bestPt < 0) break;   // wszystkie punkty wewnątrz
+                if (bestPt < 0) break;   // all points inside
 
- // Zbierz all faces visible z bestPt
+                // Collect all faces visible from bestPt
                 var visibleFaces = new List<int>();
                 for (int fi = 0; fi < faces.Count; fi++)
                 {
@@ -173,7 +173,7 @@ namespace Tal.DrawMethods
                         visibleFaces.Add(fi);
                 }
 
- // Find the "horizon" — edges between visible and invisible faces
+                // Find the "horizon" — edges between visible and invisible faces
                 var horizon = new List<(int, int)>();
                 foreach (int fi in visibleFaces)
                 {
@@ -184,13 +184,13 @@ namespace Tal.DrawMethods
                         int e0 = edges[e, 0];
                         int e1 = edges[e, 1];
 
- // Check whether the neighbouring face is visible
+                        // Check whether the neighbouring face is visible
                         bool neighborVisible = false;
                         foreach (int gi in visibleFaces)
                         {
                             if (gi == fi) continue;
                             var g = faces[gi];
- // Does g have edge e1->e0?
+                            // Does g have edge e1->e0?
                             if (g.A == e1 && g.B == e0 ||
                                 g.B == e1 && g.C == e0 ||
                                 g.C == e1 && g.A == e0)
@@ -207,7 +207,7 @@ namespace Tal.DrawMethods
                     }
                 }
 
- // Remove visible faces
+                // Remove visible faces
                 foreach (int fi in visibleFaces)
                 {
                     var f = faces[fi];
@@ -215,7 +215,7 @@ namespace Tal.DrawMethods
                     faces[fi] = f;
                 }
 
- // Add new faces z bestPt do horyzontu
+                // Add new faces from bestPt to the horizon
                 foreach (var (e0, e1) in horizon)
                 {
                     var newFace = new Face { A = e0, B = e1, C = bestPt, Alive = true };
@@ -223,11 +223,11 @@ namespace Tal.DrawMethods
                     faces.Add(newFace);
                 }
 
- // Remove bestPt z list
+                // Remove bestPt from the list
                 outsidePoints.Remove(bestPt);
             }
 
- // 7. Return live faces as triangles
+            // 7. Return live faces as triangles
             var result = new List<(int, int, int)>();
             foreach (var f in faces)
             {
@@ -238,24 +238,24 @@ namespace Tal.DrawMethods
             return result;
         }
 
- /// <summary>
- /// Builds 4 tetrahedron faces z poprawnymi normalnymi (outward).
- /// </summary>
+        /// <summary>
+        /// Builds 4 tetrahedron faces with correct (outward) normals.
+        /// </summary>
         private static void AddTetrahedron(List<Face> faces, List<Vector3> pts,
                                             int i0, int i1, int i2, int i3)
         {
- // Check znak orientacji i0,i1,i2,i3
+            // Check the orientation sign of i0,i1,i2,i3
             Vector3 n = Vector3.Cross(pts[i1] - pts[i0], pts[i2] - pts[i0]);
             float side = Vector3.Dot(n, pts[i3] - pts[i0]);
 
- // If i3 is "above" the plane — reverse order so faces are outward
+            // If i3 is "above" the plane — reverse order so faces are outward
             if (side > 0)
             {
- // i3 nad → replace i1 z i2
+                // i3 above → swap i1 with i2
                 (i1, i2) = (i2, i1);
             }
 
- // 4 tetrahedron faces
+            // 4 tetrahedron faces
             AddFace(faces, pts, i0, i1, i2);   // ABC
             AddFace(faces, pts, i0, i3, i1);   // A D B
             AddFace(faces, pts, i1, i3, i2);   // B D C

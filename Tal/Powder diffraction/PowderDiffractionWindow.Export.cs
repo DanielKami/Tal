@@ -8,7 +8,6 @@
 
 using System.Drawing.Imaging;
 using System.Text;
-using Tal.Core.PowderDiffraction;
 using GdiBitmap = System.Drawing.Bitmap;
 using GdiColor = System.Drawing.Color;
 using GdiPoint = System.Drawing.Point;
@@ -16,10 +15,10 @@ using GdiSize = System.Drawing.Size;
 
 namespace Tal.Forms
 {
- /// <summary>
- /// Eksport danych i obrazu for <see cref="PowderDiffractionWindow"/>:
- /// CSV, PNG, JPEG, BMP, clipboard.
- /// </summary>
+    /// <summary>
+    /// Data and image export for <see cref="PowderDiffractionWindow"/>:
+    /// CSV, PNG, JPEG, BMP, clipboard.
+    /// </summary>
     public partial class PowderDiffractionWindow
     {
         #region Export Entry Point
@@ -99,10 +98,13 @@ namespace Tal.Forms
                     var sb = new StringBuilder();
                     sb.AppendLine("# 2θ(°), d(Å), Q(Å⁻¹), h, k, l, Intensity, Multiplicity, |F|");
 
+                    // Invariant culture: with a comma decimal separator (e.g. pl-PL) the current-culture
+                    // numbers collided with the comma field separator and the CSV was unreadable.
+                    var inv = System.Globalization.CultureInfo.InvariantCulture;
                     foreach (var peak in _peaks)
                     {
-                        sb.AppendLine($"{peak.TwoTheta:F3},{peak.DSpacing:F4},{peak.Q:F4}," +
-                            $"{peak.H},{peak.K},{peak.L},{peak.Intensity:F2},{peak.Multiplicity},{peak.StructureFactor:F2}");
+                        sb.AppendLine(string.Create(inv,
+                            $"{peak.TwoTheta:F3},{peak.DSpacing:F4},{peak.Q:F4},{peak.H},{peak.K},{peak.L},{peak.Intensity:F2},{peak.Multiplicity},{peak.StructureFactor:F2}"));
                     }
 
                     File.WriteAllText(dialog.FileName, sb.ToString(), Encoding.UTF8);

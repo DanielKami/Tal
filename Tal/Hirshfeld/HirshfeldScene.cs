@@ -46,7 +46,7 @@ namespace Tal.Hirshfeld
         public int MoleculeId;
         public int SourceAsymIndex;
 
- // ⭐ v14: areas propagowane z CellAtom
+        // ⭐ v14: areas propagated from CellAtom
         public float Charge;
         public float Hydrophobicity;
     }
@@ -68,14 +68,14 @@ namespace Tal.Hirshfeld
 
         private readonly HirshfeldUnitCell _cell;
 
- // ⭐ Mutowalna kopia _cell.Atoms — z MoleculeId / IsHost
+        // ⭐ Mutable copy of _cell.Atoms — with MoleculeId / IsHost
         private List<HirshfeldUnitCell.CellAtom> _workingAtoms;
 
         private List<MoleculeFragment> _fragments;
         private readonly List<SceneAtom> _targetAtoms = new List<SceneAtom>();
         private readonly List<SceneAtom> _outerAtoms = new List<SceneAtom>();
 
- // ⭐ Dedup by atom identity (not by positions)
+        // ⭐ Dedup by atom identity (not by positions)
         private readonly HashSet<(int mol, int src, int op, int tx, int ty, int tz)>
             _seenIdentities = new HashSet<(int, int, int, int, int, int)>();
 
@@ -354,7 +354,7 @@ namespace Tal.Hirshfeld
                     Name = c.Name,
                     MoleculeId = c.MoleculeId,
                     SourceAsymIndex = c.SourceAsymIndex,
- // ⭐ v14
+                    // ⭐ v14
                     Charge = c.Charge,
                     Hydrophobicity = c.Hydrophobicity
                 });
@@ -474,7 +474,7 @@ namespace Tal.Hirshfeld
                             Name = src.Name,
                             MoleculeId = src.MoleculeId,
                             SourceAsymIndex = src.SourceAsymIndex,
- // ⭐ v14
+                            // ⭐ v14
                             Charge = src.Charge,
                             Hydrophobicity = src.Hydrophobicity
                         });

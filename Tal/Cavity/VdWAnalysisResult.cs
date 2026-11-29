@@ -15,14 +15,14 @@ using SysVector3 = System.Numerics.Vector3;
 
 namespace Tal.Cavity
 {
- // ============================================================
- // BASE RESULT CLASSES
- // ============================================================
+    // ============================================================
+    // BASE RESULT CLASSES
+    // ============================================================
 
- /// <summary>
- /// VdW analysis result for a single cavity at a given scale.
- /// Contains all geometric and electrostatic descriptors.
- /// </summary>
+    /// <summary>
+    /// VdW analysis result for a single cavity at a given scale.
+    /// Contains all geometric and electrostatic descriptors.
+    /// </summary>
     public class VdWAnalysisResult
     {
         public float VdWScale { get; set; }
@@ -53,13 +53,13 @@ namespace Tal.Cavity
         public HashSet<string> ChannelDirections { get; set; } = new HashSet<string>();
     }
 
- // ============================================================
- // GUEST MOLECULE
- // ============================================================
+    // ============================================================
+    // GUEST MOLECULE
+    // ============================================================
 
- /// <summary>
- /// Guest molecule definition with extended properties
- /// </summary>
+    /// <summary>
+    /// Guest molecule definition with extended properties
+    /// </summary>
     public class GuestMolecule
     {
         public string Name { get; set; }
@@ -98,13 +98,13 @@ namespace Tal.Cavity
         public override string ToString() => $"{Name} ({Formula}) - {Volume:F0} Å³";
     }
 
- // ============================================================
- // SPHERE PACKING RESULT
- // ============================================================
+    // ============================================================
+    // SPHERE PACKING RESULT
+    // ============================================================
 
- /// <summary>
- /// Result of sphere packing analysis within a cavity
- /// </summary>
+    /// <summary>
+    /// Result of sphere packing analysis within a cavity
+    /// </summary>
     public class SpherePackingResult
     {
         public int CavityId { get; set; }
@@ -126,9 +126,9 @@ namespace Tal.Cavity
         public float GetMaxGuestRadius() => EffectiveDiameter / 2f;
     }
 
- /// <summary>
- /// Single packed sphere
- /// </summary>
+    /// <summary>
+    /// Single packed sphere
+    /// </summary>
     public class PackedSphere
     {
         public int Index { get; set; }
@@ -142,9 +142,9 @@ namespace Tal.Cavity
         public float DistanceToCenter { get; set; }
     }
 
- /// <summary>
- /// Gas compatibility result
- /// </summary>
+    /// <summary>
+    /// Gas compatibility result
+    /// </summary>
     public class GasGuestResult
     {
         public string Name { get; set; }
@@ -161,9 +161,9 @@ namespace Tal.Cavity
         public bool IsDiffusionLimited { get; set; }
     }
 
- /// <summary>
- /// Solvent compatibility result with voxel cluster analysis
- /// </summary>
+    /// <summary>
+    /// Solvent compatibility result with voxel cluster analysis
+    /// </summary>
     public class SolventGuestResult
     {
         public string Name { get; set; }
@@ -182,9 +182,9 @@ namespace Tal.Cavity
         public float VoxelClusterMatch { get; set; }
     }
 
- // ============================================================
- // MAIN VDW ANALYSIS RESULTS CONTAINER
- // ============================================================
+    // ============================================================
+    // MAIN VDW ANALYSIS RESULTS CONTAINER
+    // ============================================================
 
     public partial class VdWAnalysisResults
     {
@@ -254,9 +254,9 @@ namespace Tal.Cavity
         }
     }
 
- // ============================================================
- // CAVITY TRACK DATA
- // ============================================================
+    // ============================================================
+    // CAVITY TRACK DATA
+    // ============================================================
 
     public class CavityTrackData
     {
@@ -284,9 +284,9 @@ namespace Tal.Cavity
         }
     }
 
- // ============================================================
- // CAVITY SNAPSHOT
- // ============================================================
+    // ============================================================
+    // CAVITY SNAPSHOT
+    // ============================================================
 
     public class CavitySnapshot
     {
@@ -320,9 +320,9 @@ namespace Tal.Cavity
         }
     }
 
- // ============================================================
- // CRITICAL EVENTS
- // ============================================================
+    // ============================================================
+    // CRITICAL EVENTS
+    // ============================================================
 
     public class CriticalEvent
     {
@@ -342,9 +342,9 @@ namespace Tal.Cavity
         }
     }
 
- // ============================================================
- // HOST-GUEST REPORT
- // ============================================================
+    // ============================================================
+    // HOST-GUEST REPORT
+    // ============================================================
 
     public class HostGuestReport
     {
@@ -393,14 +393,14 @@ namespace Tal.Cavity
         public string Summary { get; set; }
     }
 
- // ============================================================
- // CAVITY PATH STATS
- // ============================================================
+    // ============================================================
+    // CAVITY PATH STATS
+    // ============================================================
 
- /// <summary>
- /// Cavity path statistics container.
- /// Uses ChannelPathStatistics from Tal.Cavity namespace.
- /// </summary>
+    /// <summary>
+    /// Cavity path statistics container.
+    /// Uses ChannelPathStatistics from Tal.Cavity namespace.
+    /// </summary>
     public class CavityPathStats
     {
         public int CavityId { get; set; }
@@ -439,9 +439,9 @@ namespace Tal.Cavity
         }
     }
 
- // ============================================================
- // VDW ANALYSIS EXTENSIONS
- // ============================================================
+    // ============================================================
+    // VDW ANALYSIS EXTENSIONS
+    // ============================================================
 
     public static class VdWAnalysisExtensions
     {
@@ -605,15 +605,15 @@ namespace Tal.Cavity
         }
     }
 
- // ============================================================
- // GLOBAL VDW SCALE ANALYZER
- // ============================================================
+    // ============================================================
+    // GLOBAL VDW SCALE ANALYZER
+    // ============================================================
 
- /// <summary>
- /// Main VdW scale analyzer - performs cavity detection at multiple VdW scales
- /// and collects geometric, electrostatic, and channel data.
- /// Uses MarchingCubesMeshGenerator directly for mesh generation.
- /// </summary>
+    /// <summary>
+    /// Main VdW scale analyzer - performs cavity detection at multiple VdW scales
+    /// and collects geometric, electrostatic, and channel data.
+    /// Uses MarchingCubesMeshGenerator directly for mesh generation.
+    /// </summary>
     public static class VdWScaleAnalyzer
     {
         #region Constants
@@ -635,8 +635,6 @@ namespace Tal.Cavity
         private static CancellationTokenSource _cancellationTokenSource;
         private static int _totalSteps = 0;
         private static int _completedSteps = 0;
-
-        private static readonly object _logLock = new object();
 
         #endregion
 
@@ -666,38 +664,14 @@ namespace Tal.Cavity
 
         #region Private Logging
 
+        /// <summary>
+        /// Thread-safe log: the analysis runs on a worker thread, so it must not walk
+        /// Application.OpenForms or touch DebugWindow directly. SafeDebugLogger queues the
+        /// message and the UI timer drains it into the Debug window.
+        /// </summary>
         private static void LogToDebug(string message, System.Drawing.Color? color = null)
         {
-            try
-            {
-                lock (_logLock)
-                {
-                    var mainForm = System.Windows.Forms.Application.OpenForms.OfType<MainForm>().FirstOrDefault();
-                    if (mainForm != null)
-                    {
-                        var debugWindow = System.Windows.Forms.Application.OpenForms.OfType<DebugWindow>().FirstOrDefault();
-                        if (debugWindow != null)
-                        {
-                            if (color.HasValue)
-                                debugWindow.Log(message, color.Value);
-                            else
-                                debugWindow.Log(message);
-                        }
-                        else
-                        {
-                            Debug.WriteLine($"[VDW] {message}");
-                        }
-                    }
-                    else
-                    {
-                        Debug.WriteLine($"[VDW] {message}");
-                    }
-                }
-            }
-            catch
-            {
-                Debug.WriteLine($"[VDW] {message}");
-            }
+            Tal.Diagnostics.SafeDebugLogger.Log(message, color);
         }
 
         private static void SetStatus(string message, string icon = "")
@@ -706,7 +680,7 @@ namespace Tal.Cavity
 
             var mainForm = MainForm.Instance;
 
- // ⭐ Marshall eventy na UI thread if need to
+            // ⭐ Marshal events to the UI thread if needed
             if (mainForm != null && mainForm.InvokeRequired)
             {
                 try
@@ -723,7 +697,7 @@ namespace Tal.Cavity
                 return;
             }
 
- // We are on the UI thread
+            // We are on the UI thread
             StatusChanged?.Invoke(message);
             ProgressChanged?.Invoke(_progress, message);
             mainForm?.SetStatus(message, "", icon);
@@ -745,15 +719,15 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Runs the VdW scale analysis.
- /// </summary>
- /// <param name="molecule">The molecule to analyze.</param>
- /// <param name="detector">The cavity detector instance.</param>
- /// <param name="scales">Optional custom scales. If null, uses DefaultScales.</param>
- /// <param name="progress">Progress reporter.</param>
- /// <param name="cancellationToken">Cancellation token.</param>
- /// <returns>Analysis results.</returns>
+        /// <summary>
+        /// Runs the VdW scale analysis.
+        /// </summary>
+        /// <param name="molecule">The molecule to analyze.</param>
+        /// <param name="detector">The cavity detector instance.</param>
+        /// <param name="scales">Optional custom scales. If null, uses DefaultScales.</param>
+        /// <param name="progress">Progress reporter.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>Analysis results.</returns>
         public static async Task<VdWAnalysisResults> RunAnalysisAsync(
             Molecule molecule,
             CavityDetector detector,
@@ -773,9 +747,8 @@ namespace Tal.Cavity
             if (_isRunning)
                 throw new InvalidOperationException("Analysis is already running");
 
- // ⭐ Remember original values for restoration
+            // ⭐ Remember original values for restoration
             float originalVdWValue = Flags.Instance.VdWValue;
-            bool originalUseSDFCorrection = Flags.Instance.UseSDFCorrection;
             float originalRadiusMultiplier = detector.RadiusMultiplier;
             float originalScannerRadiusMultiplier = detector.Scanner?.RadiusMultiplier ?? originalRadiusMultiplier;
 
@@ -794,7 +767,7 @@ namespace Tal.Cavity
             results.VdWScales = new List<float>(scales);
             results.StartTime = DateTime.Now;
 
- // Get cell data
+            // Get cell data
             results.CellVolume = _molecule.Volume;
             CalculateCellContents(_molecule, out int atomsInCell, out float cellMass);
             results.AtomCount = atomsInCell > 0 ? atomsInCell : _molecule.NumberOfAtoms;
@@ -902,7 +875,7 @@ namespace Tal.Cavity
                     progress?.Report(_progress);
                 }
 
- // Restore VdW = 1.0
+                // Restore VdW = 1.0
                 SetStatus("Restoring VdW to 1.0...", "🔄");
                 try
                 {
@@ -913,7 +886,7 @@ namespace Tal.Cavity
                     LogToDebug($"Error restoring VdW: {ex.Message}", System.Drawing.Color.Red);
                 }
 
- // Save crystal channel data
+                // Save crystal channel data
                 LogToDebug("Saving crystal channel data to results...", System.Drawing.Color.LightGray);
                 int cavitiesWithChannels = 0;
                 int totalChannels = 0;
@@ -945,7 +918,7 @@ namespace Tal.Cavity
                 LogToDebug($"Crystal channel data saved: {cavitiesWithChannels} cavities, {totalChannels} channels",
                     System.Drawing.Color.LightGreen);
 
- // Sphere packing analysis
+                // Sphere packing analysis
                 LogToDebug("Analyzing sphere packing for all cavities...", System.Drawing.Color.LightGray);
                 try
                 {
@@ -1000,12 +973,12 @@ namespace Tal.Cavity
             }
             finally
             {
- // ⭐⭐⭐ RESTORE ALL SETTINGS TO INITIAL STATE ⭐⭐⭐
+                // ⭐⭐⭐ RESTORE ALL SETTINGS TO INITIAL STATE ⭐⭐⭐
                 LogToDebug("========== RESTORING SETTINGS AFTER VDW ANALYSIS ==========", System.Drawing.Color.Yellow);
 
                 try
                 {
- // 1. Restore VdW in the detector
+                    // 1. Restore VdW in the detector
                     if (_detector != null)
                     {
                         _detector.RadiusMultiplier = originalRadiusMultiplier;
@@ -1015,24 +988,23 @@ namespace Tal.Cavity
                             _detector.Scanner.RadiusMultiplier = originalScannerRadiusMultiplier;
                     }
 
- // 2. Restore SDF flags
+                    // 2. Restore SDF flags
                     Flags.Instance.VdWValue = originalVdWValue;
-                    Flags.Instance.UseSDFCorrection = originalUseSDFCorrection;
                     Flags.Instance.SDFNeedsRebuild = false;
                     Flags.Instance.ForceSDFRecalculation = false;
 
-                    LogToDebug($"Restored: VdW={originalVdWValue:F2}, UseSDFCorrection={originalUseSDFCorrection}", System.Drawing.Color.LightGray);
+                    LogToDebug($"Restored: VdW={originalVdWValue:F2}", System.Drawing.Color.LightGray);
                 }
                 catch (Exception ex)
                 {
                     LogToDebug($"Error restoring settings: {ex.Message}", System.Drawing.Color.Red);
                 }
 
- // 3. Reset stanu
+                // 3. Reset the state
                 _isRunning = false;
                 _progress = 0f;
 
- // 4. Dispose token source
+                // 4. Dispose token source
                 try
                 {
                     _cancellationTokenSource?.Dispose();
@@ -1040,7 +1012,7 @@ namespace Tal.Cavity
                 catch { /* ignore */ }
                 _cancellationTokenSource = null;
 
- // 5. Release static referencje (ale NIE _currentResults!)
+                // 5. Release static references (but NOT _currentResults!)
                 _molecule = null;
                 _detector = null;
 
@@ -1112,7 +1084,7 @@ namespace Tal.Cavity
             {
                 var cavities = _detector.GetCavities();
 
- // Update cavity helpers
+                // Update cavity helpers
                 var helpers = new CavityHelpers(_molecule);
                 helpers.SetCavities(cavities);
 
@@ -1148,8 +1120,8 @@ namespace Tal.Cavity
 
                 try
                 {
- // ⭐ USE MARCHING CUBES DIRECTLY ⭐
- // Filter cavities with volume > 1 Å³
+                    // ⭐ USE MARCHING CUBES DIRECTLY ⭐
+                    // Filter cavities with volume > 1 Å³
                     var cavitiesToMesh = cavities.Where(c => c.Volume > 1.0f).ToList();
 
                     if (cavitiesToMesh.Count > 0)
@@ -1166,7 +1138,7 @@ namespace Tal.Cavity
                         LogToDebug($"Marching Cubes generation complete for {cavitiesToMesh.Count} cavities",
                             System.Drawing.Color.LightGray);
 
- // ⭐ KOPIUJ MESHE DO CAVITIES ⭐
+                        // ⭐ KOPIUJ MESHE DO CAVITIES ⭐
                         foreach (var cavity in cavitiesToMesh)
                         {
                             if (cavity.TrianglesGenerated && cavity.Vertices != null && cavity.Vertices.Count > 0)
@@ -1177,7 +1149,7 @@ namespace Tal.Cavity
                         }
                     }
 
- // Crystal channel analysis for VdW=1.0
+                    // Crystal channel analysis for VdW=1.0
                     if (Math.Abs(vdwMult - 1.0f) < 0.001f)
                     {
                         LogToDebug("Analyzing crystal channels for VdW=1.0...", System.Drawing.Color.LightGray);
@@ -1211,7 +1183,7 @@ namespace Tal.Cavity
                         LogToDebug($"Crystal channel analysis: {withChannels}/{analyzed} cavities with channels",
                             System.Drawing.Color.LightGray);
 
- // Update cavity renderer if available
+                        // Update cavity renderer if available
                         UpdateCavityRenderer(cavities);
                     }
 
@@ -1245,14 +1217,25 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Updates CavityRenderer if available.
- /// </summary>
+        /// <summary>
+        /// Updates CavityRenderer if available.
+        /// </summary>
         private static void UpdateCavityRenderer(List<Cavity> cavities)
         {
+            // Renderer + document are UI objects; the analysis runs on a worker thread.
+            // Invoke (synchronous) so the renderer has the cavities before the next scale starts.
+            var form = MainForm.Instance;
+            if (form != null && !form.IsDisposed && form.IsHandleCreated && form.InvokeRequired)
+            {
+                try { form.Invoke(new Action(() => UpdateCavityRenderer(cavities))); }
+                catch (ObjectDisposedException) { }
+                catch (InvalidOperationException) { }
+                return;
+            }
+
             try
             {
-                var mainForm = System.Windows.Forms.Application.OpenForms.OfType<MainForm>().FirstOrDefault();
+                var mainForm = MainForm.Instance;
                 if (mainForm != null)
                 {
                     var doc = mainForm.GetActiveDocument();
@@ -1317,7 +1300,7 @@ namespace Tal.Cavity
             if (cavity.Voxels == null || cavity.Voxels.Count == 0)
                 return;
 
- // Use stored voxel property data
+            // Use stored voxel property data
             if (cavity.HasVoxelPropertyData)
             {
                 int voxelCount = cavity.Voxels.Count;
@@ -1344,7 +1327,7 @@ namespace Tal.Cavity
                     result.HydrophobicityVariance = hydro.Count > 1 ? PopulationVariance(hydro) : 0;
                 }
 
- // Calculate dipole moment
+                // Calculate dipole moment
                 if (charges.Count > 0 && cavity.Voxels.Count > 0)
                 {
                     try
@@ -1478,7 +1461,7 @@ namespace Tal.Cavity
         {
             return new List<GuestMolecule>
             {
- // Organic solvents
+                // Organic solvents
                 new GuestMolecule("Water", "H₂O", 30.0f, 3.1f, 0.0f, true, -1.0f, 1.0f, 18.0f, 1.85f),
                 new GuestMolecule("Methanol", "CH₃OH", 67.0f, 4.5f, 0.3f, true, -0.5f, 0.79f, 32.0f, 1.70f),
                 new GuestMolecule("Ethanol", "C₂H₅OH", 97.0f, 5.3f, 0.4f, true, -0.3f, 0.79f, 46.0f, 1.69f),
@@ -1494,7 +1477,7 @@ namespace Tal.Cavity
                 new GuestMolecule("DMF", "C₃H₇NO", 130.0f, 5.9f, 0.7f, true, -0.3f, 0.95f, 73.0f, 3.86f),
                 new GuestMolecule("Hexane", "C₆H₁₄", 170.0f, 6.6f, 0.8f, false, 1.0f, 0.66f, 86.0f, 0.0f),
 
- // Gases
+                // Gases
                 new GuestMolecule("Hydrogen", "H₂", 20.0f, 2.9f, 0.0f, false, -0.5f, 0.09f, 2.0f, 0.0f, true),
                 new GuestMolecule("Helium", "He", 15.0f, 2.6f, 0.0f, false, -0.5f, 0.18f, 4.0f, 0.0f, true),
                 new GuestMolecule("Methane", "CH₄", 40.0f, 3.8f, 0.0f, false, -0.3f, 0.66f, 16.0f, 0.0f, true),
@@ -1645,27 +1628,27 @@ namespace Tal.Cavity
 
                 if (canFit)
                 {
- // ⭐ POLARIZABILITY MATCH - correctly zdefiniowane ⭐
+                    // ⭐ POLARIZABILITY MATCH — correctly defined ⭐
                     polarMatch = 1.0f - Math.Min(Math.Abs(solvent.Polarizability - 0.5f) / 1.0f, 1.0f);
 
- // Size match
+                    // Size match
                     float sizeMatch = 1.0f - Math.Abs(solventRadius / maxRadius - 0.5f) * 2f;
                     sizeMatch = Math.Clamp(sizeMatch, 0f, 1f);
 
- // Charge compatibility
+                    // Charge compatibility
                     float chargeMatch = 1.0f;
                     if (solvent.IsPolar)
                     {
                         chargeMatch = 0.7f + 0.3f * (1.0f - Math.Min(Math.Abs(solvent.DipoleMoment) / 5.0f, 1.0f));
                     }
 
- // Hydrophobicity match
+                    // Hydrophobicity match
                     float hydroMatch = 1.0f - Math.Min(Math.Abs(solvent.Hydrophobicity) / 2.0f, 1.0f);
 
- // Shape match
+                    // Shape match
                     float shapeMatch = 0.7f;
 
- // ⭐ NOW ALL VARIABLES ARE DEFINED ⭐
+                    // ⭐ NOW ALL VARIABLES ARE DEFINED ⭐
                     score = sizeMatch * 0.25f + polarMatch * 0.15f + chargeMatch * 0.15f +
                             hydroMatch * 0.15f + shapeMatch * 0.10f;
 
@@ -1688,7 +1671,7 @@ namespace Tal.Cavity
 
                 float moleculeVolume = (4.0f / 3.0f) * (float)Math.PI * solventRadius * solventRadius * solventRadius;
                 float maxCount = packing.UsableVolume > 0 ? packing.UsableVolume / moleculeVolume : 0f;
- // Polarizability match (20%)
+                // Polarizability match (20%)
                
 
                 packing.SolventCompatibility.Add(new SolventGuestResult
@@ -1727,12 +1710,12 @@ namespace Tal.Cavity
 
             try
             {
- // Integrals below need increasing scales (delta > 0); the report order is descending.
+                // Integrals below need increasing scales (delta > 0); the report order is descending.
                 var scalesAscending = results.VdWScales.OrderBy(sc => sc).ToList();
 
- // I_frag: cavities >= MIN_CAVITY_VOLUME_FOR_DESCRIPTORS counted at the reference scale
- // (the one closest to VdW = 1.0), not the maximum over all scales (which is dominated
- // by sub-A^3 numerical pockets at large scales).
+                // I_frag: cavities >= MIN_CAVITY_VOLUME_FOR_DESCRIPTORS counted at the reference scale
+                // (the one closest to VdW = 1.0), not the maximum over all scales (which is dominated
+                // by sub-A^3 numerical pockets at large scales).
                 float referenceScale = scalesAscending.OrderBy(sc => Math.Abs(sc - 1.0f)).First();
                 int cavitiesAtReference = 0;
                 foreach (var kvp in results.CavityResults)
@@ -2091,13 +2074,13 @@ namespace Tal.Cavity
             return values.Sum(v => (v - mean) * (v - mean)) / values.Count;
         }
 
- /// <summary>Cavities smaller than this (A^3) are treated as numerical pockets in QSPR descriptors.</summary>
+        /// <summary>Cavities smaller than this (A^3) are treated as numerical pockets in QSPR descriptors.</summary>
         private const float MIN_CAVITY_VOLUME_FOR_DESCRIPTORS = 1.0f;
 
- /// <summary>f_collapse: total cavity volume below this fraction of the cell volume counts as collapsed.</summary>
+        /// <summary>f_collapse: total cavity volume below this fraction of the cell volume counts as collapsed.</summary>
         private const float COLLAPSE_VOLUME_FRACTION = 0.001f;
 
- /// <summary>Standard atomic weights (u) indexed by atomic number, Z = 1..96 (index 0 unused).</summary>
+        /// <summary>Standard atomic weights (u) indexed by atomic number, Z = 1..96 (index 0 unused).</summary>
         private static readonly float[] AtomicWeights =
         {
             0f, 1.008f, 4.0026f, 6.94f, 9.0122f, 10.81f, 12.011f, 14.007f, 15.999f, 18.998f, 20.18f, 22.99f,
@@ -2115,15 +2098,15 @@ namespace Tal.Cavity
         {
             if (atomicNumber >= 1 && atomicNumber < AtomicWeights.Length)
                 return AtomicWeights[atomicNumber];
- // Z > 96: rough estimate, only to avoid a zero contribution.
+            // Z > 96: rough estimate, only to avoid a zero contribution.
             return atomicNumber > 0 ? 2.5f * atomicNumber : 0f;
         }
 
- /// <summary>
- /// Number of atoms in the unit cell and their total mass (u). Symmetry operations and
- /// de-duplication mirror VoxelScanner.GenerateAsymmetricAtomsWithNeighbors, so the atom count
- /// equals the scanner's "Cell atoms" and is consistent with the cell volume used for V/atom.
- /// </summary>
+        /// <summary>
+        /// Number of atoms in the unit cell and their total mass (u). Symmetry operations and
+        /// de-duplication mirror VoxelScanner.GenerateAsymmetricAtomsWithNeighbors, so the atom count
+        /// equals the scanner's "Cell atoms" and is consistent with the cell volume used for V/atom.
+        /// </summary>
         private static void CalculateCellContents(Molecule molecule, out int atomsInCell, out float cellMass)
         {
             atomsInCell = 0;
@@ -2203,9 +2186,9 @@ namespace Tal.Cavity
 
         #region Public Methods - Report Generation
 
- /// <summary>
- /// Generates a full text report of the analysis results.
- /// </summary>
+        /// <summary>
+        /// Generates a full text report of the analysis results.
+        /// </summary>
         public static string GenerateFullReport(VdWAnalysisResults results)
         {
             if (results == null || results.CavityResults.Count == 0)
@@ -2214,9 +2197,9 @@ namespace Tal.Cavity
             var sb = new StringBuilder();
             var culture = CultureInfo.InvariantCulture;
 
- // ============================================================
- // HEADER
- // ============================================================
+            // ============================================================
+            // HEADER
+            // ============================================================
             sb.AppendLine("=".PadRight(80, '='));
             sb.AppendLine($"VDW SCALING ANALYSIS");
             sb.AppendLine("=".PadRight(80, '='));
@@ -2230,9 +2213,9 @@ namespace Tal.Cavity
             sb.AppendLine($"Anisotropic:    {Flags.Instance.UseThermalMotion}");
             sb.AppendLine();
 
- // ============================================================
- // QSPR DESCRIPTORS
- // ============================================================
+            // ============================================================
+            // QSPR DESCRIPTORS
+            // ============================================================
             sb.AppendLine("-".PadRight(80, '-'));
             sb.AppendLine("QSPR DESCRIPTORS SUMMARY");
             sb.AppendLine("-".PadRight(80, '-'));
@@ -2256,9 +2239,9 @@ namespace Tal.Cavity
             sb.AppendLine($"  → Maximum dipole sensitivity; response to external electric field");
             sb.AppendLine();
 
- // ============================================================
- // SCALE SUMMARY
- // ============================================================
+            // ============================================================
+            // SCALE SUMMARY
+            // ============================================================
             sb.AppendLine("-".PadRight(80, '-'));
             sb.AppendLine("SCALE SUMMARY");
             sb.AppendLine("-".PadRight(80, '-'));
@@ -2300,9 +2283,9 @@ namespace Tal.Cavity
             }
             sb.AppendLine();
 
- // ============================================================
- // CHANNEL ANALYSIS
- // ============================================================
+            // ============================================================
+            // CHANNEL ANALYSIS
+            // ============================================================
             if (results.CrystalChannelData != null && results.CrystalChannelData.Count > 0)
             {
                 sb.AppendLine("-".PadRight(80, '-'));
@@ -2344,9 +2327,9 @@ namespace Tal.Cavity
                 sb.AppendLine();
             }
 
- // ============================================================
- // SPHERE PACKING
- // ============================================================
+            // ============================================================
+            // SPHERE PACKING
+            // ============================================================
             if (results.SpherePacking.Count > 0)
             {
                 sb.AppendLine("-".PadRight(80, '-'));
@@ -2367,9 +2350,9 @@ namespace Tal.Cavity
                 sb.AppendLine();
             }
 
- // ============================================================
- // CRITICAL EVENTS
- // ============================================================
+            // ============================================================
+            // CRITICAL EVENTS
+            // ============================================================
             if (results.CriticalEvents.Count > 0)
             {
                 sb.AppendLine("-".PadRight(80, '-'));
@@ -2384,9 +2367,9 @@ namespace Tal.Cavity
                 sb.AppendLine();
             }
 
- // ============================================================
- // FOOTER
- // ============================================================
+            // ============================================================
+            // FOOTER
+            // ============================================================
             sb.AppendLine();
             sb.AppendLine("=".PadRight(80, '='));
             sb.AppendLine($"Generated: {DateTime.Now}");

@@ -17,13 +17,13 @@ namespace Tal.Diagnostics
     ///
     /// - Worker threads: only Enqueue (lock-free ConcurrentQueue, ~50-100 ns)
     /// - UI thread: Drain() once per second (WinForms Timer — runs on the UI thread)
-    /// - ZERO Application.OpenForms w hot path
-    /// - ZERO cross-thread UI calls z threads worker
+    /// - ZERO Application.OpenForms in the hot path
+    /// - ZERO cross-thread UI calls from worker threads
     ///
     /// ⭐ Usage from a worker thread:
     ///     SafeDebugLogger.Log("message", Color.Red);
     ///
-    /// ⭐ Inicjalizacja in MainForm:
+    /// ⭐ Initialisation in MainForm:
     ///     _drainTimer = new Timer { Interval = 1000 };
     ///     _drainTimer.Tick += (s, e) => SafeDebugLogger.DrainIfDue();
     ///     _drainTimer.Start();
@@ -38,10 +38,10 @@ namespace Tal.Diagnostics
         /// <summary>Max messages per Drain (protects against UI freeze).</summary>
         public static int MaxMessagesPerDrain { get; set; } = 500;
 
-        /// <summary>Maksymalny size kolejki (ochrona before OOM).</summary>
+        /// <summary>Maximum queue size (protection against OOM).</summary>
         public static int MaxQueueSize { get; set; } = 100_000;
 
-        /// <summary>If true — duplikaty w oknie czasowym are liczone, not logowane osobno.</summary>
+        /// <summary>If true — duplicates within the time window are counted, not logged separately.</summary>
         public static bool CollapseDuplicates { get; set; } = true;
 
         /// <summary>Time window for collapsing duplicates (ms).</summary>
@@ -86,7 +86,7 @@ namespace Tal.Diagnostics
         #region Attach / Detach
 
         /// <summary>
-        /// Call RAZ z UI thread after otwarciu DebugWindow.
+        /// Call ONCE from the UI thread after opening DebugWindow.
         /// From this moment Log() may be called from any thread.
         /// </summary>
         public static void AttachDebugWindow(DebugWindow window)
@@ -109,12 +109,12 @@ namespace Tal.Diagnostics
         #region Log (hot path — wywoływane z wątków roboczych)
 
         /// <summary>
-        /// Log z dowolnego thread. NIGDY not dotyka UI.
-        /// Koszt: ~50-100 ns (ConcurrentQueue.Enqueue + opcjonalny collapse).
+        /// Log from any thread. NEVER touches the UI.
+        /// Cost: ~50-100 ns (ConcurrentQueue.Enqueue + optional collapse).
         /// </summary>
         public static void Log(string message, System.Drawing.Color? color = null)
         {
-            // Szybki wyjazd — no DebugWindow
+            // Fast exit — no DebugWindow
             if (!_hasDebugWindow)
             {
                 Debug.WriteLine(message);
@@ -138,7 +138,7 @@ namespace Tal.Diagnostics
                 {
                     if (now - lastTicks < windowTicks)
                     {
-                        // This sam komunikat w oknie czasowym — licz, not loguj
+                        // The same message within the time window — count it, do not log it
                         _repeatCount.AddOrUpdate(message, 1, (_, c) => c + 1);
                         _lastSeen[message] = now;
                         return;
@@ -162,7 +162,7 @@ namespace Tal.Diagnostics
         }
 
         /// <summary>
-        /// Log z prefiksem (np. "[CAVITY]", "[MC]", "[VoxelScanner]").
+        /// Log with a prefix (e.g. "[CAVITY]", "[MC]", "[VoxelScanner]").
         /// </summary>
         public static void LogTagged(string tag, string message, System.Drawing.Color? color = null)
         {

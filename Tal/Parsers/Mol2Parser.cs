@@ -21,7 +21,7 @@ namespace Tal.Parsers
         public string MolType { get; set; } = "";      // SMALL / PROTEIN / ...
         public string ChargeType { get; set; } = "";   // NO_CHARGES / GASTEIGER / ...
 
- // Unit cell from @<TRIPOS>CRYSIN (optional)
+        // Unit cell from @<TRIPOS>CRYSIN (optional)
         public float a, b, c;
         public float alp, bet, gam;
         public int space_group_IT_number;
@@ -65,30 +65,17 @@ namespace Tal.Parsers
         public string adp_type = "Uiso";
     }
 
- /// <summary>
- /// Parser for Tripos MOL2 files (common CSD / Sybyl export).
- /// Supports:
- /// @&lt;TRIPOS&gt;MOLECULE
- /// @&lt;TRIPOS&gt;ATOM
- /// @&lt;TRIPOS&gt;BOND
- /// @&lt;TRIPOS&gt;CRYSIN ← unit cell + space-group number
- /// Coordinates are Cartesian; converted to fractional when CRYSIN is present.
- /// </summary>
+    /// <summary>
+    /// Parser for Tripos MOL2 files (common CSD / Sybyl export).
+    /// Supports:
+    /// @&lt;TRIPOS&gt;MOLECULE
+    /// @&lt;TRIPOS&gt;ATOM
+    /// @&lt;TRIPOS&gt;BOND
+    /// @&lt;TRIPOS&gt;CRYSIN ← unit cell + space-group number
+    /// Coordinates are Cartesian; converted to fractional when CRYSIN is present.
+    /// </summary>
     public static class Mol2Parser
     {
-        private static readonly string[] _elements = new string[]
-        {
-            "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg",
-            "Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr",
-            "Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br",
-            "Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd",
-            "Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La",
-            "Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er",
-            "Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au",
-            "Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th",
-            "Pa","U","Np","Pu","Am","Cm","Bk","Cf"
-        };
-
         public static bool Parse(string content, Mol2Data mol2)
         {
             Debug.WriteLine("[Mol2Parser] ========== START PARSING MOL2 ==========");
@@ -106,7 +93,7 @@ namespace Tal.Parsers
                 string line = lines[i].TrimEnd();
                 string trimmed = line.Trim();
 
- // Section headers
+                // Section headers
                 if (trimmed.StartsWith("@<TRIPOS>", StringComparison.OrdinalIgnoreCase))
                 {
                     currentSection = trimmed.Substring(9).Trim().ToUpperInvariant();
@@ -139,11 +126,11 @@ namespace Tal.Parsers
                         ParseCrysin(trimmed, mol2);
                         break;
 
- // SUBSTRUCTURE, SET, etc. – ignore for now
+                        // SUBSTRUCTURE, SET, etc. – ignore for now
                 }
             }
 
- // Post-processing
+            // Post-processing
             if (mol2.a > 0.1f && mol2.b > 0.1f && mol2.c > 0.1f)
             {
                 mol2.cell_volume = CalculateCellVolume(mol2.a, mol2.b, mol2.c,
@@ -152,11 +139,11 @@ namespace Tal.Parsers
                     MathHelper.ToRadians(mol2.gam));
             }
 
- // Try to resolve space-group name from number
+            // Try to resolve space-group name from number
             if (mol2.space_group_IT_number > 0 && mol2.space_group_IT_number <= 230)
             {
- // Optional: if you have SymmetryElements.NumberToName dictionary
- // mol2.space_group_name_HM = SymmetryElements.GetName(mol2.space_group_IT_number);
+                // Optional: if you have SymmetryElements.NumberToName dictionary
+                // mol2.space_group_name_HM = SymmetryElements.GetName(mol2.space_group_IT_number);
             }
 
             if (mol2.SymmetryOperations.Count == 0)
@@ -172,20 +159,20 @@ namespace Tal.Parsers
 
         private static void ParseMoleculeSection(string[] lines, ref int i, Mol2Data mol2)
         {
- // After @<TRIPOS>MOLECULE the next lines are:
- // 1. molecule name
- // 2. num_atoms num_bonds num_subst num_feat num_sets
- // 3. mol_type
- // 4. charge_type
- // 5. status_bits (optional)
- // 6. comment (optional)
+            // After @<TRIPOS>MOLECULE the next lines are:
+            // 1. molecule name
+            // 2. num_atoms num_bonds num_subst num_feat num_sets
+            // 3. mol_type
+            // 4. charge_type
+            // 5. status_bits (optional)
+            // 6. comment (optional)
 
             if (i + 1 < lines.Length)
                 mol2.MoleculeName = lines[++i].Trim();
 
             if (i + 1 < lines.Length)
             {
- // counts line – we already know from ATOM section, just skip
+                // counts line – we already know from ATOM section, just skip
                 i++;
             }
 
@@ -195,7 +182,7 @@ namespace Tal.Parsers
             if (i + 1 < lines.Length)
                 mol2.ChargeType = lines[++i].Trim();
 
- // Optional status + comment
+            // Optional status + comment
             while (i + 1 < lines.Length)
             {
                 string next = lines[i + 1].Trim();
@@ -209,7 +196,7 @@ namespace Tal.Parsers
 
         private static Mol2Atom ParseAtomLine(string line)
         {
- // atom_id atom_name x y z atom_type [subst_id [subst_name [charge [status]]]]
+            // atom_id atom_name x y z atom_type [subst_id [subst_name [charge [status]]]]
             var parts = Regex.Split(line.Trim(), @"\s+");
             if (parts.Length < 6) return null;
 
@@ -245,7 +232,7 @@ namespace Tal.Parsers
 
         private static (int a1, int a2, string type) ParseBondLine(string line)
         {
- // bond_id origin_atom_id target_atom_id bond_type [status]
+            // bond_id origin_atom_id target_atom_id bond_type [status]
             var parts = Regex.Split(line.Trim(), @"\s+");
             if (parts.Length < 4) return (0, 0, "");
 
@@ -258,7 +245,7 @@ namespace Tal.Parsers
 
         private static void ParseCrysin(string line, Mol2Data mol2)
         {
- // a b c alpha beta gamma space_group_number [setting]
+            // a b c alpha beta gamma space_group_number [setting]
             var parts = Regex.Split(line.Trim(), @"\s+");
             if (parts.Length < 7) return;
 
@@ -373,18 +360,18 @@ namespace Tal.Parsers
 
         #region Utilities
 
- /// <summary>
- /// Extracts element symbol from Sybyl atom type (S.3 → S, C.ar → C, H → H, Cl → Cl)
- /// </summary>
+        /// <summary>
+        /// Extracts element symbol from Sybyl atom type (S.3 → S, C.ar → C, H → H, Cl → Cl)
+        /// </summary>
         private static string ExtractElement(string sybylType)
         {
             if (string.IsNullOrEmpty(sybylType)) return "C";
 
- // Remove anything after '.' 
+            // Remove anything after '.' 
             int dot = sybylType.IndexOf('.');
             string core = dot >= 0 ? sybylType.Substring(0, dot) : sybylType;
 
- // Some types are just "H", "LP", "Du" ...
+            // Some types are just "H", "LP", "Du" ...
             core = core.Trim();
             if (core.Equals("LP", StringComparison.OrdinalIgnoreCase) ||
                 core.Equals("Du", StringComparison.OrdinalIgnoreCase))
@@ -393,29 +380,10 @@ namespace Tal.Parsers
             return core;
         }
 
-        private static int GetAtomicNumber(string symbol)
-        {
-            if (string.IsNullOrEmpty(symbol)) return 6;
-            string clean = symbol.Trim();
-            for (int i = 0; i < _elements.Length; i++)
-                if (string.Equals(_elements[i], clean, StringComparison.OrdinalIgnoreCase))
-                    return i + 1;
-            if (clean.Length >= 1)
-            {
-                string one = clean.Substring(0, 1);
-                for (int i = 0; i < _elements.Length; i++)
-                    if (string.Equals(_elements[i], one, StringComparison.OrdinalIgnoreCase))
-                        return i + 1;
-            }
-            return 6;
-        }
+        private static int GetAtomicNumber(string symbol) => ElementTable.GetAtomicNumber(symbol);
 
         private static float CalculateCellVolume(float a, float b, float c, double alpha, double beta, double gamma)
-        {
-            double cosA = Math.Cos(alpha), cosB = Math.Cos(beta), cosG = Math.Cos(gamma);
-            double vol = a * b * c * Math.Sqrt(1 - cosA * cosA - cosB * cosB - cosG * cosG + 2 * cosA * cosB * cosG);
-            return (float)vol;
-        }
+            => ElementTable.CellVolume(a, b, c, alpha, beta, gamma);
 
         private static void LogSummary(Mol2Data mol2)
         {

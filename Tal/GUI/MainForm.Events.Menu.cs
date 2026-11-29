@@ -26,14 +26,14 @@ namespace Tal
             dialog.Filter =
                 "All supported|" +
                     "*.cif;*.res;*.ins;*.xyz;*.pdb;*.ent;*.mol;*.sdf;*.sd;*.mol2;*.ml2;*.gjf;*.com;*.gau|" +
-                "Pliki CIF (*.cif)|*.cif|" +
-                "Pliki RES/INS (*.res;*.ins)|*.res;*.ins|" +
-                "Pliki XYZ (*.xyz)|*.xyz|" +
-                "Pliki PDB (*.pdb;*.ent)|*.pdb;*.ent|" +
-                "Pliki MOL/SDF (*.mol;*.sdf;*.sd)|*.mol;*.sdf;*.sd|" +
-                "Pliki MOL2 (*.mol2;*.ml2)|*.mol2;*.ml2|" +
-                "Pliki Gaussian (*.gjf;*.com;*.gau)|*.gjf;*.com;*.gau|" +
-                "Wszystkie pliki (*.*)|*.*";
+                "CIF files (*.cif)|*.cif|" +
+                "RES/INS files (*.res;*.ins)|*.res;*.ins|" +
+                "XYZ files (*.xyz)|*.xyz|" +
+                "PDB files (*.pdb;*.ent)|*.pdb;*.ent|" +
+                "MOL/SDF files (*.mol;*.sdf;*.sd)|*.mol;*.sdf;*.sd|" +
+                "MOL2 files (*.mol2;*.ml2)|*.mol2;*.ml2|" +
+                "Gaussian files (*.gjf;*.com;*.gau)|*.gjf;*.com;*.gau|" +
+                "All files (*.*)|*.*";
 
             dialog.Title = "Open structure file";
             dialog.Multiselect = false;
@@ -245,7 +245,7 @@ namespace Tal
                 return;
             }
 
-            // ⭐ Zdejmij prefiks "Structure: " (i ewentualny ".cif")
+            // ⭐ Strip the "Structure: " prefix (and a ".cif" if present)
             string docTitle = GetActiveDocument()?.Text ?? "scene";
             docTitle = docTitle.Replace("Structure: ", "").Trim();
 
@@ -274,7 +274,7 @@ namespace Tal
                 SetStatus($"Exported: {System.IO.Path.GetFileName(dialog.FileName)}",
                           $"Structures: {StructureStorage.Instance.StructureCount}", "✅");
 
-                // Zaproponuj otwarcie w edytorze
+                // Offer to open it in the editor
                 if (MessageBox.Show($"Saved to:\n{dialog.FileName}\n\nOpen in default editor?",
                         "POV-Ray Export", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                 {
@@ -295,7 +295,7 @@ namespace Tal
             {
                 SetProgressIndeterminate(false);
 
-                // ⭐ Reset ColorManager after eksporcie
+                // ⭐ Reset ColorManager after the export
                 try { ColorManager.ResetDynamicRange(); } catch { /* ignore */ }
             }
         }
@@ -319,11 +319,11 @@ namespace Tal
             if (_isClosing) return;   // guard against double-click
 
             _isClosing = true;
-            ProgressReporter.Enabled = false;   // ⭐ STOP raportowania
+            ProgressReporter.Enabled = false;   // ⭐ STOP reporting
 
             try
             {
-                this.Close();   // ⭐ Close MainForm — uruchomi FormClosing i zamknie wszystko
+                this.Close();   // ⭐ Close MainForm — this triggers FormClosing and closes everything
             }
             catch (Exception ex)
             {
@@ -480,7 +480,6 @@ namespace Tal
             catch { /* window may not exist yet */ }
 
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             // Force redraw of all open structure documents
             var dock = GetDockPanel();
@@ -539,7 +538,6 @@ namespace Tal
             catch { }
 
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             var dock = GetDockPanel();
             if (dock != null)
@@ -629,7 +627,7 @@ namespace Tal
                       $"Structures: {StructureStorage.Instance.StructureCount}", "✅");
         }
 
-        // ⭐ Toggle Structure List z Window menu
+        // ⭐ Toggle Structure List from the Window menu
         private void OnToggleStructureList(object sender, EventArgs e)
         {
             if (_structureListWindow == null || _structureListWindow.IsDisposed)
@@ -783,7 +781,13 @@ namespace Tal
             SetStatus("Calculating graph sets...", "Structures: 0", "⏳");
         }
 
-        private void OnCalcPowderPattern(object sender, EventArgs e)
+        private void OnCalcPowderPattern(object sender, EventArgs e) => OpenPowderDiffractionWindow();
+
+        /// <summary>
+        /// Opens the powder-diffraction window for the active structure, or activates the
+        /// existing one (menu Calculate → Powder pattern and the Display Options button).
+        /// </summary>
+        public void OpenPowderDiffractionWindow()
         {
             // ⭐ Check for an active document with a structure
             var doc = GetActiveDocument();
@@ -791,7 +795,7 @@ namespace Tal
             {
                 MessageBox.Show(
                     "Open a structure before starting powder diffraction.",
-                    "Brak struktury",
+                    "No structure",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
                 return;
@@ -802,7 +806,7 @@ namespace Tal
             {
                 MessageBox.Show(
                     "No atoms in the structure.",
-                    "Brak danych",
+                    "No data",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
                 return;
@@ -897,7 +901,7 @@ namespace Tal
                 return;
             }
 
-            // ── Ustal numer grupy ──
+            // ── Determine the group number ──
             int group = structure.SpaceGroup;
             if (group < 1)
             {
@@ -924,7 +928,7 @@ namespace Tal
                 return;
             }
 
-            // ── Ustal obecne ustawienie ──
+            // ── Determine the current setting ──
             string currentSetting = Tal.Saver.SpaceGroupTransformer.GetCurrentSetting(structure);
 
             // ── Show selection dialog ──
@@ -940,7 +944,7 @@ namespace Tal
             if (string.IsNullOrWhiteSpace(targetSetting))
                 return;
 
-            // ── Potwierdzenie ──
+            // ── Confirmation ──
             string confirmMsg =
                 $"Transform space group setting?\n\n" +
                 $"Current:  {currentSetting}\n" +
@@ -992,10 +996,9 @@ namespace Tal
                 RefreshStructureInfoWindow();
 
                 Flags.Instance.VisualRevision++;
-                Flags.Instance.MarkDirty();
 
                 // ═════════════════════════════════════════════════════════════
-                // KROK 5: Status
+                // STEP 5: Status
                 // ═════════════════════════════════════════════════════════════
                 SetStatus($"Transformed: {currentSetting} → {structure.SpaceGroupName}",
                           $"Structures: {StructureStorage.Instance.StructureCount}", "✅");

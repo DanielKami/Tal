@@ -13,7 +13,7 @@ using Tal.GUI;
 namespace Tal.Utils
 {
     /// <summary>
-    /// Thread-safe progress reporter z throttlingiem.
+    /// Thread-safe progress reporter with throttling.
     /// Calls from Task.Run / Parallel.For are safe.
     /// Uses existing MainForm.SetStatusSafe / SetProgressSafe.
     /// </summary>
@@ -62,7 +62,7 @@ namespace Tal.Utils
             lock (_cacheLock) { _debugWindow = null; }
         }
 
-        /// <summary>Reset stanu (before nowym zadaniem).</summary>
+        /// <summary>Resets the state (before a new job).</summary>
         public static void Reset()
         {
             lock (_lock)
@@ -128,7 +128,7 @@ namespace Tal.Utils
                 SafeLogToDebug($"[{percent}%] {message ?? ""}", System.Drawing.Color.LightBlue);
         }
 
-        /// <summary>Loguje only do DebugWindow.</summary>
+        /// <summary>Logs only to DebugWindow.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Log(string message, System.Drawing.Color? color = null)
         {
@@ -150,7 +150,7 @@ namespace Tal.Utils
 
         private static void SafeUpdateMainForm(int percent, string message)
         {
-            var form = MainForm.Instance;   // ⭐ Singleton już jest
+            var form = MainForm.Instance;   // ⭐ Singleton already exists
             if (form == null) return;
 
             try

@@ -210,10 +210,10 @@ namespace Tal
 
         #region Helpers
 
- /// <summary>
- /// ⭐ POPRAWIONE: duplicate removal with verification against 27 neighbouring buckets.
- /// Zapobiega gubieniu triangles przez kolizje hasha.
- /// </summary>
+        /// <summary>
+        /// ⭐ FIXED: duplicate removal with verification against 27 neighbouring buckets.
+        /// Prevents losing triangles through hash collisions.
+        /// </summary>
         private static List<Vector3> RemoveDuplicates(List<Vector3> points, float eps)
         {
             if (points.Count <= 1) return points;
@@ -234,7 +234,7 @@ namespace Tal
 
                 bool dup = false;
 
- // ⭐ Check 27 neighbouring buckets
+                // ⭐ Check 27 neighbouring buckets
                 for (int dx = -1; dx <= 1 && !dup; dx++)
                     for (int dy = -1; dy <= 1 && !dup; dy++)
                         for (int dz = -1; dz <= 1 && !dup; dz++)

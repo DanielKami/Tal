@@ -10,28 +10,28 @@ using System.Collections.Generic;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// Tabela sigm gaussowskich i efektywnych Z for atoms promoleculesowych.
- /// Source: Spackman / Stewart (fit to experimental electron densities).
- ///
- /// Sigma values are isotropic Gaussian widths:
- /// rho(r) = Z_eff / (sqrt(2π) σ)^3 · exp(-|r-r_i|² / (2σ²))
- ///
- /// For the anisotropic variant (with ADP) sigma is the base for electron smearing:
- /// a_k = sqrt(U_k_ADP² + σ_e²)
- /// </summary>
+    /// <summary>
+    /// Table of Gaussian sigmas and effective Z for the promolecule atoms.
+    /// Source: Spackman / Stewart (fit to experimental electron densities).
+    ///
+    /// Sigma values are isotropic Gaussian widths:
+    /// rho(r) = Z_eff / (sqrt(2π) σ)^3 · exp(-|r-r_i|² / (2σ²))
+    ///
+    /// For the anisotropic variant (with ADP) sigma is the base for electron smearing:
+    /// a_k = sqrt(U_k_ADP² + σ_e²)
+    /// </summary>
     public static class HirshfeldAtomicRadii
     {
- /// <summary>Default sigma for an unknown element (Å).</summary>
+        /// <summary>Default sigma for an unknown element (Å).</summary>
         public const float DefaultSigma = 0.45f;
 
         private static readonly Dictionary<int, float> _sigma = new Dictionary<int, float>
         {
- // Period 1
+            // Period 1
             {  1, 0.35f },  // H
             {  2, 0.30f },  // He
 
- // Period 2
+            // Period 2
             {  3, 0.55f },  // Li
             {  4, 0.50f },  // Be
             {  5, 0.45f },  // B
@@ -41,7 +41,7 @@ namespace Tal.Hirshfeld
             {  9, 0.36f },  // F
             { 10, 0.34f },  // Ne
 
- // Period 3
+            // Period 3
             { 11, 0.62f },  // Na
             { 12, 0.55f },  // Mg
             { 13, 0.50f },  // Al
@@ -51,7 +51,7 @@ namespace Tal.Hirshfeld
             { 17, 0.45f },  // Cl
             { 18, 0.44f },  // Ar
 
- // Period 4
+            // Period 4
             { 19, 0.65f },  // K
             { 20, 0.60f },  // Ca
             { 21, 0.55f },  // Sc
@@ -71,7 +71,7 @@ namespace Tal.Hirshfeld
             { 35, 0.46f },  // Br
             { 36, 0.45f },  // Kr
 
- // Period 5
+            // Period 5
             { 37, 0.70f },  // Rb
             { 38, 0.65f },  // Sr
             { 39, 0.60f },  // Y
@@ -91,7 +91,7 @@ namespace Tal.Hirshfeld
             { 53, 0.50f },  // I
             { 54, 0.48f },  // Xe
 
- // Period 6
+            // Period 6
             { 55, 0.72f },  // Cs
             { 56, 0.68f },  // Ba
             { 57, 0.62f },  // La
@@ -125,7 +125,7 @@ namespace Tal.Hirshfeld
             { 85, 0.52f },  // At
             { 86, 0.50f },  // Rn
 
- // Period 7
+            // Period 7
             { 87, 0.72f },  // Fr
             { 88, 0.68f },  // Ra
             { 89, 0.62f },  // Ac
@@ -137,20 +137,20 @@ namespace Tal.Hirshfeld
             { 95, 0.55f },  // Am
         };
 
- /// <summary>
- /// Returns Gaussian width σ (Å) for the given element.
- /// </summary>
+        /// <summary>
+        /// Returns Gaussian width σ (Å) for the given element.
+        /// </summary>
         public static float GetSigma(int atomicNumber)
         {
             return _sigma.TryGetValue(atomicNumber, out float s) ? s : DefaultSigma;
         }
 
- /// <summary>
- /// Efektywna electron count for density promoleculesowej.
- /// Na start: after prostu atomic number (wystarcza do wizualizacji).
- /// Can be improved later: Z_eff = Z - (number of core electrons)
- /// or use literature values (Spackman / Stewart / Clementi).
- /// </summary>
+        /// <summary>
+        /// Effective electron count for the promolecule density.
+        /// For a start: simply the atomic number (enough for visualisation).
+        /// Can be improved later: Z_eff = Z - (number of core electrons)
+        /// or use literature values (Spackman / Stewart / Clementi).
+        /// </summary>
         public static float ZEffective(int atomicNumber)
         {
             if (atomicNumber <= 0) return 1.0f;

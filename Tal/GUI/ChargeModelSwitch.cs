@@ -29,7 +29,6 @@ namespace Tal.Forms
         {
             model = model == 1 ? 1 : 0;
             Flags.Instance.ChargeModel = model;
-            Flags.Instance.MarkDirty();
 
             var mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
             var molecule = mainForm?.GetActiveMolecule();

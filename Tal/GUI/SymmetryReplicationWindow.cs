@@ -246,7 +246,6 @@ namespace Tal.Forms
             }
 
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             int on = 0;
             var en = Flags.Instance.EnabledSymmetryOps;

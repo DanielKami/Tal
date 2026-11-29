@@ -20,16 +20,16 @@ namespace Tal.Hirshfeld.Sto
         private static Dictionary<string, StoAtomData> _atoms;
         private static readonly object _lock = new object();
 
- // ⭐ Cache LUT — klucz: symbol (np. "C", "FE"), value: LUT
+        // ⭐ LUT cache — key: symbol (e.g. "C", "FE"), value: LUT
         private static Dictionary<string, StoDensityLut> _lutCache;
         private static readonly object _lutLock = new object();
 
         public static bool IsLoaded => _atoms != null && _atoms.Count > 0;
         public static int Count => _atoms?.Count ?? 0;
 
- // ═══════════════════════════════════════════════════════════════
- // Load (without changes)
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // Load (without changes)
+        // ═══════════════════════════════════════════════════════════════
 
         public static void LoadAll(
             string neutralPath,
@@ -59,7 +59,7 @@ namespace Tal.Hirshfeld.Sto
 
                 _atoms = combined;
 
- // ⭐ Zainicjuj empty cache LUT
+                // ⭐ Initialise an empty LUT cache
                 _lutCache = new Dictionary<string, StoDensityLut>(
                     StringComparer.OrdinalIgnoreCase);
             }
@@ -145,9 +145,9 @@ namespace Tal.Hirshfeld.Sto
                 System.Drawing.Color.LightGreen);
         }
 
- // ═══════════════════════════════════════════════════════════════
- // Get + LUT cache
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // Get + LUT cache
+        // ═══════════════════════════════════════════════════════════════
 
         public static bool Contains(string symbol)
             => _atoms != null && _atoms.ContainsKey(symbol.ToUpperInvariant());
@@ -188,14 +188,14 @@ namespace Tal.Hirshfeld.Sto
             return Get(symbol);
         }
 
- // ⭐═══════════════════════════════════════════════════════════════
- // ⭐ LUT cache — built once per symbol, shared between atoms.
- // ⭐═══════════════════════════════════════════════════════════════
+        // ⭐═══════════════════════════════════════════════════════════════
+        // ⭐ LUT cache — built once per symbol, shared between atoms.
+        // ⭐═══════════════════════════════════════════════════════════════
 
- /// <summary>
- /// Returns LUT density radialnej for danego symbolu (np. "C").
- /// Builds raz, then cache'uje.
- /// </summary>
+        /// <summary>
+        /// Returns the radial-density LUT for the given symbol (e.g. "C").
+        /// Builds once, then caches.
+        /// </summary>
         public static StoDensityLut GetLut(string symbol,
                                             float step = 0.02f,
                                             float rMaxOverride = 0f)
@@ -228,9 +228,9 @@ namespace Tal.Hirshfeld.Sto
             }
         }
 
- /// <summary>
- /// Prebudowuje LUT for list symboli (np. w tle przy starcie).
- /// </summary>
+        /// <summary>
+        /// Prebuilds the LUTs for a list of symbols (e.g. in the background at startup).
+        /// </summary>
         public static int PrebuildLuts(IEnumerable<string> symbols,
                                         float step = 0.02f)
         {
@@ -246,9 +246,9 @@ namespace Tal.Hirshfeld.Sto
             return built;
         }
 
- /// <summary>
- /// Info diagnostyczne o cache LUT.
- /// </summary>
+        /// <summary>
+        /// Diagnostic info about the LUT cache.
+        /// </summary>
         public static string GetLutCacheInfo()
         {
             lock (_lutLock)
@@ -265,9 +265,9 @@ namespace Tal.Hirshfeld.Sto
             }
         }
 
- // ═══════════════════════════════════════════════════════════════
- // Reszta without changes
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // Reszta without changes
+        // ═══════════════════════════════════════════════════════════════
 
         public static IEnumerable<string> AllSymbols
             => _atoms?.Keys ?? (IEnumerable<string>)Array.Empty<string>();
@@ -540,11 +540,11 @@ namespace Tal.Hirshfeld.Sto
             return -1;
         }
 
- /// <summary>
- /// ⭐ v8: Clears the LUT cache. Call after changing STO parameters
- /// (DefaultStep, ExpCutoff, MaxRMax) w Advanced panel.
- /// After clearing, LUTs will be rebuilt on the next GetLut().
- /// </summary>
+        /// <summary>
+        /// ⭐ v8: Clears the LUT cache. Call after changing STO parameters
+        /// (DefaultStep, ExpCutoff, MaxRMax) in the Advanced panel.
+        /// After clearing, LUTs will be rebuilt on the next GetLut().
+        /// </summary>
         public static void ClearLutCache()
         {
             lock (_lutLock)

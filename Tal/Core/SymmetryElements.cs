@@ -13,16 +13,16 @@ using System.Text.RegularExpressions;
 
 namespace Tal
 {
- /// <summary>
- /// Provides symmetry operations and space group data for crystallographic applications.
- /// Contains a comprehensive database of space group operations, transformation utilities,
- /// and parsing methods for symmetry strings.
- /// </summary>
+    /// <summary>
+    /// Provides symmetry operations and space group data for crystallographic applications.
+    /// Contains a comprehensive database of space group operations, transformation utilities,
+    /// and parsing methods for symmetry strings.
+    /// </summary>
     public static class SymmetryElements
     {
         #region Public Fields
 
- /// <summary>Current space group number.</summary>
+        /// <summary>Current space group number.</summary>
         public static int group_number;
 
         #endregion
@@ -31,39 +31,43 @@ namespace Tal
 
         static SymmetryElements()
         {
- // ⭐ Automatycznie wygenerate warianty A2, Am, Aa, A2/m z C2, Cm, Cc, C2/m
+            // ⭐ Automatically generates the A2, Am, An, A2/m variants from C2, Cm, Cc, C2/m
             GenerateACenteredVariants();
         }
 
- /// <summary>
- /// Generatee warianty A-centered (A2, Am, Aa, A2/m) przez transformation
- /// of C-centered operations (C2, Cm, Cc, C2/m) by matrix C → A (cell choice 1 → 2):
- ///
- /// Q = [[0, 0, -1],
- /// [0, 1, 0],
- /// [1, 0, -1]]
- ///
- /// For each grupy:
- /// 1. Find wpis C-centered (orientation = 0).
- /// 2. Sparsuj operacje do ReadSymm.
- /// 3. Conjugate each operation by Q: s' = Q · s · Q⁻¹.
- /// 4. Serialize to strings (x, y, z).
- /// 5. Add new wpis {group, system, "A2", "1", ops...} do tabeli.
- /// </summary>
+        /// <summary>
+        /// Generates the A-centred variants (A2, Am, An, A2/m) by transforming
+        /// of C-centered operations (C2, Cm, Cc, C2/m) by matrix C → A (cell choice 1 → 2):
+        ///
+        /// Q = [[0, 0, -1],
+        /// [0, 1, 0],
+        /// [1, 0, -1]]
+        ///
+        /// For each group:
+        /// 1. Find the C-centred entry (orientation = 0).
+        /// 2. Parse the operations into ReadSymm.
+        /// 3. Conjugate each operation by Q: s' = Q · s · Q⁻¹.
+        /// 4. Serialize to strings (x, y, z).
+        /// 5. Add a new entry {group, system, "A2", "1", ops...} to the table.
+        ///
+        /// For Cc the result is A 1 n 1 (cell choice 2: the c glide becomes an n glide), so the
+        /// variant is named "An" (until 3.7.6 it was called "Aa"). A 1 a 1 — the (c, −b, a) setting of
+        /// C 1 c 1 — is a separate table entry "Aa" (orientation 2).
+        /// </summary>
         private static void GenerateACenteredVariants()
         {
- // ⭐ Mapowanie: grupa → (nazwa C, nazwa A)
+            // ⭐ Mapping: group → (C name, A name)
             var variantMap = new Dictionary<int, (string cName, string aName)>
     {
         { 5,  ("C2",    "A2") },
         { 8,  ("Cm",    "Am") },
-        { 9,  ("Cc",    "Aa") },
+        { 9,  ("Cc",    "An") },
         { 12, ("C2/m",  "A2/m") },
     };
 
- // ⭐ Macierz Q = P⁻¹ for C → A (cell choice 1 → 2, unique axis b)
- // P (na wektory): a' = -a - c, b' = b, c' = a
- // Q = P⁻¹ (na coordinates): x' = -z, y' = y, z' = x - z
+            // ⭐ Matrix Q = P⁻¹ for C → A (cell choice 1 → 2, unique axis b)
+            // P (on vectors): a' = -a - c, b' = b, c' = a
+            // Q = P⁻¹ (on coordinates): x' = -z, y' = y, z' = x - z
             var Q = new float[,]
             {
         {  0, 0, -1 },
@@ -71,7 +75,7 @@ namespace Tal
         {  1, 0, -1 },
             };
 
- // ⭐ Macierz odwrotna Q⁻¹ = P (do koniugacji: s' = Q · s · Q⁻¹)
+            // ⭐ Inverse matrix Q⁻¹ = P (for conjugation: s' = Q · s · Q⁻¹)
             var QInv = new float[,]
             {
         { -1, 0, 1 },
@@ -85,7 +89,7 @@ namespace Tal
                 string cName = kvp.Value.cName;
                 string aName = kvp.Value.aName;
 
- // Find wpis C-centered
+                // Find the C-centred entry
                 string[] cEntry = null;
                 foreach (var entry in SymmetryOperations)
                 {
@@ -99,7 +103,7 @@ namespace Tal
 
                 if (cEntry == null) continue;
 
- // Sparsuj operacje C-centered
+                // Parse the C-centred operations
                 var cOps = new List<ReadSymm>();
                 for (int i = 4; i < cEntry.Length; i++)
                 {
@@ -107,7 +111,7 @@ namespace Tal
                     cOps.Add(RetriveTransformation(cEntry[i]));
                 }
 
- // Conjugate each operation by Q
+                // Conjugate each operation by Q
                 var aOpsStrings = new List<string>();
                 foreach (var cOp in cOps)
                 {
@@ -115,7 +119,7 @@ namespace Tal
                     aOpsStrings.Add(ReadSymmToString(aOp));
                 }
 
- // Zbuduj new wpis
+                // Build the new entry
                 var newEntry = new string[4 + aOpsStrings.Count];
                 newEntry[0] = group.ToString();
                 newEntry[1] = cEntry[1];   // crystal system
@@ -130,21 +134,21 @@ namespace Tal
                     $"[Symmetry] Generated A-centered variant: {aName} (group {group}), " +
                     $"ops = {aOpsStrings.Count}");
 
- // Add to the GroupNameToNumber dictionary
+                // Add to the GroupNameToNumber dictionary
                 string normalizedA = NormalizeSpaceGroupName(aName);
                 if (!GroupNameToNumber.ContainsKey(normalizedA))
                     GroupNameToNumber[normalizedA] = group;
             }
         }
 
- /// <summary>
- /// Conjugates a single symmetry operation by matrix Q:
- /// s' = Q · s · Q⁻¹
- /// gdzie Q to matrix 3×3 (without translation).
- /// </summary>
+        /// <summary>
+        /// Conjugates a single symmetry operation by matrix Q:
+        /// s' = Q · s · Q⁻¹
+        /// where Q is a 3×3 matrix (without translation).
+        /// </summary>
         private static ReadSymm ConjugateByMatrix(ReadSymm s, float[,] Q, float[,] QInv)
         {
- // Zbuduj matrix M_s z ReadSymm
+            // Build the matrix M_s from ReadSymm
             float[,] Ms = new float[3, 3];
             for (int axis = 0; axis < 3; axis++)
             {
@@ -157,16 +161,16 @@ namespace Tal
                 if (p2 >= 0 && p2 < 3 && s2 != 0) Ms[axis, p2] += s2;
             }
 
- // M_s' = Q · M_s · Q⁻¹
+            // M_s' = Q · M_s · Q⁻¹
             float[,] QMs = MatMul3x3(Q, Ms);
             float[,] MsPrime = MatMul3x3(QMs, QInv);
 
- // Translation s' = Q · t_s (for simplicity — without conjugating translation,
- // because in this case translations cancel or are preserved)
+            // Translation s' = Q · t_s (for simplicity — without conjugating translation,
+            // because in this case translations cancel or are preserved)
             Vector3 ts = new Vector3(s.shift[0], s.shift[1], s.shift[2]);
             Vector3 tsPrime = MatVec3x3(Q, ts);
 
- // Zbuduj new ReadSymm z MsPrime i tsPrime
+            // Build a new ReadSymm from MsPrime and tsPrime
             var result = new ReadSymm
             {
                 pos1 = new int[3],
@@ -299,10 +303,10 @@ namespace Tal
 
         #region Symmetry Operations Database
 
- /// <summary>
- /// Comprehensive database of space group symmetry operations.
- /// Each entry contains: group number, crystal system, group name, orientation, operations.
- /// </summary>
+        /// <summary>
+        /// Comprehensive database of space group symmetry operations.
+        /// Each entry contains: group number, crystal system, group name, orientation, operations.
+        /// </summary>
         public static List<string[]> SymmetryOperations = new List<string[]>
         {
             new string[] {"0","Empty","P0","0",""},
@@ -315,17 +319,26 @@ namespace Tal
             new string[] {"7", "Monoclinic", "Pc", "0","x,y,z","x,-y,z+1/2"},
             new string[] {"8", "Monoclinic", "Cm", "0","x,y,z","x,-y,z","x+1/2,y+1/2,z","x+1/2,-y+1/2,z"},
             new string[] {"9", "Monoclinic", "Cc", "0","x,y,z","x,-y,z+1/2","x+1/2,y+1/2,z","x+1/2,-y+1/2,z+1/2"},
+            // A 1 a 1 = C 1 c 1 in the basis (c, −b, a). A 1 n 1 (cell choice 2) is generated as "An"
+            // with orientation 1 by GenerateACenteredVariants.
+            new string[] {"9", "Monoclinic", "Aa", "2","x,y,z","x+1/2,-y,z","x,y+1/2,z+1/2","x+1/2,-y+1/2,z+1/2"},
             new string[] {"10", "Monoclinic", "P2/m", "0","x,y,z","-x,y,-z","-x,-y,-z","x,-y,z"},
             new string[] {"11", "Monoclinic", "P21/m", "0","x,y,z","-x,y+1/2,-z","-x,-y,-z","x,-y+1/2,z"},
             new string[] {"12", "Monoclinic", "C2/m", "0","x,y,z","-x,y,-z","-x,-y,-z","x,-y,z","x+1/2,y+1/2,z","-x+1/2,y+1/2,-z","-x+1/2,-y+1/2,-z","x+1/2,-y+1/2,z"},
             new string[] {"13", "Monoclinic", "P2/c", "0","x,y,z","-x,y,-z+1/2","-x,-y,-z","x,-y,z+1/2"},
-            new string[] {"13", "Monoclinic", "P2/n", "1","x,y,z","-x+1/2,y+1/2,-z","-x,-y,-z","x+1/2,-y+1/2,z"},
-            new string[] {"13", "Monoclinic", "P2/a", "2","x,y,z","-x,y,-z","-x,-y,-z","x,-y,z"},
+            // P 1 2/n 1 and P 1 2/a 1 (cell choices 2 and 3, ITA No. 13). Until 3.7.6 these rows held the
+            // operations of P 1 21/a 1 (group 14) and P 1 2/m 1 (group 10), so files without their own
+            // operation list were expanded with the wrong group and transformations within No. 13 failed.
+            new string[] {"13", "Monoclinic", "P2/n", "1","x,y,z","-x+1/2,y,-z+1/2","-x,-y,-z","x+1/2,-y,z+1/2"},
+            new string[] {"13", "Monoclinic", "P2/a", "2","x,y,z","-x+1/2,y,-z","-x,-y,-z","x+1/2,-y,z"},
             new string[] { "14", "Monoclinic", "P21/c", "0","x,y,z","-x,y+1/2,-z+1/2", "-x,-y,-z", "x,-y+1/2,z+1/2"},
             new string[] { "14", "Monoclinic", "P21/n", "1", "x,y,z", "-x+1/2,y+1/2,-z+1/2", "-x,-y,-z", "x+1/2,-y+1/2,z+1/2"},
             new string[] { "14", "Monoclinic", "P21/a", "2","x,y,z", "-x+1/2,y+1/2,-z","-x,-y,-z", "x+1/2,-y+1/2,z"},
-            new string[] { "14", "Monoclinic", "P21/b", "3", "x,y,z","-x,y+1/2,-z+1/2","-x,-y,-z", "x,-y+1/2,z+1/2"},
+            // P 1 1 21/b (unique axis c, cell choice 1). Until 3.7.6 this row repeated P 1 21/c 1.
+            new string[] { "14", "Monoclinic", "P21/b", "3", "x,y,z","-x,-y+1/2,z+1/2","-x,-y,-z", "x,y+1/2,-z+1/2"},
             new string[] {"15", "Monoclinic", "C2/c", "0","x,y,z","-x,y,-z+1/2","-x,-y,-z","x,-y,z+1/2","x+1/2,y+1/2,z","-x+1/2,y+1/2,-z+1/2","-x+1/2,-y+1/2,-z","x+1/2,-y+1/2,z+1/2"},
+            // C 1 2/n 1 (ITA: cell choice 2 with axes c,-b,a; basis (a,-b,-a-c) relative to C 1 2/c 1). Added in 3.7.6.
+            new string[] {"15", "Monoclinic", "C2/n", "1","x,y,z","-x+1/2,y,-z+1/2","-x,-y,-z","x+1/2,-y,z+1/2","x+1/2,y+1/2,z","-x,y+1/2,-z+1/2","-x+1/2,-y+1/2,-z","x,-y+1/2,z+1/2"},
             new string[] {"16","Orthorhombic", "P222","0","x,y,z","-x,-y,z","-x,y,-z","x,-y,-z"},
             new string[] {"17", "Orthorhombic", "P2221","0","x,y,z","-x,-y,z+1/2","-x,y,-z+1/2","x,-y,-z"},
             new string[] {"18", "Orthorhombic", "P21212","0","x,y,z","-x,-y,z","-x+1/2,y+1/2,-z","x+1/2,-y+1/2,-z"},
@@ -375,7 +388,14 @@ namespace Tal
             new string[] {"60", "Orthorhombic", "Pbcn","0","x,y,z","-x+1/2,-y+1/2,z+1/2","-x,y,-z+1/2","x+1/2,-y+1/2,-z","-x,-y,-z","x+1/2,y+1/2,-z+1/2","x,-y,z+1/2","-x+1/2,y+1/2,z"},
             new string[] {"61", "Orthorhombic", "Pbca","0","x,y,z","-x+1/2,-y,z+1/2","-x,y+1/2,-z+1/2","x+1/2,-y+1/2,-z","-x,-y,-z","x+1/2,y,-z+1/2","x,-y+1/2,z+1/2","-x+1/2,y+1/2,z"},
             new string[] {"62", "Orthorhombic", "Pnma","0","x,y,z","-x+1/2,-y,z+1/2","-x,y+1/2,-z","x+1/2,-y+1/2,-z+1/2","-x,-y,-z","x+1/2,y,-z+1/2","x,-y+1/2,z","-x+1/2,y+1/2,z+1/2"},
-            new string[] {"62", "Orthorhombic", "Pnam","1","x,y,z","-x+1/2,-y,z+1/2","-x,y+1/2,-z","x+1/2,-y+1/2,-z+1/2"},
+            // The six settings of No. 62 (ITA Table 4.3.2.1), obtained from Pnma by the axis permutations
+            // a-cb, bca, cab, ba-c, -cba. Until 3.7.6 "Pnam" held only the four operations of the P212121
+            // subgroup (no inversion) and Pmcn / Pbnm / Pmnb fell back to the Pnma operations.
+            new string[] {"62", "Orthorhombic", "Pnam","1","x,y,z","-x+1/2,y+1/2,-z","-x,-y,z+1/2","x+1/2,-y+1/2,-z+1/2","-x,-y,-z","x+1/2,-y+1/2,z","x,y,-z+1/2","-x+1/2,y+1/2,z+1/2"},
+            new string[] {"62", "Orthorhombic", "Pmcn","2","x,y,z","-x,y+1/2,-z+1/2","x+1/2,-y,-z","-x+1/2,-y+1/2,z+1/2","-x,-y,-z","x,-y+1/2,z+1/2","-x+1/2,y,z","x+1/2,y+1/2,-z+1/2"},
+            new string[] {"62", "Orthorhombic", "Pbnm","3","x,y,z","x+1/2,-y+1/2,-z","-x,-y,z+1/2","-x+1/2,y+1/2,-z+1/2","-x,-y,-z","-x+1/2,y+1/2,z","x,y,-z+1/2","x+1/2,-y+1/2,z+1/2"},
+            new string[] {"62", "Orthorhombic", "Pmnb","4","x,y,z","-x,-y+1/2,z+1/2","x+1/2,-y,-z","-x+1/2,y+1/2,-z+1/2","-x,-y,-z","x,y+1/2,-z+1/2","-x+1/2,y,z","x+1/2,-y+1/2,z+1/2"},
+            new string[] {"62", "Orthorhombic", "Pcmn","5","x,y,z","x+1/2,-y,-z+1/2","-x,y+1/2,-z","-x+1/2,-y+1/2,z+1/2","-x,-y,-z","-x+1/2,y,z+1/2","x,-y+1/2,z","x+1/2,y+1/2,-z+1/2"},
             new string[] {"63", "Orthorhombic", "Cmcm","0","x,y,z","-x,-y,z+1/2","-x,y,-z+1/2","x,-y,-z","-x,-y,-z","x,y,-z+1/2","x,-y,z+1/2","-x,y,z","x+1/2,y+1/2,z","-x+1/2,-y+1/2,z+1/2","-x+1/2,y+1/2,-z+1/2","x+1/2,-y+1/2,-z","-x+1/2,-y+1/2,-z","x+1/2,y+1/2,-z+1/2","x+1/2,-y+1/2,z+1/2","-x+1/2,y+1/2,z"},
             new string[] {"64", "Orthorhombic", "Cmca","0","x,y,z","-x,-y+1/2,z+1/2","-x,y+1/2,-z+1/2","x,-y,-z","-x,-y,-z","x,y+1/2,-z+1/2","x,-y+1/2,z+1/2","-x,y,z","x+1/2,y+1/2,z","-x+1/2,-y,z+1/2","-x+1/2,y,-z+1/2","x+1/2,-y+1/2,-z","-x+1/2,-y+1/2,-z","x+1/2,y,-z+1/2","x+1/2,-y,z+1/2","-x+1/2,y+1/2,z"},
             new string[] {"65", "Orthorhombic", "Cmmm","0","x,y,z","-x,-y,z","-x,y,-z","x,-y,-z","-x,-y,-z","x,y,-z","x,-y,z","-x,y,z","x+1/2,y+1/2,z","-x+1/2,-y+1/2,z","-x+1/2,y+1/2,-z","x+1/2,-y+1/2,-z","-x+1/2,-y+1/2,-z","x+1/2,y+1/2,-z","x+1/2,-y+1/2,z","-x+1/2,y+1/2,z"},
@@ -550,26 +570,26 @@ namespace Tal
 
         #region Space Group Name Mapping
 
- /// <summary>
- /// Dictionary mapping normalized space group names to International Tables numbers.
- /// Key: nazwa normalised (lowercase, without spacji) — patrz NormalizeSpaceGroupName.
- /// Value: numer grupy w International Tables (1-230).
- ///
- /// NOTE: warianty orientacji (np. P21/c vs P21/n) have TEN SAM numer.
- /// The difference is recognized by GetOrientationForGroup().
- /// </summary>
+        /// <summary>
+        /// Dictionary mapping normalized space group names to International Tables numbers.
+        /// Key: normalised name (lowercase, no spaces) — see NormalizeSpaceGroupName.
+        /// Value: group number in International Tables (1-230).
+        ///
+        /// NOTE: orientation variants (e.g. P21/c vs P21/n) have THE SAME number.
+        /// The difference is recognized by GetOrientationForGroup().
+        /// </summary>
         public static Dictionary<string, int> GroupNameToNumber =
             new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
- // ═══════════════════════════════════════════════════════════
- // TRICLINIC (1-2)
- // ═══════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════
+    // TRICLINIC (1-2)
+    // ═══════════════════════════════════════════════════════════
     { "p1",  1 },
     { "p-1", 2 },
 
- // ═══════════════════════════════════════════════════════════
- // MONOCLINIC (3-15)
- // ═══════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════
+    // MONOCLINIC (3-15)
+    // ═══════════════════════════════════════════════════════════
     { "p2",    3 },
     { "p21",   4 },
 
@@ -580,17 +600,18 @@ namespace Tal
 
     { "cm",    8 },
     { "cc",    9 },
+    { "aa",    9 },   // A 1 a 1 (the generated A 1 n 1 adds "an")
 
     { "p2/m",  10 },
     { "p21/m", 11 },
     { "c2/m",  12 },
 
- // Grupa 13 — P2/c i warianty
+    // Group 13 — P2/c and variants
     { "p2/c",  13 },
     { "p2/n",  13 },
     { "p2/a",  13 },
 
- // Grupa 14 — P21/c i warianty
+    // Group 14 — P21/c and variants
     { "p21/c", 14 },
     { "p21/n", 14 },
     { "p21/a", 14 },
@@ -599,9 +620,9 @@ namespace Tal
     { "c2/c",  15 },
     { "c2/n",  15 },
 
- // ═══════════════════════════════════════════════════════════
- // ORTHORHOMBIC (16-74)
- // ═══════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════
+    // ORTHORHOMBIC (16-74)
+    // ═══════════════════════════════════════════════════════════
     { "p222",    16 },
     { "p2221",   17 },
     { "p21212",  18 },
@@ -656,17 +677,18 @@ namespace Tal
     { "pbcn",    60 },
     { "pbca",    61 },
 
- // Grupa 62 — Pnma (standard) i warianty
+    // Group 62 — Pnma (standard) and variants
     { "pnma",    62 },
     { "pbnm",    62 },
     { "pmcn",    62 },
     { "pnam",    62 },
     { "pmnb",    62 },
+    { "pcmn",    62 },
 
- // Grupa 63 — Cmcm (standard) — NIE dodawaj cmca (to grupa 64!)
+    // Group 63 — Cmcm (standard) — do NOT add cmca (that is group 64!)
     { "cmcm",    63 },
 
- // Grupa 64 — Cmca (standard) — NIE dodawaj cmcm
+    // Group 64 — Cmca (standard) — do NOT add cmcm
     { "cmca",    64 },
 
     { "cmmm",    65 },
@@ -680,9 +702,9 @@ namespace Tal
     { "ibca",    73 },
     { "imma",    74 },
 
- // ═══════════════════════════════════════════════════════════
- // TETRAGONAL (75-142)
- // ═══════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════
+    // TETRAGONAL (75-142)
+    // ═══════════════════════════════════════════════════════════
     { "p4",       75 },
     { "p41",      76 },
     { "p42",      77 },
@@ -752,9 +774,9 @@ namespace Tal
     { "i41/amd",  141 },
     { "i41/acd",  142 },
 
- // ═══════════════════════════════════════════════════════════
- // TRIGONAL (143-167)
- // ═══════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════
+    // TRIGONAL (143-167)
+    // ═══════════════════════════════════════════════════════════
     { "p3",      143 },
     { "p31",     144 },
     { "p32",     145 },
@@ -781,9 +803,9 @@ namespace Tal
     { "r-3m",    166 },
     { "r-3c",    167 },
 
- // ═══════════════════════════════════════════════════════════
- // HEXAGONAL (168-194)
- // ═══════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════
+    // HEXAGONAL (168-194)
+    // ═══════════════════════════════════════════════════════════
     { "p6",      168 },
     { "p61",     169 },
     { "p65",     170 },
@@ -812,9 +834,9 @@ namespace Tal
     { "p63/mcm", 193 },
     { "p63/mmc", 194 },
 
- // ═══════════════════════════════════════════════════════════
- // CUBIC (195-230)
- // ═══════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════
+    // CUBIC (195-230)
+    // ═══════════════════════════════════════════════════════════
     { "p23",     195 },
     { "f23",     196 },
     { "i23",     197 },
@@ -856,10 +878,10 @@ namespace Tal
 
         #region Public Structures
 
- /// <summary>
- /// Represents a parsed symmetry transformation.
- /// Contains coefficients for x, y, z transformations and shifts.
- /// </summary>
+        /// <summary>
+        /// Represents a parsed symmetry transformation.
+        /// Contains coefficients for x, y, z transformations and shifts.
+        /// </summary>
         public struct ReadSymm
         {
             public int[] sign1;
@@ -870,9 +892,9 @@ namespace Tal
             public int orientation;
         }
 
- /// <summary>
- /// Represents a symmetry entry from the database.
- /// </summary>
+        /// <summary>
+        /// Represents a symmetry entry from the database.
+        /// </summary>
         public struct SymmetryEntry
         {
             public int groupNumber;
@@ -886,30 +908,30 @@ namespace Tal
 
         #region Public Methods
 
- /// <summary>
- /// Sets the current space group information.
- /// </summary>
- /// <param name="name">The space group name.</param>
- /// <param name="number">The International Tables number.</param>
+        /// <summary>
+        /// Sets the current space group information.
+        /// </summary>
+        /// <param name="name">The space group name.</param>
+        /// <param name="number">The International Tables number.</param>
         public static void SetSpaceGroupInfo(string name, int number)
         {
             _spaceGroupName = name ?? "";
             _spaceGroupNumber = number;
         }
 
- /// <summary>
- /// Clears transformation data (legacy method, kept for compatibility).
- /// </summary>
+        /// <summary>
+        /// Clears transformation data (legacy method, kept for compatibility).
+        /// </summary>
         public static void TransformationsClean()
         {
- // Static database is not cleared
+            // Static database is not cleared
         }
 
- /// <summary>
- /// Creates symmetry transformations for a given space group.
- /// </summary>
- /// <param name="group">The space group International Tables number.</param>
- /// <returns>A list of parsed symmetry operations.</returns>
+        /// <summary>
+        /// Creates symmetry transformations for a given space group.
+        /// </summary>
+        /// <param name="group">The space group International Tables number.</param>
+        /// <returns>A list of parsed symmetry operations.</returns>
         public static List<ReadSymm> CreateTransformations(int group)
         {
             var result = new List<ReadSymm>();
@@ -950,9 +972,9 @@ namespace Tal
 
             if (selectedEntry == null) return result;
 
+            // entry[3] is the orientation index (any integer — group 62 uses 0..5).
             int startIndex = 3;
-            if (selectedEntry.Length > 4 && (selectedEntry[3] == "0" || selectedEntry[3] == "1" ||
-                                              selectedEntry[3] == "2" || selectedEntry[3] == "3"))
+            if (selectedEntry.Length > 4 && int.TryParse(selectedEntry[3], out _))
             {
                 startIndex = 4;
             }
@@ -965,31 +987,31 @@ namespace Tal
             return result;
         }
 
- /// <summary>
- /// Creates a single symmetry transformation from a CIF operation string.
- /// </summary>
- /// <param name="value">The symmetry operation string (e.g., "x,y,z").</param>
- /// <returns>A parsed ReadSymm structure.</returns>
+        /// <summary>
+        /// Creates a single symmetry transformation from a CIF operation string.
+        /// </summary>
+        /// <param name="value">The symmetry operation string (e.g., "x,y,z").</param>
+        /// <returns>A parsed ReadSymm structure.</returns>
         public static ReadSymm CreateTransformationFromFile(string value)
         {
             string modifiedString = value.Replace(" ", "").Replace("'", "").Replace("`", "").Replace("\"", "");
             return RetriveTransformation(modifiedString);
         }
 
- /// <summary>
- /// Parses a symmetry operation string into a ReadSymm structure.
- /// </summary>
- /// <param name="s">The operation string to parse.</param>
- /// <returns>A parsed ReadSymm structure.</returns>
- /// <summary>
- /// Parsuje string operacji symmetry do structure ReadSymm.
- /// Handles:
- /// - small i WIELKIE litery: "x,y,z", "-X,Y,-Z"
- /// - fractions: "1/2", "1/3", "2/3"
- /// - decimals: "0.5", "0.25"
- /// - forms with spaces: "x, y, z", "- x + 1/2, ..."
- /// - SHELX-style forms with dot: "0.5-X,0.5+Y,0.5-Z"
- /// </summary>
+        /// <summary>
+        /// Parses a symmetry operation string into a ReadSymm structure.
+        /// </summary>
+        /// <param name="s">The operation string to parse.</param>
+        /// <returns>A parsed ReadSymm structure.</returns>
+        /// <summary>
+        /// Parses a symmetry operation string into a ReadSymm structure.
+        /// Handles:
+        /// - lower and UPPER case: "x,y,z", "-X,Y,-Z"
+        /// - fractions: "1/2", "1/3", "2/3"
+        /// - decimals: "0.5", "0.25"
+        /// - forms with spaces: "x, y, z", "- x + 1/2, ..."
+        /// - SHELX-style forms with dot: "0.5-X,0.5+Y,0.5-Z"
+        /// </summary>
         public static ReadSymm RetriveTransformation(string s)
         {
             ReadSymm rs = new ReadSymm();
@@ -1000,7 +1022,7 @@ namespace Tal
             rs.shift = new float[3];
             rs.orientation = 0;
 
- // Inicjalizacja default
+            // Default initialisation
             for (int i = 0; i < 3; i++)
             {
                 rs.sign1[i] = 0;
@@ -1013,9 +1035,9 @@ namespace Tal
             if (string.IsNullOrEmpty(s))
                 return rs;
 
- // ⭐ Krok 1: NORMALIZACJA
- // - remove spaces, apostrophes, quotes, backticks, underscores
- // - konversion na lowercase (so that X,Y,Z = x,y,z)
+            // ⭐ Step 1: NORMALISATION
+            // - remove spaces, apostrophes, quotes, backticks, underscores
+            // - conversion to lower case (so that X,Y,Z = x,y,z)
             s = s.Replace(" ", "")
                  .Replace("\t", "")
                  .Replace("'", "")
@@ -1024,21 +1046,21 @@ namespace Tal
                  .Replace("_", "")
                  .ToLowerInvariant();
 
- // ⭐ Krok 2: rozbij after przecinkach na 3 osie
+            // ⭐ Step 2: split at the commas into 3 axes
             string[] axes = s.Split(',');
 
             if (axes.Length < 3)
             {
                 System.Diagnostics.Debug.WriteLine(
                     $"[RetriveTransformation] ⚠️ Only {axes.Length} axes in '{s}', expected 3");
- // If fewer than 3 axes — pad with empty ones
+                // If fewer than 3 axes — pad with empty ones
                 var padded = new string[3];
                 for (int i = 0; i < 3; i++)
                     padded[i] = i < axes.Length ? axes[i] : "";
                 axes = padded;
             }
 
- // Step 3: parse each axis separately
+            // Step 3: parse each axis separately
             for (int axis = 0; axis < 3; axis++)
             {
                 ParseAxisExpression(axes[axis].Trim(), axis, ref rs);
@@ -1047,22 +1069,22 @@ namespace Tal
             return rs;
         }
 
- /// <summary>
- /// Helper method — parses a single expression for one axis.
- /// Handles:
- /// "x" → pos1=0, sign1=+1
- /// "-x" → pos1=0, sign1=-1
- /// "y+1/2" → pos1=1, sign1=+1, shift=+0.5
- /// "-z+1/4" → pos1=2, sign1=-1, shift=+0.25
- /// "0.5-x" → pos1=0, sign1=-1, shift=+0.5 (SHELX)
- /// "x-y" → pos1=0, sign1=+1, pos2=1, sign2=-1
- /// "1/3+z" → pos1=2, sign1=+1, shift=+1/3
- /// </summary>
+        /// <summary>
+        /// Helper method — parses a single expression for one axis.
+        /// Handles:
+        /// "x" → pos1=0, sign1=+1
+        /// "-x" → pos1=0, sign1=-1
+        /// "y+1/2" → pos1=1, sign1=+1, shift=+0.5
+        /// "-z+1/4" → pos1=2, sign1=-1, shift=+0.25
+        /// "0.5-x" → pos1=0, sign1=-1, shift=+0.5 (SHELX)
+        /// "x-y" → pos1=0, sign1=+1, pos2=1, sign2=-1
+        /// "1/3+z" → pos1=2, sign1=+1, shift=+1/3
+        /// </summary>
         private static void ParseAxisExpression(string expr, int axis, ref ReadSymm rs)
         {
             if (string.IsNullOrEmpty(expr))
             {
- // Nic — zostaw zera
+                // Nothing — leave zeros
                 rs.sign1[axis] = 0;
                 rs.sign2[axis] = 0;
                 rs.pos1[axis] = 0;
@@ -1071,11 +1093,11 @@ namespace Tal
                 return;
             }
 
- // Normalise: remove spacje
+            // Normalise: remove spaces
             expr = expr.Replace(" ", "").ToLowerInvariant();
 
- // ⭐ Krok A: find termy rozdzielone przez + i -
- // Note: pierwszy znak may be +/- or no
+            // ⭐ Step A: find the terms separated by + and -
+            // Note: the first character may be +/- or neither
             var terms = new List<(char sign, string body)>();
 
             int i = 0;
@@ -1096,13 +1118,13 @@ namespace Tal
                     terms.Add((sign, expr.Substring(start, i - start)));
             }
 
- // ⭐ Krok B: klasyfikuj termy — zmienna (x/y/z) czy shift (liczba)
- // ZMIENNA: "x", "y", "z"
- // SHIFT: "1/2", "0.5", "1/4", "1/3", "2/3", "0.25"
+            // ⭐ Step B: classify the terms — variable (x/y/z) or shift (number)
+            // VARIABLE: "x", "y", "z"
+            // SHIFT: "1/2", "0.5", "1/4", "1/3", "2/3", "0.25"
 
             foreach (var (sign, body) in terms)
             {
- // Check czy to zmienna (x/y/z)
+                // Check whether it is a variable (x/y/z)
                 if (body == "x" || body == "y" || body == "z")
                 {
                     int varIndex = body[0] - 'x';   // 'x' → 0, 'y' → 1, 'z' → 2
@@ -1126,7 +1148,7 @@ namespace Tal
                 }
                 else
                 {
- // This is a shift — parse number or fraction
+                    // This is a shift — parse number or fraction
                     float shiftValue = ParseNumber(body);
                     if (sign == '-')
                         shiftValue = -shiftValue;
@@ -1135,7 +1157,7 @@ namespace Tal
                 }
             }
 
- // Step C: if no variable found in this axis — set zero
+            // Step C: if no variable found in this axis — set zero
             if (rs.pos1[axis] == -1)
             {
                 rs.pos1[axis] = 0;
@@ -1148,22 +1170,22 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Parses a fraction or decimal number.
- /// "1/2" → 0.5
- /// "1/3" → 0.333...
- /// "2/3" → 0.666...
- /// "0.5" → 0.5
- /// "0.25" → 0.25
- /// "1" → 1.0
- /// "0" → 0.0
- /// </summary>
+        /// <summary>
+        /// Parses a fraction or decimal number.
+        /// "1/2" → 0.5
+        /// "1/3" → 0.333...
+        /// "2/3" → 0.666...
+        /// "0.5" → 0.5
+        /// "0.25" → 0.25
+        /// "1" → 1.0
+        /// "0" → 0.0
+        /// </summary>
         private static float ParseNumber(string body)
         {
             if (string.IsNullOrEmpty(body))
                 return 0;
 
- // Fraction: "1/2", "1/3", "2/3"
+            // Fraction: "1/2", "1/3", "2/3"
             if (body.Contains('/'))
             {
                 var parts = body.Split('/');
@@ -1176,28 +1198,47 @@ namespace Tal
                 }
             }
 
- // Decimal number: "0.5", "0.25"
+            // Decimal number: "0.5", "0.25"
             if (float.TryParse(body, NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
                 return value;
 
             return 0;
         }
 
- /// <summary>
- /// Returns numer orientacji for danej nazwy grupy.
- /// Orientacja 0 = standard (wg International Tables).
- /// Orientation >0 = non-standard (different axis).
- /// </summary>
+        /// <summary>
+        /// Returns the orientation number for the given group name.
+        /// Orientation 0 = standard (per International Tables).
+        /// Orientation >0 = non-standard (different axis).
+        /// </summary>
         public static int GetOrientationForGroup(string name, int groupNumber)
         {
             if (string.IsNullOrEmpty(name)) return 0;
 
- // Normalise na wszelki wypadek
+            // Normalise just in case
             string n = NormalizeSpaceGroupName(name);
 
             switch (groupNumber)
             {
- // ═══ Grupa 13 — P2/c ═══
+                // ═══ Groups 5, 8, 12 — C2, Cm, C2/m: A-centred cell choice 2 (generated) ═══
+                // (until 3.7.6 these names fell back to orientation 0, i.e. the C-centred operations)
+                case 5:
+                    return n == "a2" ? 1 : 0;
+                case 8:
+                    return n == "am" ? 1 : 0;
+                case 12:
+                    return n == "a2/m" ? 1 : 0;
+
+                // ═══ Group 9 — Cc ═══
+                case 9:
+                    return n switch
+                    {
+                        "cc" => 0,
+                        "an" => 1,   // A 1 n 1 (cell choice 2, generated)
+                        "aa" => 2,   // A 1 a 1
+                        _ => 0
+                    };
+
+                // ═══ Group 13 — P2/c ═══
                 case 13:
                     return n switch
                     {
@@ -1207,7 +1248,7 @@ namespace Tal
                         _ => 0
                     };
 
- // ═══ Grupa 14 — P21/c ═══
+                // ═══ Group 14 — P21/c ═══
                 case 14:
                     return n switch
                     {
@@ -1218,7 +1259,7 @@ namespace Tal
                         _ => 0
                     };
 
- // ═══ Grupa 15 — C2/c ═══
+                // ═══ Group 15 — C2/c ═══
                 case 15:
                     return n switch
                     {
@@ -1227,7 +1268,7 @@ namespace Tal
                         _ => 0
                     };
 
- // ═══ Grupa 62 — Pnma ═══
+                // ═══ Group 62 — Pnma ═══
                 case 62:
                     return n switch
                     {
@@ -1236,24 +1277,25 @@ namespace Tal
                         "pmcn" => 2,
                         "pbnm" => 3,
                         "pmnb" => 4,
+                        "pcmn" => 5,
                         _ => 0
                     };
 
- // ═══ Grupa 63 — Cmcm ═══
+                // ═══ Group 63 — Cmcm ═══
                 case 63:
                     return n switch
                     {
                         "cmcm" => 0,
-                        "cmca" => 1,   // ← orientation Cmcm jako Cmca
+                        "cmca" => 1,   // ← Cmcm orientation as Cmca
                         _ => 0
                     };
 
- // ═══ Grupa 64 — Cmca ═══
+                // ═══ Group 64 — Cmca ═══
                 case 64:
                     return n switch
                     {
                         "cmca" => 0,
-                        "cmcm" => 1,   // ← orientation Cmca jako Cmcm
+                        "cmcm" => 1,   // ← Cmca orientation as Cmcm
                         _ => 0
                     };
 
@@ -1264,11 +1306,11 @@ namespace Tal
 
 
 
- /// <summary>
- /// Retrieves the crystal system name for a symmetry operation index.
- /// </summary>
- /// <param name="index">The index in the SymmetryOperations list.</param>
- /// <returns>The crystal system name.</returns>
+        /// <summary>
+        /// Retrieves the crystal system name for a symmetry operation index.
+        /// </summary>
+        /// <param name="index">The index in the SymmetryOperations list.</param>
+        /// <returns>The crystal system name.</returns>
         public static string RetriveSystem(int index)
         {
             if (index >= 0 && index < SymmetryOperations.Count)
@@ -1281,74 +1323,74 @@ namespace Tal
 
         #endregion
 
- /// <summary>
- /// Normalisee name space group do kanonicznej postaci lowercase without spacji.
- ///
- /// Examples:
- /// "P 21/c" -> "p21/c"
- /// "P 1 21/c 1" -> "p21/c"
- /// "P 1 1 21/c 1" -> "p21/c"
- /// "P21/n" -> "p21/n"
- /// "P 21/n" -> "p21/n"
- /// "P n m a" -> "pnma"
- /// "P-1" -> "p-1"
- /// "P 1" -> "p1"
- /// "C 2/c" -> "c2/c"
- /// "P 1 2/c 1" -> "p2/c"
- /// "R -3 c" -> "r-3c"
- /// "F d -3 m" -> "fd-3m"
- /// </summary>
- /// <summary>
- /// Normalisee name space group do kanonicznej postaci lowercase without spacji.
- ///
- /// Examples:
- /// "P 21/c" -> "p21/c"
- /// "P 1 21/c 1" -> "p21/c"
- /// "P 1 1 21/c 1" -> "p21/c"
- /// "P21/n" -> "p21/n"
- /// "P 21/n" -> "p21/n"
- /// "P2(1)/n" -> "p21/n"
- /// "P 2(1)/c" -> "p2/c"
- /// "P n m a" -> "pnma"
- /// "P-1" -> "p-1"
- /// "P 1" -> "p1"
- /// "C 2/c" -> "c2/c"
- /// "P 1 2/c 1" -> "p2/c"
- /// "R -3 c" -> "r-3c"
- /// "F d -3 m" -> "fd-3m"
- /// </summary>
+        /// <summary>
+        /// Normalises a space-group name to the canonical lowercase form without spaces.
+        ///
+        /// Examples:
+        /// "P 21/c" -> "p21/c"
+        /// "P 1 21/c 1" -> "p21/c"
+        /// "P 1 1 21/c 1" -> "p21/c"
+        /// "P21/n" -> "p21/n"
+        /// "P 21/n" -> "p21/n"
+        /// "P n m a" -> "pnma"
+        /// "P-1" -> "p-1"
+        /// "P 1" -> "p1"
+        /// "C 2/c" -> "c2/c"
+        /// "P 1 2/c 1" -> "p2/c"
+        /// "R -3 c" -> "r-3c"
+        /// "F d -3 m" -> "fd-3m"
+        /// </summary>
+        /// <summary>
+        /// Normalises a space-group name to the canonical lowercase form without spaces.
+        ///
+        /// Examples:
+        /// "P 21/c" -> "p21/c"
+        /// "P 1 21/c 1" -> "p21/c"
+        /// "P 1 1 21/c 1" -> "p21/c"
+        /// "P21/n" -> "p21/n"
+        /// "P 21/n" -> "p21/n"
+        /// "P2(1)/n" -> "p21/n"
+        /// "P 2(1)/c" -> "p2/c"
+        /// "P n m a" -> "pnma"
+        /// "P-1" -> "p-1"
+        /// "P 1" -> "p1"
+        /// "C 2/c" -> "c2/c"
+        /// "P 1 2/c 1" -> "p2/c"
+        /// "R -3 c" -> "r-3c"
+        /// "F d -3 m" -> "fd-3m"
+        /// </summary>
         public static string NormalizeSpaceGroupName(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
                 return "";
 
- // ─── Step 1: preliminary cleanup ───────────────────────────
- // Remove apostrophes, quotes, backticks, underscores, PARENTHESES
+            // ─── Step 1: preliminary cleanup ───────────────────────────
+            // Remove apostrophes, quotes, backticks, underscores, PARENTHESES
             string s = name
                 .Replace("'", "")
                 .Replace("\"", "")
                 .Replace("`", "")
                 .Replace("_", " ")
-                .Replace("(", "")     // ⭐ KLUCZOWE — usuwa nawias z P2(1)/n
-                .Replace(")", "")     // ⭐ KLUCZOWE
+                .Replace("(", "")     // ⭐ KEY — removes the parentheses from P2(1)/n
+                .Replace(")", "")     // ⭐ KEY
                 .Trim();
 
- // ─── Step 2: remove ALL whitespace ────────────────────
- // "P 1 21/c 1" -> "P121/c1"
- // "P n m a" -> "Pnma"
- // "P2(1)/n" -> "P21/n" (after parenthesis removal above)
+            // ─── Step 2: remove ALL whitespace ────────────────────
+            // "P 1 21/c 1" -> "P121/c1"
+            // "P n m a" -> "Pnma"
+            // "P2(1)/n" -> "P21/n" (after parenthesis removal above)
             s = Regex.Replace(s, @"\s+", "");
 
             if (s.Length == 0)
                 return "";
 
- // ─── Step 3: handle special cases with hyphen ───────
- // "P-1", "P-3", "Fd-3m" — leave the hyphen alone
+            // ─── Step 3: handle special cases with hyphen ───────
+            // "P-1", "P-3", "Fd-3m" — leave the hyphen alone
 
- // ─── Step 4: remove leading "1" (c/a axis marker) ─────────
- // Standard H-M: "P 1 21/c 1" — leading "1" means "along axis"
- // BUT: "P1" (group 1) must stay "p1"
- // "P-1" must stay "p-1"
+            // ─── Step 4: remove leading "1" (c/a axis marker) ─────────
+            // Standard H-M: "P 1 21/c 1" — leading "1" means "along axis"
+            // BUT: "P1" (group 1) must stay "p1"
+            // "P-1" must stay "p-1"
             if (s.Length >= 3 && s[0] != '-')
             {
                 char first = char.ToUpperInvariant(s[0]);
@@ -1357,16 +1399,16 @@ namespace Tal
                 {
                     if (s[1] == '1' && s.Length > 2)
                     {
- // "P121/c1" -> "P21/c1"
+                        // "P121/c1" -> "P21/c1"
                         s = s[0] + s.Substring(2);
                     }
                 }
             }
 
- // ─── Step 5: remove trailing "1" ──────────────────────────────
- // "P21/c1" -> "P21/c"
- // BUT do NOT touch: "P-1" (hyphen before "1")
- // "P1" (grupa 1)
+            // ─── Step 5: remove trailing "1" ──────────────────────────────
+            // "P21/c1" -> "P21/c"
+            // BUT do NOT touch: "P-1" (hyphen before "1")
+            // "P1" (group 1)
             if (s.Length >= 2 && s.EndsWith("1"))
             {
                 bool precededByMinus = s.Length >= 2 && s[s.Length - 2] == '-';
@@ -1386,8 +1428,8 @@ namespace Tal
                 }
             }
 
- // ─── Step 6: repeat leading "1" removal ────────────────
- // "P 1 1 21/c 1" -> "P1121/c1" -> "P121/c1" -> "P21/c1"
+            // ─── Step 6: repeat leading "1" removal ────────────────
+            // "P 1 1 21/c 1" -> "P1121/c1" -> "P121/c1" -> "P21/c1"
             if (s.Length >= 3)
             {
                 char first = char.ToUpperInvariant(s[0]);
@@ -1401,7 +1443,7 @@ namespace Tal
                 }
             }
 
- // ─── Krok 7: konversion na lowercase ────────────────────────
+            // ─── Step 7: conversion to lowercase ────────────────────────
             s = s.ToLowerInvariant();
 
             if (string.IsNullOrEmpty(s))
@@ -1413,25 +1455,25 @@ namespace Tal
             return s;
         }
 
- /// <summary>
- /// Creates list transformation symmetry for danej grupy.
- /// 
- /// PRIORYTET:
- /// 1. explicitOperations (np. z CIF-a) — najpewniejsze
- /// 2. tabela + orientation z nazwy grupy (P21/c → orient 0, P21/n → orient 1)
- /// 3. tabela + orientation 0 (standard)
- /// </summary>
- /// <param name="group">Numer grupy w International Tables (1-230).</param>
- /// <param name="groupName">Group name (e.g. "p21/c", "P 21/n") — optional. Used to choose orientation.</param>
- /// <param name="explicitOperations">Explicit operations from file (e.g. from CIF "x,y,z") — optional. Highest priority.</param>
+        /// <summary>
+        /// Creates the list of symmetry transformations for the given group.
+        /// 
+        /// PRIORYTET:
+        /// 1. explicitOperations (e.g. from the CIF) — most reliable
+        /// 2. table + orientation from the group name (P21/c → orient 0, P21/n → orient 1)
+        /// 3. table + orientation 0 (standard)
+        /// </summary>
+        /// <param name="group">Group number in International Tables (1-230).</param>
+        /// <param name="groupName">Group name (e.g. "p21/c", "P 21/n") — optional. Used to choose orientation.</param>
+        /// <param name="explicitOperations">Explicit operations from file (e.g. from CIF "x,y,z") — optional. Highest priority.</param>
         public static List<ReadSymm> CreateTransformations(
             int group,
             string groupName,
             List<string> explicitOperations)
         {
- // ═══════════════════════════════════════════════════════════
- // PRIORYTET 1: jawne operacje z pliku
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // PRIORITY 1: explicit operations from the file
+            // ═══════════════════════════════════════════════════════════
             if (explicitOperations != null && explicitOperations.Count > 0)
             {
                 var fromFile = new List<ReadSymm>();
@@ -1449,16 +1491,16 @@ namespace Tal
                 }
             }
 
- // ═══════════════════════════════════════════════════════════
- // PRIORYTET 2: tabela + orientation z nazwy
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // PRIORITY 2: table + orientation from the name
+            // ═══════════════════════════════════════════════════════════
             var result = new List<ReadSymm>();
             if (group < 1) return result;
 
             int targetGroup = group;
             int targetOrientation = 0;
 
- // Choose orientation from group name (if given)
+            // Choose orientation from group name (if given)
             string effectiveName = groupName ?? _spaceGroupName;
             if (!string.IsNullOrEmpty(effectiveName))
             {
@@ -1470,7 +1512,7 @@ namespace Tal
                     $"name='{effectiveName}' → normalized='{normalized}', orientation={targetOrientation}");
             }
 
- // Find wpis w tabeli
+            // Find the entry in the table
             string[] selectedEntry = null;
             foreach (var entry in SymmetryOperations)
             {
@@ -1483,7 +1525,7 @@ namespace Tal
                 }
             }
 
- // Fallback na orientation=0 if nie znaleziono
+            // Fall back to orientation=0 if not found
             if (selectedEntry == null && targetOrientation != 0)
             {
                 System.Diagnostics.Debug.WriteLine(
@@ -1510,8 +1552,8 @@ namespace Tal
                 return result;
             }
 
- // Parsuj operacje
-            int startIndex = 4;   // entry[0]=numer, entry[1]=system, entry[2]=nazwa, entry[3]=orient
+            // Parse the operations
+            int startIndex = 4;   // entry[0]=number, entry[1]=system, entry[2]=name, entry[3]=orient
             for (int i = startIndex; i < selectedEntry.Length; i++)
             {
                 if (string.IsNullOrWhiteSpace(selectedEntry[i])) continue;
@@ -1527,26 +1569,26 @@ namespace Tal
 
         #region Space Group Detection — Set Matching
 
- /// <summary>
- /// Recognizes the space group by comparing the SET of operations from the file
- /// ze zbiorem operacji each grupy w tabeli.
- ///
- /// Algorytm:
- /// 1. Wyznacz system krystalograficzny z cell.
- /// 2. Sparsuj operacje z pliku do structure ReadSymm.
- /// 3. For each group in the table with matching crystal system:
- /// a. Sparsuj operacje tabeli.
- /// b. Check czy liczba operacji zgadza (szybki filtr).
- /// c. Check whether EVERY file operation has a counterpart in the table
- /// (comparison via test point, mod 1).
- /// d. Check whether EVERY table operation has a counterpart in the file.
- /// e. If both conditions are met → this is the group.
- ///
- /// Comparing operations via a test point solves problems with:
- /// - translationmi +1/2 vs -1/2 (ta sama operacja krystalograficzna)
- /// - order of components (x-y vs -y+x)
- /// - different writing of the same operation
- /// </summary>
+        /// <summary>
+        /// Recognizes the space group by comparing the SET of operations from the file
+        /// with the operation set of every group in the table.
+        ///
+        /// Algorithm:
+        /// 1. Determine the crystal system from the cell.
+        /// 2. Parse the file operations into ReadSymm structures.
+        /// 3. For each group in the table with matching crystal system:
+        /// a. Parse the table operations.
+        /// b. Check whether the number of operations matches (quick filter).
+        /// c. Check whether EVERY file operation has a counterpart in the table
+        /// (comparison via test point, mod 1).
+        /// d. Check whether EVERY table operation has a counterpart in the file.
+        /// e. If both conditions are met → this is the group.
+        ///
+        /// Comparing operations via a test point solves problems with:
+        /// - translations +1/2 vs -1/2 (the same crystallographic operation)
+        /// - order of components (x-y vs -y+x)
+        /// - different writing of the same operation
+        /// </summary>
         public static int DetectSpaceGroupByOperations(
             float cellA, float cellB, float cellC,
             float alpha, float beta, float gamma,
@@ -1555,9 +1597,9 @@ namespace Tal
             if (fileOperations == null || fileOperations.Count == 0)
                 return 0;
 
- // ═══════════════════════════════════════════════════════════
- // 1. Crystal system
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 1. Crystal system
+            // ═══════════════════════════════════════════════════════════
             CrystalSystem system = DetermineCrystalSystem(
                 cellA, cellB, cellC, alpha, beta, gamma);
 
@@ -1565,9 +1607,9 @@ namespace Tal
                             $"cell=({cellA:F3},{cellB:F3},{cellC:F3}," +
                             $"{alpha:F2},{beta:F2},{gamma:F2})");
 
- // ═══════════════════════════════════════════════════════════
- // 2. Sparsuj operacje z pliku
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 2. Parse the file operations
+            // ═══════════════════════════════════════════════════════════
             var fileOps = new List<ReadSymm>();
             foreach (var s in fileOperations)
             {
@@ -1582,9 +1624,9 @@ namespace Tal
 
             int fileOpCount = fileOps.Count;
 
- // ═══════════════════════════════════════════════════════════
- // 3. Grupuj wpisy tabeli after numerze grupy
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 3. Group the table entries by group number
+            // ═══════════════════════════════════════════════════════════
             var groupEntries = new Dictionary<int, List<string[]>>();
             foreach (var entry in SymmetryOperations)
             {
@@ -1599,22 +1641,22 @@ namespace Tal
 
             Debug.WriteLine($"[DetectSG] Table has {groupEntries.Count} unique groups");
 
- // ═══════════════════════════════════════════════════════════
- // 4. Iteruj grupy w order numerycznej
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 4. Iterate the groups in numerical order
+            // ═══════════════════════════════════════════════════════════
             foreach (var kvp in groupEntries.OrderBy(k => k.Key))
             {
                 int groupNum = kvp.Key;
 
- // Filtr systemu — bierzemy pierwszy wpis grupy
+                // System filter — take the first entry of the group
                 string systemName = kvp.Value[0][1];
                 if (!SystemMatches(systemName, system))
                     continue;
 
- // For each orientacji
+                // For each orientation
                 foreach (var entry in kvp.Value)
                 {
- // Policz operacje w tabeli
+                    // Count the operations in the table
                     var tableOpStrings = new List<string>();
                     for (int i = 4; i < entry.Length; i++)
                     {
@@ -1622,18 +1664,18 @@ namespace Tal
                         tableOpStrings.Add(entry[i]);
                     }
 
- // Quick filter — different number of operations
+                    // Quick filter — different number of operations
                     if (tableOpStrings.Count != fileOpCount)
                         continue;
 
- // Sparsuj operacje tabeli
+                    // Parse the table operations
                     var tableOps = new List<ReadSymm>();
                     foreach (var s in tableOpStrings)
                         tableOps.Add(RetriveTransformation(s));
 
- // ═══════════════════════════════════════════════════════
- // 5. Check whether the SETS of operations are identical
- // ═══════════════════════════════════════════════════════
+                    // ═══════════════════════════════════════════════════════
+                    // 5. Check whether the SETS of operations are identical
+                    // ═══════════════════════════════════════════════════════
                     bool allFileOpsInTable = AllOpsMatch(fileOps, tableOps);
                     bool allTableOpsInFile = AllOpsMatch(tableOps, fileOps);
 
@@ -1650,10 +1692,10 @@ namespace Tal
             return 0;
         }
 
- /// <summary>
- /// Checks whether EVERY operation from list A has a counterpart (crystallographically
- /// equivalent) in list B.
- /// </summary>
+        /// <summary>
+        /// Checks whether EVERY operation from list A has a counterpart (crystallographically
+        /// equivalent) in list B.
+        /// </summary>
         private static bool AllOpsMatch(List<ReadSymm> a, List<ReadSymm> b)
         {
             foreach (var opA in a)
@@ -1672,18 +1714,18 @@ namespace Tal
             return true;
         }
 
- /// <summary>
- /// Checks whether two symmetry operations give the same effect on the test point
- /// (mod 1). Odporne na:
- /// - translacje ±1/2, ±1/3, ±1/4 (mod 1)
- /// - different algebraic writing (x-y vs -y+x)
- /// - order of components in the expression
- /// </summary>
+        /// <summary>
+        /// Checks whether two symmetry operations give the same effect on the test point
+        /// (mod 1). Robust against:
+        /// - translations ±1/2, ±1/3, ±1/4 (mod 1)
+        /// - different algebraic writing (x-y vs -y+x)
+        /// - order of components in the expression
+        /// </summary>
         private static bool OperationsEquivalent(ReadSymm opA, ReadSymm opB)
         {
             const float TOL = 1e-3f;
 
- // Use 2 different test points for certainty
+            // Use 2 different test points for certainty
             float[][] testPoints = new[]
             {
         new float[] { 0.13f, 0.27f, 0.41f },
@@ -1697,7 +1739,7 @@ namespace Tal
                     float va = ApplyAxis(opA, axis, p);
                     float vb = ApplyAxis(opB, axis, p);
 
- // Mod-1 reduction: -0.5 and +0.5 are equivalent
+                    // Mod-1 reduction: -0.5 and +0.5 are equivalent
                     float diff = va - vb;
                     diff = diff - (float)Math.Round(diff);   // do [-0.5, 0.5]
 
@@ -1709,9 +1751,9 @@ namespace Tal
             return true;
         }
 
- /// <summary>
- /// Applies a ReadSymm transformation axis to a point.
- /// </summary>
+        /// <summary>
+        /// Applies a ReadSymm transformation axis to a point.
+        /// </summary>
         private static float ApplyAxis(ReadSymm op, int axis, float[] point)
         {
             float result = op.shift[axis];
@@ -1733,9 +1775,9 @@ namespace Tal
 
         #region Fingerprint Helpers
 
- /// <summary>
- /// Crystal systems (for filtering the table).
- /// </summary>
+        /// <summary>
+        /// Crystal systems (for filtering the table).
+        /// </summary>
         public enum CrystalSystem
         {
             Unknown,
@@ -1748,10 +1790,10 @@ namespace Tal
             Cubic
         }
 
- /// <summary>
- /// Determines the crystal system from unit-cell parameters.
- /// Tolerances for length: 0.5 Å, for angles: 1°.
- /// </summary>
+        /// <summary>
+        /// Determines the crystal system from unit-cell parameters.
+        /// Tolerances for length: 0.5 Å, for angles: 1°.
+        /// </summary>
         public static CrystalSystem DetermineCrystalSystem(
             float a, float b, float c,
             float alpha, float beta, float gamma)
@@ -1771,16 +1813,16 @@ namespace Tal
                           Math.Abs(beta - 90f) < ANG_TOL &&
                           Math.Abs(gamma - 120f) < ANG_TOL;
 
- // ─── Cubic ───
+            // ─── Cubic ───
             if (aEqB && bEqC && ang90)
                 return CrystalSystem.Cubic;
 
- // ─── Hexagonal ───
+            // ─── Hexagonal ───
             if (aEqB && ang120)
                 return CrystalSystem.Hexagonal;
 
- // ─── Trigonal (romboedryczny or heksagonalny) ───
- // Romboedryczny: a=b=c, α=β=γ ≠ 90
+            // ─── Trigonal (rhombohedral or hexagonal) ───
+            // Rhombohedral: a=b=c, α=β=γ ≠ 90
             if (aEqB && bEqC &&
                 Math.Abs(alpha - beta) < ANG_TOL &&
                 Math.Abs(beta - gamma) < ANG_TOL &&
@@ -1788,20 +1830,20 @@ namespace Tal
             {
                 return CrystalSystem.Trigonal;
             }
- // Trigonal-hexagonal: a=b, γ=120, α=β=90
+            // Trigonal-hexagonal: a=b, γ=120, α=β=90
             if (aEqB && ang120)
                 return CrystalSystem.Trigonal;
 
- // ─── Tetragonal ───
+            // ─── Tetragonal ───
             if (aEqB && !bEqC && ang90)
                 return CrystalSystem.Tetragonal;
 
- // ─── Orthorhombic ───
+            // ─── Orthorhombic ───
             if (ang90 && !aEqB && !bEqC && !aEqC)
                 return CrystalSystem.Orthorhombic;
 
- // ─── Monoclinic ───
- // One angle ≠ 90, the other two = 90
+            // ─── Monoclinic ───
+            // One angle ≠ 90, the other two = 90
             int not90Count = 0;
             if (Math.Abs(alpha - 90f) > ANG_TOL) not90Count++;
             if (Math.Abs(beta - 90f) > ANG_TOL) not90Count++;
@@ -1810,18 +1852,18 @@ namespace Tal
             if (not90Count == 1)
                 return CrystalSystem.Monoclinic;
 
- // ─── Triclinic ───
+            // ─── Triclinic ───
             if (not90Count >= 2)
                 return CrystalSystem.Triclinic;
 
- // Fallback
+            // Fallback
             return CrystalSystem.Triclinic;
         }
 
- /// <summary>
- /// Does the system from the table match the detected system from the cell?
- /// "Trigonal" in the table may mean either rhombohedral or hexagonal.
- /// </summary>
+        /// <summary>
+        /// Does the system from the table match the detected system from the cell?
+        /// "Trigonal" in the table may mean either rhombohedral or hexagonal.
+        /// </summary>
         private static bool SystemMatches(string tableSystemName, CrystalSystem detected)
         {
             if (string.IsNullOrEmpty(tableSystemName)) return false;
@@ -1845,14 +1887,14 @@ namespace Tal
                 case CrystalSystem.Cubic:
                     return t.Contains("cubic");
                 default:
-                    return true;   // Unknown → nie filtruj
+                    return true;   // Unknown → do not filter
             }
         }
 
- /// <summary>
- /// Test points used to build the fingerprint. Chosen so that they give
- /// different results for different symmetry operations and different groups.
- /// </summary>
+        /// <summary>
+        /// Test points used to build the fingerprint. Chosen so that they give
+        /// different results for different symmetry operations and different groups.
+        /// </summary>
         private static readonly float[][] TestPoints = new float[][]
         {
     new float[] { 0.13f, 0.27f, 0.41f },
@@ -1862,11 +1904,11 @@ namespace Tal
     new float[] { 0.42f, 0.11f, 0.55f },
         };
 
- /// <summary>
- /// Builds a fingerprint — set of points obtained by transformation
- /// points testowych przez list operacji symmetry.
- /// Each point is reduced to [0, 1)³ (mod 1), rounded to 4 places.
- /// </summary>
+        /// <summary>
+        /// Builds a fingerprint — set of points obtained by transformation
+        /// test points through the list of symmetry operations.
+        /// Each point is reduced to [0, 1)³ (mod 1), rounded to 4 places.
+        /// </summary>
         private static List<(float x, float y, float z)> BuildFingerprint(List<ReadSymm> ops)
         {
             var points = new List<(float, float, float)>();
@@ -1879,12 +1921,12 @@ namespace Tal
                     float y = ApplyAxis(op, 1, tp);
                     float z = ApplyAxis(op, 2, tp);
 
- // Mod 1 → [0, 1)
+                    // Mod 1 → [0, 1)
                     x = x - (float)Math.Floor(x);
                     y = y - (float)Math.Floor(y);
                     z = z - (float)Math.Floor(z);
 
- // Redukcja szumu (for 1/3, 2/3 → 0.3333)
+                    // Noise reduction (for 1/3, 2/3 → 0.3333)
                     x = (float)Math.Round(x, 4);
                     y = (float)Math.Round(y, 4);
                     z = (float)Math.Round(z, 4);
@@ -1893,7 +1935,7 @@ namespace Tal
                 }
             }
 
- // Sort for deterministic comparison
+            // Sort for deterministic comparison
             points.Sort((p1, p2) =>
             {
                 int c = p1.Item1.CompareTo(p2.Item1);
@@ -1907,11 +1949,11 @@ namespace Tal
         }
 
 
- /// <summary>
- /// Are two fingerprints identical (within tolerance)?
- /// Both must have the same number of points and each point must have
- /// odpowiednik w drugim (mod 1, tolerancja).
- /// </summary>
+        /// <summary>
+        /// Are two fingerprints identical (within tolerance)?
+        /// Both must have the same number of points and each point must have
+        /// counterpart in the other one (mod 1, tolerance).
+        /// </summary>
         private static bool FingerprintsMatch(
             List<(float x, float y, float z)> fp1,
             List<(float x, float y, float z)> fp2,
@@ -1919,7 +1961,7 @@ namespace Tal
         {
             if (fp1.Count != fp2.Count) return false;
 
- // Both are sorted — compare 1:1
+            // Both are sorted — compare 1:1
             for (int i = 0; i < fp1.Count; i++)
             {
                 if (!PointsEqual(fp1[i], fp2[i], tolerance))
@@ -1929,9 +1971,9 @@ namespace Tal
             return true;
         }
 
- /// <summary>
- /// How many points from fp1 have a counterpart in fp2? (for partial match score)
- /// </summary>
+        /// <summary>
+        /// How many points from fp1 have a counterpart in fp2? (for partial match score)
+        /// </summary>
         private static int CountMatchingPoints(
             List<(float x, float y, float z)> fp1,
             List<(float x, float y, float z)> fp2,
@@ -1939,7 +1981,7 @@ namespace Tal
         {
             int count = 0;
 
- // Simple O(n²) approach — n is small (~20-40)
+            // Simple O(n²) approach — n is small (~20-40)
             foreach (var p1 in fp1)
             {
                 foreach (var p2 in fp2)
@@ -1955,9 +1997,9 @@ namespace Tal
             return count;
         }
 
- /// <summary>
- /// Point comparison modulo 1 (handles +1/2 vs -1/2).
- /// </summary>
+        /// <summary>
+        /// Point comparison modulo 1 (handles +1/2 vs -1/2).
+        /// </summary>
         private static bool PointsEqual(
             (float x, float y, float z) p1,
             (float x, float y, float z) p2,
@@ -1971,7 +2013,7 @@ namespace Tal
         private static bool AxisEqual(float a, float b, float tolerance)
         {
             float d = a - b;
- // Redukcja do [-0.5, 0.5] — mod 1
+            // Reduction to [-0.5, 0.5] — mod 1
             d = d - (float)Math.Round(d);
             return Math.Abs(d) < tolerance;
         }

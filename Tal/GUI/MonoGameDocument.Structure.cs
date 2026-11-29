@@ -42,7 +42,7 @@ namespace Tal.GUI
         /// Checks if this document matches the given structure.
         /// ⭐ Compares FULL file PATH + structure name — so that
         ///    two different files with the same internal name (data_XXX) will NOT be
-        ///    pomylone.
+        ///    mixed up.
         /// </summary>
         public bool MatchesStructure(StructureData structure)
         {
@@ -71,7 +71,7 @@ namespace Tal.GUI
 
         /// <summary>
         /// Old version — backward compatibility.
-        /// Uses nazwy structure + nazwy file (without path).
+        /// Uses the structure name + file name (without path).
         /// ⚠️ May give false hits when two different files share the same
         ///    the structure name inside the CIF.
         /// </summary>
@@ -168,7 +168,7 @@ namespace Tal.GUI
                 _cavityDetector = new CavityDetector(_molecule);
                 _cavityHelpers = new CavityHelpers(_molecule);
 
-                // ⭐ CavityRenderer wymaga GraphicsDevice — we create leniwie (lazy init)
+                // ⭐ CavityRenderer needs GraphicsDevice — created lazily (lazy init)
                 _cavityRenderer = null;
                 _cavityRendererNeedsInit = true;
 
@@ -192,7 +192,7 @@ namespace Tal.GUI
             _molecule = molecule;
             _gameWindow?.LoadMolecule(molecule);
 
-            // ⭐ Zsynchronizuj polyhedrals z Draw
+            // ⭐ Sync the polyhedra with Draw
             if (_gameWindow != null && !_gameWindow.IsDisposed)
             {
                 var polyhedrals = (Flags.Instance.Presentation == 4)

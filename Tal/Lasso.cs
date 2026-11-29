@@ -11,46 +11,46 @@ using Rectangle = System.Drawing.Rectangle;
 
 namespace Tal
 {
- /// <summary>
- /// Provides lasso selection functionality for selecting atoms in a 3D viewport.
- /// Implements polygon selection using scanline rasterization and Bresenham's line algorithm.
- /// </summary>
+    /// <summary>
+    /// Provides lasso selection functionality for selecting atoms in a 3D viewport.
+    /// Implements polygon selection using scanline rasterization and Bresenham's line algorithm.
+    /// </summary>
     public static class Lasso
     {
         #region Constants
 
- /// <summary>Minimum distance between points when closing/filling gaps.</summary>
+        /// <summary>Minimum distance between points when closing/filling gaps.</summary>
         public const int MIN_POINT_DISTANCE = 15;
 
- /// <summary>Padding added to the bounding box for edge detection.</summary>
+        /// <summary>Padding added to the bounding box for edge detection.</summary>
         private const int BOUNDING_BOX_PADDING = 20;
 
         #endregion
 
         #region Public Fields
 
- /// <summary>List of vertices defining the lasso polygon in screen coordinates.</summary>
+        /// <summary>List of vertices defining the lasso polygon in screen coordinates.</summary>
         public static List<Vector2> VertexList = new List<Vector2>();
 
         #endregion
 
         #region Private Fields
 
- /// <summary>Hash set for the mask used in scanline filling.</summary>
+        /// <summary>Hash set for the mask used in scanline filling.</summary>
         private static HashSet<int> _sharedMask = new HashSet<int>();
 
         #endregion
 
         #region Public Methods
 
- /// <summary>
- /// Performs lasso selection on a molecule using the current polygon vertices.
- /// </summary>
- /// <param name="molecule">The molecule containing atoms to select.</param>
- /// <param name="Width">The viewport width.</param>
- /// <param name="Height">The viewport height.</param>
- /// <param name="fullTransformMatrix">The complete transformation matrix (world * view * projection).</param>
- /// <param name="append">If true, appends to current selection; if false, replaces selection.</param>
+        /// <summary>
+        /// Performs lasso selection on a molecule using the current polygon vertices.
+        /// </summary>
+        /// <param name="molecule">The molecule containing atoms to select.</param>
+        /// <param name="Width">The viewport width.</param>
+        /// <param name="Height">The viewport height.</param>
+        /// <param name="fullTransformMatrix">The complete transformation matrix (world * view * projection).</param>
+        /// <param name="append">If true, appends to current selection; if false, replaces selection.</param>
         public static void MouseLasso(Molecule molecule, int Width, int Height, Matrix fullTransformMatrix, bool append = true)
         {
             if (molecule?.atom == null || molecule.NumberOfAtoms == 0 || VertexList.Count < 3)
@@ -61,7 +61,7 @@ namespace Tal
 
             try
             {
- // Clear previous selection if not appending
+                // Clear previous selection if not appending
                 if (!append)
                 {
                     for (int i = 0; i < molecule.NumberOfAtoms; i++)
@@ -76,16 +76,16 @@ namespace Tal
                 int halfWidth = Width / 2;
                 int halfHeight = Height / 2;
 
- // Get bounding box of the polygon
+                // Get bounding box of the polygon
                 var bounds = GetBoundingBox(VertexList, Width, Height);
 
- // Add polygon edges to the mask
+                // Add polygon edges to the mask
                 AddEdgesToMask(VertexList, Width, bounds, _sharedMask);
 
- // Fill the polygon interior using scanline algorithm
+                // Fill the polygon interior using scanline algorithm
                 FillMaskScanline(bounds, Width, _sharedMask);
 
- // Select atoms that fall within the filled mask
+                // Select atoms that fall within the filled mask
                 PrecomputeAndSelectAtoms(molecule, fullTransformMatrix, halfWidth, halfHeight,
                                          Width, bounds, _sharedMask, append);
             }
@@ -99,14 +99,14 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Closes the lasso polygon and fills gaps between points.
- /// </summary>
+        /// <summary>
+        /// Closes the lasso polygon and fills gaps between points.
+        /// </summary>
         public static void CloseAndFillGaps()
         {
             if (VertexList.Count < 2) return;
 
- // Close the polygon
+            // Close the polygon
             VertexList.Add(VertexList[0]);
 
             var filledList = new List<Vector2>();
@@ -117,7 +117,7 @@ namespace Tal
                 float dist = Vector2.Distance(VertexList[i], VertexList[i + 1]);
                 if (dist > MIN_POINT_DISTANCE * 2)
                 {
- // Interpolate intermediate points to smooth the polygon
+                    // Interpolate intermediate points to smooth the polygon
                     int steps = (int)(dist / MIN_POINT_DISTANCE);
                     for (int s = 1; s < steps; s++)
                     {
@@ -132,9 +132,9 @@ namespace Tal
             VertexList = filledList;
         }
 
- /// <summary>
- /// Clears the lasso vertex list.
- /// </summary>
+        /// <summary>
+        /// Clears the lasso vertex list.
+        /// </summary>
         public static void Clear()
         {
             VertexList.Clear();
@@ -144,9 +144,9 @@ namespace Tal
 
         #region Private Methods
 
- /// <summary>
- /// Selects atoms that fall within the lasso mask.
- /// </summary>
+        /// <summary>
+        /// Selects atoms that fall within the lasso mask.
+        /// </summary>
         private static void PrecomputeAndSelectAtoms(Molecule molecule, Matrix fullTransformMatrix,
                                                       int halfWidth, int halfHeight, int width,
                                                       Rectangle bounds, HashSet<int> mask, bool append)
@@ -159,7 +159,7 @@ namespace Tal
 
                 Vector3 pos = molecule.atom[i].Coordinate;
 
- // Transform atom position to screen coordinates
+                // Transform atom position to screen coordinates
                 Matrix world = Matrix.CreateTranslation(pos);
                 Matrix worldViewProjectionMatrix = world * fullTransformMatrix;
 
@@ -169,7 +169,7 @@ namespace Tal
                 int modelX = (int)(halfWidth * (1.0 + worldViewProjectionMatrix.M41 / w));
                 int modelY = (int)(halfHeight * (1.0 - worldViewProjectionMatrix.M42 / w));
 
- // Check if atom is within the bounding box
+                // Check if atom is within the bounding box
                 if (modelX >= bounds.X && modelX < bounds.X + bounds.Width &&
                     modelY >= bounds.Y && modelY < bounds.Y + bounds.Height)
                 {
@@ -185,7 +185,7 @@ namespace Tal
                 }
             }
 
- // Update selection count
+            // Update selection count
             if (append)
             {
                 molecule.NumberSelected += selectedCount;
@@ -196,9 +196,9 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Computes the bounding box of the polygon with padding.
- /// </summary>
+        /// <summary>
+        /// Computes the bounding box of the polygon with padding.
+        /// </summary>
         private static Rectangle GetBoundingBox(List<Vector2> points, int screenWidth, int screenHeight)
         {
             int minX = int.MaxValue, maxX = int.MinValue;
@@ -224,9 +224,9 @@ namespace Tal
             );
         }
 
- /// <summary>
- /// Adds polygon edges to the mask using Bresenham's line algorithm.
- /// </summary>
+        /// <summary>
+        /// Adds polygon edges to the mask using Bresenham's line algorithm.
+        /// </summary>
         private static void AddEdgesToMask(List<Vector2> vertices, int width, Rectangle bounds, HashSet<int> mask)
         {
             int n = vertices.Count;
@@ -237,9 +237,9 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Adds a line segment to the mask using Bresenham's line algorithm.
- /// </summary>
+        /// <summary>
+        /// Adds a line segment to the mask using Bresenham's line algorithm.
+        /// </summary>
         private static void AddLineToMaskBresenham(Vector2 p1, Vector2 p2, int width, Rectangle bounds, HashSet<int> mask)
         {
             int x1 = (int)p1.X;
@@ -247,7 +247,7 @@ namespace Tal
             int x2 = (int)p2.X;
             int y2 = (int)p2.Y;
 
- // Quick rejection if line is outside bounds
+            // Quick rejection if line is outside bounds
             if (x1 < bounds.X && x2 < bounds.X || x1 > bounds.X + bounds.Width && x2 > bounds.X + bounds.Width ||
                 y1 < bounds.Y && y2 < bounds.Y || y1 > bounds.Y + bounds.Height && y2 > bounds.Y + bounds.Height)
                 return;
@@ -279,9 +279,9 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Fills the polygon interior using scanline rasterization.
- /// </summary>
+        /// <summary>
+        /// Fills the polygon interior using scanline rasterization.
+        /// </summary>
         private static void FillMaskScanline(Rectangle bounds, int width, HashSet<int> mask)
         {
             for (int y = bounds.Y; y < bounds.Y + bounds.Height; y++)
@@ -292,7 +292,7 @@ namespace Tal
 
                 intersections.Sort();
 
- // Fill between pairs of intersections
+                // Fill between pairs of intersections
                 for (int i = 0; i < intersections.Count - 1; i += 2)
                 {
                     int x1 = intersections[i];
@@ -309,9 +309,9 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Gets the X-coordinates of polygon intersections with a horizontal scanline at Y.
- /// </summary>
+        /// <summary>
+        /// Gets the X-coordinates of polygon intersections with a horizontal scanline at Y.
+        /// </summary>
         private static List<int> GetIntersectionsAtY(int y)
         {
             var intersections = new List<int>();
@@ -324,13 +324,13 @@ namespace Tal
                 float y1 = VertexList[i].Y;
                 float y2 = VertexList[next].Y;
 
- // Check if scanline crosses this edge
+                // Check if scanline crosses this edge
                 if (y1 > y != y2 > y)
                 {
                     float x1 = VertexList[i].X;
                     float x2 = VertexList[next].X;
 
- // Linear interpolation for intersection point
+                    // Linear interpolation for intersection point
                     float intersectX = x1 + (x2 - x1) * (y - y1) / (y2 - y1);
                     intersections.Add((int)intersectX);
                 }
@@ -342,5 +342,5 @@ namespace Tal
         #endregion
     }
 
- // struct Rectangle removed — we use Microsoft.Xna.Framework.Rectangle
+    // struct Rectangle removed — we use Microsoft.Xna.Framework.Rectangle
 }

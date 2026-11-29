@@ -92,7 +92,7 @@ namespace Tal
 
                 RunStoDatabaseSelfTest(Log);
 
-                // ⭐ Prebuild LUT — krok 0.02 Å
+                // ⭐ Prebuild LUT — step 0.02 Å
                 var commonSymbols = new[] { "H", "C", "N", "O", "F", "P", "S", "CL", "BR", "I" };
                 var swLut = Stopwatch.StartNew();
                 int builtCount = StoDatabase.PrebuildLuts(commonSymbols, step: 0.02f);

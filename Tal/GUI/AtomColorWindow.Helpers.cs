@@ -20,7 +20,7 @@ namespace Tal.Forms
         #region Color Conversion
 
         /// <summary>
-        /// Konwertuje System.Drawing.Color na Vector3 (zakres 0-1).
+        /// Converts System.Drawing.Color to Vector3 (range 0-1).
         /// </summary>
         private Vector3 SystemColorToVector3(System.Drawing.Color color)
         {
@@ -84,7 +84,7 @@ namespace Tal.Forms
 
             int mode = GetSelectedMode();
 
-            // ⭐ TRYB INDIVIDUAL (4)
+            // ⭐ INDIVIDUAL MODE (4)
             if (mode == 4)
             {
                 for (int i = 0; i < molecule.NumberOfAtoms; i++)
@@ -97,7 +97,7 @@ namespace Tal.Forms
                 return;
             }
 
-            // ⭐ TRYB CHARGE (5)
+            // ⭐ CHARGE MODE (5)
             if (mode == 5)
             {
                 Tal.Cavity.ColorManager.SetDynamicRange(
@@ -110,7 +110,7 @@ namespace Tal.Forms
                 return;
             }
 
-            // ⭐ TRYB HYDROPHOBICITY (6)
+            // ⭐ HYDROPHOBICITY MODE (6)
             if (mode == 6)
             {
                 Tal.Cavity.ColorManager.SetDynamicRange(
@@ -178,7 +178,7 @@ namespace Tal.Forms
                 }
             }
 
-            // ⭐ ODZNACZ ALL ATOMY
+            // ⭐ DESELECT ALL ATOMS
             for (int i = 0; i < molecule.NumberOfAtoms; i++)
             {
                 molecule.atom[i].selected = false;
@@ -227,7 +227,7 @@ namespace Tal.Forms
         #region Preview / Status
 
         /// <summary>
-        /// Updates tekst statusu na podstawie aktualnego trybu.
+        /// Updates the status text from the current mode.
         /// </summary>
         private void UpdatePreview()
         {

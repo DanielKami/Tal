@@ -10,25 +10,25 @@ using Microsoft.Xna.Framework;
 
 namespace Tal
 {
- /// <summary>
- /// Represents a 3D segment (unit-cell edge) — position, orientation and length.
- /// Used w <see cref="Molecule.UnitCellFrame"/> do drawing ramki cell.
- /// </summary>
+    /// <summary>
+    /// Represents a 3D segment (unit-cell edge) — position, orientation and length.
+    /// Used in <see cref="Molecule.UnitCellFrame"/> to draw the cell frame.
+    /// </summary>
     public class object3d
     {
- /// <summary>Punkt startowy segmentu (coordinates Cartesian).</summary>
+        /// <summary>Start point of the segment (Cartesian coordinates).</summary>
         public Vector3 position = new Vector3();
 
- /// <summary>Rotation angle around the Z axis (radians).</summary>
+        /// <summary>Rotation angle around the Z axis (radians).</summary>
         public float AngleZ;
 
- /// <summary>Rotation angle in the XY plane (radians).</summary>
+        /// <summary>Rotation angle in the XY plane (radians).</summary>
         public float AngleXY;
 
- /// <summary>Length segmentu w Å.</summary>
+        /// <summary>Segment length in Å.</summary>
         public float distance;
 
- /// <summary>Kolor segmentu (RGB 0-1).</summary>
+        /// <summary>Segment colour (RGB 0-1).</summary>
         public Vector3 color;
     }
 }

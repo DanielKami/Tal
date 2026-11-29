@@ -13,19 +13,19 @@ using Microsoft.Xna.Framework;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// Independent unit-cell representation for Hirshfeld analysis.
- /// Built solely from AsymmetricPart + SymmetryOperations.
- /// Does NOT depend on the UI presentation mode or MoleculeShift.
- /// </summary>
+    /// <summary>
+    /// Independent unit-cell representation for Hirshfeld analysis.
+    /// Built solely from AsymmetricPart + SymmetryOperations.
+    /// Does NOT depend on the UI presentation mode or MoleculeShift.
+    /// </summary>
     public class HirshfeldUnitCell
     {
         #region Nested types
 
         public struct CellAtom
         {
-            public Vector3 Frac;      // frakcjonalne (po przesunięciu — mogą być poza [0,1))
-            public Vector3 Cart;      // kartezjańskie RAW: FracToCart(Frac)
+            public Vector3 Frac;      // fractional (after shifting — may lie outside [0,1))
+            public Vector3 Cart;      // Cartesian RAW: FracToCart(Frac)
             public int AtomicNumber;
             public string Name;
             public bool IsAnisotropic;
@@ -33,14 +33,14 @@ namespace Tal.Hirshfeld
             public Matrix Ue;
             public float Occupancy;
             public int DisorderGroup;
-            public int SymmOpIndex;      // która operacja symetrii
-            public int SourceAsymIndex;  // który atom w AsymmetricPart
+            public int SymmOpIndex;      // which symmetry operation
+            public int SourceAsymIndex;  // which atom in AsymmetricPart
 
- // ⭐ v12 areas (setiane przez HirshfeldScene)
-            public int MoleculeId;       // numer fragmentu z MoleculeFinder (-1 = nieprzypisany)
-            public bool IsHost;          // czy belongs to molekuły target
+            // ⭐ v12 areas (set by HirshfeldScene)
+            public int MoleculeId;       // fragment number from MoleculeFinder (-1 = unassigned)
+            public bool IsHost;          // whether it belongs to the target molecule
 
- // ⭐ v14 areas (kopiowane z AtomSimple)
+            // ⭐ v14 areas (copied from AtomSimple)
             public float Charge;
             public float Hydrophobicity;
         }
@@ -138,7 +138,7 @@ namespace Tal.Hirshfeld
                         SourceAsymIndex = i,
                         MoleculeId = -1,
                         IsHost = false,
- // ⭐ v14
+                        // ⭐ v14
                         Charge = a.charge,
                         Hydrophobicity = a.Hydrophobicity
                     });
@@ -148,9 +148,9 @@ namespace Tal.Hirshfeld
                 return;
             }
 
- // ═══════════════════════════════════════════════════════════
- // STEP 1: Generate AsymmetricPart × ops (without shifts)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // STEP 1: Generate AsymmetricPart × ops (without shifts)
+            // ═══════════════════════════════════════════════════════════
             int rawCount = 0;
             int skippedDuplicates = 0;
 
@@ -207,7 +207,7 @@ namespace Tal.Hirshfeld
                         SourceAsymIndex = i,
                         MoleculeId = -1,
                         IsHost = false,
- // ⭐ v14
+                        // ⭐ v14
                         Charge = a.charge,
                         Hydrophobicity = a.Hydrophobicity
                     });
@@ -219,9 +219,9 @@ namespace Tal.Hirshfeld
                 $"(raw={rawCount}, dups={skippedDuplicates}, " +
                 $"asym={asym.Count}, ops={ops.Count})");
 
- // ═══════════════════════════════════════════════════════════
- // KROK 2: Jedna translation per OPERACJA.
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // STEP 2: One translation per OPERATION.
+            // ═══════════════════════════════════════════════════════════
             int totalMoved = 0;
 
             int anchorSourceIdx = -1;
@@ -292,9 +292,9 @@ namespace Tal.Hirshfeld
                                 $"(moved={totalMoved}, ops={transByOp.Count})");
             }
 
- // ═══════════════════════════════════════════════════════════
- // STEP 3: Dedup after shift.
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // STEP 3: Dedup after shift.
+            // ═══════════════════════════════════════════════════════════
             var deduped = new List<CellAtom>(_atoms.Count);
             int postDedupRemoved = 0;
 

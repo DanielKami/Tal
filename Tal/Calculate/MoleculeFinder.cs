@@ -17,9 +17,9 @@ namespace Tal.Calculate
     {
         #region Types
 
- /// <summary>
- /// Fragment (molecule) znaleziony przez BFS.
- /// </summary>
+        /// <summary>
+        /// Fragment (molecule) found by BFS.
+        /// </summary>
         public class Fragment
         {
             public int FragmentId;
@@ -35,48 +35,48 @@ namespace Tal.Calculate
 
         #region Constants
 
- // Progi for IsHydrogenBond — DOKŁADNIE jak w oryginalnej
- // Molecule.IsHydrogenBond (stałe z Molecule.cs).
+        // Thresholds for IsHydrogenBond — EXACTLY as in the original
+        // Molecule.IsHydrogenBond (constants from Molecule.cs).
         private const float HYDROGEN_BOND_THRESHOLD = 1.35f; // below this = covalent X–H, not bridge
         private const float HYDROGEN_BOND_MAX_DISTANCE = 3.0f;
 
- // Fallback for H_COVALENT_MAX_DISTANCE when Flags.Instance zwróci 0
+        // Fallback for H_COVALENT_MAX_DISTANCE when Flags.Instance returns 0
         private const float H_COVALENT_THRESHOLD_DEFAULT = 1.3f;
 
- // Zabezpieczenie before nieskończoną pętlą
+        // Guard against an infinite loop
         private const int MAX_ATOMS_PER_MOLECULE = 100000;
 
         #endregion
 
         #region Public API
 
- /// <summary>
- /// Finds molecule w podanej list atoms.
- ///
- /// ⭐ useMinimumImage:
- /// - TRUE (by default) — BFS uses minimum-image (redukcja mod 1).
- /// Łączy molecule przez boundary cell.
- /// Used by Molecule.DetectMolecules.
- /// - FALSE — BFS uses distance bezpośredniej (without redukcji).
- /// NIE łączy przez boundary cell.
- /// Used by HirshfeldScene.
- ///
- /// IsHydrogenBond ZAWSZE uses minimum-image (niezależnie od flagi) —
- /// hydrogen bond przez boundary cell jest realny chemicznie.
- /// </summary>
- /// <param name="atoms">Lista atoms (mutowana — IndividualMoleculeInCell).</param>
- /// <param name="fracToCart">Macierz frakcjonalne → Cartesian.</param>
- /// <param name="resetIndividualIds">Czy wyzerować IndividualMoleculeInCell before BFS.</param>
- /// <param name="donorSearchList">
- /// Lista do wyszukiwania donors H-bond (krok 4 IsHydrogenBond).
- /// If null — użyta zostanie ta sama list co <paramref name="atoms"/>.
- /// </param>
- /// <param name="useMinimumImage">
- /// Czy BFS uses minimum-image przy liczeniu distance bonds.
- /// Domyślnie TRUE. For Hirshfelda — FALSE.
- /// </param>
- /// <param name="log">Callback logowania (opcjonalny).</param>
- /// <returns>Lista fragmentów (molecules).</returns>
+        /// <summary>
+        /// Finds the molecules in the given atom list.
+        ///
+        /// ⭐ useMinimumImage:
+        /// - TRUE (by default) — BFS uses minimum-image (reduction mod 1).
+        /// Joins molecules across the cell boundary.
+        /// Used by Molecule.DetectMolecules.
+        /// - FALSE — BFS uses the direct distance (without reduction).
+        /// Does NOT join across the cell boundary.
+        /// Used by HirshfeldScene.
+        ///
+        /// IsHydrogenBond ALWAYS uses minimum-image (regardless of the flag) —
+        /// a hydrogen bond across the cell boundary is chemically real.
+        /// </summary>
+        /// <param name="atoms">Atom list (mutated — IndividualMoleculeInCell).</param>
+        /// <param name="fracToCart">Fractional → Cartesian matrix.</param>
+        /// <param name="resetIndividualIds">Whether to reset IndividualMoleculeInCell before BFS.</param>
+        /// <param name="donorSearchList">
+        /// List searched for H-bond donors (step 4 of IsHydrogenBond).
+        /// If null — the same list as <paramref name="atoms"/> is used.
+        /// </param>
+        /// <param name="useMinimumImage">
+        /// Whether BFS uses minimum-image when computing bond distances.
+        /// Default TRUE. For Hirshfeld — FALSE.
+        /// </param>
+        /// <param name="log">Logging callback (optional).</param>
+        /// <returns>List of fragments (molecules).</returns>
         public static List<Fragment> Find(
             List<Molecule.AtomSimple> atoms,
             Matrix fracToCart,
@@ -99,13 +99,13 @@ namespace Tal.Calculate
             log?.Invoke($"[MoleculeFinder] START — {n} atoms");
             log?.Invoke($"[MoleculeFinder] useMinimumImage = {useMinimumImage}");
 
- // ⭐ Domyślna list donors = ta sama list
+            // ⭐ Default donor list = the same list
             if (donorSearchList == null)
                 donorSearchList = atoms;
 
             log?.Invoke($"[MoleculeFinder] donorSearchList.Count = {donorSearchList.Count}");
 
- // ═══ Reset ID ═══
+            // ═══ Reset ID ═══
             if (resetIndividualIds)
             {
                 for (int i = 0; i < n; i++)
@@ -116,7 +116,7 @@ namespace Tal.Calculate
                 }
             }
 
- // ═══ Cache flags ═══
+            // ═══ Cache flags ═══
             var f = Flags.Instance;
             // Prefer MOLECULE_BOND_FACTOR (looser than display BOND_FACTOR) so fragments
             // that are still one chemical molecule but have slightly long bonds join.
@@ -136,7 +136,7 @@ namespace Tal.Calculate
             log?.Invoke($"[MoleculeFinder] Flags: moleculeBondFactor={bondFactor:F3}, " +
                         $"metals={bondFactorMetals:F3}, hCovalentMax={hCovalentMax:F3}");
 
- // ═══ Frakcjonalne positions — kopia for minimum-image ═══
+            // ═══ Fractional positions — copy for minimum-image ═══
             var fracPos = new Vector3[n];
             var zList = new int[n];
             for (int i = 0; i < n; i++)
@@ -148,7 +148,7 @@ namespace Tal.Calculate
             int currentFragmentId = 0;
             int assignedCount = 0;
 
- // ═══ Main loop ═══
+            // ═══ Main loop ═══
             while (assignedCount < n)
             {
                 int startIndex = -1;
@@ -177,7 +177,7 @@ namespace Tal.Calculate
 
                 int fragmentSize = 1;
 
- // ═══ BFS ═══
+                // ═══ BFS ═══
                 while (queue.Count > 0)
                 {
                     int curIdx = queue.Dequeue();
@@ -191,9 +191,9 @@ namespace Tal.Calculate
                         int jZ = zList[j];
                         Vector3 jFrac = fracPos[j];
 
- // ═══ Mostek wodorowy — przerywa graf ═══
- // ⭐ IsHydrogenBond ZAWSZE uses minimum-image (niezależnie
- // od useMinimumImage) — mostek przez boundary jest realny.
+                        // ═══ Hydrogen bridge — breaks the graph ═══
+                        // ⭐ IsHydrogenBond ALWAYS uses minimum-image (regardless
+                        // of useMinimumImage) — a bridge across the boundary is real.
                         if (IsHydrogenBond(
                                 atoms[curIdx],
                                 atoms[j],
@@ -201,11 +201,11 @@ namespace Tal.Calculate
                                 donorSearchList))
                             continue;
 
- // ═══ Bond distance (MI and/or symmetry images) ═══
+                        // ═══ Bond distance (MI and/or symmetry images) ═══
                         float distance = MinInteratomicDistance(
                             curFrac, jFrac, fracToCart, useMinimumImage, symmetryOps);
 
- // ═══ Próg bonds ═══
+                        // ═══ Bond threshold ═══
                         float threshold = GetBondThreshold(curZ, jZ, bondFactor, bondFactorMetals, hCovalentMax);
 
                         if (distance < threshold)
@@ -230,7 +230,7 @@ namespace Tal.Calculate
 
             endBfs:
 
- // ═══ Zbierz indexy + statystyki ═══
+                // ═══ Collect indices + statistics ═══
                 Vector3 sum = Vector3.Zero;
                 Vector3 bmin = new Vector3(float.MaxValue);
                 Vector3 bmax = new Vector3(float.MinValue);
@@ -487,9 +487,9 @@ namespace Tal.Calculate
 
         #region Bond threshold
 
- /// <summary>
- /// Próg bonds — spójny z Molecule.Calculate_Bonds3D.
- /// </summary>
+        /// <summary>
+        /// Bond threshold — consistent with Molecule.Calculate_Bonds3D.
+        /// </summary>
         private static float GetBondThreshold(
             int z1, int z2,
             float bondFactor,
@@ -522,14 +522,14 @@ namespace Tal.Calculate
 
         #region Hydrogen bond detection (pełna logika oryginału)
 
- /// <summary>
- /// Returns true if dwa atoms tworzą hydrogen bond (H···N/O/F).
- /// Mostek przerywa graf — H-bondowane molecule zostają osobne.
- ///
- /// ⭐ PEŁNA logska z Molecule.IsHydrogenBond.
- /// ⭐ ZAWSZE uses minimum-image for distance H···A (niezależnie od
- /// useMinimumImage w Find) — mostek przez boundary jest realny.
- /// </summary>
+        /// <summary>
+        /// Returns true if two atoms form a hydrogen bond (H···N/O/F).
+        /// The bridge breaks the graph — H-bonded molecules stay separate.
+        ///
+        /// ⭐ FULL logic from Molecule.IsHydrogenBond.
+        /// ⭐ ALWAYS uses minimum-image for the H···A distance (regardless of
+        /// useMinimumImage in Find) — a bridge across the boundary is real.
+        /// </summary>
         private static bool IsHydrogenBond(
             Molecule.AtomSimple atom1,
             Molecule.AtomSimple atom2,
@@ -548,7 +548,7 @@ namespace Tal.Calculate
             if (acceptorNumber != 7 && acceptorNumber != 8 && acceptorNumber != 9)
                 return false;
 
- // ═══ Odległość H···A (minimum-image, frakcjonalne) ═══
+            // ═══ H···A distance (minimum-image, fractional) ═══
             float dxHA = hydrogenAtom.x - acceptorAtom.x;
             float dyHA = hydrogenAtom.y - acceptorAtom.y;
             float dzHA = hydrogenAtom.z - acceptorAtom.z;
@@ -569,7 +569,7 @@ namespace Tal.Calculate
             if (distanceHA < HYDROGEN_BOND_THRESHOLD) return false;
             if (distanceHA > HYDROGEN_BOND_MAX_DISTANCE) return false;
 
- // ═══ KROK 4 — szukanie donora ═══
+            // ═══ STEP 4 — donor search ═══
             Molecule.AtomSimple? donorAtom = null;
             float minDonorDistance = float.MaxValue;
 
@@ -624,7 +624,7 @@ namespace Tal.Calculate
 
             if (donorAtom == null) return false;
 
- // ═══ Filtr końcowy: donor i akceptor w tej samej molekule? ═══
+            // ═══ Final filter: donor and acceptor in the same molecule? ═══
             if (donorAtom.Value.IndividualMoleculeInCell != -1 &&
                 acceptorAtom.IndividualMoleculeInCell != -1 &&
                 donorAtom.Value.IndividualMoleculeInCell ==

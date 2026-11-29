@@ -67,7 +67,7 @@ namespace Tal
             selectMenu.DropDownItems.Add(new ToolStripMenuItem("Clear Selection", null, OnClearSelection));
             _menuStrip.Items.Add(selectMenu);
 
-            // Display menu — without "Display Options" (przeniesione do Window)
+            // Display menu — without "Display Options" (moved to Window)
             var displayMenu = new ToolStripMenuItem("&Display");
             displayMenu.DropDownItems.Add(new ToolStripMenuItem("&Style", null, OnDisplayStyle));
             displayMenu.DropDownItems.Add(new ToolStripMenuItem("&Colour atom", null, OnDisplayColour));
@@ -120,7 +120,7 @@ namespace Tal
             });
             calculateMenu.DropDownItems.Add(new ToolStripSeparator());
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("Transform space group...", null, OnTransformSpaceGroup));
-            // ⭐ New wpis — Normalize Hydrogens
+            // ⭐ New entry — Normalize Hydrogens
             calculateMenu.DropDownItems.Add(new ToolStripSeparator());
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem(
                 "🧪 Normalize Hydrogens...",
@@ -151,7 +151,7 @@ namespace Tal
             windowMenu.DropDownItems.Add(new ToolStripMenuItem("🐞 Debug — Symmetry", null, OnShowDebug));
             _menuStrip.Items.Add(windowMenu);
 
-            // Help menu — without "Show Debug" (przeniesione do Window)
+            // Help menu — without "Show Debug" (moved to Window)
             var helpMenu = new ToolStripMenuItem("&Help");
             helpMenu.DropDownItems.Add(new ToolStripMenuItem("&Contents", null, OnHelp) { ShortcutKeys = Keys.F1 });
             helpMenu.DropDownItems.Add(new ToolStripSeparator());

@@ -79,22 +79,33 @@ namespace Tal
             header.Height = Math.Max(HeaderHeight, Math.Max(sub.Bottom, 12 + SplashHeight) + 8);
 
             // ── 2. Summary (fixed text) ──
+            string infoText =
+                "Version " + Flags.VERSION + "\r\n" +
+                Flags.Friend + "\r\n\r\n" +
+                "Created by\r\n" +
+                "  Daniel M. Kaminski\r\n" +
+                "  Lublin, Poland\r\n\r\n" +
+                "© 2026 Daniel M. Kaminski\r\n" +
+                "All rights reserved.\r\n" +
+                "Home: https://dkami.umcs.pl/tal/";
+            var infoFont = new Font("Segoe UI", 9f);
+            int infoWidth = ClientSize.Width - 2 * Margin - 2;
+
+            // Height measured from the text itself (display scaling, wrapped Flags.Friend line).
+            // Until 3.7.6 it was a fixed 150 px: with scaling above 100 % the text did not fit and the
+            // reference box below covered the copyright lines.
+            int infoHeight = TextRenderer.MeasureText(infoText, infoFont,
+                new Size(infoWidth, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height + 6;
+
             var info = new Label
             {
-                Text =
-                    "Version " + Flags.VERSION + "\r\n" +
-                    Flags.Friend + "\r\n\r\n" +
-                    "Created by\r\n" +
-                    "  Daniel M. Kaminski\r\n" +
-                    "  Lublin, Poland\r\n\r\n" +
-                    "© 2026 Daniel M. Kaminski\r\n" +
-                    "All rights reserved.\r\n" +
-                    "Home: https://dkami.umcs.pl/tal/",
-                Font = new Font("Segoe UI", 9f),
+                Text = infoText,
+                Font = infoFont,
                 ForeColor = Color.Black,
                 AutoSize = false,
                 Location = new Point(Margin + 2, header.Bottom + 4),
-                Size = new Size(ClientSize.Width - 2 * Margin - 2, 150)
+                Size = new Size(infoWidth, infoHeight)
             };
             Controls.Add(info);
 
@@ -104,9 +115,16 @@ namespace Tal
                 Text = "Based on / third-party projects:",
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 AutoSize = true,
-                Location = new Point(Margin + 2, info.Bottom + 4)
+                Location = new Point(Margin + 2, info.Bottom + 8)
             };
             Controls.Add(refsCaption);
+
+            // Room for at least eight lines of the reference list: the window grows when needed
+            int refsTop = refsCaption.Bottom + 4;
+            int lineHeight = TextRenderer.MeasureText("Ag", infoFont).Height;
+            int minClientHeight = refsTop + 8 * lineHeight + 8 + 10 + 28 + 12;
+            if (ClientSize.Height < minClientHeight)
+                ClientSize = new Size(ClientSize.Width, minClientHeight);
 
             var ok = new Button
             {
@@ -118,7 +136,6 @@ namespace Tal
             Controls.Add(ok);
             AcceptButton = ok;
 
-            int refsTop = refsCaption.Bottom + 4;
             var refs = new TextBox
             {
                 Multiline = true,

@@ -173,7 +173,6 @@ namespace Tal
 
             // ⭐ Set global flags — all cameras (MonoGame + Morphology) will react
             Flags.Instance.PerspectiveMode = isPerspective;
-            Flags.Instance.MarkDirty();
 
             if (isPerspective)
             {
@@ -202,7 +201,6 @@ namespace Tal
             //     jitter in NDC uses M34, which differs in both modes.
             //     Without this the accumulator mixes frames from different projections.
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             // ⭐ Refresh all documents (MonoGame + Morphology + Wulff)
             RefreshAllDocuments();

@@ -9,22 +9,22 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 
 namespace Tal
 {
- /// <summary>
- /// Provides measurement functionality for molecular structures.
- /// Supports distance, angle, and torsion angle measurements with
- /// crystallographic error propagation.
- /// </summary>
+    /// <summary>
+    /// Provides measurement functionality for molecular structures.
+    /// Supports distance, angle, and torsion angle measurements with
+    /// crystallographic error propagation.
+    /// </summary>
     public class Measure
     {
         #region Nested Types
 
- /// <summary>
- /// Stores custom offset values for measurement labels.
- /// </summary>
+        /// <summary>
+        /// Stores custom offset values for measurement labels.
+        /// </summary>
         public class MeasurementLabelOffset
         {
             public float OffsetX { get; set; } = 0f;
@@ -32,12 +32,12 @@ namespace Tal
             public bool IsCustom { get; set; } = false;
         }
 
- /// <summary>
- /// Represents a single measurement (distance, angle, torsion, or atom-plane).
- /// </summary>
+        /// <summary>
+        /// Represents a single measurement (distance, angle, torsion, or atom-plane).
+        /// </summary>
         public struct Measurement
         {
- /// <summary>Measurement type: 1=distance, 2=angle, 3=torsion, 4=atom→plane.</summary>
+            /// <summary>Measurement type: 1=distance, 2=angle, 3=torsion, 4=atom→plane.</summary>
             public int type;
 
             public int Atom1;
@@ -84,11 +84,11 @@ namespace Tal
 
         private Molecule _molecule;
 
- /// <summary>
- /// Fallback cell error fraction, used ONLY when atomic Coordinate_error
- /// is unavailable (all zero). In normal crystallographic data the
- /// atomic esds do NOT contain the cell-error contribution; it is propagated separately (see CellContribution).
- /// </summary>
+        /// <summary>
+        /// Fallback cell error fraction, used ONLY when atomic Coordinate_error
+        /// is unavailable (all zero). In normal crystallographic data the
+        /// atomic esds do NOT contain the cell-error contribution; it is propagated separately (see CellContribution).
+        /// </summary>
         private float _cellErrorFraction = 0f;
 
         #endregion
@@ -140,25 +140,29 @@ namespace Tal
             if (_molecule.beta > 0 && _molecule.beta_e > 0) { relErr += _molecule.beta_e / _molecule.beta; count++; }
             if (_molecule.gamma > 0 && _molecule.gamma_e > 0) { relErr += _molecule.gamma_e / _molecule.gamma; count++; }
 
+            float previous = _cellErrorFraction;
             _cellErrorFraction = (count > 0) ? relErr / count : 0.002f;
             _cellErrorFraction = Math.Clamp(_cellErrorFraction, 0.0001f, 0.02f);
 
-            System.Diagnostics.Debug.WriteLine(
-                $"[Measure] Cell error fraction: {_cellErrorFraction:F4} ({_cellErrorFraction * 100:F2}%)");
+            // called once per atom without esds (StructureInfoWindow lists thousands of bonds/angles):
+            // log only when the value actually changes
+            if (_cellErrorFraction != previous)
+                System.Diagnostics.Debug.WriteLine(
+                    $"[Measure] Cell error fraction: {_cellErrorFraction:F4} ({_cellErrorFraction * 100:F2}%)");
         }
 
         #endregion
 
         #region Crystallographic Formatting
 
- /// <summary>
- /// IUCr-compliant rounding with a SINGLE significant digit of the error.
- /// Examples:
- /// value=1.234567, error=0.0034 -> 1.235(3)
- /// value=1.234567, error=0.012 -> 1.23(1)
- /// value=1.234567, error=0.12 -> 1.2(1)
- /// value=1.234567, error=0.9 -> 1(9)
- /// </summary>
+        /// <summary>
+        /// IUCr-compliant rounding with a SINGLE significant digit of the error.
+        /// Examples:
+        /// value=1.234567, error=0.0034 -> 1.235(3)
+        /// value=1.234567, error=0.012 -> 1.23(1)
+        /// value=1.234567, error=0.12 -> 1.2(1)
+        /// value=1.234567, error=0.9 -> 1(9)
+        /// </summary>
         public static string FormatCrystallographic(double value, float error)
         {
             if (float.IsNaN(error) || float.IsInfinity(error) || error <= 0f)
@@ -169,14 +173,16 @@ namespace Tal
 
             double roundedValue = Math.Round(value, decimals, MidpointRounding.AwayFromZero);
             string fmt = "F" + decimals;
-            return string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                                 "{0}({1})", roundedValue.ToString(fmt), errDigit);
+            // the inner ToString must be invariant too (string.Format's provider does not reach it),
+            // otherwise a pl-PL system shows "1,235(3)" here but "1.235" from FormatValueOnly
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            return string.Format(inv, "{0}({1})", roundedValue.ToString(fmt, inv), errDigit);
         }
 
- /// <summary>
- /// Crystallographic rounding to a SINGLE significant digit of the error.
- /// Rounds <paramref name="value"/> accordingly and returns the error digit.
- /// </summary>
+        /// <summary>
+        /// Crystallographic rounding to a SINGLE significant digit of the error.
+        /// Rounds <paramref name="value"/> accordingly and returns the error digit.
+        /// </summary>
         public static int LErr(ref double value, float error)
         {
             if (float.IsNaN(error) || float.IsInfinity(error) || error <= 0f)
@@ -192,10 +198,10 @@ namespace Tal
             return errDigit;
         }
 
- /// <summary>
- /// Returns only the value formatted to the number of decimal places
- /// implied by the error, without the parenthesised digit.
- /// </summary>
+        /// <summary>
+        /// Returns only the value formatted to the number of decimal places
+        /// implied by the error, without the parenthesised digit.
+        /// </summary>
         public static string FormatValueOnly(double value, float error)
         {
             if (float.IsNaN(error) || float.IsInfinity(error) || error <= 0f)
@@ -208,17 +214,17 @@ namespace Tal
             return rounded.ToString("F" + decimals, System.Globalization.CultureInfo.InvariantCulture);
         }
 
- /// <summary>
- /// Reduces the error to a SINGLE significant digit in [1..9] and returns
- /// the corresponding number of decimal places for the value.
- ///
- /// error = 0.0034 -> decimals=3, digit=3 (value shown as X.XXX)
- /// error = 0.012 -> decimals=2, digit=1 (value shown as X.XX)
- /// error = 0.12 -> decimals=1, digit=1 (value shown as X.X)
- /// error = 0.9 -> decimals=0, digit=9
- /// error = 9.0 -> decimals=0, digit=9
- /// error = 12.0 -> decimals=0, errDigit=10 (value shown as integer, "(10)")
- /// </summary>
+        /// <summary>
+        /// Reduces the error to a SINGLE significant digit in [1..9] and returns
+        /// the corresponding number of decimal places for the value.
+        ///
+        /// error = 0.0034 -> decimals=3, digit=3 (value shown as X.XXX)
+        /// error = 0.012 -> decimals=2, digit=1 (value shown as X.XX)
+        /// error = 0.12 -> decimals=1, digit=1 (value shown as X.X)
+        /// error = 0.9 -> decimals=0, digit=9
+        /// error = 9.0 -> decimals=0, digit=9
+        /// error = 12.0 -> decimals=0, errDigit=10 (value shown as integer, "(10)")
+        /// </summary>
         private static void NormalizeError(float error, out int decimals, out int errDigit)
         {
             if (error <= 0f) { decimals = 4; errDigit = 0; return; }
@@ -555,10 +561,10 @@ namespace Tal
             return true;
         }
 
- /// <summary>
- /// Measures the perpendicular distance from the currently selected atom
- /// to the given plane.
- /// </summary>
+        /// <summary>
+        /// Measures the perpendicular distance from the currently selected atom
+        /// to the given plane.
+        /// </summary>
         public bool MeasureAtomToPlane(CrystalPlane plane, Vector3 moleculeShift)
         {
             if (plane == null)
@@ -584,9 +590,9 @@ namespace Tal
             return MeasureAtomToPlane(atomIdx, plane, moleculeShift);
         }
 
- /// <summary>
- /// Measures the perpendicular distance from the given atom to the given plane.
- /// </summary>
+        /// <summary>
+        /// Measures the perpendicular distance from the given atom to the given plane.
+        /// </summary>
         public bool MeasureAtomToPlane(int atomIdx, CrystalPlane plane, Vector3 moleculeShift)
         {
             if (plane == null) { Message = "No reference plane"; return false; }
@@ -1113,41 +1119,6 @@ namespace Tal
         }
 
         /// <summary>
-        /// Least-squares mean plane through the points: centroid c and unit normal
-        /// (eigenvector of the smallest eigenvalue of the scatter matrix). Same fit as MeanPlaneCalculator.
-        /// </summary>
-        private static bool TryFitMeanPlane(double[][] pts, out double[] c, out double[] nrm)
-        {
-            int n = pts.Length;
-            c = new double[3];
-            nrm = null;
-            if (n < 3) return false;
-
-            for (int i = 0; i < n; i++)
-                for (int a = 0; a < 3; a++) c[a] += pts[i][a] / n;
-
-            double[,] cov = new double[3, 3];
-            for (int i = 0; i < n; i++)
-                for (int a = 0; a < 3; a++)
-                    for (int b = 0; b < 3; b++)
-                        cov[a, b] += (pts[i][a] - c[a]) * (pts[i][b] - c[b]) / n;
-
-            if (!MeanPlaneCalculator.SymmetricEigen3x3(cov, out double[] ev, out double[,] vec))
-                return false;
-
-            int min = 0;
-            if (ev[1] < ev[min]) min = 1;
-            if (ev[2] < ev[min]) min = 2;
-
-            double[] v = { vec[0, min], vec[1, min], vec[2, min] };
-            double len = Math.Sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-            if (len < 1e-12) return false;
-
-            nrm = new[] { v[0] / len, v[1] / len, v[2] / len };
-            return true;
-        }
-
-        /// <summary>
         /// Variance (Å²) of the signed distance atom → mean plane caused by the position errors of
         /// BOTH the measured atom and every atom that defines the plane:
         ///     var = sum_k g_kᵀ C_k g_k ,  g_k = ∂d/∂r_k  (numerical, the plane is refitted).
@@ -1178,12 +1149,12 @@ namespace Tal
             // measured atom: the same array as the plane atom when it is a member
             double[] a = memberOfAtom >= 0 ? pts[memberOfAtom] : new double[] { atomRaw.X, atomRaw.Y, atomRaw.Z };
 
-            if (!TryFitMeanPlane(pts, out double[] c0, out double[] nRef)) return 0.0;
+            if (!MeanPlaneCalculator.FitPlane(pts, out double[] c0, out double[] nRef)) return 0.0;
 
             bool failed = false;
             double SignedDistance()
             {
-                if (!TryFitMeanPlane(pts, out double[] c, out double[] nn)) { failed = true; return 0.0; }
+                if (!MeanPlaneCalculator.FitPlane(pts, out double[] c, out double[] nn)) { failed = true; return 0.0; }
                 if (nn[0] * nRef[0] + nn[1] * nRef[1] + nn[2] * nRef[2] < 0)
                     for (int k = 0; k < 3; k++) nn[k] = -nn[k];
                 return nn[0] * (a[0] - c[0]) + nn[1] * (a[1] - c[1]) + nn[2] * (a[2] - c[2]);
@@ -1288,7 +1259,7 @@ namespace Tal
                     for (int i = 0; i < pts.Length; i++)
                         pts[i] = MulVec(mp, fr[i][0], fr[i][1], fr[i][2]);
 
-                    if (!TryFitMeanPlane(pts, out double[] c, out double[] nrm)) return 0.0;
+                    if (!MeanPlaneCalculator.FitPlane(pts, out double[] c, out double[] nrm)) return 0.0;
 
                     double[] ap = MulVec(mp, fAtom[0], fAtom[1], fAtom[2]);
                     return Math.Abs(nrm[0] * (ap[0] - c[0]) + nrm[1] * (ap[1] - c[1]) + nrm[2] * (ap[2] - c[2]));

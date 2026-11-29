@@ -12,19 +12,19 @@ using Tal.Calculate;
 
 namespace Tal.DrawMethods
 {
- /// <summary>
- /// Static atom visibility manager. Does not hold state —
- /// operates directly on atom.show flags.
- /// 
- /// Wzorzec analogsczny do ShortContactsFinder / HBondFinder.
- /// </summary>
+    /// <summary>
+    /// Static atom visibility manager. Does not hold state —
+    /// operates directly on atom.show flags.
+    /// 
+    /// Same pattern as ShortContactsFinder / HBondFinder.
+    /// </summary>
     public static class AtomVisibilityManager
     {
         #region Hide Operations
 
- /// <summary>
- /// Ukrywa selected atoms.
- /// </summary>
+        /// <summary>
+        /// Hides the selected atoms.
+        /// </summary>
         public static int HideSelected(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null) return 0;
@@ -42,9 +42,9 @@ namespace Tal.DrawMethods
             return count;
         }
 
- /// <summary>
- /// Ukrywa NIEselected atoms (inverse HideSelected).
- /// </summary>
+        /// <summary>
+        /// Hides the UNselected atoms (inverse of HideSelected).
+        /// </summary>
         public static int HideReverseSelected(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null) return 0;
@@ -62,9 +62,9 @@ namespace Tal.DrawMethods
             return count;
         }
 
- /// <summary>
- /// Pokazuje all atoms.
- /// </summary>
+        /// <summary>
+        /// Shows all atoms.
+        /// </summary>
         public static void ShowAll(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null) return;
@@ -76,9 +76,9 @@ namespace Tal.DrawMethods
             Debug.WriteLine($"[AtomVisibilityManager] ShowAll: {molecule.NumberOfAtoms} atoms shown");
         }
 
- /// <summary>
- /// Ukrywa pojedynczy atom.
- /// </summary>
+        /// <summary>
+        /// Hides a single atom.
+        /// </summary>
         public static void HideAtom(Molecule molecule, int atomIndex)
         {
             if (molecule == null || molecule.atom == null) return;
@@ -88,10 +88,10 @@ namespace Tal.DrawMethods
             Debug.WriteLine($"[AtomVisibilityManager] HideAtom: {molecule.atom[atomIndex].name}");
         }
 
- /// <summary>
- /// Hides all atoms belonging to the same molecule as the given atom.
- /// Molecule identified by IndividualMoleculeInCell + CellShift.
- /// </summary>
+        /// <summary>
+        /// Hides all atoms belonging to the same molecule as the given atom.
+        /// Molecule identified by IndividualMoleculeInCell + CellShift.
+        /// </summary>
         public static int HideMolecule(Molecule molecule, int atomIndex)
         {
             if (molecule == null || molecule.atom == null) return 0;
@@ -119,10 +119,10 @@ namespace Tal.DrawMethods
             return count;
         }
 
- /// <summary>
- /// Ukrywa all atoms z tej samej symmetry equivalent co the given atom.
- /// SymmetryEquivalentNumberInCell identyfikuje operation symmetry.
- /// </summary>
+        /// <summary>
+        /// Hides all atoms of the same symmetry equivalent as the given atom.
+        /// SymmetryEquivalentNumberInCell identifies the symmetry operation.
+        /// </summary>
         public static int HideSymmetryEquivalent(Molecule molecule, int atomIndex)
         {
             if (molecule == null || molecule.atom == null) return 0;
@@ -144,10 +144,10 @@ namespace Tal.DrawMethods
             return count;
         }
 
- /// <summary>
- /// Ukrywa all czerwone przerywane linie (Short Contacts).
- /// Nie usuwa atoms — only clears dane Contact*.
- /// </summary>
+        /// <summary>
+        /// Hides all red dashed lines (Short Contacts).
+        /// Does not remove atoms — only clears Contact* data.
+        /// </summary>
         public static void HideShortContacts(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null) return;
@@ -155,15 +155,15 @@ namespace Tal.DrawMethods
             Debug.WriteLine("[AtomVisibilityManager] HideShortContacts: cleared");
         }
 
- /// <summary>
- /// Removes "hanging" contacts — red lines leading to atoms,
- /// which no longer exist (or are invisible), OR when after removal
- /// zostaje only jeden koniec.
- /// 
- /// NOTE: Short Contacts creates atom→contactAtom pairs. If either
- /// end was hidden/removed, the other side has a "hanging" entry.
- /// This method clears only matching entries.
- /// </summary>
+        /// <summary>
+        /// Removes "hanging" contacts — red lines leading to atoms,
+        /// which no longer exist (or are invisible), OR when after removal
+        /// only one end remains.
+        /// 
+        /// NOTE: Short Contacts creates atom→contactAtom pairs. If either
+        /// end was hidden/removed, the other side has a "hanging" entry.
+        /// This method clears only matching entries.
+        /// </summary>
         public static int RemoveHangingContacts(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null) return 0;
@@ -183,7 +183,7 @@ namespace Tal.DrawMethods
 
                 if (oldAtoms == null) continue;
 
- // Collect "good" contacts — those whose other end exists and is visible
+                // Collect "good" contacts — those whose other end exists and is visible
                 var goodDistances = new List<float>();
                 var goodAtoms = new List<int>();
                 var goodAnglesZ = new List<float>();
@@ -219,7 +219,7 @@ namespace Tal.DrawMethods
                 if (goodAtoms.Count == molecule.atom[i].ContactCount)
                     continue;  // nothing removed
 
- // Save przefiltrowane dane
+                // Save the filtered data
                 molecule.atom[i].ContactDistance = goodDistances.ToArray();
                 molecule.atom[i].ContactAtom = goodAtoms.ToArray();
                 molecule.atom[i].ContactAngleZ = goodAnglesZ.ToArray();
@@ -237,9 +237,9 @@ namespace Tal.DrawMethods
 
         #region Statistics
 
- /// <summary>
- /// Returns ile atoms jest aktualnie visiblech.
- /// </summary>
+        /// <summary>
+        /// Returns how many atoms are currently visible.
+        /// </summary>
         public static int CountVisible(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null) return 0;
@@ -252,9 +252,9 @@ namespace Tal.DrawMethods
             return count;
         }
 
- /// <summary>
- /// Returns ile atoms jest hiddench.
- /// </summary>
+        /// <summary>
+        /// Returns how many atoms are hidden.
+        /// </summary>
         public static int CountHidden(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null) return 0;

@@ -35,12 +35,13 @@ namespace Tal.Morphology
         private Dictionary<string, Color> _originalFaceColors = new Dictionary<string, Color>();
 
         private System.Windows.Forms.Timer _timer;
+        private readonly FrameGate _frameGate = new FrameGate();
 
         private VertexBuffer _triVB;
         private VertexBuffer _lineVB;
         private int _lineVertCount;
 
- // ⭐ Podświetlanie faces
+        // ⭐ Face highlighting
         private VertexBuffer _highlightVB;
         private int _highlightVertCount;
         private string _highlightedFaceName = null;
@@ -78,7 +79,7 @@ namespace Tal.Morphology
         private HashSet<char> _availableCharsCache;
         private SpriteFont _cachedFontRef;
 
- // ⭐ DEBUG — licznik wywołań RebuildLineBuffer, so that nie spamować konsoli
+        // ⭐ DEBUG — counter of RebuildLineBuffer calls, so the console is not spammed
         private int _lineDebugCounter = 0;
 
         #endregion
@@ -138,7 +139,13 @@ namespace Tal.Morphology
             Controls.Add(_controlsHost);
 
             _timer = new System.Windows.Forms.Timer { Interval = 33 };
-            _timer.Tick += (s, e) => RenderFrame();
+            _timer.Tick += (s, e) =>
+            {
+                // idle frame skipping (see FrameGate): no full redraw every 33 ms when nothing changed
+                if (!_frameGate.NeedsFrame(_panel, _camera)) return;
+                RenderFrame();
+                _frameGate.FrameDone(_panel, _camera);
+            };
             _timer.Start();
 
             Disposed += (s, e) => CleanupAll();
@@ -157,10 +164,10 @@ namespace Tal.Morphology
                 "[Doc] SetSpriteFont called — IGNORED (using local font)");
         }
 
- /// <summary>
- /// ⭐ Podświetla ścianę o podanej nazwie (np. "(100)"). null = wyłącz.
- /// Podświetla WSZYSTKIE faces o tej nazwie.
- /// </summary>
+        /// <summary>
+        /// ⭐ Highlights the face with the given name (e.g. "(100)"). null = off.
+        /// Highlights ALL faces with that name.
+        /// </summary>
         public void HighlightFace(string faceName)
         {
             _highlightedFaceName = faceName;
@@ -237,7 +244,6 @@ namespace Tal.Morphology
             _chkLabels.CheckedChanged += (s, e) =>
             {
                 flags.labels = _chkLabels.Checked;
-                flags.MarkDirty();
                 flags.Save();
             };
             _controls.Controls.Add(_chkLabels);
@@ -454,7 +460,7 @@ namespace Tal.Morphology
         {
             if (_morphResult == null)
             {
-                LogWarn("[Doc] Brak _morphResult → SimpleTest");
+                LogWarn("[Doc] No _morphResult → SimpleTest");
                 SetCrystal(MorphologyCrystal.BuildSimpleTest());
                 return;
             }
@@ -632,19 +638,19 @@ namespace Tal.Morphology
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
                 string exeDir = Path.GetDirectoryName(Application.ExecutablePath) ?? baseDir;
 
- // ⭐ Kolejność: najpierw katalog programu (dystrybucja — plik obok .exe),
- // then Content/, then dev (../../../Content).
+                // ⭐ Order: first the program folder (distribution — file next to the .exe),
+                // then Content/, then dev (../../../Content).
                 string[] candidates = new[]
                 {
- // 1. Bezpośrednio obok .exe / w katalogu roboczym (dystrybucja)
+            // 1. Directly next to the .exe / in the working folder (distribution)
             Path.Combine(exeDir, "SpriteFont.xnb"),
             Path.Combine(baseDir, "SpriteFont.xnb"),
 
- // 2. W podfolderze Content (dystrybucja or dev)
+            // 2. In the Content subfolder (distribution or dev)
             Path.Combine(exeDir, "Content", "SpriteFont.xnb"),
             Path.Combine(baseDir, "Content", "SpriteFont.xnb"),
 
- // 3. Dev — bin/Debug → ../../../Content
+            // 3. Dev — bin/Debug → ../../../Content
             Path.Combine(exeDir, "..", "..", "..", "Content", "SpriteFont.xnb"),
             Path.Combine(baseDir, "..", "..", "..", "Content", "SpriteFont.xnb"),
         };
@@ -669,7 +675,7 @@ namespace Tal.Morphology
                     return;
                 }
 
- // ⭐ ContentManager potrzebuje katalogu bazowego i nazwy zasobu BEZ .xnb.
+                // ⭐ ContentManager needs a base folder and the resource name WITHOUT .xnb.
                 string contentDir = Path.GetDirectoryName(fontFile);
                 string assetName = Path.GetFileNameWithoutExtension(fontFile);   // "SpriteFont1"
 
@@ -699,10 +705,10 @@ namespace Tal.Morphology
             return 40f / r;
         }
 
- /// <summary>
- /// ⭐ Stabilny identyfikator faces (strona kryształu).
- /// Używamy TYLKO FaceName — without znaku normalnej.
- /// </summary>
+        /// <summary>
+        /// ⭐ Stable face identifier (side of the crystal).
+        /// We use ONLY FaceName — without the sign of the normal.
+        /// </summary>
         private static string GetFaceId(MorphologyCrystal.Tri tri, int triIndex)
         {
             if (!string.IsNullOrEmpty(tri.FaceName))
@@ -749,10 +755,10 @@ namespace Tal.Morphology
             _triVB.SetData(verts);
         }
 
- /// <summary>
- /// ⭐ Rysowanie edges — only granice between RÓŻNYMI ścianami.
- /// ⭐ T-junction removal + rozszerzony DEBUG pozostałych single edges.
- /// </summary>
+        /// <summary>
+        /// ⭐ Edge drawing — only boundaries between DIFFERENT faces.
+        /// ⭐ T-junction removal + extended DEBUG of the remaining single edges.
+        /// </summary>
         private void RebuildLineBuffer()
         {
             if (_visibleCrystal == null || _device == null || _device.IsDisposed) return;
@@ -768,13 +774,13 @@ namespace Tal.Morphology
             float zoom = _zoomFactor;
             if (_sceneScale <= 0) _sceneScale = ComputeSceneScale();
 
- // ⭐ EPS w ORYGINALNEJ skali kryształu (Å) — NIE zależy od zoom.
+            // ⭐ EPS in the ORIGINAL crystal scale (Å) — does NOT depend on zoom.
             float crystalRadius = Math.Max(_visibleCrystal.BoundingRadius, 0.1f);
             float EPS_world = crystalRadius * 1e-4f;   // slightly looser than 5e-4
 
- // ═══ KROK 1: Zbierz unikalne vertices W ORYGINALNEJ SKALI ═══
+            // ═══ STEP 1: Collect the unique vertices IN THE ORIGINAL SCALE ═══
             var vertexLookup = new Dictionary<(long, long, long), List<int>>(n * 3);
-            var vertexPositions = new List<Vector3>(n * 3);   // w oryginalnej skali (Å)
+            var vertexPositions = new List<Vector3>(n * 3);   // in the original scale (Å)
             var triVertexIdx = new (int a, int b, int c)[n];
 
             long VKeyAxis(float x) => (long)Math.Floor(x / EPS_world);
@@ -785,7 +791,7 @@ namespace Tal.Morphology
                 long iy = VKeyAxis(v.Y);
                 long iz = VKeyAxis(v.Z);
 
- // ⭐ Check 27 neighbouring buckets — klasyczny bug z granicą.
+                // ⭐ Check the 27 neighbouring buckets — the classic boundary bug.
                 for (long dx = -1; dx <= 1; dx++)
                     for (long dy = -1; dy <= 1; dy++)
                         for (long dz = -1; dz <= 1; dz++)
@@ -812,7 +818,7 @@ namespace Tal.Morphology
                 return newIdx;
             }
 
- // ⭐ Łącz vertices w ORYGINALNEJ skali — without mnożenia przez sceneScale/zoom.
+            // ⭐ Merge vertices in the ORIGINAL scale — without multiplying by sceneScale/zoom.
             for (int i = 0; i < n; i++)
             {
                 var t = _visibleCrystal.Triangles[i];
@@ -823,13 +829,13 @@ namespace Tal.Morphology
                 );
             }
 
- // ⭐ Dopiero teraz scale do pixeli — do drawing.
+            // ⭐ Only now scale to pixels — for drawing.
             float s = _sceneScale * zoom;
             var pixelPositions = new Vector3[vertexPositions.Count];
             for (int i = 0; i < vertexPositions.Count; i++)
                 pixelPositions[i] = vertexPositions[i] * s;
 
- // ═══ KROK 1.5: T-junction removal ═══
+            // ═══ STEP 1.5: T-junction removal ═══
             (int, int) EdgeKey(int ia, int ib) => ia < ib ? (ia, ib) : (ib, ia);
 
             var rawEdges = new HashSet<(int, int)>();
@@ -841,21 +847,21 @@ namespace Tal.Morphology
                 rawEdges.Add(EdgeKey(ic, ia));
             }
 
- // ⭐ EPS_COLLINEAR względne — nie stałe. Prosta: EPS_world * 4 (w Å).
+            // ⭐ EPS_COLLINEAR is relative, not constant. Simple: EPS_world * 4 (in Å).
             float EPS_COLLINEAR_SQ = (EPS_world * 4f) * (EPS_world * 4f);
 
             var splitMap = new Dictionary<(int, int), List<int>>();
 
             foreach (var (v1, v2) in rawEdges)
             {
-                Vector3 p1 = vertexPositions[v1];   // ORYGINALNA skala
+                Vector3 p1 = vertexPositions[v1];   // ORIGINAL scale
                 Vector3 p2 = vertexPositions[v2];
                 Vector3 dir = p2 - p1;
                 float len2 = dir.LengthSquared();
 
                 if (len2 < 1e-20f) continue;
 
- // ⭐ EPS for parameteru t — w jednostkach t.
+                // ⭐ EPS for the parameter t — in units of t.
                 float tEps = (float)Math.Sqrt(EPS_world * EPS_world / len2) * 4f;
 
                 var onEdge = new List<(float t, int idx)>();
@@ -886,7 +892,7 @@ namespace Tal.Morphology
                 }
             }
 
- // ═══ KROK 2: Mapa edges ═══
+            // ═══ STEP 2: Edge map ═══
             var edgeToFaces = new Dictionary<(int, int), List<string>>(n * 3);
 
             for (int i = 0; i < n; i++)
@@ -923,7 +929,7 @@ namespace Tal.Morphology
                 AddEdge(ic, ia);
             }
 
- // ═══ KROK 3: Zbierz krawędzie graniczne ═══
+            // ═══ STEP 3: collect the boundary edges ═══
             var lineVerts = new List<VertexPositionColor>(n);
             Color lc = new Color(255, 255, 255, 240);
             var drawnEdges = new HashSet<(int, int)>();
@@ -960,7 +966,7 @@ namespace Tal.Morphology
                         if (isBoundary)
                         {
                             drawnEdges.Add(segKey);
- // ⭐ Draw z pixelPositions (already przeskalowane), nie z vertexPositions.
+                            // ⭐ Draw from pixelPositions (already scaled), not from vertexPositions.
                             lineVerts.Add(new VertexPositionColor(pixelPositions[chain[k]], lc));
                             lineVerts.Add(new VertexPositionColor(pixelPositions[chain[k + 1]], lc));
                         }
@@ -986,9 +992,9 @@ namespace Tal.Morphology
             _lineVB.SetData(lineVerts.ToArray());
         }
 
- /// <summary>
- /// ⭐ Builds buffer żółtych obwódek for podświetlonej faces.
- /// </summary>
+        /// <summary>
+        /// ⭐ Builds the buffer of yellow outlines for the highlighted face.
+        /// </summary>
         private void RebuildHighlightBuffer()
         {
             if (_visibleCrystal == null || _device == null || _device.IsDisposed)

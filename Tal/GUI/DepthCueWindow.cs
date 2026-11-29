@@ -13,7 +13,7 @@ namespace Tal.Forms
 {
     /// <summary>
     /// Window with sliders for Depth Cue (depth fog) adjustment.
-    /// Otwierane prawym klikiem na checkbox "Depth cue" w DisplayOptionsWindow.
+    /// Opened by right-clicking the "Depth cue" checkbox in DisplayOptionsWindow.
     /// </summary>
     public partial class DepthCueWindow : DockContent
     {
@@ -43,7 +43,7 @@ namespace Tal.Forms
             _trkStrength.ValueChanged += TrkStrength_ValueChanged;
             _btnReset.Click += BtnReset_Click;
 
-            // ⭐ Load current stan z Flags
+            // ⭐ Load the current state from Flags
             LoadFromFlags();
         }
 
@@ -159,7 +159,6 @@ namespace Tal.Forms
             f.DepthCueFar = _trkFar.Value / 10f;
             f.DepthCueStrength = _trkStrength.Value / 100f;
 
-            f.MarkDirty();
          
             UpdateLabels();
             UpdateEnabledState();
@@ -171,7 +170,7 @@ namespace Tal.Forms
                 mainForm.RefreshAllDocuments();
                 mainForm.RefreshMorphologyDocuments();
 
-                // ⭐ Sync checkbox w DisplayOptionsWindow
+                // ⭐ Sync the checkbox in DisplayOptionsWindow
                 mainForm.GetDisplayOptionsWindow()?.SyncDepthCueCheckbox();
             }
         }

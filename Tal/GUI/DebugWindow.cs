@@ -96,7 +96,7 @@ namespace Tal.GUI
 
                     AppendHeader($"=== {monoDoc.Text} ===", Color.Cyan);
 
-                    // ⭐ INFORMACJE O SYMETRII
+                    // ⭐ SYMMETRY INFORMATION
                     AppendHeader("📐 Cell Parameters:", Color.Yellow);
                     AppendText($"  a = {molecule.a:F4} Å");
                     AppendText($"  b = {molecule.b:F4} Å");
@@ -106,7 +106,7 @@ namespace Tal.GUI
                     AppendText($"  γ = {MathHelperTal.ToDegrees(molecule.gamma):F2}°");
                     AppendText("");
 
-                    // ⭐ OPERACJE SYMETRII
+                    // ⭐ SYMMETRY OPERATIONS
                     AppendHeader($"🔁 Symmetry Operations: {molecule.SymmetryOperations.Count}", Color.Yellow);
 
                     if (molecule.SymmetryOperations.Count > 0)
@@ -135,7 +135,7 @@ namespace Tal.GUI
                         AppendText("  ⚠️ No symmetry operations found!", Color.Orange);
                     }
 
-                    // ⭐ ATOMY
+                    // ⭐ ATOMS
                     AppendHeader($"📦 Atoms: {molecule.NumberOfAtoms}", Color.Yellow);
                     AppendText($"  Asymmetric: {molecule.AsymmetricPart.Count}");
                     AppendText($"  Symmetry equivalents: {molecule.SymetryEquivalents.Count}");
@@ -229,7 +229,7 @@ namespace Tal.GUI
             if (IsDisposed || !IsHandleCreated) return;
             if (_rtbLog == null || _rtbLog.IsDisposed) return;
 
-            // ⭐ Marshall na UI thread if need to
+            // ⭐ Marshal to the UI thread if needed
             if (InvokeRequired)
             {
                 try

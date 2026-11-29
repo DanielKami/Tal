@@ -11,12 +11,12 @@ using SysVector3 = System.Numerics.Vector3;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Helper class for cavity analysis, statistics, and formatting.
- /// All surface areas and volumes are calculated from RAW mesh data (before smoothing).
- /// Errors are calculated using proper error propagation from voxel grid resolution.
- /// Channels are analyzed semi-periodically using CavityPathFinder with wall wrapping.
- /// </summary>
+    /// <summary>
+    /// Helper class for cavity analysis, statistics, and formatting.
+    /// All surface areas and volumes are calculated from RAW mesh data (before smoothing).
+    /// Errors are calculated using proper error propagation from voxel grid resolution.
+    /// Channels are analyzed semi-periodically using CavityPathFinder with wall wrapping.
+    /// </summary>
     public class CavityHelpers
     {
         #region Fields
@@ -38,40 +38,40 @@ namespace Tal.Cavity
 
         #region Cavity Storage
 
- /// <summary>Main list of all detected cavities.</summary>
+        /// <summary>Main list of all detected cavities.</summary>
         public List<Cavity> Cavities
         {
             get => _cavities;
             set => _cavities = value ?? new List<Cavity>();
         }
 
- /// <summary>Clears the cavity list.</summary>
+        /// <summary>Clears the cavity list.</summary>
         public void ClearCavities()
         {
             _cavities.Clear();
         }
 
- /// <summary>Sets the cavity list.</summary>
+        /// <summary>Sets the cavity list.</summary>
         public void SetCavities(List<Cavity> cavities)
         {
             _cavities = cavities ?? new List<Cavity>();
         }
 
- /// <summary>Adds a single cavity.</summary>
+        /// <summary>Adds a single cavity.</summary>
         public void AddCavity(Cavity cavity)
         {
             if (cavity != null)
                 _cavities.Add(cavity);
         }
 
- /// <summary>Adds multiple cavities.</summary>
+        /// <summary>Adds multiple cavities.</summary>
         public void AddCavities(IEnumerable<Cavity> cavities)
         {
             if (cavities != null)
                 _cavities.AddRange(cavities);
         }
 
- /// <summary>Checks if there are any valid cavities.</summary>
+        /// <summary>Checks if there are any valid cavities.</summary>
         public bool HasValidCavities()
         {
             if (_cavities == null || _cavities.Count == 0)
@@ -79,14 +79,14 @@ namespace Tal.Cavity
             return _cavities.Any(c => !c.IsPeriodicDuplicate && c.Volume > 0);
         }
 
- /// <summary>Gets a cavity by its ID.</summary>
+        /// <summary>Gets a cavity by its ID.</summary>
         public Cavity GetCavityById(int id)
         {
             if (_cavities == null) return null;
             return _cavities.FirstOrDefault(c => c.Id == id);
         }
 
- /// <summary>Gets channel directions for a cavity.</summary>
+        /// <summary>Gets channel directions for a cavity.</summary>
         public List<string> GetChannelDirections(Cavity cavity)
         {
             if (cavity == null || cavity.CrystalChannelResults == null)
@@ -102,10 +102,10 @@ namespace Tal.Cavity
 
         #region Total Statistics
 
- /// <summary>
- /// Calculates total volume of all non-duplicate cavities.
- /// Uses stored Volume values from cavity detection.
- /// </summary>
+        /// <summary>
+        /// Calculates total volume of all non-duplicate cavities.
+        /// Uses stored Volume values from cavity detection.
+        /// </summary>
         public float GetTotalVoidsVolumeFromCavities(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -120,10 +120,10 @@ namespace Tal.Cavity
             return total;
         }
 
- /// <summary>
- /// Calculates total volume error using proper error propagation.
- /// sigma_total = sqrt(Sum sigma_i^2) where sigma_i is the volume error of each cavity.
- /// </summary>
+        /// <summary>
+        /// Calculates total volume error using proper error propagation.
+        /// sigma_total = sqrt(Sum sigma_i^2) where sigma_i is the volume error of each cavity.
+        /// </summary>
         public float GetTotalVoidsVolumeErrorFromCavities(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -141,10 +141,10 @@ namespace Tal.Cavity
             return (float)Math.Sqrt(errorSquared);
         }
 
- /// <summary>
- /// Calculates total surface area of all non-duplicate cavities.
- /// Uses SurfaceArea values calculated from RAW mesh data.
- /// </summary>
+        /// <summary>
+        /// Calculates total surface area of all non-duplicate cavities.
+        /// Uses SurfaceArea values calculated from RAW mesh data.
+        /// </summary>
         public float GetTotalSurfaceAreaFromCavities(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -159,10 +159,10 @@ namespace Tal.Cavity
             return total;
         }
 
- /// <summary>
- /// Calculates total surface area error using proper error propagation.
- /// sigma_total = sqrt(Sum sigma_i^2) where sigma_i is the surface error of each cavity.
- /// </summary>
+        /// <summary>
+        /// Calculates total surface area error using proper error propagation.
+        /// sigma_total = sqrt(Sum sigma_i^2) where sigma_i is the surface error of each cavity.
+        /// </summary>
         public float GetTotalSurfaceAreaErrorFromCavities(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -180,9 +180,9 @@ namespace Tal.Cavity
             return (float)Math.Sqrt(errorSquared);
         }
 
- /// <summary>
- /// Calculates volume-to-surface ratio (V/S) for all cavities.
- /// </summary>
+        /// <summary>
+        /// Calculates volume-to-surface ratio (V/S) for all cavities.
+        /// </summary>
         public float GetVolumeToSurfaceRatioFromCavities(List<Cavity> cavities)
         {
             float volume = GetTotalVoidsVolumeFromCavities(cavities);
@@ -190,10 +190,10 @@ namespace Tal.Cavity
             return surface > 0 ? volume / surface : 0f;
         }
 
- /// <summary>
- /// Calculates error of volume-to-surface ratio using proper error propagation.
- /// For ratio R = V/S: sigma_R = R * sqrt((sigma_V/V)^2 + (sigma_S/S)^2)
- /// </summary>
+        /// <summary>
+        /// Calculates error of volume-to-surface ratio using proper error propagation.
+        /// For ratio R = V/S: sigma_R = R * sqrt((sigma_V/V)^2 + (sigma_S/S)^2)
+        /// </summary>
         public float GetVolumeToSurfaceRatioErrorFromCavities(List<Cavity> cavities)
         {
             float volume = GetTotalVoidsVolumeFromCavities(cavities);
@@ -215,15 +215,15 @@ namespace Tal.Cavity
 
         #region Single Cavity Statistics
 
- /// <summary>Returns the volume of a single cavity.</summary>
+        /// <summary>Returns the volume of a single cavity.</summary>
         public float CalculateVolume(Cavity cavity)
         {
             return cavity?.Volume ?? 0f;
         }
 
- /// <summary>
- /// Calculates volume error for a single cavity based on voxel grid resolution.
- /// </summary>
+        /// <summary>
+        /// Calculates volume error for a single cavity based on voxel grid resolution.
+        /// </summary>
         public float CalculateVolumeError(Cavity cavity)
         {
             if (cavity == null || cavity.Volume <= 0)
@@ -241,23 +241,23 @@ namespace Tal.Cavity
             return Math.Max(volumeError, 0.01f);
         }
 
- /// <summary>
- /// Calculates the volume of a single voxel from the grid parameters.
- /// For non-orthogonal unit cells, uses the determinant of the transformation matrix.
- /// </summary>
+        /// <summary>
+        /// Calculates the volume of a single voxel from the grid parameters.
+        /// For non-orthogonal unit cells, uses the determinant of the transformation matrix.
+        /// </summary>
         private float CalculateVoxelVolume(Cavity cavity)
         {
             if (cavity == null)
                 return 0f;
 
- // Use CellParameters - handles triclinic systems
+            // Use CellParameters - handles triclinic systems
             if (CellParameters.IsInitialized)
             {
                 float vol = CellParameters.GetVoxelVolume();
                 return vol > 0 ? vol : 0.001f;
             }
 
- // Fallback: from Grid
+            // Fallback: from Grid
             if (cavity.Grid != null)
             {
                 float stepX = cavity.Grid.StepX;
@@ -272,7 +272,7 @@ namespace Tal.Cavity
                 return vol > 0 ? vol : 0.001f;
             }
 
- // Last resort
+            // Last resort
             if (cavity.Voxels != null && cavity.Voxels.Count > 0 && cavity.Volume > 0)
             {
                 return cavity.Volume / cavity.Voxels.Count;
@@ -281,20 +281,20 @@ namespace Tal.Cavity
             return 0.001f;
         }
 
- /// <summary>
- /// Calculates surface area for a single cavity.
- /// Uses RAW mesh data (RawVertices and RawIndices) - NOT smoothed data.
- /// </summary>
+        /// <summary>
+        /// Calculates surface area for a single cavity.
+        /// Uses RAW mesh data (RawVertices and RawIndices) - NOT smoothed data.
+        /// </summary>
         public float CalculateSurfaceArea(Cavity cavity)
         {
             if (cavity == null)
                 return 0f;
 
- // Use stored value (calculated from RAW mesh)
+            // Use stored value (calculated from RAW mesh)
             if (cavity.SurfaceArea > 0)
                 return cavity.SurfaceArea;
 
- // If not stored, calculate from raw mesh data
+            // If not stored, calculate from raw mesh data
             if (cavity.RawTrianglesGenerated &&
                 cavity.RawVertices != null && cavity.RawVertices.Count > 0 &&
                 cavity.RawIndices != null && cavity.RawIndices.Count > 0)
@@ -333,7 +333,7 @@ namespace Tal.Cavity
                 }
             }
 
- // Fallback: approximate surface from volume (sphere approximation)
+            // Fallback: approximate surface from volume (sphere approximation)
             if (cavity.Volume > 0)
             {
                 float approxSurface = 4.835f * (float)Math.Pow(cavity.Volume, 2f / 3f);
@@ -344,9 +344,9 @@ namespace Tal.Cavity
             return 0f;
         }
 
- /// <summary>
- /// Calculates surface area error for a single cavity.
- /// </summary>
+        /// <summary>
+        /// Calculates surface area error for a single cavity.
+        /// </summary>
         public float CalculateSurfaceAreaError(Cavity cavity)
         {
             if (cavity == null)
@@ -372,9 +372,9 @@ namespace Tal.Cavity
             return Math.Max(surface * 0.01f, 0.01f);
         }
 
- /// <summary>
- /// Calculates sphericity of a cavity (0-1, 1 = perfect sphere).
- /// </summary>
+        /// <summary>
+        /// Calculates sphericity of a cavity (0-1, 1 = perfect sphere).
+        /// </summary>
         public float CalculateSphericity(Cavity cavity)
         {
             if (cavity == null || cavity.Volume <= 0)
@@ -399,10 +399,10 @@ namespace Tal.Cavity
 
         #region Channel Methods
 
- /// <summary>
- /// Gets a string describing the crystal channels (semi-periodic).
- /// Uses CrystalChannelResults from CavityPathFinder.
- /// </summary>
+        /// <summary>
+        /// Gets a string describing the crystal channels (semi-periodic).
+        /// Uses CrystalChannelResults from CavityPathFinder.
+        /// </summary>
         public string GetChannelString(Cavity cavity)
         {
             if (cavity == null) return "none";
@@ -413,9 +413,9 @@ namespace Tal.Cavity
             return string.Join(",", cavity.CrystalChannelResults.Keys);
         }
 
- /// <summary>
- /// Gets a string describing the crystal channels with additional details.
- /// </summary>
+        /// <summary>
+        /// Gets a string describing the crystal channels with additional details.
+        /// </summary>
         public string GetDetailedChannelString(Cavity cavity)
         {
             if (cavity == null) return "none";
@@ -439,9 +439,9 @@ namespace Tal.Cavity
             return string.Join(", ", parts);
         }
 
- /// <summary>
- /// Checks if a cavity has channels in a specific direction.
- /// </summary>
+        /// <summary>
+        /// Checks if a cavity has channels in a specific direction.
+        /// </summary>
         public bool HasChannelInDirection(Cavity cavity, string direction)
         {
             if (cavity == null || cavity.CrystalChannelResults == null)
@@ -451,9 +451,9 @@ namespace Tal.Cavity
                    cavity.CrystalChannelResults[direction]?.IsConnected == true;
         }
 
- /// <summary>
- /// Gets the number of crystal channels for a cavity.
- /// </summary>
+        /// <summary>
+        /// Gets the number of crystal channels for a cavity.
+        /// </summary>
         public int GetChannelCount(Cavity cavity)
         {
             if (cavity == null || cavity.CrystalChannelResults == null)
@@ -462,9 +462,9 @@ namespace Tal.Cavity
             return cavity.CrystalChannelResults.Count(kvp => kvp.Value?.IsConnected == true);
         }
 
- /// <summary>
- /// Gets the total length of all channels for a cavity.
- /// </summary>
+        /// <summary>
+        /// Gets the total length of all channels for a cavity.
+        /// </summary>
         public float GetTotalChannelLength(Cavity cavity)
         {
             if (cavity == null || cavity.CrystalChannelResults == null)
@@ -479,9 +479,9 @@ namespace Tal.Cavity
             return total;
         }
 
- /// <summary>
- /// Gets the average helicity of all channels for a cavity.
- /// </summary>
+        /// <summary>
+        /// Gets the average helicity of all channels for a cavity.
+        /// </summary>
         public float GetAverageChannelHelicity(Cavity cavity)
         {
             if (cavity == null || cavity.CrystalChannelResults == null)
@@ -500,9 +500,9 @@ namespace Tal.Cavity
             return count > 0 ? sum / count : 0f;
         }
 
- /// <summary>
- /// Gets a summary of channel properties for a cavity.
- /// </summary>
+        /// <summary>
+        /// Gets a summary of channel properties for a cavity.
+        /// </summary>
         public string GetChannelSummary(Cavity cavity)
         {
             if (cavity == null) return "No cavity";
@@ -517,9 +517,9 @@ namespace Tal.Cavity
             return $"{count} channels, total length: {totalLen:F2} A, avg helicity: {avgHel:F2}°";
         }
 
- /// <summary>
- /// Gets a string describing the walls of a cavity.
- /// </summary>
+        /// <summary>
+        /// Gets a string describing the walls of a cavity.
+        /// </summary>
         public string GetWallString(Cavity cavity)
         {
             if (cavity == null) return "0";
@@ -538,9 +538,9 @@ namespace Tal.Cavity
             return walls;
         }
 
- /// <summary>
- /// Gets the topology type description for a cavity.
- /// </summary>
+        /// <summary>
+        /// Gets the topology type description for a cavity.
+        /// </summary>
         public string GetTopologyDescription(Cavity cavity)
         {
             if (cavity == null) return "unknown";
@@ -556,9 +556,9 @@ namespace Tal.Cavity
             return $"touches {walls} walls";
         }
 
- /// <summary>
- /// Gets color based on channel presence.
- /// </summary>
+        /// <summary>
+        /// Gets color based on channel presence.
+        /// </summary>
         public Microsoft.Xna.Framework.Color GetChannelColor(Cavity cavity)
         {
             if (cavity == null) return Microsoft.Xna.Framework.Color.Gray;
@@ -569,9 +569,9 @@ namespace Tal.Cavity
             return Microsoft.Xna.Framework.Color.Gray;
         }
 
- /// <summary>
- /// Gets color based on topology type.
- /// </summary>
+        /// <summary>
+        /// Gets color based on topology type.
+        /// </summary>
         public Microsoft.Xna.Framework.Color GetTopologyColor(Cavity cavity)
         {
             if (cavity == null) return Microsoft.Xna.Framework.Color.Gray;
@@ -594,7 +594,7 @@ namespace Tal.Cavity
 
         #region Sorting and Filtering
 
- /// <summary>Sorts cavities by volume.</summary>
+        /// <summary>Sorts cavities by volume.</summary>
         public List<Cavity> SortCavitiesByVolume(List<Cavity> cavities, bool descending = true)
         {
             if (cavities == null || cavities.Count == 0)
@@ -609,7 +609,7 @@ namespace Tal.Cavity
             return sorted;
         }
 
- /// <summary>Sorts cavities by surface area.</summary>
+        /// <summary>Sorts cavities by surface area.</summary>
         public List<Cavity> SortCavitiesBySurfaceArea(List<Cavity> cavities, bool descending = true)
         {
             if (cavities == null || cavities.Count == 0)
@@ -624,7 +624,7 @@ namespace Tal.Cavity
             return sorted;
         }
 
- /// <summary>Sorts cavities by sphericity.</summary>
+        /// <summary>Sorts cavities by sphericity.</summary>
         public List<Cavity> SortCavitiesBySphericity(List<Cavity> cavities, bool descending = true)
         {
             if (cavities == null || cavities.Count == 0)
@@ -639,7 +639,7 @@ namespace Tal.Cavity
             return sorted;
         }
 
- /// <summary>Sorts cavities by channel count.</summary>
+        /// <summary>Sorts cavities by channel count.</summary>
         public List<Cavity> SortCavitiesByChannelCount(List<Cavity> cavities, bool descending = true)
         {
             if (cavities == null || cavities.Count == 0)
@@ -654,7 +654,7 @@ namespace Tal.Cavity
             return sorted;
         }
 
- /// <summary>Sorts cavities by total channel length.</summary>
+        /// <summary>Sorts cavities by total channel length.</summary>
         public List<Cavity> SortCavitiesByChannelLength(List<Cavity> cavities, bool descending = true)
         {
             if (cavities == null || cavities.Count == 0)
@@ -669,7 +669,7 @@ namespace Tal.Cavity
             return sorted;
         }
 
- /// <summary>Filters cavities by minimum volume.</summary>
+        /// <summary>Filters cavities by minimum volume.</summary>
         public List<Cavity> FilterCavitiesByMinVolume(List<Cavity> cavities, float minVolume)
         {
             if (cavities == null || cavities.Count == 0)
@@ -678,7 +678,7 @@ namespace Tal.Cavity
             return cavities.Where(c => c.Volume >= minVolume).ToList();
         }
 
- /// <summary>Filters cavities by maximum volume.</summary>
+        /// <summary>Filters cavities by maximum volume.</summary>
         public List<Cavity> FilterCavitiesByMaxVolume(List<Cavity> cavities, float maxVolume)
         {
             if (cavities == null || cavities.Count == 0)
@@ -687,7 +687,7 @@ namespace Tal.Cavity
             return cavities.Where(c => c.Volume <= maxVolume).ToList();
         }
 
- /// <summary>Filters cavities by channel status.</summary>
+        /// <summary>Filters cavities by channel status.</summary>
         public List<Cavity> FilterChannelCavities(List<Cavity> cavities, bool onlyChannels = true)
         {
             if (cavities == null || cavities.Count == 0)
@@ -696,7 +696,7 @@ namespace Tal.Cavity
             return cavities.Where(c => c.HasCrystalChannels == onlyChannels).ToList();
         }
 
- /// <summary>Filters cavities by wall connections.</summary>
+        /// <summary>Filters cavities by wall connections.</summary>
         public List<Cavity> FilterPeriodicCavities(List<Cavity> cavities, bool onlyPeriodic = true)
         {
             if (cavities == null || cavities.Count == 0)
@@ -705,7 +705,7 @@ namespace Tal.Cavity
             return cavities.Where(c => (c.WallConnections > 0) == onlyPeriodic).ToList();
         }
 
- /// <summary>Filters cavities by specific channel direction.</summary>
+        /// <summary>Filters cavities by specific channel direction.</summary>
         public List<Cavity> FilterCavitiesByChannelDirection(List<Cavity> cavities, string direction)
         {
             if (cavities == null || cavities.Count == 0)
@@ -718,7 +718,7 @@ namespace Tal.Cavity
 
         #region Extrema Finding
 
- /// <summary>Gets the smallest cavity by volume.</summary>
+        /// <summary>Gets the smallest cavity by volume.</summary>
         public Cavity GetSmallestCavity(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -737,7 +737,7 @@ namespace Tal.Cavity
             return smallest;
         }
 
- /// <summary>Gets the largest cavity by volume.</summary>
+        /// <summary>Gets the largest cavity by volume.</summary>
         public Cavity GetLargestCavity(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -756,7 +756,7 @@ namespace Tal.Cavity
             return largest;
         }
 
- /// <summary>Gets the cavity with the largest surface area.</summary>
+        /// <summary>Gets the cavity with the largest surface area.</summary>
         public Cavity GetLargestSurfaceCavity(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -776,7 +776,7 @@ namespace Tal.Cavity
             return largest;
         }
 
- /// <summary>Gets the most spherical cavity.</summary>
+        /// <summary>Gets the most spherical cavity.</summary>
         public Cavity GetMostSphericalCavity(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -796,7 +796,7 @@ namespace Tal.Cavity
             return mostSpherical;
         }
 
- /// <summary>Gets the cavity with most channels.</summary>
+        /// <summary>Gets the cavity with most channels.</summary>
         public Cavity GetMostChanneledCavity(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -816,7 +816,7 @@ namespace Tal.Cavity
             return mostChanneled;
         }
 
- /// <summary>Gets a string with the minimum cavity volume information.</summary>
+        /// <summary>Gets a string with the minimum cavity volume information.</summary>
         public string GetMinCavityVolumeString(string format = "F2")
         {
             if (_cavities == null || _cavities.Count == 0)
@@ -833,10 +833,10 @@ namespace Tal.Cavity
 
         #region Crystallographic Formatting
 
- /// <summary>
- /// Formats a value with error in crystallographic convention.
- /// Examples: 4.87 +/- 0.02 -> "4.87(2)", 4.87 +/- 0.14 -> "4.8(1)"
- /// </summary>
+        /// <summary>
+        /// Formats a value with error in crystallographic convention.
+        /// Examples: 4.87 +/- 0.02 -> "4.87(2)", 4.87 +/- 0.14 -> "4.8(1)"
+        /// </summary>
         public string FormatValueWithError(float value, float error)
         {
             if (float.IsNaN(value) || float.IsInfinity(value))
@@ -868,7 +868,7 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>Formats a value with error and unit.</summary>
+        /// <summary>Formats a value with error and unit.</summary>
         public string FormatValueWithErrorAndUnit(float value, float error, string unit)
         {
             string formatted = FormatValueWithError(value, error);
@@ -881,7 +881,7 @@ namespace Tal.Cavity
 
         #region Summary and Export
 
- /// <summary>Updates cavity statistics (ensures all values are computed).</summary>
+        /// <summary>Updates cavity statistics (ensures all values are computed).</summary>
         public void UpdateCavityStatistics(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -901,7 +901,7 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>Gets a basic statistics summary as a string.</summary>
+        /// <summary>Gets a basic statistics summary as a string.</summary>
         public string GetStatisticsSummary()
         {
             if (_cavities == null || _cavities.Count == 0)
@@ -930,7 +930,7 @@ namespace Tal.Cavity
                    $"Volume: {volume:F2} A3 | Surface: {surface:F2} A2 | V/S: {ratio:F3} A";
         }
 
- /// <summary>Gets a detailed statistics summary with channel info.</summary>
+        /// <summary>Gets a detailed statistics summary with channel info.</summary>
         public string GetDetailedStatisticsSummary()
         {
             if (_cavities == null || _cavities.Count == 0)
@@ -969,7 +969,7 @@ namespace Tal.Cavity
                    $"Avg Sphericity: {avgSphericity:F3} | Total channel length: {totalChannelLen:F2} A";
         }
 
- /// <summary>Gets statistics as a dictionary.</summary>
+        /// <summary>Gets statistics as a dictionary.</summary>
         public Dictionary<string, object> GetStatisticsDictionary()
         {
             var stats = new Dictionary<string, object>();
@@ -1033,7 +1033,7 @@ namespace Tal.Cavity
             if (mostChanneled != null)
                 stats["MostChanneled"] = mostChanneled.Id;
 
- // Channel direction statistics
+            // Channel direction statistics
             var dirStats = new Dictionary<string, int>();
             foreach (var c in _cavities)
             {
@@ -1052,7 +1052,7 @@ namespace Tal.Cavity
             return stats;
         }
 
- /// <summary>Exports cavity data to CSV format.</summary>
+        /// <summary>Exports cavity data to CSV format.</summary>
         public string ExportCavitiesToCSV(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -1076,7 +1076,7 @@ namespace Tal.Cavity
             return sb.ToString();
         }
 
- /// <summary>Exports channel data to CSV format.</summary>
+        /// <summary>Exports channel data to CSV format.</summary>
         public string ExportChannelsToCSV(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -1104,9 +1104,9 @@ namespace Tal.Cavity
             return sb.ToString();
         }
 
- /// <summary>
- /// Generates a channel network report for all cavities.
- /// </summary>
+        /// <summary>
+        /// Generates a channel network report for all cavities.
+        /// </summary>
         public string GenerateChannelNetworkReport(List<Cavity> cavities)
         {
             if (cavities == null || cavities.Count == 0)
@@ -1162,7 +1162,7 @@ namespace Tal.Cavity
             }
             sb.AppendLine();
 
- // Determine network type
+            // Determine network type
             bool hasX = dirStats.ContainsKey("XX");
             bool hasY = dirStats.ContainsKey("YY");
             bool hasZ = dirStats.ContainsKey("ZZ");

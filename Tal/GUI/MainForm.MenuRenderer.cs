@@ -9,14 +9,14 @@
 namespace Tal
 {
     /// <summary>
-    /// Niestandardowy renderer for MenuStrip — jasny motyw VS2022-style.
+    /// Custom renderer for MenuStrip — light VS2022-style theme.
     /// Ensures consistent menu look with the rest of the UI (light blue selection,
-    /// jasnoszare background, subtelne separators).
+    /// light-grey background, subtle separators).
     /// </summary>
     internal class LightMenuRenderer : ToolStripProfessionalRenderer
     {
         // ═══════════════════════════════════════════════════════════
-        // COLOURS — one place do changes palety
+        // COLOURS — one place to change the palette
         // ═══════════════════════════════════════════════════════════
 
         private static readonly System.Drawing.Color SelectionBack =

@@ -17,23 +17,23 @@ namespace Tal.DrawMethods
     {
         #region DrawLabels — main label rendering
 
- /// <summary>
- /// Draws all visible atom labels and (optionally) axis labels.
- ///
- /// Label content depends on <see cref="Flags.LabelProperty"/>:
- /// 0 — atom name only
- /// 1 — name + charge
- /// 2 — name + hydrophobicity
- ///
- /// Which atoms get labels depends on <see cref="Flags.ShowLabelsFor"/>:
- /// 0 — all atoms
- /// 1 — non-hydrogen atoms
- /// 2 — selected atoms only (per atom show_label flag)
- /// 3 — none
- /// default — per atom show_label flag
- ///
- /// Selected atoms always get yellow labels, regardless of color mode.
- /// </summary>
+        /// <summary>
+        /// Draws all visible atom labels and (optionally) axis labels.
+        ///
+        /// Label content depends on <see cref="Flags.LabelProperty"/>:
+        /// 0 — atom name only
+        /// 1 — name + charge
+        /// 2 — name + hydrophobicity
+        ///
+        /// Which atoms get labels depends on <see cref="Flags.ShowLabelsFor"/>:
+        /// 0 — all atoms
+        /// 1 — non-hydrogen atoms
+        /// 2 — selected atoms only (per atom show_label flag)
+        /// 3 — none
+        /// default — per atom show_label flag
+        ///
+        /// Selected atoms always get yellow labels, regardless of color mode.
+        /// </summary>
         private void DrawLabels(Matrix scaleRotate)
         {
             if (_molecule == null) return;

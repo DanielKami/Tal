@@ -182,8 +182,9 @@ namespace Tal.Core.PowderDiffraction
                 double dw = (useAtomicU && a.U > 0.0) ? Math.Exp(-eightPiSq * a.U * displacementScale * s2) : dwGlobal;
                 double w = _f0[a.ElementIndex] * dw * a.Occupancy;
                 double phase = twoPi * (h * a.X + k * a.Y + l * a.Z);
-                re += w * Math.Cos(phase);
-                im += w * Math.Sin(phase);
+                var (sinP, cosP) = Math.SinCos(phase);   // one call instead of Sin + Cos (inner loop)
+                re += w * cosP;
+                im += w * sinP;
             }
 
             return Math.Sqrt(re * re + im * im);

@@ -18,7 +18,71 @@ namespace Tal
     {
         #region Cavity Detection
 
+        /// <summary>
+        /// True while a cavity detection or a VdW scaling analysis is running. Both share the
+        /// document's CavityDetector (SDF grids, scanner atoms), so a second run must not start
+        /// before the first one has finished.
+        /// </summary>
+        private bool _cavityJobRunning;
+
+        public bool IsCavityJobRunning => _cavityJobRunning;
+
+        /// <summary>
+        /// Returns the document's CavityDetector, creating it (base SDF radius, current resolution)
+        /// when it does not exist yet. Returns null and sets the status when no molecule is loaded.
+        /// </summary>
+        private CavityDetector GetOrCreateCavityDetector(MonoGameDocument doc, string noMoleculeMessage, string logTag)
+        {
+            var detector = doc.GetCavityDetector();
+            if (detector != null) return detector;
+
+            var molecule_ = doc.GetMolecule();
+            if (molecule_ == null || molecule_.NumberOfAtoms == 0)
+            {
+                SetStatus(noMoleculeMessage, "Structures: 0", "⚠️");
+                return null;
+            }
+
+            SetStatus("Initializing cavity detector...", "Structures: 0", "⏳");
+
+            detector = new CavityDetector(molecule_);
+            detector.RadiusMultiplier = CavityDetector.BASE_SDF_RADIUS;
+            detector.UpdateVdwMultiplier(CavityDetector.BASE_SDF_RADIUS);
+            detector.UpdateRes(Flags.Instance.Resolution);
+
+            if (detector.Scanner != null)
+            {
+                detector.Scanner.VoxelSize = Flags.Instance.Resolution;
+                detector.Scanner.RadiusMultiplier = CavityDetector.BASE_SDF_RADIUS;
+            }
+
+            doc.SetCavityDetector(detector);
+
+            Debug.WriteLine($"[{logTag}] CavityDetector created");
+            return detector;
+        }
+
         public async Task RunCavityDetection()
+        {
+            if (_cavityJobRunning)
+            {
+                SetStatus("Cavity calculation already running — please wait",
+                          $"Structures: {StructureStorage.Instance.StructureCount}", "⏳");
+                return;
+            }
+
+            _cavityJobRunning = true;
+            try
+            {
+                await RunCavityDetectionCore();
+            }
+            finally
+            {
+                _cavityJobRunning = false;
+            }
+        }
+
+        private async Task RunCavityDetectionCore()
         {
             var doc = GetActiveDocument();
             if (doc == null)
@@ -30,35 +94,9 @@ namespace Tal
             // ═══════════════════════════════════════════════════════════
             // 1. DETECTOR — if present, reuse; otherwise create
             // ═══════════════════════════════════════════════════════════
-            var detector = doc.GetCavityDetector();
-
-            if (detector == null)
-            {
-                var molecule_ = doc.GetMolecule();
-                if (molecule_ == null || molecule_.NumberOfAtoms == 0)
-                {
-                    SetStatus("No molecule loaded — open a structure first",
-                              "Structures: 0", "⚠️");
-                    return;
-                }
-
-                SetStatus("Initializing cavity detector...", "Structures: 0", "⏳");
-
-                detector = new CavityDetector(molecule_);
-                detector.RadiusMultiplier = CavityDetector.BASE_SDF_RADIUS;
-                detector.UpdateVdwMultiplier(CavityDetector.BASE_SDF_RADIUS);
-                detector.UpdateRes(Flags.Instance.Resolution);
-
-                if (detector.Scanner != null)
-                {
-                    detector.Scanner.VoxelSize = Flags.Instance.Resolution;
-                    detector.Scanner.RadiusMultiplier = CavityDetector.BASE_SDF_RADIUS;
-                }
-
-                doc.SetCavityDetector(detector);
-
-                Debug.WriteLine("[RunCavityDetection] CavityDetector created");
-            }
+            var detector = GetOrCreateCavityDetector(
+                doc, "No molecule loaded — open a structure first", "RunCavityDetection");
+            if (detector == null) return;
 
             // ═══════════════════════════════════════════════════════════
             // 2. HELPERS — if present, reuse; otherwise create
@@ -144,11 +182,13 @@ namespace Tal
                         SetStatus($"Generating mesh for {cavitiesToMesh.Count} cavities...",
                                   $"Structures: {StructureStorage.Instance.StructureCount}", "⏳");
 
-                        MarchingCubesMeshGenerator.GenerateAllMeshesParallel(
+                        // Off the UI thread (Parallel.For inside) — same as CavityRenderer does.
+                        // The new meshes are handed to the renderer only after this completes.
+                        await Task.Run(() => MarchingCubesMeshGenerator.GenerateAllMeshesParallel(
                             cavitiesToMesh,
                             helpers,
                             meshParams
-                        );
+                        ));
                     }
 
                     doc.UpdateCavityData(cavitiesToMesh);
@@ -285,11 +325,28 @@ namespace Tal
 
         private async void BtnCavity_Click(object sender, EventArgs e)
         {
-            await RunCavityDetection();
+            // async void: an exception escaping here would terminate the application
+            try
+            {
+                await RunCavityDetection();
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"Error: {ex.Message}", "Structures: 0", "❌");
+                Debug.WriteLine($"[Cavity] Error: {ex}");
+            }
         }
 
         private async void BtnCavityReport_Click(object sender, EventArgs e)
         {
+            if (_cavityJobRunning)
+            {
+                SetStatus("Cavity calculation already running — please wait",
+                          $"Structures: {StructureStorage.Instance.StructureCount}", "⏳");
+                return;
+            }
+
+            _cavityJobRunning = true;
             try
             {
                 var doc = GetActiveDocument();
@@ -302,34 +359,8 @@ namespace Tal
                 // ═══════════════════════════════════════════════════════════
                 // 1. DETECTOR — if present, reuse; otherwise create
                 // ═══════════════════════════════════════════════════════════
-                var detector = doc.GetCavityDetector();
-
-                if (detector == null)
-                {
-                    var molecule_ = doc.GetMolecule();
-                    if (molecule_ == null || molecule_.NumberOfAtoms == 0)
-                    {
-                        SetStatus("No molecule loaded", "Structures: 0", "⚠️");
-                        return;
-                    }
-
-                    SetStatus("Initializing cavity detector...", "Structures: 0", "⏳");
-
-                    detector = new CavityDetector(molecule_);
-                    detector.RadiusMultiplier = CavityDetector.BASE_SDF_RADIUS;
-                    detector.UpdateVdwMultiplier(CavityDetector.BASE_SDF_RADIUS);
-                    detector.UpdateRes(Flags.Instance.Resolution);
-
-                    if (detector.Scanner != null)
-                    {
-                        detector.Scanner.VoxelSize = Flags.Instance.Resolution;
-                        detector.Scanner.RadiusMultiplier = CavityDetector.BASE_SDF_RADIUS;
-                    }
-
-                    doc.SetCavityDetector(detector);
-
-                    Debug.WriteLine("[CavityReport] CavityDetector created");
-                }
+                var detector = GetOrCreateCavityDetector(doc, "No molecule loaded", "CavityReport");
+                if (detector == null) return;
 
                 SetStatus("Starting VdW analysis...", "Structures: 0", "⏳");
 
@@ -352,6 +383,10 @@ namespace Tal
                 SetStatus($"Report error: {ex.Message}", "Structures: 0", "❌");
                 Debug.WriteLine($"[CavityReport] Error: {ex.Message}");
                 Debug.WriteLine($"[CavityReport] Stack: {ex.StackTrace}");
+            }
+            finally
+            {
+                _cavityJobRunning = false;
             }
         }
 

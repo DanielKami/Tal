@@ -10,14 +10,14 @@ namespace Tal.Hirshfeld
 {
     partial class HirshfeldFingerprintWindow
     {
- /// <summary>
- /// Required designer variable.
- /// </summary>
+        /// <summary>
+        /// Required designer variable.
+        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
- /// <summary>
- /// Clean up any resources being used.
- /// </summary>
+        /// <summary>
+        /// Clean up any resources being used.
+        /// </summary>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -29,42 +29,42 @@ namespace Tal.Hirshfeld
 
         #region Component Designer generated code
 
- /// <summary>
- /// Required method for Designer support - do not modify
- /// the contents of this method with the code editor.
- /// </summary>
+        /// <summary>
+        /// Required method for Designer support - do not modify
+        /// the contents of this method with the code editor.
+        /// </summary>
         private void InitializeComponent()
         {
             this._panel = new System.Windows.Forms.Panel();
             this._controlsHost = new System.Windows.Forms.Panel();
             this._controls = new System.Windows.Forms.FlowLayoutPanel();
 
- // ── Header ──
+            // ── Header ──
             this._lblHeader = new System.Windows.Forms.Label();
 
- // ── Font size ──
+            // ── Font size ──
             this._lblFontSizeTitle = new System.Windows.Forms.Label();
             this._numFontSize = new System.Windows.Forms.NumericUpDown();
 
- // ── Bin size ──
+            // ── Bin size ──
             this._lblBinSizeTitle = new System.Windows.Forms.Label();
             this._numBinSize = new System.Windows.Forms.NumericUpDown();
 
- // ── Range min ──
+            // ── Range min ──
             this._lblRangeMinTitle = new System.Windows.Forms.Label();
             this._numRangeMin = new System.Windows.Forms.NumericUpDown();
 
- // ── Reset ──
+            // ── Reset ──
             this._btnResetOffsets = new System.Windows.Forms.Button();
 
- // ── Display options ──
+            // ── Display options ──
             this._lblDisplayTitle = new System.Windows.Forms.Label();
             this._chkShowAxes = new System.Windows.Forms.CheckBox();
             this._chkShowDiagonal = new System.Windows.Forms.CheckBox();
             this._chkShowMajorGrid = new System.Windows.Forms.CheckBox();
             this._chkShowMinorGrid = new System.Windows.Forms.CheckBox();
 
- // ── Contact decompose ──
+            // ── Contact decompose ──
             this._lblDecomposeTitle = new System.Windows.Forms.Label();
             this._lstContactTypes = new System.Windows.Forms.CheckedListBox();
             this._btnSelectAllTypes = new System.Windows.Forms.Button();
@@ -73,13 +73,13 @@ namespace Tal.Hirshfeld
             this._txtDecomposeTable = new System.Windows.Forms.TextBox();
             this._btnCopyTable = new System.Windows.Forms.Button();
 
- // ── Export ──
+            // ── Export ──
             this._btnSavePng = new System.Windows.Forms.Button();
 
- // ── Status ──
+            // ── Status ──
             this._lblStatus = new System.Windows.Forms.Label();
 
- // ── Hint ──
+            // ── Hint ──
             this._lblHint = new System.Windows.Forms.Label();
 
             this._controlsHost.SuspendLayout();
@@ -89,9 +89,9 @@ namespace Tal.Hirshfeld
             ((System.ComponentModel.ISupportInitialize)(this._numRangeMin)).BeginInit();
             this.SuspendLayout();
 
- // ═══════════════════════════════════════════════════════════
- // _panel (canvas 2D — heatmapa fingerprintu)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _panel (2D canvas — fingerprint heatmap)
+            // ═══════════════════════════════════════════════════════════
             this._panel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._panel.Location = new System.Drawing.Point(0, 0);
             this._panel.Name = "_panel";
@@ -99,9 +99,9 @@ namespace Tal.Hirshfeld
             this._panel.TabIndex = 0;
             this._panel.BackColor = System.Drawing.Color.White;
 
- // ═══════════════════════════════════════════════════════════
- // _controlsHost (prawy panel)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _controlsHost (right panel)
+            // ═══════════════════════════════════════════════════════════
             this._controlsHost.Dock = System.Windows.Forms.DockStyle.Right;
             this._controlsHost.Location = new System.Drawing.Point(840, 0);
             this._controlsHost.Name = "_controlsHost";
@@ -109,9 +109,9 @@ namespace Tal.Hirshfeld
             this._controlsHost.TabIndex = 1;
             this._controlsHost.BackColor = System.Drawing.Color.FromArgb(245, 245, 250);
 
- // ═══════════════════════════════════════════════════════════
- // _controls (FlowLayoutPanel — scroll)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _controls (FlowLayoutPanel — scroll)
+            // ═══════════════════════════════════════════════════════════
             this._controls.Dock = System.Windows.Forms.DockStyle.Fill;
             this._controls.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
             this._controls.WrapContents = false;
@@ -121,9 +121,9 @@ namespace Tal.Hirshfeld
             this._controls.Name = "_controls";
             this._controls.TabIndex = 0;
 
- // ═══════════════════════════════════════════════════════════
- // _lblHeader
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _lblHeader
+            // ═══════════════════════════════════════════════════════════
             this._lblHeader.AutoSize = false;
             this._lblHeader.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this._lblHeader.ForeColor = System.Drawing.Color.FromArgb(40, 40, 60);
@@ -135,9 +135,9 @@ namespace Tal.Hirshfeld
             this._lblHeader.Text = "Fingerprint";
             this._lblHeader.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
 
- // ═══════════════════════════════════════════════════════════
- // _lblFontSizeTitle
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _lblFontSizeTitle
+            // ═══════════════════════════════════════════════════════════
             this._lblFontSizeTitle.AutoSize = false;
             this._lblFontSizeTitle.Font = new System.Drawing.Font("Segoe UI", 8.5F);
             this._lblFontSizeTitle.Location = new System.Drawing.Point(13, 36);
@@ -147,9 +147,9 @@ namespace Tal.Hirshfeld
             this._lblFontSizeTitle.TabIndex = 1;
             this._lblFontSizeTitle.Text = "Font size (pt):";
 
- // ═══════════════════════════════════════════════════════════
- // _numFontSize
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _numFontSize
+            // ═══════════════════════════════════════════════════════════
             this._numFontSize.DecimalPlaces = 0;
             this._numFontSize.Font = new System.Drawing.Font("Segoe UI", 8.5F);
             this._numFontSize.Increment = new decimal(new int[] { 1, 0, 0, 0 });
@@ -162,9 +162,9 @@ namespace Tal.Hirshfeld
             this._numFontSize.TabIndex = 2;
             this._numFontSize.Value = new decimal(new int[] { 4, 0, 0, 0 });
 
- // ═══════════════════════════════════════════════════════════
- // _lblBinSizeTitle
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _lblBinSizeTitle
+            // ═══════════════════════════════════════════════════════════
             this._lblBinSizeTitle.AutoSize = false;
             this._lblBinSizeTitle.Font = new System.Drawing.Font("Segoe UI", 8.5F);
             this._lblBinSizeTitle.Location = new System.Drawing.Point(13, 85);
@@ -174,9 +174,9 @@ namespace Tal.Hirshfeld
             this._lblBinSizeTitle.TabIndex = 3;
             this._lblBinSizeTitle.Text = "Bin size (Å):";
 
- // ═══════════════════════════════════════════════════════════
- // _numBinSize — 3 miejsca after przecinku
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _numBinSize — 3 decimal places
+            // ═══════════════════════════════════════════════════════════
             this._numBinSize.DecimalPlaces = 3;
             this._numBinSize.Font = new System.Drawing.Font("Segoe UI", 8.5F);
             this._numBinSize.Increment = new decimal(new int[] { 1, 0, 0, 196608 });
@@ -189,9 +189,9 @@ namespace Tal.Hirshfeld
             this._numBinSize.TabIndex = 4;
             this._numBinSize.Value = new decimal(new int[] { 5, 0, 0, 196608 });
 
- // ═══════════════════════════════════════════════════════════
- // _lblRangeMinTitle
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _lblRangeMinTitle
+            // ═══════════════════════════════════════════════════════════
             this._lblRangeMinTitle.AutoSize = false;
             this._lblRangeMinTitle.Font = new System.Drawing.Font("Segoe UI", 8.5F);
             this._lblRangeMinTitle.Location = new System.Drawing.Point(13, 134);
@@ -201,9 +201,9 @@ namespace Tal.Hirshfeld
             this._lblRangeMinTitle.TabIndex = 5;
             this._lblRangeMinTitle.Text = "Range start (Å):";
 
- // ═══════════════════════════════════════════════════════════
- // _numRangeMin
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _numRangeMin
+            // ═══════════════════════════════════════════════════════════
             this._numRangeMin.DecimalPlaces = 2;
             this._numRangeMin.Font = new System.Drawing.Font("Segoe UI", 8.5F);
             this._numRangeMin.Increment = new decimal(new int[] { 5, 0, 0, 131072 });
@@ -216,9 +216,9 @@ namespace Tal.Hirshfeld
             this._numRangeMin.TabIndex = 6;
             this._numRangeMin.Value = new decimal(new int[] { 0, 0, 0, 0 });
 
- // ═══════════════════════════════════════════════════════════
- // _btnResetOffsets — full width
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _btnResetOffsets — full width
+            // ═══════════════════════════════════════════════════════════
             this._btnResetOffsets.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this._btnResetOffsets.BackColor = System.Drawing.Color.FromArgb(230, 230, 235);
             this._btnResetOffsets.Font = new System.Drawing.Font("Segoe UI", 8.5F);
@@ -230,9 +230,9 @@ namespace Tal.Hirshfeld
             this._btnResetOffsets.Text = "Reset offsets + zoom";
             this._btnResetOffsets.UseVisualStyleBackColor = false;
 
- // ═══════════════════════════════════════════════════════════
- // _lblDisplayTitle
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _lblDisplayTitle
+            // ═══════════════════════════════════════════════════════════
             this._lblDisplayTitle.AutoSize = false;
             this._lblDisplayTitle.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
             this._lblDisplayTitle.ForeColor = System.Drawing.Color.FromArgb(60, 60, 80);
@@ -243,9 +243,9 @@ namespace Tal.Hirshfeld
             this._lblDisplayTitle.TabIndex = 8;
             this._lblDisplayTitle.Text = "Display:";
 
- // ═══════════════════════════════════════════════════════════
- // _chkShowAxes
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _chkShowAxes
+            // ═══════════════════════════════════════════════════════════
             this._chkShowAxes.AutoSize = true;
             this._chkShowAxes.Checked = true;
             this._chkShowAxes.CheckState = System.Windows.Forms.CheckState.Checked;
@@ -258,9 +258,9 @@ namespace Tal.Hirshfeld
             this._chkShowAxes.Text = "Show axes + labels";
             this._chkShowAxes.UseVisualStyleBackColor = true;
 
- // ═══════════════════════════════════════════════════════════
- // _chkShowDiagonal
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _chkShowDiagonal
+            // ═══════════════════════════════════════════════════════════
             this._chkShowDiagonal.AutoSize = true;
             this._chkShowDiagonal.Checked = true;
             this._chkShowDiagonal.CheckState = System.Windows.Forms.CheckState.Checked;
@@ -273,9 +273,9 @@ namespace Tal.Hirshfeld
             this._chkShowDiagonal.Text = "Show diagonal";
             this._chkShowDiagonal.UseVisualStyleBackColor = true;
 
- // ═══════════════════════════════════════════════════════════
- // _chkShowMajorGrid
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _chkShowMajorGrid
+            // ═══════════════════════════════════════════════════════════
             this._chkShowMajorGrid.AutoSize = true;
             this._chkShowMajorGrid.Checked = true;
             this._chkShowMajorGrid.CheckState = System.Windows.Forms.CheckState.Checked;
@@ -288,9 +288,9 @@ namespace Tal.Hirshfeld
             this._chkShowMajorGrid.Text = "Show major grid";
             this._chkShowMajorGrid.UseVisualStyleBackColor = true;
 
- // ═══════════════════════════════════════════════════════════
- // _chkShowMinorGrid
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _chkShowMinorGrid
+            // ═══════════════════════════════════════════════════════════
             this._chkShowMinorGrid.AutoSize = true;
             this._chkShowMinorGrid.Checked = true;
             this._chkShowMinorGrid.CheckState = System.Windows.Forms.CheckState.Checked;
@@ -303,9 +303,9 @@ namespace Tal.Hirshfeld
             this._chkShowMinorGrid.Text = "Show minor grid";
             this._chkShowMinorGrid.UseVisualStyleBackColor = true;
 
- // ═══════════════════════════════════════════════════════════
- // _lblDecomposeTitle
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _lblDecomposeTitle
+            // ═══════════════════════════════════════════════════════════
             this._lblDecomposeTitle.AutoSize = false;
             this._lblDecomposeTitle.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
             this._lblDecomposeTitle.ForeColor = System.Drawing.Color.FromArgb(60, 60, 80);
@@ -316,9 +316,9 @@ namespace Tal.Hirshfeld
             this._lblDecomposeTitle.TabIndex = 13;
             this._lblDecomposeTitle.Text = "Contact types (check = show):";
 
- // ═══════════════════════════════════════════════════════════
- // _lstContactTypes
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _lstContactTypes
+            // ═══════════════════════════════════════════════════════════
             this._lstContactTypes.CheckOnClick = true;
             this._lstContactTypes.Font = new System.Drawing.Font("Consolas", 8.5F);
             this._lstContactTypes.FormattingEnabled = true;
@@ -329,9 +329,9 @@ namespace Tal.Hirshfeld
             this._lstContactTypes.Size = new System.Drawing.Size(320, 140);
             this._lstContactTypes.TabIndex = 14;
 
- // ═══════════════════════════════════════════════════════════
- // _btnSelectAllTypes — ⭐ WIDE (2 buttons in a row)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _btnSelectAllTypes — ⭐ WIDE (2 buttons in a row)
+            // ═══════════════════════════════════════════════════════════
             this._btnSelectAllTypes.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this._btnSelectAllTypes.BackColor = System.Drawing.Color.FromArgb(230, 230, 235);
             this._btnSelectAllTypes.Font = new System.Drawing.Font("Segoe UI", 8.5F);
@@ -343,9 +343,9 @@ namespace Tal.Hirshfeld
             this._btnSelectAllTypes.Text = "Select all";
             this._btnSelectAllTypes.UseVisualStyleBackColor = false;
 
- // ═══════════════════════════════════════════════════════════
- // _btnClearTypes — ⭐ SZEROKI
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _btnClearTypes — ⭐ SZEROKI
+            // ═══════════════════════════════════════════════════════════
             this._btnClearTypes.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this._btnClearTypes.BackColor = System.Drawing.Color.FromArgb(230, 230, 235);
             this._btnClearTypes.Font = new System.Drawing.Font("Segoe UI", 8.5F);
@@ -357,9 +357,9 @@ namespace Tal.Hirshfeld
             this._btnClearTypes.Text = "Clear selection";
             this._btnClearTypes.UseVisualStyleBackColor = false;
 
- // ═══════════════════════════════════════════════════════════
- // _lblDecomposeTableTitle
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _lblDecomposeTableTitle
+            // ═══════════════════════════════════════════════════════════
             this._lblDecomposeTableTitle.AutoSize = false;
             this._lblDecomposeTableTitle.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
             this._lblDecomposeTableTitle.ForeColor = System.Drawing.Color.FromArgb(60, 60, 80);
@@ -370,9 +370,9 @@ namespace Tal.Hirshfeld
             this._lblDecomposeTableTitle.TabIndex = 17;
             this._lblDecomposeTableTitle.Text = "Decompose table:";
 
- // ═══════════════════════════════════════════════════════════
- // _txtDecomposeTable
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _txtDecomposeTable
+            // ═══════════════════════════════════════════════════════════
             this._txtDecomposeTable.Font = new System.Drawing.Font("Consolas", 8F);
             this._txtDecomposeTable.Location = new System.Drawing.Point(13, 560);
             this._txtDecomposeTable.Margin = new System.Windows.Forms.Padding(3, 2, 3, 4);
@@ -384,9 +384,9 @@ namespace Tal.Hirshfeld
             this._txtDecomposeTable.TabIndex = 18;
             this._txtDecomposeTable.WordWrap = false;
 
- // ═══════════════════════════════════════════════════════════
- // _btnCopyTable — full width
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _btnCopyTable — full width
+            // ═══════════════════════════════════════════════════════════
             this._btnCopyTable.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this._btnCopyTable.BackColor = System.Drawing.Color.FromArgb(230, 230, 235);
             this._btnCopyTable.Font = new System.Drawing.Font("Segoe UI", 8.5F);
@@ -398,9 +398,9 @@ namespace Tal.Hirshfeld
             this._btnCopyTable.Text = "Copy table";
             this._btnCopyTable.UseVisualStyleBackColor = false;
 
- // ═══════════════════════════════════════════════════════════
- // _btnSavePng — full width
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _btnSavePng — full width
+            // ═══════════════════════════════════════════════════════════
             this._btnSavePng.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this._btnSavePng.BackColor = System.Drawing.Color.FromArgb(230, 230, 235);
             this._btnSavePng.Font = new System.Drawing.Font("Segoe UI", 8.5F);
@@ -412,9 +412,9 @@ namespace Tal.Hirshfeld
             this._btnSavePng.Text = "Save PNG...";
             this._btnSavePng.UseVisualStyleBackColor = false;
 
- // ═══════════════════════════════════════════════════════════
- // _lblStatus
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _lblStatus
+            // ═══════════════════════════════════════════════════════════
             this._lblStatus.AutoSize = false;
             this._lblStatus.Font = new System.Drawing.Font("Consolas", 8F);
             this._lblStatus.ForeColor = System.Drawing.Color.FromArgb(0, 90, 160);
@@ -425,9 +425,9 @@ namespace Tal.Hirshfeld
             this._lblStatus.TabIndex = 21;
             this._lblStatus.Text = "Ready";
 
- // ═══════════════════════════════════════════════════════════
- // _lblHint
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _lblHint
+            // ═══════════════════════════════════════════════════════════
             this._lblHint.AutoSize = false;
             this._lblHint.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Italic);
             this._lblHint.ForeColor = System.Drawing.Color.FromArgb(100, 100, 120);
@@ -448,9 +448,9 @@ namespace Tal.Hirshfeld
                                  "its region on the 3D mesh.\r\n" +
                                  "All checked = no filter.";
 
- // ═══════════════════════════════════════════════════════════
- // _controls — add all
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _controls — add all
+            // ═══════════════════════════════════════════════════════════
             this._controls.Controls.Add(this._lblHeader);
             this._controls.Controls.Add(this._lblFontSizeTitle);
             this._controls.Controls.Add(this._numFontSize);
@@ -475,14 +475,14 @@ namespace Tal.Hirshfeld
             this._controls.Controls.Add(this._lblStatus);
             this._controls.Controls.Add(this._lblHint);
 
- // ═══════════════════════════════════════════════════════════
- // _controlsHost
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // _controlsHost
+            // ═══════════════════════════════════════════════════════════
             this._controlsHost.Controls.Add(this._controls);
 
- // ═══════════════════════════════════════════════════════════
- // HirshfeldFingerprintWindow
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // HirshfeldFingerprintWindow
+            // ═══════════════════════════════════════════════════════════
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1200, 1000);

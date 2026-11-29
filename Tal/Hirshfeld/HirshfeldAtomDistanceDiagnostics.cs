@@ -13,44 +13,44 @@ using Microsoft.Xna.Framework;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// Statystyki distance atoms target + outer od TargetCenter.
- /// Used by DebugWindow do diagnostyki.
- /// </summary>
+    /// <summary>
+    /// Distance statistics of the target + outer atoms from TargetCenter.
+    /// Used by DebugWindow for diagnostics.
+    /// </summary>
     public class HirshfeldAtomDistanceDiagnostics
     {
- // ═══ Target ═══
+        // ═══ Target ═══
         public int TargetCount;
         public float TargetMin, TargetMax, TargetMedian, TargetP95, TargetP99;
 
- // ═══ Outer ═══
+        // ═══ Outer ═══
         public int OuterCount;
         public float OuterMin, OuterMax, OuterMedian, OuterP95, OuterP99;
 
- // ═══ Grid ═══
+        // ═══ Grid ═══
         public Vector3 TargetCenter;
         public float RTarget;       // target radius (from centre to farthest atom)
-        public float RGrid;         // promień grid (R_target + margin)
-        public float Margin;        // margin użyty przy budowie grida
+        public float RGrid;         // grid radius (R_target + margin)
+        public float Margin;        // margin used when building the grid
         public float VoxelSize;
         public int GridResX, GridResY, GridResZ;
         public int TotalAtoms;
 
- // ═══ Histogram ═══
+        // ═══ Histogram ═══
         public float HistogramBinSize;
         public int[] Histogram;                 // counts per bin
-        public int HistogramMaxCount;           // max(Histogram) — do skalowania
+        public int HistogramMaxCount;           // max(Histogram) — for scaling
 
- // ═══ Balance for different thresholds ═══
- /// <summary>Progi d_cutoff [Å] i liczba atoms w each strefie.</summary>
+        // ═══ Balance for different thresholds ═══
+        /// <summary>d_cutoff thresholds [Å] and the number of atoms in each zone.</summary>
         public List<(float dCutoff, int insideCount, int outsideCount)> CutoffAnalysis
             = new List<(float, int, int)>();
 
- // ═══ Metody ═══
+        // ═══ Methods ═══
 
- /// <summary>
- /// Liczy statystyki na podstawie Scene + Grid + Surface.
- /// </summary>
+        /// <summary>
+        /// Computes statistics from Scene + Grid + Surface.
+        /// </summary>
         public static HirshfeldAtomDistanceDiagnostics Compute(
             HirshfeldScene scene,
             HirshfeldGrid grid,
@@ -65,31 +65,31 @@ namespace Tal.Hirshfeld
             diag.RTarget = scene.TargetRadius;
             diag.TotalAtoms = scene.TargetAtoms.Count + scene.OuterAtoms.Count;
 
- // ═══ Grid info ═══
+            // ═══ Grid info ═══
             if (grid != null)
             {
                 diag.GridResX = grid.ResX;
                 diag.GridResY = grid.ResY;
                 diag.GridResZ = grid.ResZ;
 
- // Voxel size = (BoundsMax.X - BoundsMin.X) / (ResX - 1)
+                // Voxel size = (BoundsMax.X - BoundsMin.X) / (ResX - 1)
                 float extent = grid.BoundsMax.X - grid.BoundsMin.X;
                 diag.VoxelSize = grid.ResX > 1 ? extent / (grid.ResX - 1) : 0f;
 
- // R_grid = half diagonal / 2 (approximation)
- // albo: R_grid = R_target + margin
- // Wyznaczymy z surface.Metadata (if jest)
+                // R_grid = half diagonal / 2 (approximation)
+                // or: R_grid = R_target + margin
+                // Determined from surface.Metadata (if present)
                 if (surface != null)
                 {
- // margin = R_grid - R_target
- // Ale nie mamy R_grid wprost — policz z gridu:
- // grid is a cube, R_grid = (BoundsMax.X - BoundsMin.X) / 2
+                    // margin = R_grid - R_target
+                    // But we do not have R_grid directly — compute it from the grid:
+                    // grid is a cube, R_grid = (BoundsMax.X - BoundsMin.X) / 2
                     diag.RGrid = extent / 2f;
                     diag.Margin = diag.RGrid - diag.RTarget;
                 }
             }
 
- // ═══ Target distances ═══
+            // ═══ Target distances ═══
             var targetDist = new List<float>(scene.TargetAtoms.Count);
             foreach (var a in scene.TargetAtoms)
                 targetDist.Add((a.CartPosition - scene.TargetCenter).Length());
@@ -107,7 +107,7 @@ namespace Tal.Hirshfeld
                                                      (int)(targetDist.Count * 0.99))];
             }
 
- // ═══ Outer distances ═══
+            // ═══ Outer distances ═══
             var outerDist = new List<float>(scene.OuterAtoms.Count);
             foreach (var a in scene.OuterAtoms)
                 outerDist.Add((a.CartPosition - scene.TargetCenter).Length());
@@ -125,7 +125,7 @@ namespace Tal.Hirshfeld
                                                    (int)(outerDist.Count * 0.99))];
             }
 
- // ═══ Histogram ═══
+            // ═══ Histogram ═══
             if (outerDist.Count > 0)
             {
                 diag.HistogramBinSize = 0.5f;
@@ -152,8 +152,8 @@ namespace Tal.Hirshfeld
                 diag.Histogram = Array.Empty<int>();
             }
 
- // ═══ Cutoff analysis ═══
- // For different R_target + delta (2, 3, 4, 5, 6 Å)
+            // ═══ Cutoff analysis ═══
+            // For different R_target + delta (2, 3, 4, 5, 6 Å)
             diag.CutoffAnalysis.Clear();
 
             float[] deltas = { 2f, 3f, 4f, 5f, 6f, 7f, 8f };
@@ -174,9 +174,9 @@ namespace Tal.Hirshfeld
             return diag;
         }
 
- /// <summary>
- /// Returns the number of atoms that will be discarded at the given d_cutoff.
- /// </summary>
+        /// <summary>
+        /// Returns the number of atoms that will be discarded at the given d_cutoff.
+        /// </summary>
         public (int inside, int outside) GetCutoffCounts(float dCutoff)
         {
             foreach (var (d, inside, outside) in CutoffAnalysis)
@@ -187,9 +187,9 @@ namespace Tal.Hirshfeld
             return (0, 0);
         }
 
- /// <summary>
- /// Returns a formatted balance for all thresholds.
- /// </summary>
+        /// <summary>
+        /// Returns a formatted balance for all thresholds.
+        /// </summary>
         public IEnumerable<string> FormatCutoffAnalysis()
         {
             foreach (var (dCutoff, inside, outside) in CutoffAnalysis)

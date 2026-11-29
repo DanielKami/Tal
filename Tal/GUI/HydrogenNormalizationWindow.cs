@@ -73,7 +73,7 @@ namespace Tal.Forms
         #region MainForm Event Subscription
 
         /// <summary>
-        /// Subskrybuje event ActiveMoleculeChanged in MainForm.
+        /// Subscribes to the ActiveMoleculeChanged event in MainForm.
         /// Idempotent — safe to call repeatedly.
         /// </summary>
         private void SubscribeToMainFormEvents()
@@ -98,7 +98,7 @@ namespace Tal.Forms
 
         /// <summary>
         /// Unsubscribes the ActiveMoleculeChanged event from MainForm.
-        /// Called w OnFormClosed.
+        /// Called in OnFormClosed.
         /// </summary>
         private void UnsubscribeFromMainFormEvents()
         {
@@ -160,7 +160,7 @@ namespace Tal.Forms
 
         /// <summary>
         /// Safe attempt to load the active molecule from MainForm.
-        /// Used w Activated when not we have still molecule.
+        /// Used in Activated when we do not have a molecule yet.
         /// </summary>
         private void TryLoadActiveMolecule()
         {
@@ -211,7 +211,7 @@ namespace Tal.Forms
         /// <summary>
         /// ⭐ Reload the current molecule (without changing the reference).
         /// Used when H were changed via another module
-        /// (np. Hirshfeld auto-normalizacja).
+        /// (e.g. Hirshfeld auto-normalisation).
         /// </summary>
         public void ReloadCurrentMolecule()
         {
@@ -357,17 +357,17 @@ namespace Tal.Forms
 
             if (confirm != DialogResult.OK) return;
 
-            // ⭐ Normalizacja — modyfikuje AsymmetricPart
+            // ⭐ Normalisation — modifies AsymmetricPart
             HydrogenNormalizer.Normalize(
                 _molecule,
                 cutoffHeavy: 1.3f,
                 skipBridging: _chkSkipBridging.Checked);
 
-            // ⭐ Flagi
+            // ⭐ Flags
             _molecule.HydrogenNormalizationApplied = true;
             _molecule.HydrogenNormalizationDisabledByUser = false;
 
-            // ⭐ Rebuild scene 3D z nowego AsymmetricPart
+            // ⭐ Rebuild the 3D scene from the new AsymmetricPart
             _molecule.RebuildFromAsymmetricPart();
 
             // ⭐ Refresh all documents + reset Progressive AA

@@ -12,7 +12,7 @@ namespace Tal.Forms
     {
         private System.ComponentModel.IContainer components = null;
 
-        // ⭐ DEKLARACJE KONTROLEK
+        // ⭐ CONTROL DECLARATIONS
         private System.Windows.Forms.ListView _structureList;
         private System.Windows.Forms.Button _btnOpenSelected;
         private System.Windows.Forms.Button _btnOpenAll;
@@ -22,7 +22,7 @@ namespace Tal.Forms
         private System.Windows.Forms.Label _lblInfo;
         private System.Windows.Forms.Panel topPanel;
 
-        // ⭐ KOLUMNY
+        // ⭐ COLUMNS
         private System.Windows.Forms.ColumnHeader colName;
         private System.Windows.Forms.ColumnHeader colTransformation;
         private System.Windows.Forms.ColumnHeader colColor;
@@ -154,7 +154,7 @@ namespace Tal.Forms
             _btnCloseFile.Name = "_btnCloseFile";
             _btnCloseFile.Size = new Size(120, 28);
             _btnCloseFile.TabIndex = 2;
-            _btnCloseFile.Text = "❌ Zamknij plik";
+            _btnCloseFile.Text = "❌ Close file";
             _btnCloseFile.UseVisualStyleBackColor = false;
             _btnCloseFile.Click += BtnCloseFile_Click;
             // 
@@ -168,7 +168,7 @@ namespace Tal.Forms
             _btnCloseAll.Name = "_btnCloseAll";
             _btnCloseAll.Size = new Size(167, 28);
             _btnCloseAll.TabIndex = 3;
-            _btnCloseAll.Text = "❌ Zamknij wszystkie";
+            _btnCloseAll.Text = "❌ Close all";
             _btnCloseAll.UseVisualStyleBackColor = false;
             _btnCloseAll.Click += BtnCloseAll_Click;
             // 
@@ -181,7 +181,7 @@ namespace Tal.Forms
             _lblInfo.Name = "_lblInfo";
             _lblInfo.Size = new Size(560, 25);
             _lblInfo.TabIndex = 2;
-            _lblInfo.Text = "Brak struktur";
+            _lblInfo.Text = "No structures";
             _lblInfo.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // StructureListWindow
@@ -191,7 +191,7 @@ namespace Tal.Forms
             Controls.Add(topPanel);
             Controls.Add(_lblInfo);
             Name = "StructureListWindow";
-            Text = "📋 Struktury";
+            Text = "📋 Structures";
             topPanel.ResumeLayout(false);
             ResumeLayout(false);
         }

@@ -402,7 +402,7 @@ namespace Tal.Forms
         #region Event Handlers — Short Contacts / H-Bonds
 
         /// <summary>
-        /// ⭐ ON:  FindAllShortContacts (if no danych) + switch na Expand Contacts.
+        /// ⭐ ON: FindAllShortContacts (if there is no data) + switch to Expand Contacts.
         /// ⭐ OFF: molecule.TurnOffShortContacts() + return to Rotate.
         /// </summary>
         private void ChkShortContact_CheckedChanged(object sender, EventArgs e)
@@ -416,14 +416,13 @@ namespace Tal.Forms
             if (mainForm == null)
             {
                 Flags.Instance.VisualRevision++;
-                Flags.Instance.MarkDirty();
                 RefreshView();
                 return;
             }
 
             if (_chkShortContact.Checked)
             {
-                // ⭐ ON — count if no danych
+                // ⭐ ON — calculate if there is no data
                 var molecule = mainForm.GetActiveMolecule();
 
                 bool hasContactData = false;
@@ -455,7 +454,7 @@ namespace Tal.Forms
             }
             else
             {
-                // ⭐ OFF — to samo co "Remove hanging contacts"
+                // ⭐ OFF — the same as "Remove hanging contacts"
                 var molecule = mainForm.GetActiveMolecule();
                 if (molecule != null)
                 {
@@ -472,7 +471,7 @@ namespace Tal.Forms
             // ⭐⭐⭐ AT THE END: SWITCH PICKING MODE ⭐⭐⭐
             //    ON  → Expand Contacts (index 3)
             //    OFF → Rotate (index 0)
-            //    (SwitchToPickingMode NOT robi nic when index taki sam — no recursion)
+            //    (SwitchToPickingMode does NOTHING when the index is the same — no recursion)
             if (_chkShortContact.Checked)
             {
                 mainForm.SwitchToPickingMode(3);
@@ -483,7 +482,6 @@ namespace Tal.Forms
             }
 
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             RefreshView();
 
@@ -496,7 +494,7 @@ namespace Tal.Forms
         }
 
         /// <summary>
-        /// ⭐ ON:  Calculate_Hbonds3D (przelicza H-bonds).
+        /// ⭐ ON:  Calculate_Hbonds3D (recalculates H-bonds).
         /// ⭐ OFF: molecule.TurnOffHBonds() — physically removes acceptors from neighbouring cells.
         /// </summary>
         private void ChkHBond_CheckedChanged(object sender, EventArgs e)
@@ -515,7 +513,6 @@ namespace Tal.Forms
             if (mainForm == null)
             {
                 Flags.Instance.VisualRevision++;
-                Flags.Instance.MarkDirty();
                 RefreshView();
                 return;
             }
@@ -555,7 +552,6 @@ namespace Tal.Forms
             RefreshStructureInfo(mainForm);
 
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             string mode = Flags.Instance.GenerateEquvalents == 0 ? "Asymmetric"
                         : Flags.Instance.GenerateEquvalents == 1 ? "Symmetry"
@@ -586,7 +582,6 @@ namespace Tal.Forms
             if (_updatingMode) return;
             Flags.Instance.ShowHydrogens = _chkShowHydrogens.Checked;
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             // Keep Display → menu item in sync
             MainForm.Instance?.NotifyHydrogensVisibilityChanged();
             RefreshView();
@@ -604,7 +599,6 @@ namespace Tal.Forms
             if (_updatingMode) return;
             Flags.Instance.Draw_cell = _chkShowCellAxes.Checked;
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             MainForm.Instance?.NotifyUnitCellVisibilityChanged();
             RefreshView();
         }
@@ -669,7 +663,6 @@ namespace Tal.Forms
             }
 
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             RefreshView();
         }
 
@@ -928,50 +921,7 @@ namespace Tal.Forms
 
         private void BtnPowder_Click(object sender, EventArgs e)
         {
-            var mainForm = Application.OpenForms["MainForm"] as MainForm;
-            if (mainForm == null) return;
-
-            var dockPanel = mainForm.GetDockPanel();
-            if (dockPanel == null) return;
-
-            var activeDoc = dockPanel.ActiveDocument as MonoGameDocument;
-            if (activeDoc == null)
-            {
-                MessageBox.Show("Open a structure before starting powder diffraction.",
-                    "Brak struktury", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            var molecule = activeDoc.GetMolecule();
-            if (molecule == null || molecule.NumberOfAtoms == 0)
-            {
-                MessageBox.Show("No atoms in the structure.",
-                    "Brak danych", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            PowderDiffractionWindow existing = null;
-            foreach (var form in Application.OpenForms)
-            {
-                if (form is PowderDiffractionWindow pdw)
-                {
-                    existing = pdw;
-                    break;
-                }
-            }
-
-            if (existing != null)
-            {
-                if (existing.IsHidden) existing.Show();
-                existing.Activate();
-                return;
-            }
-
-            var powderWin = new PowderDiffractionWindow(molecule);
-            powderWin.Show(dockPanel, DockState.Document);
-
-            mainForm.SetStatus("Powder diffraction - calculation started",
-                $"Structures: {StructureStorage.Instance.StructureCount}", "⚡");
+            MainForm.Instance?.OpenPowderDiffractionWindow();
         }
 
         #endregion
@@ -1133,7 +1083,6 @@ namespace Tal.Forms
         private void RefreshView()
         {
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             var mainForm = Application.OpenForms["MainForm"] as MainForm;
             if (mainForm != null)

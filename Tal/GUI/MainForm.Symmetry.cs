@@ -22,7 +22,7 @@ namespace Tal
         /// we all open documents MonoGameDocument.
         ///
         /// Used when a parameter change affects element GEOMETRY
-        /// (np. change space group, change operacji symmetry),
+        /// (e.g. a change of space group, a change of symmetry operations),
         /// and not only colour — colours are read live from Flags anyway.
         ///
         /// Safe to call repeatedly.
@@ -61,8 +61,8 @@ namespace Tal
 
         /// <summary>
         /// Visually refreshes symmetry elements:
-        ///   1. Podbija VisualRevision (reset Progressive AA)
-        ///   2. Invalidate + Refresh na all documents
+        ///   1. Bumps VisualRevision (reset Progressive AA)
+        ///   2. Invalidate + Refresh on all documents
         ///
         /// This is the "one button" to call from the Symmetry Elements window
         /// after every colour / size / visibility change.
@@ -71,7 +71,6 @@ namespace Tal
         {
             // 1) Reset Progressive AA + signal for renderers
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             // 2) Force cache rebuild (safe — colours are live anyway)
             InvalidateSymmetryRenderers();

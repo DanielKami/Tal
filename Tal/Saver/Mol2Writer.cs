@@ -38,7 +38,7 @@ namespace Tal
                 id++;
             }
 
- // Optional CRYSIN
+            // Optional CRYSIN
             if (s.a > 0.1f)
             {
                 sb.AppendLine("@<TRIPOS>CRYSIN");

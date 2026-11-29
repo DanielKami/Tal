@@ -15,12 +15,12 @@ namespace Tal.DrawMethods
     {
         #region DrawPolyhedrals — coordination polyhedra rendering
 
- /// <summary>
- /// Draws all coordination polyhedra.
- ///
- /// ⭐ TIER 1: BasicEffect is cached in _polyhedraEffect — created
- /// lazily on first call, reused every frame.
- /// </summary>
+        /// <summary>
+        /// Draws all coordination polyhedra.
+        ///
+        /// ⭐ TIER 1: BasicEffect is cached in _polyhedraEffect — created
+        /// lazily on first call, reused every frame.
+        /// </summary>
         private void DrawPolyhedrals(Matrix scaleRotate)
         {
             if (!_showPolyhedrals || _polyhedrals == null || _polyhedrals.Count == 0)
@@ -28,17 +28,17 @@ namespace Tal.DrawMethods
 
             if (_graphicsDevice == null || _camera == null) return;
 
- // ═══ Save render state ═══
+            // ═══ Save render state ═══
             var savedBlend = _graphicsDevice.BlendState;
             var savedDepth = _graphicsDevice.DepthStencilState;
             var savedRasterizer = _graphicsDevice.RasterizerState;
 
- // ═══ Set polyhedra render state ═══
+            // ═══ Set polyhedra render state ═══
             _graphicsDevice.BlendState = BlendState.AlphaBlend;
             _graphicsDevice.DepthStencilState = DepthStencilState.DepthRead;
             _graphicsDevice.RasterizerState = GetCullNoneMSAA();
 
- // ═══ Lazily create the cached effect ═══
+            // ═══ Lazily create the cached effect ═══
             if (_polyhedraEffect == null || _polyhedraEffect.IsDisposed)
             {
                 _polyhedraEffect = new BasicEffect(_graphicsDevice)
@@ -53,19 +53,19 @@ namespace Tal.DrawMethods
 
             var polyEffect = _polyhedraEffect;
 
- // ═══ Update per-frame effect state ═══
+            // ═══ Update per-frame effect state ═══
             polyEffect.View = _camera.View;
             polyEffect.Projection = _camera.Projection;
             polyEffect.World = Matrix.Identity;
 
- // Polyhedra ambient boost 1.5× — preserved from original
+            // Polyhedra ambient boost 1.5× — preserved from original
             polyEffect.AmbientLightColor = Vector3.One * Flags.Instance.AmbientIntensity * 1.5f;
             polyEffect.DiffuseColor = Vector3.One;
             polyEffect.Alpha = Flags.Instance.PolyhedronAlpha;
             polyEffect.SpecularColor = Vector3.One * 0.3f;
             polyEffect.SpecularPower = 20f;
 
- // ═══ Directional lights ═══
+            // ═══ Directional lights ═══
             polyEffect.DirectionalLight0.Enabled = true;
             polyEffect.DirectionalLight0.Direction = _effectCache.LightDirection;
             polyEffect.DirectionalLight0.DiffuseColor = new Vector3(Flags.Instance.DiffuseIntensity);
@@ -76,7 +76,7 @@ namespace Tal.DrawMethods
             polyEffect.DirectionalLight1.DiffuseColor = _effectCache.Light2DiffuseColor;
             polyEffect.DirectionalLight1.SpecularColor = new Vector3(0.3f);
 
- // ═══ Draw each polyhedron ═══
+            // ═══ Draw each polyhedron ═══
             foreach (var vs in _polyhedrals)
             {
                 polyEffect.DiffuseColor = vs.color;
@@ -84,7 +84,7 @@ namespace Tal.DrawMethods
                 Matrix world = Matrix.CreateTranslation(vs.position) * scaleRotate;
                 polyEffect.World = world;
 
- // ── Pass 1: opaque faces ──
+                // ── Pass 1: opaque faces ──
                 if (vs.vertices_n != null && vs.vertices_n.Length > 0)
                 {
                     foreach (var pass in polyEffect.CurrentTechnique.Passes)
@@ -98,7 +98,7 @@ namespace Tal.DrawMethods
                     }
                 }
 
- // ── Pass 2: semi-transparent side faces (0.6× darker) ──
+                // ── Pass 2: semi-transparent side faces (0.6× darker) ──
                 if (vs.vertices_s != null && vs.vertices_s.Length > 0)
                 {
                     polyEffect.DiffuseColor = vs.color * 0.6f;
@@ -115,7 +115,7 @@ namespace Tal.DrawMethods
                 }
             }
 
- // ═══ Restore render state ═══
+            // ═══ Restore render state ═══
             _graphicsDevice.BlendState = savedBlend;
             _graphicsDevice.DepthStencilState = savedDepth;
             _graphicsDevice.RasterizerState = savedRasterizer;

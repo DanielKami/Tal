@@ -12,17 +12,17 @@ using Color = Microsoft.Xna.Framework.Color;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Maps property values (charge, hydrophobicity, atomic number, etc.) to colors.
- /// Uses precomputed palettes with caching for high performance.
- /// </summary>
+    /// <summary>
+    /// Maps property values (charge, hydrophobicity, atomic number, etc.) to colors.
+    /// Uses precomputed palettes with caching for high performance.
+    /// </summary>
     public static class ColorManager
     {
         #region Enums
 
- /// <summary>
- /// Types of properties that can be mapped to colors.
- /// </summary>
+        /// <summary>
+        /// Types of properties that can be mapped to colors.
+        /// </summary>
         public enum PropertyType
         {
             None = 0,
@@ -37,7 +37,7 @@ namespace Tal.Cavity
 
         #region Palettes
 
- // Charge palette: blue (negative) -> white -> red (positive)
+        // Charge palette: blue (negative) -> white -> red (positive)
         private static readonly Vector4[] _chargePalette = new Vector4[]
         {
             new Vector4(0.00f, 0.00f, 0.30f, 1f),  // -1.0  - dark blue
@@ -57,7 +57,7 @@ namespace Tal.Cavity
             new Vector4(0.80f, 0.00f, 0.00f, 1f),  //  1.0  - dark red
         };
 
- // Hydrophobicity palette: blue (hydrophilic) -> white -> red (hydrophobic)
+        // Hydrophobicity palette: blue (hydrophilic) -> white -> red (hydrophobic)
         private static readonly Vector4[] _hydrophobicityPalette = new Vector4[]
         {
             new Vector4(0.00f, 0.00f, 0.50f, 1f),  // -1.0 - dark blue (hydrophilic)
@@ -75,7 +75,7 @@ namespace Tal.Cavity
             new Vector4(0.80f, 0.15f, 0.00f, 1f),  //  1.0 - dark red (hydrophobic)
         };
 
- // Atomic number palette
+        // Atomic number palette
         private static readonly Vector4[] _atomicNumberPalette = new Vector4[]
         {
             new Vector4(0.50f, 0.50f, 0.50f, 1f),
@@ -91,7 +91,7 @@ namespace Tal.Cavity
             new Vector4(0.00f, 1.00f, 0.00f, 1f),
         };
 
- // Van der Waals radius palette
+        // Van der Waals radius palette
         private static readonly Vector4[] _vdwRadiusPalette = new Vector4[]
         {
             new Vector4(0.00f, 0.00f, 1.00f, 1f),
@@ -101,7 +101,7 @@ namespace Tal.Cavity
             new Vector4(1.00f, 0.00f, 0.00f, 1f),
         };
 
- // Occupancy palette
+        // Occupancy palette
         private static readonly Vector4[] _occupancyPalette = new Vector4[]
         {
             new Vector4(1.00f, 0.00f, 0.00f, 1f),
@@ -243,15 +243,15 @@ namespace Tal.Cavity
 
         #region Range Management
 
- /// <summary>
- /// Gets the default range for a property type.
- /// </summary>
- /// <summary>
- /// Gets the default range for a property type.
- /// </summary>
+        /// <summary>
+        /// Gets the default range for a property type.
+        /// </summary>
+        /// <summary>
+        /// Gets the default range for a property type.
+        /// </summary>
         public static (float min, float max) GetPropertyRange(PropertyType propertyType)
         {
- // ⭐ If we have a dynamic range for this type - return it ⭐
+            // ⭐ If we have a dynamic range for this type - return it ⭐
             if (TryGetDynamic(propertyType, out var __dmin1, out var __dmax1))
                 return (__dmin1, __dmax1);
 
@@ -265,9 +265,9 @@ namespace Tal.Cavity
                 default: return (-0.5f, 0.5f);
             }
         }
- /// <summary>
- /// Sets a dynamic range for color mapping.
- /// </summary>
+        /// <summary>
+        /// Sets a dynamic range for color mapping.
+        /// </summary>
         public static void SetDynamicRange(PropertyType propertyType, float min, float max)
         {
             _currentPropertyType = propertyType;
@@ -299,9 +299,9 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Resets to the default range.
- /// </summary>
+        /// <summary>
+        /// Resets to the default range.
+        /// </summary>
         public static void ResetDynamicRange()
         {
             _hasDynamicRange = false;
@@ -310,17 +310,17 @@ namespace Tal.Cavity
             lock (_rangeLock) _typeRanges.Clear();
         }
 
- /// <summary>
- /// Gets the current range.
- /// </summary>
+        /// <summary>
+        /// Gets the current range.
+        /// </summary>
         public static (float min, float max) GetCurrentRange()
         {
             return (_currentMin, _currentMax);
         }
 
- /// <summary>
- /// Updates the current range.
- /// </summary>
+        /// <summary>
+        /// Updates the current range.
+        /// </summary>
         public static void UpdateRange(float min, float max)
         {
             if (_currentPropertyType == PropertyType.Charge || _currentPropertyType == PropertyType.Hydrophobicity)
@@ -343,9 +343,9 @@ namespace Tal.Cavity
 
         #region Labels
 
- /// <summary>
- /// Gets the minimum label for a property type.
- /// </summary>
+        /// <summary>
+        /// Gets the minimum label for a property type.
+        /// </summary>
         public static string GetMinLabel(PropertyType propertyType)
         {
             if (TryGetDynamic(propertyType, out var __dmin2, out var __dmax2))
@@ -362,9 +362,9 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Gets the middle label for a property type.
- /// </summary>
+        /// <summary>
+        /// Gets the middle label for a property type.
+        /// </summary>
         public static string GetMidLabel(PropertyType propertyType)
         {
             if (TryGetDynamic(propertyType, out var __dmin3, out var __dmax3))
@@ -384,9 +384,9 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Gets the maximum label for a property type.
- /// </summary>
+        /// <summary>
+        /// Gets the maximum label for a property type.
+        /// </summary>
         public static string GetMaxLabel(PropertyType propertyType)
         {
             if (TryGetDynamic(propertyType, out var __dmin4, out var __dmax4))
@@ -403,9 +403,9 @@ namespace Tal.Cavity
             }
         }
 
- /// <summary>
- /// Gets the display name for a property type.
- /// </summary>
+        /// <summary>
+        /// Gets the display name for a property type.
+        /// </summary>
         public static string GetPropertyName(PropertyType propertyType)
         {
             switch (propertyType)
@@ -441,21 +441,21 @@ namespace Tal.Cavity
 
         #region Color Conversion
 
- /// <summary>
- /// Converts a property value to a Vector4 color.
- /// </summary>
- /// <param name="value">Property value.</param>
- /// <param name="propertyType">Type of property.</param>
- /// <param name="contrast">Contrast adjustment (1.0 = default).</param>
- /// <param name="alpha">Alpha channel (1.0 = opaque).</param>
- /// <returns>Color as Vector4.</returns>
+        /// <summary>
+        /// Converts a property value to a Vector4 color.
+        /// </summary>
+        /// <param name="value">Property value.</param>
+        /// <param name="propertyType">Type of property.</param>
+        /// <param name="contrast">Contrast adjustment (1.0 = default).</param>
+        /// <param name="alpha">Alpha channel (1.0 = opaque).</param>
+        /// <returns>Color as Vector4.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector4 ValueToVector4(float value, PropertyType propertyType, float contrast = 1.0f, float alpha = 1.0f)
         {
             if (propertyType == PropertyType.None)
                 return new Vector4(0.5f, 0.5f, 0.5f, alpha);
 
- // ⭐⭐⭐ CHARGE AND HYDROPHOBICITY - SYMMETRIC AROUND ZERO ⭐⭐⭐
+            // ⭐⭐⭐ CHARGE AND HYDROPHOBICITY - SYMMETRIC AROUND ZERO ⭐⭐⭐
             if (propertyType == PropertyType.Charge || propertyType == PropertyType.Hydrophobicity)
             {
                 float min, max;
@@ -504,7 +504,7 @@ namespace Tal.Cavity
                 return color;
             }
 
- // ⭐⭐⭐ ATOMIC NUMBER ⭐⭐⭐
+            // ⭐⭐⭐ ATOMIC NUMBER ⭐⭐⭐
             if (propertyType == PropertyType.AtomicNumber)
             {
                 float min, max;
@@ -558,7 +558,7 @@ namespace Tal.Cavity
                 return color;
             }
 
- // ⭐⭐⭐ INNE TYPY - MAPOWANIE LINIOWE ⭐⭐⭐
+            // ⭐⭐⭐ OTHER TYPES — LINEAR MAPPING ⭐⭐⭐
             float min2, max2;
             if (TryGetDynamic(propertyType, out var __dmin7, out var __dmax7))
             {
@@ -602,9 +602,9 @@ namespace Tal.Cavity
             return color2;
         }
 
- /// <summary>
- /// Converts a property value to a Vector3 color.
- /// </summary>
+        /// <summary>
+        /// Converts a property value to a Vector3 color.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector3 ValueToVector3(float value, PropertyType propertyType, float contrast = 1.0f)
         {
@@ -612,9 +612,9 @@ namespace Tal.Cavity
             return new Vector3(v4.X, v4.Y, v4.Z);
         }
 
- /// <summary>
- /// Converts a property value to a Color (XNA).
- /// </summary>
+        /// <summary>
+        /// Converts a property value to a Color (XNA).
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Color ValueToColor(float value, PropertyType propertyType, float contrast = 1.0f)
         {
@@ -622,9 +622,9 @@ namespace Tal.Cavity
             return new Color(v4.X, v4.Y, v4.Z);
         }
 
- /// <summary>
- /// Gets the raw palette for a property type.
- /// </summary>
+        /// <summary>
+        /// Gets the raw palette for a property type.
+        /// </summary>
         public static Vector4[] GetPalette(PropertyType propertyType)
         {
             switch (propertyType)

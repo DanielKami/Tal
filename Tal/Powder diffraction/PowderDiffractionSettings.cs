@@ -10,9 +10,9 @@ using Tal.Core.PowderDiffraction;
 
 namespace Tal.Forms
 {
- /// <summary>
- /// Setienia for symulacji powder diffraction.
- /// </summary>
+    /// <summary>
+    /// Settings for the powder diffraction simulation.
+    /// </summary>
     public class PowderDiffractionSettings
     {
         #region Defaults — jedno źródło prawdy
@@ -35,34 +35,34 @@ namespace Tal.Forms
         public const bool DefaultUseAtomicDisplacement = true;
         public const double DefaultMinIntensityFraction = 0.01;
         public const int DefaultMaxLabelsToShow = 25;
-        public const int DefaultProfileResolution = 2;
+        public const int DefaultProfileResolution = 6;
 
         #endregion
 
         #region Zakres 2θ
 
- /// <summary>Minimalny angle 2θ w stopniach.</summary>
+        /// <summary>Minimum 2θ angle in degrees.</summary>
         public double MinTwoTheta { get; set; } = DefaultMinTwoTheta;
 
- /// <summary>Maksymalny angle 2θ w stopniach.</summary>
+        /// <summary>Maximum 2θ angle in degrees.</summary>
         public double MaxTwoTheta { get; set; } = DefaultMaxTwoTheta;
 
         #endregion
 
         #region Źródło promieniowania
 
- /// <summary>Wybrane source promieniowania X.</summary>
+        /// <summary>Selected X-ray source.</summary>
         public XRaySource Source { get; set; } = DefaultSource;
 
- /// <summary>
- /// Length fali w Ångströmach.
- /// 
- /// ⚠️ Setter is intentionally empty: wavelength is always computed
- /// z currentgo <see cref="Source"/> przez getter. Pozwala to zachować
- /// kompatybilność z kodem, which robi <c>settings.Wavelength = ...</c>
- /// (np. w event handlerach), nie allowsjąc przypadkowo rozjechać
- /// values z wybranym źródłem.
- /// </summary>
+        /// <summary>
+        /// Wavelength in Ångström.
+        /// 
+        /// ⚠️ Setter is intentionally empty: wavelength is always computed
+        /// from the current <see cref="Source"/> through the getter. This keeps
+        /// compatibility with code that does <c>settings.Wavelength = ...</c>
+        /// (e.g. in event handlers) without accidentally getting the
+        /// values out of step with the selected source.
+        /// </summary>
         public double Wavelength
         {
             get => XRaySourceHelper.GetWavelength(Source);
@@ -73,20 +73,20 @@ namespace Tal.Forms
 
         #region Parametry pików
 
- /// <summary>Szerokość połówkowa peaku (FWHM) w jednostkach osi X.</summary>
+        /// <summary>Peak full width at half maximum (FWHM) in X-axis units.</summary>
         public double FWHM { get; set; } = DefaultFWHM;
 
- /// <summary>Typ profilu peaku.</summary>
+        /// <summary>Typ profilu peaku.</summary>
         public PeakBroadening.ProfileType ProfileType { get; set; } = DefaultProfileType;
 
- /// <summary>Parametr mieszania for Pseudo-Voigt (0 = Gaussian, 1 = Lorentzian).</summary>
+        /// <summary>Mixing parameter for Pseudo-Voigt (0 = Gaussian, 1 = Lorentzian).</summary>
         public double PseudoVoigtEta { get; set; } = DefaultPseudoVoigtEta;
 
         #endregion
 
         #region Debye-Waller
 
- /// <summary>Czynnik Debye-Waller B w Å².</summary>
+        /// <summary>Debye-Waller factor B in Å².</summary>
         /// <summary>
         /// Reference isotropic B (Å²) of atoms that have no displacement parameter in the file
         /// (U = B / 8π²). Not shown in the UI; it is scaled by <see cref="DisplacementScale"/>.
@@ -103,55 +103,55 @@ namespace Tal.Forms
 
         #region Opcje wyświetlania
 
- /// <summary>Czy pokazywać oznaczenia HKL after najechaniu na peak.</summary>
+        /// <summary>Whether to show HKL labels when hovering over a peak.</summary>
         public bool ShowHKL { get; set; } = DefaultShowHKL;
 
- /// <summary>Czy pokazywać etykiety przy peakach.</summary>
+        /// <summary>Whether to show labels at the peaks.</summary>
         public bool ShowLabels { get; set; } = DefaultShowLabels;
 
- /// <summary>Czy pokazywać wypełnienie pod krzywą.</summary>
+        /// <summary>Whether to show the fill under the curve.</summary>
         public bool ShowBackground { get; set; } = DefaultShowBackground;
 
- /// <summary>Czy normalizować intensity do zakresu 0-1.</summary>
+        /// <summary>Whether to normalise the intensities to the 0-1 range.</summary>
         public bool NormalizeIntensities { get; set; } = DefaultNormalizeIntensities;
 
- /// <summary>Tryb wyświetlania osi X.</summary>
+        /// <summary>X-axis display mode.</summary>
         public XAxisMode XAxisMode { get; set; } = DefaultXAxisMode;
 
         #endregion
 
         #region Zaawansowane opcje obliczeniowe
 
- /// <summary>Czy uwzględniać poprawkę Lorentza-polaryzacji.</summary>
+        /// <summary>Whether to apply the Lorentz-polarisation correction.</summary>
         public bool UseLPCorrection { get; set; } = DefaultUseLPCorrection;
 
- /// <summary>Czy uwzględniać czynnik Debye-Waller.</summary>
+        /// <summary>Whether to apply the Debye-Waller factor.</summary>
         public bool UseDebyeWaller { get; set; } = DefaultUseDebyeWaller;
 
- /// <summary>
- /// Use the isotropic / equivalent displacement U (Å²) of each atom from the structure file
- /// (exp(−8π²U·s²)); atoms without U use the global B.
- /// </summary>
+        /// <summary>
+        /// Use the isotropic / equivalent displacement U (Å²) of each atom from the structure file
+        /// (exp(−8π²U·s²)); atoms without U use the global B.
+        /// </summary>
         public bool UseAtomicDisplacement { get; set; } = DefaultUseAtomicDisplacement;
 
- /// <summary>Minimalna intensity peaku do display (jako ułamek maksimum).</summary>
+        /// <summary>Minimum peak intensity to display (as a fraction of the maximum).</summary>
         public double MinIntensityFraction { get; set; } = DefaultMinIntensityFraction;
 
- /// <summary>Maksymalna liczba peaks do display etykiet.</summary>
+        /// <summary>Maximum number of peaks with labels.</summary>
         public int MaxLabelsToShow { get; set; } = DefaultMaxLabelsToShow;
 
- /// <summary>
- /// Profile sampling density: number of calculated profile points per screen pixel of the plot width.
- /// Affects only how smoothly the curve is drawn; it is not an instrumental resolution and does not
- /// change peak positions, intensities or FWHM.
- /// </summary>
+        /// <summary>
+        /// Profile sampling density: number of calculated profile points per screen pixel of the plot width.
+        /// Affects only how smoothly the curve is drawn; it is not an instrumental resolution and does not
+        /// change peak positions, intensities or FWHM.
+        /// </summary>
         public int ProfileResolution { get; set; } = DefaultProfileResolution;
 
         #endregion
 
         #region Metody pomocnicze
 
- /// <summary>Creates kopię setień.</summary>
+        /// <summary>Creates a copy of the settings.</summary>
         public PowderDiffractionSettings Clone()
         {
             return new PowderDiffractionSettings
@@ -178,7 +178,7 @@ namespace Tal.Forms
             };
         }
 
- /// <summary>Resetuje setienia do defaultch.</summary>
+        /// <summary>Resets the settings to the defaults.</summary>
         public void ResetToDefaults()
         {
             MinTwoTheta = DefaultMinTwoTheta;
@@ -207,7 +207,7 @@ namespace Tal.Forms
 
     #region Enums
 
- /// <summary>Źródła promieniowania X.</summary>
+    /// <summary>X-ray sources.</summary>
     public enum XRaySource
     {
         CuKα,
@@ -218,23 +218,23 @@ namespace Tal.Forms
         AgKα
     }
 
- /// <summary>Tryby wyświetlania osi X.</summary>
+    /// <summary>X-axis display modes.</summary>
     public enum XAxisMode
     {
-        TwoTheta,   // 2θ w stopniach
-        Q,          // Q = 4π·sin(θ)/λ w Å⁻¹
-        DSpacing,   // d w Å
-        Reciprocal  // 1/d w Å⁻¹
+        TwoTheta,   // 2θ in degrees
+        Q,          // Q = 4π·sin(θ)/λ in Å⁻¹
+        DSpacing,   // d in Å
+        Reciprocal  // 1/d in Å⁻¹
     }
 
     #endregion
 
     #region Helpers
 
- /// <summary>Pomocnicze metody for źródeł promieniowania X.</summary>
+    /// <summary>Helper methods for the X-ray sources.</summary>
     public static class XRaySourceHelper
     {
- /// <summary>Pobiera length fali for danego source w Ångströmach.</summary>
+        /// <summary>Gets the wavelength of the given source in Ångström.</summary>
         public static double GetWavelength(XRaySource source)
         {
             return source switch
@@ -249,7 +249,7 @@ namespace Tal.Forms
             };
         }
 
- /// <summary>Pobiera name wyświetlaną for danego source.</summary>
+        /// <summary>Gets the display name of the given source.</summary>
         public static string GetDisplayName(XRaySource source)
         {
             return source switch
@@ -264,7 +264,7 @@ namespace Tal.Forms
             };
         }
 
- /// <summary>Pobiera skróconą name source.</summary>
+        /// <summary>Gets the short name of the source.</summary>
         public static string GetShortName(XRaySource source)
         {
             return source switch
@@ -279,14 +279,14 @@ namespace Tal.Forms
             };
         }
 
- /// <summary>Pobiera energię source w keV.</summary>
+        /// <summary>Gets the source energy in keV.</summary>
         public static double GetEnergy(XRaySource source)
         {
             double wavelength = GetWavelength(source);
-            return 12.398 / wavelength; // E = hc/λ w keV
+            return 12.398 / wavelength; // E = hc/λ in keV
         }
 
- /// <summary>Pobiera all source jako list nazw wyświetlanych.</summary>
+        /// <summary>Gets all sources as a list of display names.</summary>
         public static string[] GetAllDisplayNames()
         {
             return Enum.GetValues(typeof(XRaySource))

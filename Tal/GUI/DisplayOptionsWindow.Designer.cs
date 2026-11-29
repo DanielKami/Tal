@@ -12,13 +12,13 @@ namespace Tal.Forms
     {
         private System.ComponentModel.IContainer components = null;
 
-        // ⭐ DEKLARACJE KONTROLEK
+        // ⭐ CONTROL DECLARATIONS
         private System.Windows.Forms.GroupBox _grpDisplay;
         private System.Windows.Forms.GroupBox _grpOptions;
         private System.Windows.Forms.GroupBox _grpInfo;
         private System.Windows.Forms.Label _lblStatus;
 
-        // ⭐ DISPLAY - LEWA KOLUMNA (checkboxy)
+        // ⭐ DISPLAY — LEFT COLUMN (checkboxes)
         private System.Windows.Forms.CheckBox _chkPacking;
         private System.Windows.Forms.CheckBox _chkShortContact;
         private System.Windows.Forms.CheckBox _chkAsymmetricUnit;
@@ -26,12 +26,12 @@ namespace Tal.Forms
         private System.Windows.Forms.CheckBox _chkAutoCentre;
         private System.Windows.Forms.Button _btnReset;
 
-        // ⭐ DISPLAY - PRAWA KOLUMNA (buttons)
+        // ⭐ DISPLAY — RIGHT COLUMN (buttons)
         private System.Windows.Forms.Button _btnContacts;
         private System.Windows.Forms.Button _btnMoreInfo;
         private System.Windows.Forms.Button _btnPowder;
 
-        // ⭐ OPTIONS - 2 kolumny
+        // ⭐ OPTIONS — 2 columns
         private System.Windows.Forms.CheckBox _chkShowHydrogens;
         private System.Windows.Forms.CheckBox _chkDepthCue;
         private System.Windows.Forms.CheckBox _chkShowCellAxes;

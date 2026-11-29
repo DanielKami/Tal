@@ -14,12 +14,12 @@ namespace Tal
     {
         #region Fractional ↔ Cartesian
 
- /// <summary>
- /// Builds the fractional-to-Cartesian conversion matrix.
- /// Uses cell parameters; the <paramref name="a_"/>, <paramref name="b_"/>,
- /// <paramref name="c_"/> parameters override the stored cell edges
- /// when non-zero (used to construct per-axis edge vectors).
- /// </summary>
+        /// <summary>
+        /// Builds the fractional-to-Cartesian conversion matrix.
+        /// Uses cell parameters; the <paramref name="a_"/>, <paramref name="b_"/>,
+        /// <paramref name="c_"/> parameters override the stored cell edges
+        /// when non-zero (used to construct per-axis edge vectors).
+        /// </summary>
         public Matrix FractionaltoCarttesianMatrix(float a_, float b_, float c_)
         {
             if (a_ == 0) a_ = a;
@@ -73,7 +73,7 @@ namespace Tal
 
             U.M31 = 0;
             U.M32 = 0;
-            U.M33 = (float)(c * Math.Sqrt(sqr((float)sinBet) - sqr((float)(-sinBet * cosAlpStar))));
+            U.M33 = (float)(c_ * Math.Sqrt(sqr((float)sinBet) - sqr((float)(-sinBet * cosAlpStar))));
             U.M34 = 0;
 
             U.M41 = 0; U.M42 = 0; U.M43 = 0; U.M44 = 1;
@@ -81,29 +81,29 @@ namespace Tal
         }
 
 
- // ⭐═══════════════════════════════════════════════════════════════
- // ⭐ Publiczne konwersje frak ↔ kart
- // Consistent with Calculate_SymmetryAtoms3D (uses matrix transpose).
- // ⭐═══════════════════════════════════════════════════════════════
+        // ⭐═══════════════════════════════════════════════════════════════
+        // ⭐ Public frac ↔ cart conversions
+        // Consistent with Calculate_SymmetryAtoms3D (uses matrix transpose).
+        // ⭐═══════════════════════════════════════════════════════════════
 
- /// <summary>
- /// Konversion positions frakcjonalnej → Cartesianj (RAW, without MoleculeShift).
- /// Consistent with Calculate_SymmetryAtoms3D — uses matrix transpose.
- ///
- /// To obtain shifted (as in atom[].Coordinate), subtract MoleculeShift.
- /// </summary>
+        /// <summary>
+        /// Converts a fractional position → Cartesian (RAW, without MoleculeShift).
+        /// Consistent with Calculate_SymmetryAtoms3D — uses matrix transpose.
+        ///
+        /// To obtain shifted (as in atom[].Coordinate), subtract MoleculeShift.
+        /// </summary>
         public Vector3 FracToCart(Vector3 frac)
         {
             Matrix U = Matrix.Transpose(FractionaltoCarttesianMatrix(0, 0, 0));
             return Vector3.Transform(frac, U);
         }
 
- /// <summary>
- /// Konversion positions Cartesianj (RAW, without MoleculeShift) → frakcjonalnej.
- /// Inverse of FracToCart.
- ///
- /// If masz shifted (jak w atom[].Coordinate), najpierw add MoleculeShift.
- /// </summary>
+        /// <summary>
+        /// Converts a Cartesian position (RAW, without MoleculeShift) → fractional.
+        /// Inverse of FracToCart.
+        ///
+        /// If you have shifted coordinates (as in atom[].Coordinate), add MoleculeShift first.
+        /// </summary>
         public Vector3 CartToFrac(Vector3 cart)
         {
             Matrix U = Matrix.Transpose(FractionaltoCarttesianMatrix(0, 0, 0));
@@ -111,22 +111,22 @@ namespace Tal
             return Vector3.Transform(cart, invU);
         }
 
- /// <summary>
- /// Conversion of fractional difference (delta frac) → Cartesian difference (delta cart).
- /// NIE adde translation — uses only part liniowej matrixy.
- /// Wykorzystywane do liczenia distance w FindHeavyNeighbor.
- /// </summary>
+        /// <summary>
+        /// Conversion of fractional difference (delta frac) → Cartesian difference (delta cart).
+        /// Does NOT add the translation — uses only the linear part of the matrix.
+        /// Used to compute distances in FindHeavyNeighbor.
+        /// </summary>
         public Vector3 FracDeltaToCartDelta(Vector3 fracDelta)
         {
             Matrix U = Matrix.Transpose(FractionaltoCarttesianMatrix(0, 0, 0));
             return Vector3.TransformNormal(fracDelta, U);
         }
 
- /// <summary>
- /// Conversion of Cartesian difference (delta cart) → fractional difference (delta frac).
- /// NIE adde translation — uses only part liniowej matrixy.
- /// Wykorzystywane przez HydrogenNormalizer do shifts H without utraty kopii cell.
- /// </summary>
+        /// <summary>
+        /// Conversion of Cartesian difference (delta cart) → fractional difference (delta frac).
+        /// Does NOT add the translation — uses only the linear part of the matrix.
+        /// Used by HydrogenNormalizer to shift H without losing the cell copy.
+        /// </summary>
         public Vector3 CartDeltaToFracDelta(Vector3 cartDelta)
         {
             Matrix U = Matrix.Transpose(FractionaltoCarttesianMatrix(0, 0, 0));
@@ -137,10 +137,10 @@ namespace Tal
 
         #region Ustat → U Matrix
 
- /// <summary>
- /// Builds the transformation matrix from the U-stat (reciprocal-space)
- /// representation to real-space U.
- /// </summary>
+        /// <summary>
+        /// Builds the transformation matrix from the U-stat (reciprocal-space)
+        /// representation to real-space U.
+        /// </summary>
         public Matrix TransformUStatToU()
         {
             double aStar, bStar, cStar, cosAlpStar;
@@ -223,9 +223,9 @@ namespace Tal
 
         #region Per-Atom U Matrix Accessors
 
- /// <summary>
- /// Returns the Un matrix (eigenvectors of U) for the given atom.
- /// </summary>
+        /// <summary>
+        /// Returns the Un matrix (eigenvectors of U) for the given atom.
+        /// </summary>
         public Matrix GetAtomUn(int atomIndex)
         {
             if (atomIndex < 0 || atomIndex >= NumberOfAtoms)
@@ -233,9 +233,9 @@ namespace Tal
             return atom[atomIndex].Un;
         }
 
- /// <summary>
- /// Returns the Ue matrix (Cartesian ADP tensor) for the given atom.
- /// </summary>
+        /// <summary>
+        /// Returns the Ue matrix (Cartesian ADP tensor) for the given atom.
+        /// </summary>
         public Matrix GetAtomUe(int atomIndex)
         {
             if (atomIndex < 0 || atomIndex >= NumberOfAtoms)

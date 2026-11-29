@@ -66,7 +66,7 @@ namespace Tal.DrawMethods
 
             if (style == 0)
             {
- // no-op — handled by batch pass
+                // no-op — handled by batch pass
             }
 
             if (style == 1 || style == 2 || style == 3 || style == 4)
@@ -422,15 +422,15 @@ namespace Tal.DrawMethods
 
         #region DrawCPKImpostors — ⭐ TIER 1 + TIER 2.1
 
- /// <summary>
- /// Draws all visible CPK atoms as screen-space quad impostors.
- ///
- /// ⭐ TIER 2.1: iterates _visibleAtomIndices[0.._visibleAtomCount)
- /// instead of the full atomCount range. Removes per-iteration
- /// checks for `_zDepthCache[i].index < 0` and `atom.show`.
- ///
- /// ⭐ TIER 1: inline matrix multiply for the position transform.
- /// </summary>
+        /// <summary>
+        /// Draws all visible CPK atoms as screen-space quad impostors.
+        ///
+        /// ⭐ TIER 2.1: iterates _visibleAtomIndices[0.._visibleAtomCount)
+        /// instead of the full atomCount range. Removes per-iteration
+        /// checks for `_zDepthCache[i].index < 0` and `atom.show`.
+        ///
+        /// ⭐ TIER 1: inline matrix multiply for the position transform.
+        /// </summary>
         private void DrawCPKImpostors(
             in AtomRenderCache atomCache,
             Vector3[] atomColors,
@@ -460,13 +460,13 @@ namespace Tal.DrawMethods
             float cueFar = depthCueFar * s;
             float cueInvSpan = 1.0f / Math.Max(cueFar - cueNear, 1e-6f);
 
- // ⭐ TIER 1: extract matrix elements once
+            // ⭐ TIER 1: extract matrix elements once
             float m11 = rotTrans.M11, m12 = rotTrans.M12, m13 = rotTrans.M13;
             float m21 = rotTrans.M21, m22 = rotTrans.M22, m23 = rotTrans.M23;
             float m31 = rotTrans.M31, m32 = rotTrans.M32, m33 = rotTrans.M33;
             float m41 = rotTrans.M41, m42 = rotTrans.M42, m43 = rotTrans.M43;
 
- // ⭐ TIER 2.1: iterate only visible atoms (in render order)
+            // ⭐ TIER 2.1: iterate only visible atoms (in render order)
             for (int i = 0; i < visibleCount; i++)
             {
                 int idx = visibleIndices[i];
@@ -477,7 +477,7 @@ namespace Tal.DrawMethods
                 if (isTransparent ? occ >= 0.999f : occ < 0.999f)
                     continue;
 
- // ⭐ TIER 1: inline Vector3.Transform(atomCache.PositionCache[idx], rotTrans)
+                // ⭐ TIER 1: inline Vector3.Transform(atomCache.PositionCache[idx], rotTrans)
                 Vector3 posIn = atomCache.PositionCache[idx];
                 Vector3 pos = new Vector3(
                     posIn.X * m11 + posIn.Y * m21 + posIn.Z * m31 + m41,

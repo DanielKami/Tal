@@ -17,10 +17,10 @@ using XnaMatrix = Microsoft.Xna.Framework.Matrix;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Performs flood-fill cavity detection on a 3D density grid.
- /// Optimized with flat arrays, queue pooling, and minimal memory allocations.
- /// </summary>
+    /// <summary>
+    /// Performs flood-fill cavity detection on a 3D density grid.
+    /// Optimized with flat arrays, queue pooling, and minimal memory allocations.
+    /// </summary>
     public class CavityFillAndSpread
     {
         #region Queue Pool
@@ -60,14 +60,14 @@ namespace Tal.Cavity
 
         #region Structures
 
- /// <summary>3D integer vector for voxel indices.</summary>
+        /// <summary>3D integer vector for voxel indices.</summary>
         public struct IntVec3
         {
             public int x, y, z;
             public IntVec3(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
         }
 
- /// <summary>Represents a detected cavity region.</summary>
+        /// <summary>Represents a detected cavity region.</summary>
         public class CavityRegion
         {
             public int Id { get; set; }
@@ -131,20 +131,20 @@ namespace Tal.Cavity
         #endregion
 
         #region Private Logging Methods
- //
- // ⭐ REFACTOR: LogToDebug deleguje do SafeDebugLogger.
- // - Worker threads: only ConcurrentQueue.Enqueue (~50-100 ns)
- // - UI thread: Drain() once per second (Timer in MainForm)
- // - ZERO Application.OpenForms w hot path
- // - ZERO cross-thread UI calls z threads roboczych
- //
- // Note: old _logLock was REMOVED — SafeDebugLogger
- // sam jest thread-safe przez ConcurrentQueue.
- //
+        //
+        // ⭐ REFACTOR: LogToDebug delegates to SafeDebugLogger.
+        // - Worker threads: only ConcurrentQueue.Enqueue (~50-100 ns)
+        // - UI thread: Drain() once per second (Timer in MainForm)
+        // - ZERO Application.OpenForms in the hot path
+        // - ZERO cross-thread UI calls from worker threads
+        //
+        // Note: old _logLock was REMOVED — SafeDebugLogger
+        // itself is thread-safe through ConcurrentQueue.
+        //
 
- /// <summary>
- /// Logs a message via SafeDebugLogger. Thread-safe, non-blocking.
- /// </summary>
+        /// <summary>
+        /// Logs a message via SafeDebugLogger. Thread-safe, non-blocking.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void LogToDebug(string message, System.Drawing.Color? color = null)
         {
@@ -231,21 +231,21 @@ namespace Tal.Cavity
 
         #region Main Detection Method
 
- /// <summary>
- /// Detects cavities in the density grid using flood fill.
- /// </summary>
- /// <param name="densityGrid3D">3D density grid with SDF values.</param>
- /// <param name="grid">Voxel grid with positions and fractional coordinates.</param>
- /// <param name="invFracToCart">Inverse fractional to Cartesian transformation matrix.</param>
- /// <param name="minCorner">Minimum corner of the cell.</param>
- /// <param name="minVolume">Minimum volume for a cavity to be reported.</param>
- /// <param name="minVoxels">Minimum number of voxels for a cavity.</param>
- /// <param name="wallThreshold">Threshold for wall detection.</param>
- /// <param name="marginX">X margin for search range.</param>
- /// <param name="marginY">Y margin for search range.</param>
- /// <param name="marginZ">Z margin for search range.</param>
- /// <param name="voxelVolume">Volume of a single voxel.</param>
- /// <returns>List of detected cavity regions.</returns>
+        /// <summary>
+        /// Detects cavities in the density grid using flood fill.
+        /// </summary>
+        /// <param name="densityGrid3D">3D density grid with SDF values.</param>
+        /// <param name="grid">Voxel grid with positions and fractional coordinates.</param>
+        /// <param name="invFracToCart">Inverse fractional to Cartesian transformation matrix.</param>
+        /// <param name="minCorner">Minimum corner of the cell.</param>
+        /// <param name="minVolume">Minimum volume for a cavity to be reported.</param>
+        /// <param name="minVoxels">Minimum number of voxels for a cavity.</param>
+        /// <param name="wallThreshold">Threshold for wall detection.</param>
+        /// <param name="marginX">X margin for search range.</param>
+        /// <param name="marginY">Y margin for search range.</param>
+        /// <param name="marginZ">Z margin for search range.</param>
+        /// <param name="voxelVolume">Volume of a single voxel.</param>
+        /// <returns>List of detected cavity regions.</returns>
         public List<CavityRegion> DetectCavities(
             float[,,] densityGrid3D,
             VoxelScanner.VoxelGrid grid,
@@ -270,7 +270,7 @@ namespace Tal.Cavity
 
             LogToDebug($"Grid resolution: {_resX}x{_resY}x{_resZ} ({_totalVoxels} voxels)", System.Drawing.Color.LightGray);
 
- // ⭐ NEW: limit check (in case something bypassed validation)
+            // ⭐ NEW: limit check (in case something bypassed validation)
             long totalVoxelsLong = (long)_resX * _resY * _resZ;
             if (totalVoxelsLong > Flags.MAX_VOXELS)
             {
@@ -280,7 +280,7 @@ namespace Tal.Cavity
                 return new List<CavityRegion>();
             }
 
- // Flatten positions
+            // Flatten positions
             var positions3D = grid.Positions;
             _positionsFlat = new float[_totalVoxels * 3];
             int idx = 0;
@@ -300,7 +300,7 @@ namespace Tal.Cavity
                 }
             }
 
- // Flatten fractional coordinates
+            // Flatten fractional coordinates
             var fracX3D = grid.FracX;
             var fracY3D = grid.FracY;
             var fracZ3D = grid.FracZ;
@@ -322,7 +322,7 @@ namespace Tal.Cavity
                 }
             }
 
- // Flatten density
+            // Flatten density
             float[] densityFlat = new float[_totalVoxels];
             Buffer.BlockCopy(densityGrid3D, 0, densityFlat, 0, _totalVoxels * sizeof(float));
 
@@ -336,7 +336,7 @@ namespace Tal.Cavity
 
             LogToDebug($"Wall threshold: {_wallThreshold:F4}", System.Drawing.Color.LightGray);
 
- // Count empty voxels
+            // Count empty voxels
             int emptyCount = 0;
             for (int i = 0; i < _totalVoxels; i++)
                 if (densityFlat[i] >= 0)
@@ -368,7 +368,7 @@ namespace Tal.Cavity
             int processedVoxels = 0;
             int progressStep = Math.Max(1, (_resX * _resY * _resZ) / 20);
 
- // Flood fill - optimized
+            // Flood fill - optimized
             for (int x = startX; x < endX; x++)
             {
                 for (int y = startY; y < endY; y++)
@@ -420,7 +420,7 @@ namespace Tal.Cavity
 
             AssignColors(regions);
 
- // Cleanup
+            // Cleanup
             _positionsFlat = null;
             _fracXFlat = null;
             _fracYFlat = null;
@@ -470,7 +470,7 @@ namespace Tal.Cavity
                     int z = v.z;
                     int idx = GetIndex(x, y, z);
 
- // X-
+                    // X-
                     int nx = x - 1;
                     if (nx < 0) { nx = resX - 1; wrapXMinus++; }
                     int nIdx = GetIndex(nx, y, z);
@@ -486,7 +486,7 @@ namespace Tal.Cavity
                         }
                     }
 
- // X+
+                    // X+
                     nx = x + 1;
                     if (nx >= resX) { nx = 0; wrapXPlus++; }
                     nIdx = GetIndex(nx, y, z);
@@ -502,7 +502,7 @@ namespace Tal.Cavity
                         }
                     }
 
- // Y-
+                    // Y-
                     int ny = y - 1;
                     if (ny < 0) { ny = resY - 1; wrapYMinus++; }
                     nIdx = GetIndex(x, ny, z);
@@ -518,7 +518,7 @@ namespace Tal.Cavity
                         }
                     }
 
- // Y+
+                    // Y+
                     ny = y + 1;
                     if (ny >= resY) { ny = 0; wrapYPlus++; }
                     nIdx = GetIndex(x, ny, z);
@@ -534,7 +534,7 @@ namespace Tal.Cavity
                         }
                     }
 
- // Z-
+                    // Z-
                     int nz = z - 1;
                     if (nz < 0) { nz = resZ - 1; wrapZMinus++; }
                     nIdx = GetIndex(x, y, nz);
@@ -550,7 +550,7 @@ namespace Tal.Cavity
                         }
                     }
 
- // Z+
+                    // Z+
                     nz = z + 1;
                     if (nz >= resZ) { nz = 0; wrapZPlus++; }
                     nIdx = GetIndex(x, y, nz);
@@ -667,11 +667,11 @@ namespace Tal.Cavity
 
         #region Report Generation
 
- /// <summary>
- /// Generates a topology report for the detected cavities.
- /// </summary>
- /// <param name="cavities">List of detected cavities.</param>
- /// <returns>Formatted report string.</returns>
+        /// <summary>
+        /// Generates a topology report for the detected cavities.
+        /// </summary>
+        /// <param name="cavities">List of detected cavities.</param>
+        /// <returns>Formatted report string.</returns>
         public string GenerateTopologyReport(List<CavityRegion> cavities)
         {
             var sb = new StringBuilder();
@@ -717,9 +717,9 @@ namespace Tal.Cavity
 
         #region Reset
 
- /// <summary>
- /// Resets the detector state and releases resources.
- /// </summary>
+        /// <summary>
+        /// Resets the detector state and releases resources.
+        /// </summary>
         public void Reset()
         {
             _resX = 0;

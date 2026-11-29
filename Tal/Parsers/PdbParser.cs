@@ -13,15 +13,15 @@ using Microsoft.Xna.Framework;
 
 namespace Tal.Parsers
 {
- /// <summary>
- /// Data container for a parsed PDB file.
- /// </summary>
+    /// <summary>
+    /// Data container for a parsed PDB file.
+    /// </summary>
     public class PdbData
     {
         public string FileName { get; set; } = "";
         public string Title { get; set; } = "";
 
- // Unit cell (from CRYST1)
+        // Unit cell (from CRYST1)
         public float a, b, c;
         public float alp, bet, gam;
         public float cell_volume;
@@ -67,26 +67,13 @@ namespace Tal.Parsers
         public int resSeq = 1;
     }
 
- /// <summary>
- /// Parser for Protein Data Bank (PDB) files.
- /// Handles CRYST1, ATOM/HETATM, ANISOU, CONECT.
- /// Coordinates are Cartesian → converted to fractional when possible.
- /// </summary>
+    /// <summary>
+    /// Parser for Protein Data Bank (PDB) files.
+    /// Handles CRYST1, ATOM/HETATM, ANISOU, CONECT.
+    /// Coordinates are Cartesian → converted to fractional when possible.
+    /// </summary>
     public static class PdbParser
     {
-        private static readonly string[] _elements = new string[]
-        {
-            "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg",
-            "Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr",
-            "Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br",
-            "Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd",
-            "Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La",
-            "Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er",
-            "Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au",
-            "Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th",
-            "Pa","U","Np","Pu","Am","Cm","Bk","Cf"
-        };
-
         public static bool Parse(string content, PdbData pdb)
         {
             Debug.WriteLine("[PdbParser] ========== START PARSING PDB ==========");
@@ -99,7 +86,7 @@ namespace Tal.Parsers
             var lines = Regex.Split(content, "\r\n|\r|\n");
             Debug.WriteLine($"[PdbParser] Lines: {lines.Length}");
 
- // Temporary storage for ANISOU (keyed by serial)
+            // Temporary storage for ANISOU (keyed by serial)
             var anisoDict = new Dictionary<int, (float u11, float u22, float u33, float u12, float u13, float u23)>();
 
             foreach (var rawLine in lines)
@@ -141,12 +128,12 @@ namespace Tal.Parsers
             }
 
         done:
- // Assign ANISOU data
+            // Assign ANISOU data
             foreach (var atom in pdb.atom)
             {
                 if (anisoDict.TryGetValue(atom.serial, out var u))
                 {
- // PDB ANISOU is in 10^-4 Å²
+                    // PDB ANISOU is in 10^-4 Å²
                     atom.u11 = u.u11 / 10000f;
                     atom.u22 = u.u22 / 10000f;
                     atom.u33 = u.u33 / 10000f;
@@ -163,7 +150,7 @@ namespace Tal.Parsers
                 }
             }
 
- // Volume
+            // Volume
             if (pdb.a > 0 && pdb.b > 0 && pdb.c > 0)
             {
                 pdb.cell_volume = CalculateCellVolume(pdb.a, pdb.b, pdb.c,
@@ -172,7 +159,7 @@ namespace Tal.Parsers
                     MathHelper.ToRadians(pdb.gam));
             }
 
- // Fallback space group
+            // Fallback space group
             if (pdb.space_group_IT_number == 0 && !string.IsNullOrEmpty(pdb.space_group_name_HM))
             {
                 string normalized = SymmetryElements.NormalizeSpaceGroupName(pdb.space_group_name_HM);
@@ -182,7 +169,7 @@ namespace Tal.Parsers
                 }
             }
 
- // Default identity if no symmetry
+            // Default identity if no symmetry
             if (pdb.SymmetryOperations.Count == 0)
                 pdb.SymmetryOperations.Add("x,y,z");
 
@@ -196,8 +183,8 @@ namespace Tal.Parsers
 
         private static void ParseCryst1(string line, PdbData pdb)
         {
- // Columns (1-based PDB):
- // 7-15 a, 16-24 b, 25-33 c, 34-40 α, 41-47 β, 48-54 γ, 56-66 space group
+            // Columns (1-based PDB):
+            // 7-15 a, 16-24 b, 25-33 c, 34-40 α, 41-47 β, 48-54 γ, 56-66 space group
             try
             {
                 if (line.Length < 54) return;
@@ -223,9 +210,9 @@ namespace Tal.Parsers
 
         private static PdbAtom ParseAtomRecord(string line)
         {
- // ATOM/HETATM columns (1-based):
- // 7-11 serial, 13-16 name, 18-20 resName, 23-26 resSeq,
- // 31-38 x, 39-46 y, 47-54 z, 55-60 occ, 61-66 tempFactor, 77-78 element
+            // ATOM/HETATM columns (1-based):
+            // 7-11 serial, 13-16 name, 18-20 resName, 23-26 resSeq,
+            // 31-38 x, 39-46 y, 47-54 z, 55-60 occ, 61-66 tempFactor, 77-78 element
             if (line.Length < 54) return null;
 
             try
@@ -246,19 +233,19 @@ namespace Tal.Parsers
                 if (line.Length >= 66)
                 {
                     float bfac = ParseFloat(line, 60, 6);
- // Rough conversion B → Uiso (B = 8π²U)
+                    // Rough conversion B → Uiso (B = 8π²U)
                     atom.iso = bfac / (8f * (float)Math.PI * (float)Math.PI);
                     if (atom.iso < 0.001f) atom.iso = 0.05f;
                 }
 
- // Element (preferred columns 77-78)
+                // Element (preferred columns 77-78)
                 string elem = "";
                 if (line.Length >= 78)
                     elem = SafeSubstring(line, 76, 2).Trim();
 
                 if (string.IsNullOrEmpty(elem))
                 {
- // Fallback from atom name
+                    // Fallback from atom name
                     elem = Regex.Replace(atom.name, @"[\d\s]+", "");
                     if (elem.Length > 2) elem = elem.Substring(0, 1);
                 }
@@ -276,7 +263,7 @@ namespace Tal.Parsers
 
         private static void ParseAnisou(string line, Dictionary<int, (float, float, float, float, float, float)> dict)
         {
- // ANISOU: serial 7-11, then U11 U22 U33 U12 U13 U23 (scaled by 10^4)
+            // ANISOU: serial 7-11, then U11 U22 U33 U12 U13 U23 (scaled by 10^4)
             if (line.Length < 70) return;
 
             try
@@ -296,7 +283,7 @@ namespace Tal.Parsers
 
         private static void ParseConect(string line, PdbData pdb)
         {
- // CONECT serial 7-11, then up to 4 bonded serials
+            // CONECT serial 7-11, then up to 4 bonded serials
             if (line.Length < 11) return;
 
             try
@@ -338,13 +325,13 @@ namespace Tal.Parsers
 
             structure.SymmetryOperations.AddRange(pdb.SymmetryOperations);
 
- // Convert Cartesian → fractional if cell is known
+            // Convert Cartesian → fractional if cell is known
             Matrix cartToFrac = Matrix.Identity;
             bool hasCell = pdb.a > 0.1f && pdb.b > 0.1f && pdb.c > 0.1f;
 
             if (hasCell)
             {
- // Build fractional ← Cartesian matrix (inverse of the usual transformation)
+                // Build fractional ← Cartesian matrix (inverse of the usual transformation)
                 cartToFrac = BuildCartesianToFractional(pdb.a, pdb.b, pdb.c,
                     MathHelper.ToRadians(pdb.alp),
                     MathHelper.ToRadians(pdb.bet),
@@ -380,13 +367,13 @@ namespace Tal.Parsers
             return structure;
         }
 
- /// <summary>
- /// Builds the Cartesian → fractional transformation matrix.
- /// </summary>
+        /// <summary>
+        /// Builds the Cartesian → fractional transformation matrix.
+        /// </summary>
         private static Matrix BuildCartesianToFractional(float a, float b, float c,
                                                           float alpha, float beta, float gamma)
         {
- // Standard crystallographic transformation (orthogonal → fractional)
+            // Standard crystallographic transformation (orthogonal → fractional)
             float cosA = (float)Math.Cos(alpha);
             float cosB = (float)Math.Cos(beta);
             float cosG = (float)Math.Cos(gamma);
@@ -394,7 +381,7 @@ namespace Tal.Parsers
 
             float v = (float)Math.Sqrt(1 - cosA * cosA - cosB * cosB - cosG * cosG + 2 * cosA * cosB * cosG);
 
- // Matrix that converts fractional → Cartesian (columns are a, b, c vectors)
+            // Matrix that converts fractional → Cartesian (columns are a, b, c vectors)
             Matrix fracToCart = new Matrix(
                 a, b * cosG, c * cosB, 0,
                 0, b * sinG, c * (cosA - cosB * cosG) / sinG, 0,
@@ -430,29 +417,10 @@ namespace Tal.Parsers
             return s.Substring(start, length);
         }
 
-        private static int GetAtomicNumber(string symbol)
-        {
-            if (string.IsNullOrEmpty(symbol)) return 6;
-            string clean = symbol.Trim();
-            for (int i = 0; i < _elements.Length; i++)
-                if (string.Equals(_elements[i], clean, StringComparison.OrdinalIgnoreCase))
-                    return i + 1;
-            if (clean.Length >= 1)
-            {
-                string one = clean.Substring(0, 1);
-                for (int i = 0; i < _elements.Length; i++)
-                    if (string.Equals(_elements[i], one, StringComparison.OrdinalIgnoreCase))
-                        return i + 1;
-            }
-            return 6;
-        }
+        private static int GetAtomicNumber(string symbol) => ElementTable.GetAtomicNumber(symbol);
 
         private static float CalculateCellVolume(float a, float b, float c, double alpha, double beta, double gamma)
-        {
-            double cosA = Math.Cos(alpha), cosB = Math.Cos(beta), cosG = Math.Cos(gamma);
-            double vol = a * b * c * Math.Sqrt(1 - cosA * cosA - cosB * cosB - cosG * cosG + 2 * cosA * cosB * cosG);
-            return (float)vol;
-        }
+            => ElementTable.CellVolume(a, b, c, alpha, beta, gamma);
 
         private static void LogSummary(PdbData pdb)
         {

@@ -16,10 +16,10 @@ namespace Tal.DrawMethods
     {
         #region DrawMeasurements — top-level dispatcher
 
- /// <summary>
- /// Draws all active measurements (lines + labels).
- /// No-op if there is no camera or no active measurement.
- /// </summary>
+        /// <summary>
+        /// Draws all active measurements (lines + labels).
+        /// No-op if there is no camera or no active measurement.
+        /// </summary>
         private void DrawMeasurements(Matrix scaleRotate)
         {
             if (_camera == null) return;
@@ -37,10 +37,10 @@ namespace Tal.DrawMethods
 
         #region DrawMeasurementLines — 3D geometry dispatcher
 
- /// <summary>
- /// Iterates all measurements and dispatches to the correct
- /// per-type drawing method.
- /// </summary>
+        /// <summary>
+        /// Iterates all measurements and dispatches to the correct
+        /// per-type drawing method.
+        /// </summary>
         private void DrawMeasurementLines(Matrix scaleRotate)
         {
             if (_cachedSmallRodMeshes == null || _smallRodTransforms == null) return;
@@ -63,17 +63,17 @@ namespace Tal.DrawMethods
 
         #region Per-type line drawing
 
- /// <summary>
- /// Type 1: distance — single dashed green line between two points.
- /// </summary>
+        /// <summary>
+        /// Type 1: distance — single dashed green line between two points.
+        /// </summary>
         private void DrawDistanceLine3D(Measure.Measurement m, Matrix scaleRotate)
         {
             DrawDashedLine3D(m.position1, m.position2, scaleRotate, XnaColor.LimeGreen, 0.025f);
         }
 
- /// <summary>
- /// Type 2: angle — two dashed lines (p1-p2, p2-p3) + arc at vertex p2.
- /// </summary>
+        /// <summary>
+        /// Type 2: angle — two dashed lines (p1-p2, p2-p3) + arc at vertex p2.
+        /// </summary>
         private void DrawAngleLines3D(Measure.Measurement m, Matrix scaleRotate)
         {
             XnaColor color = XnaColor.LimeGreen;
@@ -84,11 +84,11 @@ namespace Tal.DrawMethods
             DrawAngleArc3D(m.position1, m.position2, m.position3, scaleRotate, color, thickness);
         }
 
- /// <summary>
- /// Type 3: torsion — 5 dashed lines forming the classic torsion cage:
- /// p1-p2, p2-p3, p3-p1 (first plane)
- /// p3-p4, p4-p2 (second plane + cross)
- /// </summary>
+        /// <summary>
+        /// Type 3: torsion — 5 dashed lines forming the classic torsion cage:
+        /// p1-p2, p2-p3, p3-p1 (first plane)
+        /// p3-p4, p4-p2 (second plane + cross)
+        /// </summary>
         private void DrawTorsionLines3D(Measure.Measurement m, Matrix scaleRotate)
         {
             XnaColor color = XnaColor.LimeGreen;
@@ -101,10 +101,10 @@ namespace Tal.DrawMethods
             DrawDashedLine3D(m.position4, m.position2, scaleRotate, color, thickness);
         }
 
- /// <summary>
- /// Type 4: atom-to-plane — dashed pink line + small pink dot at the
- /// plane intersection point (position2).
- /// </summary>
+        /// <summary>
+        /// Type 4: atom-to-plane — dashed pink line + small pink dot at the
+        /// plane intersection point (position2).
+        /// </summary>
         private void DrawAtomToPlaneLine3D(Measure.Measurement m, Matrix scaleRotate)
         {
             Vector3 p1 = m.position1;
@@ -120,50 +120,50 @@ namespace Tal.DrawMethods
 
         #region DrawSmallSphereAtPoint — endpoint marker
 
- /// <summary>
- /// Draws a small sphere at a world position — used as an endpoint
- /// marker on atom-to-plane measurements (pink dot).
- ///
- /// ⚠️ BUG FIX: original used <c>mesh.ParentBone.Transform[mesh.ParentBone.Index]</c>
- /// instead of <c>_smallBallTransforms[mesh.ParentBone.Index]</c>.
- /// Both happen to work because CopyAbsoluteBoneTransformsTo
- /// populates the same array, but the cached reference is
- /// correct + faster (no property chain).
- ///
- /// ⚠️ The <paramref name="radius"/> parameter is currently UNUSED —
- /// the scale is hard-coded as 0.02f. Preserved from original.
- /// TODO: pass radius through if variable-size dots are needed.
- /// </summary>
+        /// <summary>
+        /// Draws a small sphere at a world position — used as an endpoint
+        /// marker on atom-to-plane measurements (pink dot).
+        ///
+        /// ⚠️ BUG FIX: original used <c>mesh.ParentBone.Transform[mesh.ParentBone.Index]</c>
+        /// instead of <c>_smallBallTransforms[mesh.ParentBone.Index]</c>.
+        /// Both happen to work because CopyAbsoluteBoneTransformsTo
+        /// populates the same array, but the cached reference is
+        /// correct + faster (no property chain).
+        ///
+        /// ⚠️ The <paramref name="radius"/> parameter is currently UNUSED —
+        /// the scale is hard-coded as 0.02f. Preserved from original.
+        /// TODO: pass radius through if variable-size dots are needed.
+        /// </summary>
         private void DrawSmallSphereAtPoint(Vector3 position, Matrix scaleRotate, XnaColor color, float radius)
         {
             if (_cachedSmallBallMeshes == null || _smallBallTransforms == null) return;
 
- // ═══ Save the previous material ═══
+            // ═══ Save the previous material ═══
             Vector3 origDiffuse = _effectCache.DiffuseColor;
             Vector3 origAmbient = _effectCache.AmbientLightColor;
             Vector3 origLightDiffuse = _effectCache.LightDiffuseColor;
 
- // ═══ Apply the dot's material ═══
+            // ═══ Apply the dot's material ═══
             Vector3 colVec = new Vector3(color.R / 255f, color.G / 255f, color.B / 255f);
             _effectCache.DiffuseColor = colVec;
             _effectCache.AmbientLightColor = Vector3.One * 0.5f;
             _effectCache.LightDiffuseColor = colVec;
 
- // ⚠️ Hard-coded 0.02f scale — see method docstring.
+            // ⚠️ Hard-coded 0.02f scale — see method docstring.
             Matrix world = Matrix.CreateScale(0.02f, 0.02f, 0.02f)
  * Matrix.CreateTranslation(position)
  * scaleRotate;
 
             foreach (ModelMesh mesh in _cachedSmallBallMeshes)
             {
- // ⚠️ FIX: use cached transforms, not ParentBone.Transform
+                // ⚠️ FIX: use cached transforms, not ParentBone.Transform
                 Matrix worldMatrix = _smallBallTransforms[mesh.ParentBone.Index] * world;
                 foreach (BasicEffect effect in mesh.Effects)
                     ApplyPerAtomEffect(effect, worldMatrix, _effectCache);
                 mesh.Draw();
             }
 
- // ═══ Restore material ═══
+            // ═══ Restore material ═══
             _effectCache.DiffuseColor = origDiffuse;
             _effectCache.AmbientLightColor = origAmbient;
             _effectCache.LightDiffuseColor = origLightDiffuse;
@@ -173,16 +173,16 @@ namespace Tal.DrawMethods
 
         #region DrawDashedLine3D — dashed line wrapper
 
- /// <summary>
- /// Draws a dashed line between two world-space points using the
- /// shared <see cref="DrawDashedRodSegment"/> helper.
- ///
- /// Sets up the material (color, no specular) before delegating,
- /// then restores it after.
- ///
- /// Dash/gap pattern is HARD-CODED (0.15 / 0.10) — measurements
- /// are visual, not physically spaced like H-bond dashes.
- /// </summary>
+        /// <summary>
+        /// Draws a dashed line between two world-space points using the
+        /// shared <see cref="DrawDashedRodSegment"/> helper.
+        ///
+        /// Sets up the material (color, no specular) before delegating,
+        /// then restores it after.
+        ///
+        /// Dash/gap pattern is HARD-CODED (0.15 / 0.10) — measurements
+        /// are visual, not physically spaced like H-bond dashes.
+        /// </summary>
         private void DrawDashedLine3D(Vector3 start, Vector3 end, Matrix scaleRotate, XnaColor color, float thickness = 0.025f)
         {
             if (_cachedSmallRodMeshes == null || _smallRodTransforms == null) return;
@@ -194,11 +194,11 @@ namespace Tal.DrawMethods
 
             direction.Normalize();
 
- // ═══ Hard-coded dash pattern for measurements ═══
+            // ═══ Hard-coded dash pattern for measurements ═══
             const float dashLength = 0.15f;
             const float gapLength = 0.10f;
 
- // ═══ Save + apply measurement material ═══
+            // ═══ Save + apply measurement material ═══
             Vector3 origDiffuse = _effectCache.DiffuseColor;
             Vector3 origAmbient = _effectCache.AmbientLightColor;
             Vector3 origLightDiffuse = _effectCache.LightDiffuseColor;
@@ -212,10 +212,10 @@ namespace Tal.DrawMethods
             _effectCache.SpecularColor = Vector3.Zero;
             _effectCache.LightSpecularColor = Vector3.Zero;
 
- // ═══ Delegate ═══
+            // ═══ Delegate ═══
             DrawDashedRodSegment(start, end, scaleRotate, thickness, dashLength, gapLength);
 
- // ═══ Restore material ═══
+            // ═══ Restore material ═══
             _effectCache.DiffuseColor = origDiffuse;
             _effectCache.AmbientLightColor = origAmbient;
             _effectCache.LightDiffuseColor = origLightDiffuse;
@@ -227,18 +227,18 @@ namespace Tal.DrawMethods
 
         #region DrawAngleArc3D — angle arc
 
- /// <summary>
- /// Draws an arc from p1 toward p3, centered at p2, at a radius of
- /// 40% of the shorter edge length.
- ///
- /// The arc is drawn as a polyline of segments — each segment is a
- /// thin rod (call to DrawRodSegment via DrawSingleArcSegment3D).
- ///
- /// ⚠️ Segment count scales with the angle (larger angle → more segments),
- /// minimum 6 to avoid blocky arcs at small angles.
- ///
- /// ⚠️ If p1/p2/p3 are collinear (cross product ≈ 0), the arc is skipped.
- /// </summary>
+        /// <summary>
+        /// Draws an arc from p1 toward p3, centered at p2, at a radius of
+        /// 40% of the shorter edge length.
+        ///
+        /// The arc is drawn as a polyline of segments — each segment is a
+        /// thin rod (call to DrawRodSegment via DrawSingleArcSegment3D).
+        ///
+        /// ⚠️ Segment count scales with the angle (larger angle → more segments),
+        /// minimum 6 to avoid blocky arcs at small angles.
+        ///
+        /// ⚠️ If p1/p2/p3 are collinear (cross product ≈ 0), the arc is skipped.
+        /// </summary>
         private void DrawAngleArc3D(Vector3 p1, Vector3 p2, Vector3 p3, Matrix scaleRotate, XnaColor color, float thickness)
         {
             if (_cachedSmallRodMeshes == null || _smallRodTransforms == null) return;
@@ -263,11 +263,11 @@ namespace Tal.DrawMethods
             Vector3 normal = Vector3.Normalize(Vector3.Cross(v1, v2));
             if (normal.Length() < 0.001f) return;
 
- // ═══ Segment count from angle: ~12 per radian, min 6 ═══
+            // ═══ Segment count from angle: ~12 per radian, min 6 ═══
             int segments = Math.Max(12, (int)(angle / 0.08f) + 1);
             if (segments < 6) segments = 6;
 
- // ═══ Save + apply arc material ═══
+            // ═══ Save + apply arc material ═══
             Vector3 origDiffuse = _effectCache.DiffuseColor;
             Vector3 origAmbient = _effectCache.AmbientLightColor;
             Vector3 origLightDiffuse = _effectCache.LightDiffuseColor;
@@ -281,7 +281,7 @@ namespace Tal.DrawMethods
             _effectCache.SpecularColor = Vector3.Zero;
             _effectCache.LightSpecularColor = Vector3.Zero;
 
- // ═══ Draw polyline ═══
+            // ═══ Draw polyline ═══
             Vector3 prevPoint = p2 + v1 * arcRadius;
 
             for (int i = 1; i <= segments; i++)
@@ -292,12 +292,12 @@ namespace Tal.DrawMethods
                 Vector3 rotated = Vector3.Transform(v1, Matrix.CreateFromAxisAngle(normal, currentAngle));
                 Vector3 currentPoint = p2 + rotated * arcRadius;
 
- // Arc uses thinner rods than regular lines
+                // Arc uses thinner rods than regular lines
                 DrawRodSegment(prevPoint, currentPoint, scaleRotate, thickness * 0.7f);
                 prevPoint = currentPoint;
             }
 
- // ═══ Restore material ═══
+            // ═══ Restore material ═══
             _effectCache.DiffuseColor = origDiffuse;
             _effectCache.AmbientLightColor = origAmbient;
             _effectCache.LightDiffuseColor = origLightDiffuse;
@@ -309,19 +309,19 @@ namespace Tal.DrawMethods
 
         #region DrawMeasurementLabels — 2D sprite labels
 
- /// <summary>
- /// Projects each measurement label position to screen and draws
- /// the formatted value.
- ///
- /// The label position depends on the measurement type:
- /// distance — midpoint
- /// angle — on the bisector at 60% of arc radius
- /// torsion — midpoint of the middle bond
- /// atom-plane — midpoint (same as distance)
- ///
- /// User drag offsets are read from Measure.MeasurementLabelOffsets
- /// and applied in NDC units (scaled by half viewport).
- /// </summary>
+        /// <summary>
+        /// Projects each measurement label position to screen and draws
+        /// the formatted value.
+        ///
+        /// The label position depends on the measurement type:
+        /// distance — midpoint
+        /// angle — on the bisector at 60% of arc radius
+        /// torsion — midpoint of the middle bond
+        /// atom-plane — midpoint (same as distance)
+        ///
+        /// User drag offsets are read from Measure.MeasurementLabelOffsets
+        /// and applied in NDC units (scaled by half viewport).
+        /// </summary>
         private void DrawMeasurementLabels(Matrix scaleRotate)
         {
             SpriteFont font = GetLabelFont();
@@ -343,7 +343,7 @@ namespace Tal.DrawMethods
 
                 if (screenPos.Z <= 0) continue;
 
- // ═══ Apply user drag offset (if any) ═══
+                // ═══ Apply user drag offset (if any) ═══
                 if (_measure.MeasurementLabelOffsets.TryGetValue(i, out var offset))
                 {
                     screenPos.X += offset.OffsetX * halfWidth;
@@ -361,14 +361,14 @@ namespace Tal.DrawMethods
 
         #region Label positioning helpers
 
- /// <summary>
- /// Base label position for a measurement (before user offset).
- ///
- /// distance → midpoint
- /// angle → on the bisector (see GetAngleLabelPosition)
- /// torsion → midpoint of middle bond (p2, p3)
- /// atom-plane → midpoint
- /// </summary>
+        /// <summary>
+        /// Base label position for a measurement (before user offset).
+        ///
+        /// distance → midpoint
+        /// angle → on the bisector (see GetAngleLabelPosition)
+        /// torsion → midpoint of middle bond (p2, p3)
+        /// atom-plane → midpoint
+        /// </summary>
         private Vector3 GetMeasurementLabelPosition(Measure.Measurement m)
         {
             switch (m.type)
@@ -381,14 +381,14 @@ namespace Tal.DrawMethods
             }
         }
 
- /// <summary>
- /// Computes the label position for an angle measurement.
- ///
- /// Position: p2 + (bisector direction) × (arc radius × 0.6)
- /// - bisector = v1 rotated by half the angle around the plane normal
- /// - arc radius = 40% of shorter edge, min 0.1
- /// - label radius = 60% of arc radius (inside the arc)
- /// </summary>
+        /// <summary>
+        /// Computes the label position for an angle measurement.
+        ///
+        /// Position: p2 + (bisector direction) × (arc radius × 0.6)
+        /// - bisector = v1 rotated by half the angle around the plane normal
+        /// - arc radius = 40% of shorter edge, min 0.1
+        /// - label radius = 60% of arc radius (inside the arc)
+        /// </summary>
         private Vector3 GetAngleLabelPosition(Measure.Measurement m)
         {
             Vector3 v1 = m.position1 - m.position2;
@@ -420,12 +420,12 @@ namespace Tal.DrawMethods
 
         #region Screen projection helpers
 
- /// <summary>
- /// Projects a world position to screen coordinates using the
- /// given viewProj matrix and half viewport size.
- ///
- /// Returns (screenX, screenY, ndcZ) or (0, 0, -1) if behind camera.
- /// </summary>
+        /// <summary>
+        /// Projects a world position to screen coordinates using the
+        /// given viewProj matrix and half viewport size.
+        ///
+        /// Returns (screenX, screenY, ndcZ) or (0, 0, -1) if behind camera.
+        /// </summary>
         private Vector3 ProjectToScreen(Vector3 worldPos, Matrix viewProj, int halfWidth, int halfHeight)
         {
             Matrix world = Matrix.CreateTranslation(worldPos);
@@ -445,17 +445,17 @@ namespace Tal.DrawMethods
 
         #region Label text formatting
 
- /// <summary>
- /// Formats the measurement value for display.
- ///
- /// Uses Measure.FormatCrystallographic — e.g. "4.87(2) Å" for
- /// crystallographic uncertainty notation.
- ///
- /// type 1 (distance) → "N Å"
- /// type 2 (angle) → "N°"
- /// type 3 (torsion) → "N°"
- /// type 4 (atom-plane) → "N Å"
- /// </summary>
+        /// <summary>
+        /// Formats the measurement value for display.
+        ///
+        /// Uses Measure.FormatCrystallographic — e.g. "4.87(2) Å" for
+        /// crystallographic uncertainty notation.
+        ///
+        /// type 1 (distance) → "N Å"
+        /// type 2 (angle) → "N°"
+        /// type 3 (torsion) → "N°"
+        /// type 4 (atom-plane) → "N Å"
+        /// </summary>
         private string GetLabelText(Measure.Measurement m)
         {
             switch (m.type)
@@ -468,11 +468,11 @@ namespace Tal.DrawMethods
             }
         }
 
- /// <summary>
- /// Draws a measurement label at a 2D screen position with optional shadow.
- ///
- /// The label is centered horizontally on <paramref name="position"/>.
- /// </summary>
+        /// <summary>
+        /// Draws a measurement label at a 2D screen position with optional shadow.
+        ///
+        /// The label is centered horizontally on <paramref name="position"/>.
+        /// </summary>
         private void DrawMeasurementLabel2D(string text, Vector3 position, XnaColor color)
         {
             if (_spriteBatch == null || SpriteFont == null) return;

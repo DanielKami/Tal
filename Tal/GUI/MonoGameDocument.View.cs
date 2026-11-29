@@ -38,12 +38,11 @@ namespace Tal.GUI
 
         /// <summary>
         /// Call ONLY when the 3D scene geometry actually changes
-        /// (new kontakty, poliedry, change molecule, new linie pomiarowe).
+        /// (new contacts, polyhedra, molecule change, new measurement lines).
         /// </summary>
         public void InvalidateScene3D()
         {
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             RefreshView();
 
 

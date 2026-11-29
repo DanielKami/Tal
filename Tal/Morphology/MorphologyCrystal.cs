@@ -38,7 +38,7 @@ namespace Tal
         {
             if (result == null || result.Faces == null || result.Faces.Count == 0)
             {
-                LogWarn("[Build] Brak wyniku BFDH → fallback do BuildSimpleTest");
+                LogWarn("[Build] No BFDH result → falling back to BuildSimpleTest");
                 return BuildSimpleTest();
             }
 
@@ -51,10 +51,10 @@ namespace Tal
 
             const int MaxSuccessfulClips = 14;
             int clipCount = 0, changed = 0, destroyed = 0, successful = 0;
- // ⭐ Transposition — spójnie z Molecule.PrepareUnitCell.
- // FractionaltoCarttesianMatrix ma kolumny = wektory a,b,c (konwencja x_cart = M·x_frac),
- // a XNA Vector3.Transform robi v·M (= M^T·v for v jako kolumny),
- // so mustmy transponewć, so that dostać M·v.
+            // ⭐ Transposition — consistent with Molecule.PrepareUnitCell.
+            // FractionaltoCarttesianMatrix has columns = vectors a,b,c (convention x_cart = M·x_frac),
+            // and XNA Vector3.Transform computes v·M (= M^T·v for v as a column),
+            // so we have to transpose to get M·v.
             Matrix fracToCart;
             if (result.Molecule != null)
                 fracToCart = Matrix.Transpose(result.Molecule.FractionaltoCarttesianMatrix(0, 0, 0));
@@ -64,12 +64,12 @@ namespace Tal
                 fracToCart = Matrix.Identity;
             }
 
- // cartToFrac = (M^T)^{-1} = (M^{-1})^T — TransformNormal(hkl, cartToFrac) da M^{-1}·hkl.
+            // cartToFrac = (M^T)^{-1} = (M^{-1})^T — TransformNormal(hkl, cartToFrac) da M^{-1}·hkl.
             Matrix cartToFrac = Matrix.Invert(fracToCart);
 
- // ⭐ Sort TYLKO after DistFrac (od największej faces).
- // NIE after |h|+|k|+|l| — to zakłada symetrię kubiczną i jest błędne
- // for cells niekubicznych. ThenBy(h,k,l) only for determinizmu.
+            // ⭐ Sort ONLY by DistFrac (largest face first).
+            // NOT by |h|+|k|+|l| — that assumes cubic symmetry and is wrong
+            // for non-cubic cells. ThenBy(h,k,l) only for determinism.
             var ordered = result.Faces
                 .OrderBy(f => f.DistFrac)
                 .ThenBy(f => f.H)
@@ -77,25 +77,32 @@ namespace Tal
                 .ThenBy(f => f.L)
                 .ToList();
 
+            float lastClipDistFrac = float.NaN;
+
             foreach (var face in ordered)
             {
-                if (successful >= MaxSuccessfulClips) break;
+                // After the clip limit, finish the set of symmetry-equivalent faces that is being
+                // cut (same DistFrac); stopping in the middle of a set gave an asymmetric crystal
+                // (e.g. 8 of the 12 {110} faces of a cubic crystal).
+                if (successful >= MaxSuccessfulClips &&
+                    (float.IsNaN(lastClipDistFrac) || face.DistFrac > lastClipDistFrac * 1.0001f))
+                    break;
 
                 int h = face.H, k = face.K, l = face.L;
                 if (h == 0 && k == 0 && l == 0) continue;
 
- // ⭐ ‖g‖ — length wektora normalnego (hkl) w metryce Cartesianj.
- // g = U^{-T} · (h,k,l) — to samo co w ComputeCartesianNormal,
- // only without normalisation (potrzebujemy length).
+                // ⭐ ‖g‖ — length of the (hkl) normal vector in the Cartesian metric.
+                // g = U^{-T} · (h,k,l) — the same as in ComputeCartesianNormal,
+                // only without normalisation (we need the length).
                 Vector3 g = Vector3.TransformNormal(new Vector3(h, k, l), cartToFrac);
                 float norm = g.Length();
 
                 if (norm < 1e-9f) continue;
 
- // dScaled = distance od początku do planes (hkl)
- // wyrażona w jednostkach ułamkowych.
- // d_cart = DistFrac * d_hkl (w Å, wzdłuż normalnej)
- // d_frac = d_cart / ‖g‖ (bo ‖g‖ ma jednostkę 1/Å)
+                // dScaled = distance from the origin to the (hkl) plane
+                // expressed in fractional units.
+                // d_cart = DistFrac * d_hkl (in Å, along the normal)
+                // d_frac = d_cart / ‖g‖ (because ‖g‖ has the unit 1/Å)
                 float dScaled = face.DistFrac * norm * faceOffset;
 
                 float F(Vector3 p) => h * p.X + k * p.Y + l * p.Z - dScaled;
@@ -127,6 +134,7 @@ namespace Tal
                 {
                     changed++;
                     successful++;
+                    lastClipDistFrac = face.DistFrac;
                 }
             }
 
@@ -134,15 +142,15 @@ namespace Tal
 
             if (poly.Triangles.Count == 0)
             {
-                LogError("[Build] ❌ Pusty wynik — fallback");
+                LogError("[Build] ❌ Empty result — fallback");
                 return BuildSimpleTest();
             }
 
- // ⭐ Konversion końcowa: ułamkowe → Cartesian.
- // (Ta sama matrix fracToCart, użyta do transformation vertices.)
+            // ⭐ Final conversion: fractional → Cartesian.
+            // (The same fracToCart matrix used to transform the vertices.)
             Matrix finalFracToCart = fracToCart;
 
- // ⭐ Mapa FaceName → dokładna normalna z BFDH.
+            // ⭐ Map FaceName → exact normal from BFDH.
             var faceNormals = new Dictionary<string, Vector3>(StringComparer.Ordinal);
             if (result.Faces != null)
             {
@@ -153,7 +161,7 @@ namespace Tal
                 }
             }
 
- // Konversion + obliczenie pól
+            // Conversion + area calculation
             var faceAreas = new Dictionary<string, float>(StringComparer.Ordinal);
 
             foreach (var tri in poly.Triangles)
@@ -164,7 +172,7 @@ namespace Tal
 
                 float area = 0.5f * Vector3.Cross(B - A, C - A).Length();
 
- // ⭐ Dokładna normalna z CrystalFace (if dostępna).
+                // ⭐ Exact normal from CrystalFace (if available).
                 Vector3 normal;
                 if (!string.IsNullOrEmpty(tri.FaceName) &&
                     faceNormals.TryGetValue(tri.FaceName, out var exactNormal) &&
@@ -258,8 +266,8 @@ namespace Tal
 
             Matrix fracToCart = Matrix.Identity;
 
- // ⭐ W BuildSimpleTest also buildsmy mapę FaceName → normalna
- // z list planes (choć tutaj all są already w Cartesian)
+            // ⭐ BuildSimpleTest also builds the FaceName → normal map
+            // from the list of planes (although here they are all already Cartesian)
             var faceNormals = new Dictionary<string, Vector3>(StringComparer.Ordinal);
             foreach (var (h, k, l, name) in faces)
             {
@@ -275,7 +283,7 @@ namespace Tal
                 Vector3 B = Vector3.TransformNormal(tri.B, fracToCart);
                 Vector3 C = Vector3.TransformNormal(tri.C, fracToCart);
 
- // ⭐ Dokładna normalna z mapy
+                // ⭐ Exact normal from the map
                 Vector3 normal;
                 if (!string.IsNullOrEmpty(tri.FaceName) &&
                     faceNormals.TryGetValue(tri.FaceName, out var exactNormal))
@@ -315,23 +323,23 @@ namespace Tal
             return crystal;
         }
 
- /// <summary>
- /// ⭐ Kolor for faces — deterministyczny hash FNV-1a z nazwy.
- /// Każda ściana (każda nazwa) ma own colour.
- /// Without grupowania after "rodzinach" — to wymaga correctj symmetry krystalograficznej.
- /// </summary>
+        /// <summary>
+        /// ⭐ Face colour — deterministic FNV-1a hash of the name.
+        /// Every face (every name) has its own colour.
+        /// Without grouping into "families" — that requires correct crystallographic symmetry.
+        /// </summary>
         public static Color NameToColor(string name)
         {
             if (string.IsNullOrEmpty(name))
                 return new Color(128, 128, 128, 220);
 
- // cell-* (sześcian startowy) — szary
+            // cell-* (starting cube) — grey
             if (name.StartsWith("cell-"))
                 return new Color(150, 150, 150, 180);
 
             unchecked
             {
- // FNV-1a — stabilny between uruchomieniami (GetHashCode NIE jest)
+                // FNV-1a — stable between runs (GetHashCode is NOT)
                 uint hash = 2166136261u;
                 foreach (char c in name)
                 {
@@ -339,7 +347,7 @@ namespace Tal
                     hash *= 16777619u;
                 }
 
- // ⭐ 1024 kubełki — small ryzyko kolizji przy ~50 ścianach
+                // ⭐ 1024 buckets — small risk of collision with ~50 faces
                 float hue = (hash % 1024u) / 1024f;
                 return HsvToRgb(hue, 0.65f, 0.95f, 220);
             }

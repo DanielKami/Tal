@@ -15,18 +15,18 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using WeifenLuo.WinFormsUI.Docking;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 using SymmetryElements = Tal.SymmetryElements;
 using Color = System.Drawing.Color;
 
 namespace Tal.Forms
 {
- /// <summary>
- /// Dockable window showing detailed structure information.
- /// Left panel: navigation buttons.
- /// Right panel: scrollable table with sections, filled according to
- /// the currently selected button. Each section defines its own columns.
- /// </summary>
+    /// <summary>
+    /// Dockable window showing detailed structure information.
+    /// Left panel: navigation buttons.
+    /// Right panel: scrollable table with sections, filled according to
+    /// the currently selected button. Each section defines its own columns.
+    /// </summary>
     public partial class StructureInfoWindow : DockContent
     {
         #region Section Model
@@ -61,6 +61,11 @@ namespace Tal.Forms
         private Molecule _molecule;
         private Measure _measure;
         private string _currentStructureId;
+
+        // Sections of the current LoadStructure that are not built yet, in the original build order.
+        // A section is built when it is first shown or exported (LoadStructure used to build all of
+        // them at once — on every refresh from the display options as well).
+        private readonly List<(string Name, Action Populate)> _pendingSections = new List<(string, Action)>();
 
         #endregion
 
@@ -121,12 +126,14 @@ namespace Tal.Forms
             _currentSection = name;
             HighlightActiveButton(name);
 
- // Angles — all possible angles from bonds
+            EnsureSection(name);
+
+            // Angles — all possible angles from bonds
             if (name == "Angles")
             {
                 PopulateAngles();
             }
- // Torsions — all possible torsions from bonds
+            // Torsions — all possible torsions from bonds
             else if (name == "Torsions")
             {
                 PopulateTorsions();
@@ -353,7 +360,7 @@ namespace Tal.Forms
                 return;
             }
 
- // Symmetry — 6 columns
+            // Symmetry — 6 columns
             if (n == 6 && section.Headers[0] == "Number" && section.Headers[1] == "Symm. Op.")
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80f));
@@ -365,7 +372,7 @@ namespace Tal.Forms
                 return;
             }
 
- // Contacts — 20 columns
+            // Contacts — 20 columns
             if (n >= 15)
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40f));
@@ -381,7 +388,7 @@ namespace Tal.Forms
                 return;
             }
 
- // H-Bonds — 13 columns
+            // H-Bonds — 13 columns
             if (n >= 10 && section.Headers[0] == "#")
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40f));
@@ -400,7 +407,7 @@ namespace Tal.Forms
                 return;
             }
 
- // Atoms — 10 columns
+            // Atoms — 10 columns
             if (n == 10)
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70f));
@@ -412,7 +419,7 @@ namespace Tal.Forms
                 return;
             }
 
- // Bonds — 6 columns: #, Atom1, Atom2, Length (Å), Error, Occ
+            // Bonds — 6 columns: #, Atom1, Atom2, Length (Å), Error, Occ
             if (n == 6 && section.Headers[1] == "Atom1" && section.Headers[2] == "Atom2")
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40f));
@@ -424,7 +431,7 @@ namespace Tal.Forms
                 return;
             }
 
- // Distances — 5 columns: #, Atom 1, Atom 2, Distance, Error
+            // Distances — 5 columns: #, Atom 1, Atom 2, Distance, Error
             if (n == 5 && section.Headers[1] == "Atom 1" && section.Headers[2] == "Atom 2")
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40f));
@@ -435,7 +442,7 @@ namespace Tal.Forms
                 return;
             }
 
- // Angles — 6 columns: #, Atom 1, Atom 2, Atom 3, Angle, Error
+            // Angles — 6 columns: #, Atom 1, Atom 2, Atom 3, Angle, Error
             if (n == 6 && section.Headers[1] == "Atom 1" && section.Headers[3] == "Atom 3")
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40f));
@@ -447,7 +454,7 @@ namespace Tal.Forms
                 return;
             }
 
- // Torsions — 7 columns: #, Atom 1, Atom 2, Atom 3, Atom 4, Torsion, Error
+            // Torsions — 7 columns: #, Atom 1, Atom 2, Atom 3, Atom 4, Torsion, Error
             if (n == 7 && section.Headers[1] == "Atom 1" && section.Headers[4] == "Atom 4")
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40f));
@@ -460,7 +467,7 @@ namespace Tal.Forms
                 return;
             }
 
- // Generic 5 columns fallback
+            // Generic 5 columns fallback
             if (n == 5)
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50f));
@@ -471,7 +478,7 @@ namespace Tal.Forms
                 return;
             }
 
- // Fallback for 5-7 columns
+            // Fallback for 5-7 columns
             if (n >= 5 && n <= 7)
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40f));
@@ -481,7 +488,7 @@ namespace Tal.Forms
                 return;
             }
 
- // H-Bond Topology — 8 columns, last (Description) wide
+            // H-Bond Topology — 8 columns, last (Description) wide
             if (n == 8 && section.Headers[1] == "Type")
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 36f));
@@ -503,7 +510,7 @@ namespace Tal.Forms
                 return;
             }
 
- // Default
+            // Default
             for (int i = 0; i < n; i++)
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100f));
         }
@@ -562,7 +569,7 @@ namespace Tal.Forms
             _sections["SMILES"] = new Section("#", "Component", "SMILES", "Atoms");
             _sections["Atoms"] = new Section("Name", "El", "x", "y", "z", "σx", "σy", "σz", "Occ", "Ueq");
 
- // ⭐ Bonds — with Error column
+            // ⭐ Bonds — with Error column
             _sections["Bonds"] = new Section("#", "Atom1", "Atom2", "Length (Å)", "Error", "Occ");
 
             _sections["Contacts"] = new Section(
@@ -582,7 +589,7 @@ namespace Tal.Forms
             _sections["Symmetry"] = new Section(
                 "Number", "Symm. Op.", "Description", "Detailed Description", "Order", "Type");
 
- // Distances / Angles / Torsions — with Error column
+            // Distances / Angles / Torsions — with Error column
             _sections["Distances"] = new Section("#", "Atom 1", "Atom 2", "Distance (Å)", "Error");
             _sections["Angles"] = new Section("#", "Atom 1", "Atom 2", "Atom 3", "Angle (°)", "Error");
             _sections["Torsions"] = new Section("#", "Atom 1", "Atom 2", "Atom 3", "Atom 4", "Torsion (°)", "Error");
@@ -594,36 +601,70 @@ namespace Tal.Forms
 
         #region Data Population
 
+        /// <summary>
+        /// Resets the sections for the current molecule. The sections are built on demand
+        /// (<see cref="EnsureSection"/> when shown, <see cref="EnsureAllSections"/> before exporting all).
+        /// </summary>
         private void PopulateSections()
         {
             InitializeEmptySections();
+            _pendingSections.Clear();
             if (_molecule == null) return;
 
-            PopulateStructure();
-            PopulateAtoms();
-            PopulateBonds();
-            PopulateDiagram();
-            PopulateSmiles();
-            PopulateContacts();
-            PopulateHBonds();
-            PopulateHBondTopology();
-            PopulateSymmetry();
-            PopulateMeasurements();
-            PopulatePlanes();
+            _pendingSections.Add(("Structure", PopulateStructure));
+            _pendingSections.Add(("Atoms", PopulateAtoms));
+            _pendingSections.Add(("Bonds", PopulateBonds));
+            _pendingSections.Add(("Diagram", PopulateDiagram));
+            _pendingSections.Add(("SMILES", PopulateSmiles));
+            _pendingSections.Add(("Contacts", PopulateContacts));
+            _pendingSections.Add(("H-Bonds", PopulateHBonds));
+            _pendingSections.Add(("H-Bond Topology", PopulateHBondTopology));
+            _pendingSections.Add(("Symmetry", PopulateSymmetry));
+            _pendingSections.Add(("Distances", PopulateMeasurements));
+            _pendingSections.Add(("Planes", PopulatePlanes));
         }
 
- /// <summary>
- /// Populates the "Structure" section with basic information,
- /// unit cell, chemical metadata, refinement statistics, reflection
- /// statistics, experiment details, and publication metadata.
- /// </summary>
+        /// <summary>Builds the section if it is still pending for the current molecule.</summary>
+        private void EnsureSection(string name)
+        {
+            int k = _pendingSections.FindIndex(p => p.Name == name);
+            if (k < 0) return;
+
+            var populate = _pendingSections[k].Populate;
+            _pendingSections.RemoveAt(k);
+            try
+            {
+                populate();
+            }
+            catch (Exception ex)
+            {
+                // one failing section no longer prevents the others from being shown
+                System.Diagnostics.Debug.WriteLine($"[StructureInfo] Section '{name}' failed: {ex}");
+                var err = new Section("Message");
+                err.Add("Could not build this section: " + ex.Message);
+                _sections[name] = err;
+            }
+        }
+
+        /// <summary>Builds every pending section (before exporting all sections).</summary>
+        private void EnsureAllSections()
+        {
+            while (_pendingSections.Count > 0)
+                EnsureSection(_pendingSections[0].Name);
+        }
+
+        /// <summary>
+        /// Populates the "Structure" section with basic information,
+        /// unit cell, chemical metadata, refinement statistics, reflection
+        /// statistics, experiment details, and publication metadata.
+        /// </summary>
         private void PopulateStructure()
         {
             var s = new Section("Property", "Value");
 
- // ═══════════════════════════════════════════════════════════
- // IDENTIFICATION
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // IDENTIFICATION
+            // ═══════════════════════════════════════════════════════════
             s.Add("Identifier", _currentStructureId ?? "");
             s.Add("Literature Reference", string.IsNullOrEmpty(_molecule.JournalReference)
                                             ? "Unknown" : _molecule.JournalReference);
@@ -633,16 +674,16 @@ namespace Tal.Forms
             s.Add("Audit Creation Date", _molecule.AuditCreationDate ?? "");
             s.Add("Audit Creation Method", _molecule.AuditCreationMethod ?? "");
 
- // ═══════════════════════════════════════════════════════════
- // CHEMICAL
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // CHEMICAL
+            // ═══════════════════════════════════════════════════════════
             s.Add("Formula", GetFormula(_molecule));
             s.Add("Compound Name", _molecule.Name ?? "");
             s.Add("Space Group", FormatSpaceGroup(_molecule));
 
- // ═══════════════════════════════════════════════════════════
- // UNIT CELL
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // UNIT CELL
+            // ═══════════════════════════════════════════════════════════
             s.Add("a (Å)", FormatWithError(_molecule.a, _molecule.a_e));
             s.Add("b (Å)", FormatWithError(_molecule.b, _molecule.b_e));
             s.Add("c (Å)", FormatWithError(_molecule.c, _molecule.c_e));
@@ -654,9 +695,9 @@ namespace Tal.Forms
             s.Add("Disorder", "");
             s.Add("Polymorph", "");
 
- // ═══════════════════════════════════════════════════════════
- // REFINEMENT STATISTICS
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // REFINEMENT STATISTICS
+            // ═══════════════════════════════════════════════════════════
             if (_molecule.R1_Observed > 0)
                 s.Add("R1 (F > 4σ)", _molecule.R1_Observed.ToString("F4"));
             if (_molecule.R1_All > 0)
@@ -690,9 +731,9 @@ namespace Tal.Forms
             if (!string.IsNullOrEmpty(_molecule.WeightingScheme))
                 s.Add("Weighting scheme", _molecule.WeightingScheme);
 
- // ═══════════════════════════════════════════════════════════
- // REFLECTION STATISTICS
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // REFLECTION STATISTICS
+            // ═══════════════════════════════════════════════════════════
             if (_molecule.ReflnsTotal > 0)
                 s.Add("Reflections total", _molecule.ReflnsTotal.ToString());
             if (_molecule.ReflnsObserved > 0)
@@ -709,9 +750,9 @@ namespace Tal.Forms
             if (_molecule.ThetaMax > 0)
                 s.Add("θ_max (°)", _molecule.ThetaMax.ToString("F2"));
 
- // ═══════════════════════════════════════════════════════════
- // EXPERIMENT
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // EXPERIMENT
+            // ═══════════════════════════════════════════════════════════
             if (_molecule.F000 > 0)
                 s.Add("F(000)", _molecule.F000.ToString("F1"));
 
@@ -789,10 +830,10 @@ namespace Tal.Forms
             _sections["Atoms"] = s;
         }
 
- /// <summary>
- /// Populates the "Bonds" section from the covalent bond graph.
- /// Includes an Error column with crystallographic error estimate.
- /// </summary>
+        /// <summary>
+        /// Populates the "Bonds" section from the covalent bond graph.
+        /// Includes an Error column with crystallographic error estimate.
+        /// </summary>
 
         /// <summary>
         /// Chemical-diagram style table: covalent bonds with estimated bond
@@ -1243,10 +1284,10 @@ namespace Tal.Forms
             _sections["Symmetry"] = s;
         }
 
- /// <summary>
- /// Populates the "Distances" section from Measure measurements.
- /// Includes an Error column with crystallographic error estimate.
- /// </summary>
+        /// <summary>
+        /// Populates the "Distances" section from Measure measurements.
+        /// Includes an Error column with crystallographic error estimate.
+        /// </summary>
         private void PopulateMeasurements()
         {
             var dist = new Section("#", "Atom 1", "Atom 2", "Distance (Å)", "Error");
@@ -1448,6 +1489,7 @@ namespace Tal.Forms
             }
             else
             {
+                EnsureAllSections();
                 foreach (var kvp in _sections)
                     writeSection(kvp.Value, kvp.Key);
             }
@@ -1472,6 +1514,8 @@ namespace Tal.Forms
         /// </summary>
         private void ExportAllSectionsExcelXml(string filePath)
         {
+            EnsureAllSections();
+
             var sb = new StringBuilder();
             sb.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
             sb.AppendLine("<?mso-application progid=\"Excel.Sheet\"?>");
@@ -1635,10 +1679,10 @@ namespace Tal.Forms
 
         #region Angles — All from bonds
 
- /// <summary>
- /// Populates the "Angles" section with all possible A-B-C angles
- /// derived from the covalent bond graph. Includes an Error column.
- /// </summary>
+        /// <summary>
+        /// Populates the "Angles" section with all possible A-B-C angles
+        /// derived from the covalent bond graph. Includes an Error column.
+        /// </summary>
         private void PopulateAngles()
         {
             var s = new Section("#", "Atom 1", "Atom 2", "Atom 3", "Angle (°)", "Error");
@@ -1717,10 +1761,10 @@ namespace Tal.Forms
 
         #region Torsions — All from bonds
 
- /// <summary>
- /// Populates the "Torsions" section with all possible A-B-C-D torsions
- /// derived from the covalent bond graph. Includes an Error column.
- /// </summary>
+        /// <summary>
+        /// Populates the "Torsions" section with all possible A-B-C-D torsions
+        /// derived from the covalent bond graph. Includes an Error column.
+        /// </summary>
         private void PopulateTorsions()
         {
             var s = new Section("#", "Atom 1", "Atom 2", "Atom 3", "Atom 4", "Torsion (°)", "Error");
@@ -1820,9 +1864,9 @@ namespace Tal.Forms
 
         #region Geometry Helpers
 
- /// <summary>
- /// Calculates the dihedral (torsion) angle A-B-C-D in radians.
- /// </summary>
+        /// <summary>
+        /// Calculates the dihedral (torsion) angle A-B-C-D in radians.
+        /// </summary>
         private double CalculateTorsionAngle(Vector3 v1, Vector3 v2, Vector3 v3, Vector3 v4)
         {
             Vector3 a = v1 - v2;
@@ -2165,22 +2209,7 @@ namespace Tal.Forms
         }
 
         private string GetElementSymbol(int atomicNumber)
-        {
-            switch (atomicNumber)
-            {
-                case 1: return "H";
-                case 6: return "C";
-                case 7: return "N";
-                case 8: return "O";
-                case 9: return "F";
-                case 15: return "P";
-                case 16: return "S";
-                case 17: return "Cl";
-                case 35: return "Br";
-                case 53: return "I";
-                default: return $"X{atomicNumber}";
-            }
-        }
+            => ElementTable.GetSymbol(atomicNumber, $"X{atomicNumber}");
 
         private string FormatSpaceGroup(Molecule molecule)
         {

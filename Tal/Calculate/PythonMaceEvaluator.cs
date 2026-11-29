@@ -75,7 +75,7 @@ namespace Tal.Calculate
             {
                 if (n == k) return k;
             }
-            warning = $"Nieznany model '{name}' — znormalizowano do '{MaceCrystalAnalyzer.DefaultModel}'";
+            warning = $"Unknown model '{name}' — normalized to '{MaceCrystalAnalyzer.DefaultModel}'";
             return MaceCrystalAnalyzer.DefaultModel;
         }
 
@@ -105,7 +105,7 @@ namespace Tal.Calculate
                 Debug.WriteLine("[C#] " + normWarn);
 
             // Contract: send NAME only — worker builds mace_{model}.pt
-            Debug.WriteLine($"[C#] wysyłam do workera: model={model}");
+            Debug.WriteLine($"[C#] sending to worker: model={model}");
 
             int n = atomicNumbers.Length;
             int e = edgesSrc.Length;
@@ -179,11 +179,11 @@ namespace Tal.Calculate
 
             // 2) fallback?
             if (fallbackUsed)
-                Debug.WriteLine($"[C#] UWAGA: {warning}");
+                Debug.WriteLine($"[C#] WARNING: {warning}");
 
             // 3) metadata log
             Debug.WriteLine(
-                $"[C#] użyto: requested={modelRequested} used={modelUsed} " +
+                $"[C#] used: requested={modelRequested} used={modelUsed} " +
                 $"params={modelParams} file={modelFile} fallback={fallbackUsed}");
 
             string device = root.TryGetProperty("device", out var d) ? d.GetString() ?? "unknown" : "unknown";
@@ -261,24 +261,34 @@ namespace Tal.Calculate
             proc.ErrorDataReceived += (_, args) =>
             {
                 if (!string.IsNullOrEmpty(args.Data))
-                    stderr.AppendLine(args.Data);
+                    lock (stderr) stderr.AppendLine(args.Data);
             };
 
             if (!proc.Start())
                 throw new InvalidOperationException($"Failed to start {ExeFileName}.");
 
             proc.BeginErrorReadLine();
+
+            // Read stdout asynchronously. A synchronous ReadToEnd() here blocked until the worker
+            // closed its stdout, so the 10-minute timeout below could never fire for a hung worker.
+            var stdoutTask = proc.StandardOutput.ReadToEndAsync();
+
             proc.StandardInput.Write(json);
             proc.StandardInput.Close();
 
-            string stdout = proc.StandardOutput.ReadToEnd();
             if (!proc.WaitForExit(600_000))
             {
                 try { proc.Kill(entireProcessTree: true); } catch { /* ignore */ }
                 throw new TimeoutException($"{ExeFileName} did not finish within 10 minutes.");
             }
 
-            string stderrText = stderr.ToString();
+            // The parameterless overload also waits until the redirected streams (async stderr
+            // handler) have been drained; the timed overload alone does not guarantee that.
+            proc.WaitForExit();
+            string stdout = stdoutTask.GetAwaiter().GetResult();
+
+            string stderrText;
+            lock (stderr) stderrText = stderr.ToString();
 
             // ExitCode != 0 may still have JSON error on stdout — parse in Evaluate
             if (proc.ExitCode != 0 && string.IsNullOrWhiteSpace(stdout))

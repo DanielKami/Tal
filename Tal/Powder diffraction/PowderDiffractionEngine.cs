@@ -262,11 +262,6 @@ namespace Tal.Core.PowderDiffraction
             return lorentz * polarization;
         }
 
-        public void ApplyCorrections(List<DiffractionPeak> peaks)
-        {
-            // Placeholder for additional corrections (e.g. preferred orientation).
-        }
-
         #endregion
     }
 }

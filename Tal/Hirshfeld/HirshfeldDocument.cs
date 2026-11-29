@@ -36,6 +36,7 @@ namespace Tal.Hirshfeld
         private Texture2D _pixelTexture;
 
         private System.Windows.Forms.Timer _timer;
+        private readonly FrameGate _frameGate = new FrameGate();
         private bool _deviceReady = false;
         private bool _disposed = false;
 
@@ -91,6 +92,10 @@ namespace Tal.Hirshfeld
         private Molecule _molecule;
         private int _targetMolId = 0;
 
+        // Target molecule of the surface the current view was set up for (-1: none). A new surface of the
+        // same molecule keeps the orientation the user chose — also while it was being calculated.
+        private int _viewMolId = -1;
+
         private float _sceneScale = 1.0f;
         private float _zoomFactor = 1.0f;
 
@@ -104,23 +109,23 @@ namespace Tal.Hirshfeld
         private HirshfeldPropertyMode _propertyMode = HirshfeldPropertyMode.DNorm;
         private bool _dirtyVertexColors = true;
 
- // ⭐ Pre-blur REMOVED — always disabled (blur = 0).
- // Fields _blurLevel i BLUR_MAX removed.
+        // ⭐ Pre-blur REMOVED — always disabled (blur = 0).
+        // Fields _blurLevel i BLUR_MAX removed.
 
- // ⭐ d_norm scale — steruje Flags.HirshfeldDNormScale
+        // ⭐ d_norm scale — controls Flags.HirshfeldDNormScale
         private float _dNormScaleFactor = 1.0f;
         private const float DNORM_SCALE_MIN = 0.2f;
         private const float DNORM_SCALE_MAX = 3.0f;
 
- // ⭐ White band REMOVED — always 0. Pole _whiteBandFactor removed.
+        // ⭐ White band REMOVED — always 0. Pole _whiteBandFactor removed.
 
- // ⭐ Used by DE/DI palety
+        // ⭐ Used by the DE/DI palettes
         private float _thresholdGamma = 0.55f;
 
         private CancellationTokenSource _cts;
         private bool _isGenerating = false;
 
- // ⭐ Advanced panel — stan
+        // ⭐ Advanced panel — stan
         private bool _advancedVisible = false;
 
         private HirshfeldFingerprintWindow _fingerprintWindow;
@@ -151,6 +156,66 @@ namespace Tal.Hirshfeld
 
         #endregion
 
+        #region d_norm definition
+
+        /// <summary>
+        /// Adds the "d_norm definition" selector below the d_norm scale slider: soft-min over the
+        /// 8 nearest atoms on each side (smooth, default) or the nearest atoms only (CrystalExplorer).
+        /// Both are computed with the surface, so switching only recolours it.
+        /// </summary>
+        private void CreateDNormModeSelector()
+        {
+            var title = new System.Windows.Forms.Label
+            {
+                AutoSize = false,
+                Font = new System.Drawing.Font("Segoe UI", 8.5F),
+                Margin = new System.Windows.Forms.Padding(3, 4, 3, 0),
+                Name = "_lblDNormModeTitle",
+                Size = new System.Drawing.Size(260, 15),
+                Text = "d_norm definition:"
+            };
+
+            var cmb = new System.Windows.Forms.ComboBox
+            {
+                DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList,
+                Font = new System.Drawing.Font("Segoe UI", 8.5F),
+                FormattingEnabled = true,
+                Margin = new System.Windows.Forms.Padding(3, 0, 3, 6),
+                Name = "_cmbDNormMode",
+                Size = new System.Drawing.Size(260, 21)
+            };
+            cmb.Items.AddRange(new object[]
+            {
+                "Soft-min, 8 nearest atoms (current, default)",
+                "Nearest atoms (CrystalExplorer)"
+            });
+            cmb.SelectedIndex = Flags.Instance.HirshfeldDNormMode == 1 ? 1 : 0;
+
+            int at = _controls.Controls.GetChildIndex(_trackDNormScale) + 1;
+            _controls.Controls.Add(title);
+            _controls.Controls.SetChildIndex(title, at);
+            _controls.Controls.Add(cmb);
+            _controls.Controls.SetChildIndex(cmb, at + 1);
+
+            var tip = new System.Windows.Forms.ToolTip();
+            Disposed += (s, e) => tip.Dispose();
+            tip.SetToolTip(cmb,
+                "Soft-min: exponentially weighted mean of (d − r_vdW)/r_vdW over the 8 nearest atoms on each side — smooth, no steps.\n" +
+                "Nearest atoms: (d_i − r_i)/r_i + (d_e − r_e)/r_e for the nearest inner and outer atom, as in CrystalExplorer.");
+
+            cmb.SelectedIndexChanged += (s, e) =>
+            {
+                int mode = cmb.SelectedIndex == 1 ? 1 : 0;
+                if (Flags.Instance.HirshfeldDNormMode == mode) return;
+                Flags.Instance.HirshfeldDNormMode = mode;
+
+                if (_surface != null && _surface.SelectDNorm(mode))
+                    _dirtyVertexColors = true;
+            };
+        }
+
+        #endregion
+
         #region Constructor
 
         public HirshfeldDocument(string title = "Hirshfeld Surface")
@@ -171,7 +236,7 @@ namespace Tal.Hirshfeld
                 if (_lblTransparencyValue != null && _trackTransparency != null)
                     _lblTransparencyValue.Text = $"{_trackTransparency.Value} / 255";
 
- // ── d_norm scale ──
+                // ── d_norm scale ──
                 if (_lblDNormScaleValue != null && _trackDNormScale != null)
                 {
                     float v = Math.Clamp(Flags.Instance.HirshfeldDNormScale,
@@ -223,7 +288,7 @@ namespace Tal.Hirshfeld
                 }
             };
 
- // ⭐ d_norm scale
+            // ⭐ d_norm scale
             _trackDNormScale.Scroll += (s, e) =>
             {
                 float t = _trackDNormScale.Value / 100f;
@@ -236,20 +301,40 @@ namespace Tal.Hirshfeld
                 _dirtyVertexColors = true;
             };
 
- // ⭐ White band REMOVED — _trackWhiteBand no longer exists
+            // ⭐ White band REMOVED — _trackWhiteBand no longer exists
 
- // ⭐ Advanced panel
+            CreateDNormModeSelector();
+
+            // ⭐ Advanced settings: the density settings (model, voxel size, sigma multiplier, iso level,
+            // grid margin, density mode — defaults: spherical, 0.10 Å, 1.00, 0.50, 3.0 Å, STO) and the
+            // STO table panel are hidden until "Advanced settings" is ticked (since 3.7.6).
+            var advancedControls = new System.Windows.Forms.Control[]
+            {
+                _lblDensityModelTitle, _cmbDensityModel,
+                _lblVoxelSizeTitle, _numVoxelSize,
+                _lblSigmaMultTitle, _numSigmaMult,
+                _lblIsoLevelTitle, _numIsoLevel,
+                _lblMarginTitle, _numMargin,
+                _lblDensityModeTitle, _cmbDensityMode,
+                _pnlAdvanced
+            };
+            foreach (var c in advancedControls)
+                c.Visible = _advancedVisible;
+
             _chkAdvanced.CheckedChanged += (s, e) =>
             {
                 _advancedVisible = _chkAdvanced.Checked;
-                _pnlAdvanced.Visible = _advancedVisible;
+                _controls.SuspendLayout();
+                foreach (var c in advancedControls)
+                    c.Visible = _advancedVisible;
+                _controls.ResumeLayout(true);
 
- // ⭐ Refresh system FlowLayoutPanel
-                _controls.PerformLayout();
-                _controls.ScrollControlIntoView(_pnlAdvanced);
+                // ⭐ Refresh system FlowLayoutPanel
+                if (_advancedVisible)
+                    _controls.ScrollControlIntoView(_pnlAdvanced);
             };
 
- // Wczytaj current values STO do kontrolek Advanced
+            // Load the current STO values into the Advanced controls
             _numAdvStep.Value = Math.Clamp(
                 (decimal)StoDensityLut.DefaultStep,
                 _numAdvStep.Minimum, _numAdvStep.Maximum);
@@ -297,19 +382,25 @@ namespace Tal.Hirshfeld
             };
 
             _timer = new System.Windows.Forms.Timer { Interval = 33 };
-            _timer.Tick += (s, e) => RenderFrame();
+            _timer.Tick += (s, e) =>
+            {
+                // idle frame skipping (see FrameGate): no full redraw every 33 ms when nothing changed
+                if (!_frameGate.NeedsFrame(_panel, _camera)) return;
+                RenderFrame();
+                _frameGate.FrameDone(_panel, _camera);
+            };
             _timer.Start();
 
             Disposed += (s, e) => CleanupAll();
         }
 
- /// <summary>
- /// ⭐ Ensures controls have sensible default values
- /// (in case the designer did not set them).
- /// </summary>
+        /// <summary>
+        /// ⭐ Ensures controls have sensible default values
+        /// (in case the designer did not set them).
+        /// </summary>
         private void EnsureDefaults()
         {
- // ComboBox: Density model
+            // ComboBox: Density model
             if (_cmbDensityModel != null
                 && _cmbDensityModel.SelectedIndex < 0
                 && _cmbDensityModel.Items.Count > 0)
@@ -317,7 +408,7 @@ namespace Tal.Hirshfeld
                 _cmbDensityModel.SelectedIndex = 0;
             }
 
- // ComboBox: Density mode
+            // ComboBox: Density mode
             if (_cmbDensityMode != null
                 && _cmbDensityMode.SelectedIndex < 0
                 && _cmbDensityMode.Items.Count > 0)
@@ -325,7 +416,7 @@ namespace Tal.Hirshfeld
                 _cmbDensityMode.SelectedIndex = 0;
             }
 
- // ComboBox: Property mode
+            // ComboBox: Property mode
             if (_cmbPropertyMode != null
                 && _cmbPropertyMode.SelectedIndex < 0
                 && _cmbPropertyMode.Items.Count > 0)
@@ -333,20 +424,20 @@ namespace Tal.Hirshfeld
                 _cmbPropertyMode.SelectedIndex = 1;
             }
 
- // Numeric: Voxel size
+            // Numeric: Voxel size
             if (_numVoxelSize != null && _numVoxelSize.Value < 0.01m)
                 _numVoxelSize.Value = 0.10m;
 
- // Numeric: Grid margin
+            // Numeric: Grid margin
             if (_numMargin != null && _numMargin.Value < 1.0m)
                 _numMargin.Value = 3.0m;
 
- // Numeric: Iso level
+            // Numeric: Iso level
             if (_numIsoLevel != null
                 && (_numIsoLevel.Value < 0.30m || _numIsoLevel.Value > 0.70m))
                 _numIsoLevel.Value = 0.50m;
 
- // Numeric: Sigma multiplier
+            // Numeric: Sigma multiplier
             if (_numSigmaMult != null
                 && (_numSigmaMult.Value < 0.8m || _numSigmaMult.Value > 2.0m))
                 _numSigmaMult.Value = 1.00m;
@@ -468,22 +559,22 @@ namespace Tal.Hirshfeld
 
         #region Advanced panel — Rebuild LUT
 
- /// <summary>
- /// ⭐ Zapisuje values z Advanced panel do StoDensityLut,
- /// clears cache LUT, przebudowuje LUT i regenerates surface.
- /// </summary>
+        /// <summary>
+        /// ⭐ Saves the values from the Advanced panel to StoDensityLut,
+        /// clears the LUT cache, rebuilds the LUT and regenerates the surface.
+        /// </summary>
         private async Task RebuildLutAndRegenerateAsync()
         {
             if (_isGenerating) return;
 
             try
             {
- // ── Wczytaj values ──
+                // ── Load values ──
                 float newStep = (float)_numAdvStep.Value;
                 float newExpCutoff = (float)_numAdvExpCutoff.Value;
                 float newMaxRMax = (float)_numAdvMaxRMax.Value;
 
- // ── Sanity ──
+                // ── Sanity ──
                 if (newStep < 0.005f) newStep = 0.005f;
                 if (newStep > 0.10f) newStep = 0.10f;
                 if (newExpCutoff < 5f) newExpCutoff = 5f;
@@ -491,19 +582,19 @@ namespace Tal.Hirshfeld
                 if (newMaxRMax < 5f) newMaxRMax = 5f;
                 if (newMaxRMax > 50f) newMaxRMax = 50f;
 
- // ── Save do StoDensityLut ──
+                // ── Save do StoDensityLut ──
                 StoDensityLut.DefaultStep = newStep;
                 StoDensityLut.ExpCutoff = newExpCutoff;
                 StoDensityLut.MaxRMax = newMaxRMax;
 
-                LogInfo($"[Hirshfeld.Advanced] Nowe parametry STO: " +
+                LogInfo($"[Hirshfeld.Advanced] New STO parameters: " +
                         $"step={newStep:F3}, expCutoff={newExpCutoff:F1}, " +
                         $"maxRMax={newMaxRMax:F1}");
 
- // ── Clear cache LUT ──
+                // ── Clear cache LUT ──
                 StoDatabase.ClearLutCache();
 
- // ── Rebuild LUT for common symbols ──
+                // ── Rebuild LUT for common symbols ──
                 var commonSymbols = new[]
                 {
                     "H", "C", "N", "O", "F", "P", "S", "CL", "BR", "I"
@@ -517,7 +608,7 @@ namespace Tal.Hirshfeld
                 LogSuccess($"[Hirshfeld.Advanced] ✓ Prebuilt {builtCount} LUT tables " +
                            $"in {sw.ElapsedMilliseconds} ms");
 
- // ── Regenerate surface ──
+                // ── Regenerate surface ──
                 await GenerateAsync();
             }
             catch (Exception ex)
@@ -669,9 +760,9 @@ namespace Tal.Hirshfeld
             }
 
             sb.AppendLine("💡 Interpretation:");
-            sb.AppendLine("  • Atomy poza R_grid + 5σ_max są kandydatami do odrzucenia.");
-            sb.AppendLine("  • Bezpieczne odrzucenie: d > R_target + 5 Å.");
-            sb.AppendLine("  • Agresywne odrzucenie: d > R_target + 4 Å (ryzyko artefaktów).");
+            sb.AppendLine("  • Atoms beyond R_grid + 5σ_max are candidates for rejection.");
+            sb.AppendLine("  • Safe rejection: d > R_target + 5 Å.");
+            sb.AppendLine("  • Aggressive rejection: d > R_target + 4 Å (risk of artefacts).");
             sb.AppendLine();
             sb.AppendLine("════════════════════════════════════════════");
 
@@ -933,10 +1024,10 @@ namespace Tal.Hirshfeld
 
             try
             {
- // ⭐ Hirshfeld always normalisee H
+                // ⭐ Hirshfeld always normalises H
                 NormalizeHydrogensForHirshfeldSilently();
 
- // ⭐ STO database
+                // ⭐ STO database
                 MainForm.EnsureStoDatabaseLoaded();
 
                 _cts = new CancellationTokenSource();
@@ -947,11 +1038,11 @@ namespace Tal.Hirshfeld
                 bool useAnisotropic = _cmbDensityModel.SelectedIndex == 1;
                 bool useSto = _cmbDensityMode != null && _cmbDensityMode.SelectedIndex == 0;
 
- // ⭐ Pre-blur REMOVED — always 0
+                // ⭐ Pre-blur REMOVED — always 0
                 float blurSigma = 0f;
                 int blurIterations = 0;
 
- // ⭐ White band REMOVED — always 0
+                // ⭐ White band REMOVED — always 0
                 Flags.Instance.HirshfeldDNormWhiteBand = 0f;
 
                 var list = HirshfeldTargetSelector.EnumerateMolecules(_molecule);
@@ -994,8 +1085,13 @@ namespace Tal.Hirshfeld
                     }
                 });
                 float margin = (float)_numMargin.Value;
+                var token = _cts.Token;
 
-                bool ok = await detector.GenerateAsync(
+                // The whole pipeline runs on the thread pool. Inside GenerateAsync only the density
+                // fill and blur were wrapped in Task.Run; scene build, w(r), Marching Cubes and the
+                // d_e/d_i/d_norm mapping used to continue on the UI thread and froze the window.
+                // progressAdapter already marshals to the UI with BeginInvoke.
+                bool ok = await Task.Run(() => detector.GenerateAsync(
                     targetMolId: molId,
                     voxelSize: voxelSize,
                     sigmaMultiplier: sigmaMult,
@@ -1007,13 +1103,16 @@ namespace Tal.Hirshfeld
                     neighborCutoff: HirshfeldParameters.CUT_OFF,
                     useSto: useSto,
                     progress: progressAdapter,
-                    ct: _cts.Token);
+                    ct: token), token);
 
                 if (!ok)
                 {
                     _lblStatus.Text = "Generation failed or cancelled.";
                     return;
                 }
+
+                // same target molecule as the surface on screen: keep the user's orientation
+                bool keepView = _surface != null && _viewMolId == molId;
 
                 _surface = detector.Surface;
 
@@ -1034,12 +1133,15 @@ namespace Tal.Hirshfeld
                 RebuildAxesBuffer();
                 RebuildCellBuffer();
 
-                ResetView();
+                if (keepView)
+                    _sortDirty = true;
+                else
+                    ResetView();
+                _viewMolId = molId;
 
                 Text = $"Hirshfeld: {_molecule.Name} / molecule #{molId}";
 
                 Flags.Instance.VisualRevision++;
-                Flags.Instance.MarkDirty();
 
                 _progressBar.Value = 100;
                 _lblStatus.Text = $"Done. {_surface.VertexCount} verts, " +
@@ -1079,6 +1181,7 @@ namespace Tal.Hirshfeld
             finally
             {
                 _isGenerating = false;
+                _frameGate.Invalidate();
                 _btnGenerate.Enabled = true;
                 _btnClear.Enabled = true;
                 _cts?.Dispose();
@@ -1092,6 +1195,7 @@ namespace Tal.Hirshfeld
                 HirshfeldSmoothing.ClearCache(_surface);
 
             _surface = null;
+            _viewMolId = -1;
 
             _vertexBins = null;
             _highlightedBin = (-1, -1);
@@ -1186,10 +1290,9 @@ namespace Tal.Hirshfeld
 
                     var c = ResolveVertexColor(i);
 
-                    sw.WriteLine(
-                        $"{v.X:F6} {v.Y:F6} {v.Z:F6} " +
-                        $"{n.X:F6} {n.Y:F6} {n.Z:F6} " +
-                        $"{c.R} {c.G} {c.B}");
+                    // PLY needs '.' as decimal separator regardless of the Windows locale
+                    sw.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                        $"{v.X:F6} {v.Y:F6} {v.Z:F6} {n.X:F6} {n.Y:F6} {n.Z:F6} {c.R} {c.G} {c.B}"));
                 }
 
                 for (int i = 0; i < _surface.Indices.Count; i += 3)
@@ -1514,7 +1617,10 @@ namespace Tal.Hirshfeld
                 _bigBall = RuntimeIcosphere.Create(_device, subdivisionLevel: 5,
                                                     radius: RuntimeIcosphere.BASE_RADIUS);
 
-                _smallRod = LoadModelFromContent("rod");
+                // Same runtime cylinder as the main view (GameWindow: RuntimeCylinder, 24 segments,
+                // radius RuntimeIcosphere.BASE_RADIUS). Until 3.7.6 the Content "rod" model was loaded
+                // here — it is thicker, so the bonds looked heavier than in the main window.
+                _smallRod = RuntimeCylinder.Create(_device, segments: 24, capped: true);
 
                 if (_smallBall != null)
                 {
@@ -1943,7 +2049,7 @@ namespace Tal.Hirshfeld
             byte a = _alphaValue;
             byte r, g, b;
 
- // ═══ 1) Highlight binu ═══
+            // ═══ 1) Bin highlight ═══
             if (_highlightedBin.binDe >= 0 && _vertexBins != null
                 && vertexIndex < _vertexBins.Length
                 && _vertexBins[vertexIndex].binDe == _highlightedBin.binDe
@@ -1952,7 +2058,7 @@ namespace Tal.Hirshfeld
                 return new Color((byte)255, (byte)255, (byte)0, a);
             }
 
- // ═══ 2) Gray-out outside filtrem ═══
+            // ═══ 2) Gray-out outside filtrem ═══
             if (_activeContactFilter != null
                 && _contactTypes != null
                 && vertexIndex < _contactTypes.Length)
@@ -1969,7 +2075,7 @@ namespace Tal.Hirshfeld
                 }
             }
 
- // ═══ 3) Mapowanie property ═══
+            // ═══ 3) Property mapping ═══
             switch (_propertyMode)
             {
                 case HirshfeldPropertyMode.BaseColor:
@@ -2358,7 +2464,10 @@ namespace Tal.Hirshfeld
             _device.BlendState = BlendState.Opaque;
             _device.RasterizerState = RasterizerState.CullCounterClockwise;
 
-            int presentation = Flags.Instance.Presentation;
+            // As in the main view (Draw.DrawSingleAtom / OrderAtoms3D): the style of each atom
+            // (atom.style — it can differ per atom) and no hydrogens while "Show Hydrogens" is off.
+            // Until 3.7.6 the global Flags.Presentation was used for all atoms and style 4 drew no sticks.
+            bool showH = Flags.Instance.ShowHydrogens;
 
             for (int i = 0; i < atomCount; i++)
             {
@@ -2367,6 +2476,7 @@ namespace Tal.Hirshfeld
 
                 var atom = _molecule.atom[atomIdx];
                 if (!atom.show) continue;
+                if (!showH && atom.AtomicNumber == 1) continue;
 
                 Vector3 pos = atom.Coordinate;
                 Vector3 color = GetAtomColorVec(atom);
@@ -2377,7 +2487,7 @@ namespace Tal.Hirshfeld
                 if (_atomEffect.DirectionalLight1.Enabled)
                     _atomEffect.DirectionalLight1.DiffuseColor = color * Flags.Instance.Light2DiffuseColor;
 
-                switch (presentation)
+                switch (atom.style)
                 {
                     case 0:
                         DrawAtomCPK(atom, pos, scaleRotate);
@@ -2388,6 +2498,7 @@ namespace Tal.Hirshfeld
                         break;
 
                     case 2:
+                    case 4:
                         DrawAtomSticks(atomIdx, scaleRotate);
                         DrawAtomBalls(atom, pos, scaleRotate);
                         break;
@@ -2491,9 +2602,21 @@ namespace Tal.Hirshfeld
 
             float stickRadius = Flags.Instance.StickRadius;
             float stickFactor = Flags.Instance.StickRadiusFactor;
+            bool showH = Flags.Instance.ShowHydrogens;
 
             for (int j = 0; j < bondCount; j++)
             {
+                // as in the main view: no half-bond towards a hidden atom or a hidden hydrogen
+                if (atom.BondedAtom != null && j < atom.BondedAtom.Length)
+                {
+                    int partner = atom.BondedAtom[j];
+                    if (partner >= 0 && partner < _molecule.NumberOfAtoms)
+                    {
+                        if (!_molecule.atom[partner].show) continue;
+                        if (!showH && _molecule.atom[partner].AtomicNumber == 1) continue;
+                    }
+                }
+
                 float distance = atom.Distance[j];
                 if (distance <= 0) continue;
 
@@ -2677,7 +2800,10 @@ namespace Tal.Hirshfeld
         {
             if (_disposed || !_deviceReady || _device == null || _device.IsDisposed) return;
             if (_panel == null || !_panel.IsHandleCreated || !_panel.Visible) return;
-            if (_isGenerating) return;
+            // Since 3.7.6 the view is also drawn while a surface is being generated: the calculation runs on
+            // the thread pool and builds a new HirshfeldSurface, while _surface (the previous one, or none)
+            // is replaced only on the UI thread when it is finished — so the molecule and the old surface
+            // can be rotated and zoomed meanwhile. (Until 3.7.6: "if (_isGenerating) return;".)
             try
             {
                 if (_panel.Width > 0 && _panel.Height > 0)

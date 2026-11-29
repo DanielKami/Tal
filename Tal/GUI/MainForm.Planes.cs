@@ -7,7 +7,7 @@
 // MainForm partial — crystal planes window and plane selection handling.
 
 using System.Collections.Generic;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 using Tal.Forms;
 
 namespace Tal
@@ -82,7 +82,7 @@ namespace Tal
 
 
         /// <summary>
-        /// Returns planes aktywnej molecule.
+        /// Returns the planes of the active molecule.
         /// </summary>
         public List<CrystalPlane> GetPlanes()
         {

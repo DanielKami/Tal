@@ -6,7 +6,7 @@
 //
 // Molecule overlay module: MoleculeOverlayWindow.
 
-// MoleculeOverlayWindow.cs - POPRAWIONY PLIK
+// MoleculeOverlayWindow.cs
 using Microsoft.Xna.Framework;
 using Tal.GUI;
 using Tal.Overlay;
@@ -22,30 +22,30 @@ namespace Tal.Forms
         private OverlayMoleculeData _selectedMolecule = null;
         private MainForm _mainForm;
 
- /// <summary>
- /// Public method to refresh the overlay view.
- /// </summary>
+        /// <summary>
+        /// Public method to refresh the overlay view.
+        /// </summary>
         public void RefreshOverlayViewPublic()
         {
             RefreshOverlayView();
         }
 
- /// <summary>
- /// Returns the overlay manager.
- /// </summary>
+        /// <summary>
+        /// Returns the overlay manager.
+        /// </summary>
         public OverlayManager GetOverlayManager()
         {
             return _overlayManager;
         }
 
- /// <summary>
- /// Public access to the overlay manager.
- /// </summary>
+        /// <summary>
+        /// Public access to the overlay manager.
+        /// </summary>
         public OverlayManager OverlayManager => _overlayManager;
 
- /// <summary>
- /// Public method to refresh the lists.
- /// </summary>
+        /// <summary>
+        /// Public method to refresh the lists.
+        /// </summary>
         public void RefreshListPublic()
         {
             UpdateMoleculeList();
@@ -56,7 +56,7 @@ namespace Tal.Forms
         {
             InitializeComponent();
 
- // ⭐ ZNAJDŹ MAINFORM
+            // ⭐ FIND MAINFORM
             _mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
 
             this.Text = "🧬 Overlay Manager";
@@ -72,13 +72,13 @@ namespace Tal.Forms
             _colorDialog = new ColorDialog();
             _colorDialog.FullOpen = true;
 
- // ⭐ SUBSCRIBE DO ZDARZEŃ MENEDŻERA
+            // ⭐ SUBSCRIBE TO THE MANAGER EVENTS
             _overlayManager.MoleculesChanged += OnMoleculesChanged;
 
- // ⭐ PODPISZ ZDARZENIA
+            // ⭐ SUBSCRIBE TO EVENTS
             this.btnAddMolecule.Click += BtnAddMolecule_Click;
             this.btnAddStructure.Click += BtnAddStructure_Click;
- //this.btnAddSelection.Click += BtnAddSelection_Click;
+            //this.btnAddSelection.Click += BtnAddSelection_Click;
             this.btnRemoveSelected.Click += BtnRemoveSelected_Click;
             this.btnClearAll.Click += BtnClearAll_Click;
             this.btnShowOverlay.Click += BtnShowOverlay_Click;
@@ -87,31 +87,31 @@ namespace Tal.Forms
             this.lstMolecules.SelectedIndexChanged += LstMolecules_SelectedIndexChanged;
             this.chkShowAll.CheckedChanged += ChkShowAll_CheckedChanged;
 
- // ⭐ RADIOBUTTONY TRANSFORMACJI - TYLKO DLA ISTNIEJĄCYCH
+            // ⭐ TRANSFORMATION RADIO BUTTONS — ONLY FOR EXISTING ONES
             this.rbTransformationNone.CheckedChanged += RbTransformation_CheckedChanged;
             this.rbTransformationMirror.CheckedChanged += RbTransformation_CheckedChanged;
 
- // ⭐ UKRYJ NIEUŻYWANE RADIOBUTTONY
+            // ⭐ HIDE UNUSED RADIO BUTTONS
 
 
- // ⭐ DOMYŚLNY KOLOR
+            // ⭐ DEFAULT COLOUR
             UpdateColorButton();
 
- // ⭐ STYL VS2022
+            // ⭐ VS2022 STYLE
             ApplyVS2022Style();
 
- // ⭐ AKTUALIZUJ LISTĘ NA START
+            // ⭐ UPDATE THE LIST AT START
             UpdateMoleculeList();
 
             UpdateStatus("Ready - select atoms and click 'Add Molecule' or load a structure");
 
- // ⭐⭐ SPRAWDŹ CZY OKNO OVERLAY VIEW JUŻ ISTNIEJE I MA NULL MANAGER ⭐⭐
+            // ⭐⭐ CHECK WHETHER THE OVERLAY VIEW WINDOW ALREADY EXISTS AND HAS A NULL MANAGER ⭐⭐
             FixExistingOverlayView();
         }
 
- /// <summary>
- /// ⭐ SPRAWDZA CZY ISTNIEJE OKNO OVERLAY VIEW I IF MA NULL MANAGER - USTAWIAMY GO
- /// </summary>
+        /// <summary>
+        /// ⭐ CHECKS WHETHER THE OVERLAY VIEW WINDOW EXISTS AND, IF ITS MANAGER IS NULL, SETS IT
+        /// </summary>
         private void FixExistingOverlayView()
         {
             foreach (var form in Application.OpenForms)
@@ -127,9 +127,9 @@ namespace Tal.Forms
             }
         }
 
- // ============================================================
- // ⭐ ZDARZENIA - PRZYCISKI
- // ============================================================
+        // ============================================================
+        // ⭐ EVENTS — BUTTONS
+        // ============================================================
 
         private void BtnAddMolecule_Click(object sender, EventArgs e)
         {
@@ -199,7 +199,7 @@ namespace Tal.Forms
                 return;
             }
 
- // ⭐ SPRAWDŹ CZY TO BAZOWA (ZABLOKUJ USUWANIE)
+            // ⭐ CHECK WHETHER IT IS THE BASE ONE (BLOCK REMOVAL)
             if (_overlayManager.IsBaseMolecule(_selectedMolecule.Id) && _overlayManager.OverlayMolecules.Count > 1)
             {
                 UpdateStatus("❌ Cannot remove BASE molecule");
@@ -232,7 +232,7 @@ namespace Tal.Forms
             var mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
             if (mainForm == null) return;
 
- // ⭐ ZNAJDŹ LUB UTWÓRZ OKNO OVERLAY VIEW
+            // ⭐ FIND OR CREATE THE OVERLAY VIEW WINDOW
             OverlayViewWindow overlayView = null;
             foreach (var form in Application.OpenForms)
             {
@@ -240,10 +240,10 @@ namespace Tal.Forms
                 {
                     overlayView = existing;
 
- // ⭐⭐ SPRAWDŹ CZY OKNO MA PRAWIDŁOWY MENEDŻER ⭐⭐
+                    // ⭐⭐ CHECK WHETHER THE WINDOW HAS A VALID MANAGER ⭐⭐
                     if (!overlayView.HasValidManager())
                     {
- // ⭐ USTAW MENEDŻERA Z TEGO OKNA
+                        // ⭐ SET THE MANAGER FROM THIS WINDOW
                         overlayView.SetOverlayManager(_overlayManager);
                         System.Diagnostics.Debug.WriteLine("[MoleculeOverlay] Set OverlayManager in existing OverlayViewWindow");
                     }
@@ -278,7 +278,7 @@ namespace Tal.Forms
                 _selectedColor = newColor;
                 UpdateColorButton();
 
- // ⭐ ZMIEŃ KOLOR - ZAWSZE MOŻNA (NAWET DLA BAZOWEJ)
+                // ⭐ CHANGE COLOUR — ALWAYS ALLOWED (EVEN FOR THE BASE ONE)
                 _overlayManager.SetMoleculeColor(_selectedMolecule.Id, newColor);
                 UpdateMoleculeList();
                 RefreshOverlayView();
@@ -325,9 +325,9 @@ namespace Tal.Forms
             UpdateStatus($"Centered molecule at origin");
         }
 
- // ============================================================
- // ⭐ ZDARZENIA - LISTA
- // ============================================================
+        // ============================================================
+        // ⭐ EVENTS — LIST
+        // ============================================================
 
         private void LstMolecules_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -342,7 +342,7 @@ namespace Tal.Forms
 
             if (_selectedMolecule != null)
             {
- // ⭐ AKTUALIZUJ KOLOR
+                // ⭐ UPDATE COLOUR
                 int r = (int)(_selectedMolecule.Color.X * 255);
                 int g = (int)(_selectedMolecule.Color.Y * 255);
                 int b = (int)(_selectedMolecule.Color.Z * 255);
@@ -352,7 +352,7 @@ namespace Tal.Forms
                 btnColor.BackColor = System.Drawing.Color.FromArgb(r, g, b);
                 _selectedColor = _selectedMolecule.Color;
 
- // ⭐ AKTUALIZUJ RADIOBUTTONY
+                // ⭐ AKTUALIZUJ RADIOBUTTONY
                 switch (_selectedMolecule.CurrentTransformation)
                 {
                     case TransformationMode.None:
@@ -366,7 +366,7 @@ namespace Tal.Forms
                         break;
                 }
 
- // ⭐ SPRAWDŹ CZY TO BAZOWA
+                // ⭐ CHECK WHETHER IT IS THE BASE ONE
                 bool isBase = _overlayManager.IsBaseMolecule(_selectedMolecule.Id);
                 bool hasMoreThanOne = _overlayManager.OverlayMolecules.Count > 1;
 
@@ -393,9 +393,9 @@ namespace Tal.Forms
             RefreshOverlayView();
         }
 
- // ============================================================
- // ⭐ ZDARZENIA - RADIOBUTTONY TRANSFORMACJI
- // ============================================================
+        // ============================================================
+        // ⭐ EVENTS — TRANSFORMATION RADIO BUTTONS
+        // ============================================================
 
         private void RbTransformation_CheckedChanged(object sender, EventArgs e)
         {
@@ -408,33 +408,33 @@ namespace Tal.Forms
                 return;
             }
 
- // ⭐ SPRAWDŹ CZY TO BAZOWA (ZABLOKUJ TRANSFORMACJE)
+            // ⭐ CHECK WHETHER IT IS THE BASE ONE (BLOCK TRANSFORMATIONS)
             if (_overlayManager.IsBaseMolecule(_selectedMolecule.Id) && _overlayManager.OverlayMolecules.Count > 1)
             {
                 UpdateStatus("❌ Cannot transform BASE molecule");
- // ⭐ PRZYWRÓĆ POPRZEDNI STAN RADIOBUTTONA
+                // ⭐ RESTORE THE PREVIOUS RADIO-BUTTON STATE
                 RestoreTransformationRadioButton();
                 return;
             }
 
             var mode = GetTransformationMode();
 
- // ⭐ DLA WSZYSTKICH TRANSFORMACJI UŻYJ TEJ SAMEJ METODY
+            // ⭐ USE THE SAME METHOD FOR ALL TRANSFORMATIONS
             _overlayManager.SetTransformationForMolecule(_selectedMolecule.Id, mode);
 
             UpdateStatus($"Transformation set to: {mode} for {_selectedMolecule.Name}");
 
- // ⭐ AUTOMATYCZNIE DOPASUJ
+            // ⭐ AUTOMATYCZNIE DOPASUJ
             AutoFitSelectedMolecule();
 
- // ⭐ ODSWIEŻ WIDOK
+            // ⭐ REFRESH THE VIEW
             RefreshOverlayView();
             UpdateMoleculeList();
         }
 
- /// <summary>
- /// Przywraca stan radiobuttona do currentj transformation molecule.
- /// </summary>
+        /// <summary>
+        /// Restores the radio-button state to the molecule's current transformation.
+        /// </summary>
         private void RestoreTransformationRadioButton()
         {
             if (_selectedMolecule == null) return;
@@ -453,9 +453,9 @@ namespace Tal.Forms
             }
         }
 
- /// <summary>
- /// Automatycznie dopasowuje wybraną molecule do bazy (3 selected atoms).
- /// </summary>
+        /// <summary>
+        /// Automatically fits the selected molecule onto the base one (3 selected atoms).
+        /// </summary>
 
         private void AutoFitSelectedMolecule()
         {
@@ -519,7 +519,7 @@ namespace Tal.Forms
                 LogToDebug($"✅ {_selectedMolecule.Name} fitted to base", System.Drawing.Color.Green);
                 UpdateStatus($"Fitted to base");
 
- // ⭐⭐⭐ AUTOMATYCZNIE CENTRUJ IF AUTO CENTRE JEST WŁĄCZONE ⭐⭐⭐
+                // ⭐⭐⭐ AUTOMATICALLY CENTRE IF AUTO CENTRE IS ON ⭐⭐⭐
                 if (IsAutoCentreEnabled())
                 {
                     LogToDebug("🎯 AutoCentre enabled - centering view", System.Drawing.Color.Yellow);
@@ -535,9 +535,9 @@ namespace Tal.Forms
             LogToDebug("🔍 AutoFitSelectedMolecule - END", System.Drawing.Color.Cyan);
         }
 
- /// <summary>
- /// Checks czy AutoCentre jest włączone w DisplayOptions.
- /// </summary>
+        /// <summary>
+        /// Checks whether AutoCentre is on in DisplayOptions.
+        /// </summary>
         private bool IsAutoCentreEnabled()
         {
             foreach (var form in Application.OpenForms)
@@ -550,9 +550,9 @@ namespace Tal.Forms
             return false;
         }
 
- /// <summary>
- /// Centruje widok w activem oknie 3D.
- /// </summary>
+        /// <summary>
+        /// Centres the view in the active 3D window.
+        /// </summary>
         private void CenterView()
         {
             var mainForm = Application.OpenForms.OfType<MainForm>().FirstOrDefault();
@@ -590,31 +590,31 @@ namespace Tal.Forms
             return TransformationMode.None;
         }
 
- // ============================================================
- // ⭐ ZDARZENIA - MENEDŻER
- // ============================================================
+        // ============================================================
+        // ⭐ EVENTS — MANAGER
+        // ============================================================
 
- // MoleculeOverlayWindow.cs - zaktualizuj metodę OnMoleculesChanged
+        // MoleculeOverlayWindow.cs — OnMoleculesChanged
 
         private void OnMoleculesChanged(object sender, EventArgs e)
         {
             UpdateMoleculeList();
             RefreshOverlayView();
 
- // ⭐ AUTOMATYCZNIE ZAZNACZ NOWO DODANĄ MOLEKUŁĘ (OSTATNIĄ)
+            // ⭐ AUTOMATICALLY SELECT THE NEWLY ADDED MOLECULE (THE LAST ONE)
             if (_overlayManager.OverlayMolecules.Count > 0)
             {
                 int lastIndex = _overlayManager.OverlayMolecules.Count - 1;
                 lstMolecules.SelectedIndex = lastIndex;
 
- // ⭐ AKTUALIZUJ STAN PRZYCISKÓW (BLOKUJ BAZOWĄ)
+                // ⭐ UPDATE THE BUTTON STATE (BLOCK THE BASE ONE)
                 UpdateButtonStates();
             }
         }
 
- // ============================================================
- // ⭐ METODY POMOCNICZE
- // ============================================================
+        // ============================================================
+        // ⭐ HELPER METHODS
+        // ============================================================
 
         public void RefreshOverlayView()
         {
@@ -640,7 +640,7 @@ namespace Tal.Forms
             {
                 int atomCount = mol.WorkingAtoms?.Count ?? 0;
 
- // ⭐ UŻYJ ORYGINALNEGO KOLORU MOLEKUŁY (NIE ZMIENIAJ GO!)
+                // ⭐ USE THE ORIGINAL MOLECULE COLOUR (DO NOT CHANGE IT!)
                 var color = System.Drawing.Color.FromArgb(
                     (int)(mol.Color.X * 255),
                     (int)(mol.Color.Y * 255),
@@ -652,7 +652,7 @@ namespace Tal.Forms
                 string visibility = mol.IsVisible ? "👁️" : "🙈";
                 string selectionInfo = mol.IsSelection ? $" (selection: {atomCount} atoms)" : "";
 
- // ⭐ OZNACZ BAZOWĄ (ALE ZACHOWAJ ORYGINALNY KOLOR)
+                // ⭐ MARK THE BASE ONE (BUT KEEP THE ORIGINAL COLOUR)
                 string baseMarker = "";
                 if (hasMoreThanOne && mol.Id == baseId)
                 {
@@ -673,11 +673,11 @@ namespace Tal.Forms
             lblAtomCount.Text = $"🧪 Atoms: {_overlayManager.TotalAtomCount} | Molecules: {_overlayManager.OverlayMolecules.Count}";
         }
 
- // MoleculeOverlayWindow.cs - add tę metodę
+        // MoleculeOverlayWindow.cs
 
- /// <summary>
- /// Updates stan przycisków - blokuje operacje na bazowej molekule.
- /// </summary>
+        /// <summary>
+        /// Updates the button state — blocks operations on the base molecule.
+        /// </summary>
         private void UpdateButtonStates()
         {
             bool hasMolecules = _overlayManager.OverlayMolecules.Count > 0;
@@ -689,7 +689,7 @@ namespace Tal.Forms
                 isBaseSelected = _overlayManager.IsBaseMolecule(_selectedMolecule.Id);
             }
 
- // ⭐ BLOKUJ USUWANIE BAZOWEJ (IF WIĘCEJ NIŻ 1 MOLEKUŁA)
+            // ⭐ BLOCK REMOVAL OF THE BASE ONE (IF MORE THAN 1 MOLECULE)
             bool canRemove = hasMolecules &&
                              !isBaseSelected &&
                              _overlayManager.OverlayMolecules.Count > 1;
@@ -701,7 +701,7 @@ namespace Tal.Forms
 
             btnRemoveSelected.Enabled = canRemove;
 
- // ⭐ BLOKUJ CENTROWANIE BAZOWEJ (IF WIĘCEJ NIŻ 1 MOLEKUŁA)
+            // ⭐ BLOCK CENTRING OF THE BASE ONE (IF MORE THAN 1 MOLECULE)
             bool canCenter = hasMolecules &&
                              !isBaseSelected &&
                              _selectedMolecule != null;
@@ -713,7 +713,7 @@ namespace Tal.Forms
 
             btnCenter.Enabled = canCenter;
 
- // ⭐ BLOKUJ TRANSFORMACJE DLA BAZOWEJ (IF WIĘCEJ NIŻ 1 MOLEKUŁA)
+            // ⭐ BLOCK TRANSFORMATIONS FOR THE BASE ONE (IF MORE THAN 1 MOLECULE)
             bool canTransform = hasMolecules &&
                                 !isBaseSelected &&
                                 _selectedMolecule != null;
@@ -726,10 +726,10 @@ namespace Tal.Forms
             rbTransformationNone.Enabled = canTransform;
             rbTransformationMirror.Enabled = canTransform;
 
- // ⭐⭐⭐ KOLOR - ZAWSZE MOŻNA ZMIENIĆ (NAWET DLA BAZOWEJ) ⭐⭐⭐
+            // ⭐⭐⭐ COLOUR — CAN ALWAYS BE CHANGED (EVEN FOR THE BASE ONE) ⭐⭐⭐
             btnColor.Enabled = hasMolecules && _selectedMolecule != null;
 
- // ⭐ AKTUALIZUJ KOLOR PRZYCISKU
+            // ⭐ UPDATE THE BUTTON COLOUR
             if (_selectedMolecule != null)
             {
                 int r = (int)(_selectedMolecule.Color.X * 255);
@@ -741,7 +741,7 @@ namespace Tal.Forms
                 btnColor.BackColor = System.Drawing.Color.FromArgb(r, g, b);
             }
 
- // ⭐ STATUS - INFORMACJA O BLOKADACH
+            // ⭐ STATUS — INFORMATION ABOUT THE LOCKS
             if (isBaseSelected && _overlayManager.OverlayMolecules.Count > 1)
             {
                 lblStatus.Text = $"🔒 {_selectedMolecule.Name} is BASE - only color can be changed";
@@ -778,9 +778,9 @@ namespace Tal.Forms
             );
         }
 
- // ============================================================
- // ⭐ ZMIANA STYLU
- // ============================================================
+        // ============================================================
+        // ⭐ ZMIANA STYLU
+        // ============================================================
 
         public void ApplyStyleToSelectedMolecule(int styleIndex)
         {
@@ -924,16 +924,16 @@ namespace Tal.Forms
 
 
 
- // ============================================================
- // ⭐ STYLOWANIE
- // ============================================================
+        // ============================================================
+        // ⭐ STYLING
+        // ============================================================
 
         private void ApplyVS2022Style()
         {
             this.BackColor = System.Drawing.Color.FromArgb(248, 248, 250);
 
             foreach (var btn in new Button[] {
- //btnAddMolecule, btnAddStructure, btnAddSelection,
+                //btnAddMolecule, btnAddStructure, btnAddSelection,
                 btnShowOverlay, btnCenter })
             {
                 btn.BackColor = System.Drawing.Color.FromArgb(0, 122, 204);
@@ -992,10 +992,10 @@ namespace Tal.Forms
 
             var foreColor = item.Color;
 
- // ⭐ IF ZAZNACZONE - UŻYJ KONTRASTOWEGO KOLORU
+            // ⭐ IF SELECTED — USE A CONTRASTING COLOUR
             if ((e.State & DrawItemState.Selected) == DrawItemState.Selected)
             {
- // Podświetlenie for selectedgo
+                // Highlight for the selected one
                 using (var brush = new SolidBrush(System.Drawing.Color.FromArgb(0, 122, 204)))
                 {
                     e.Graphics.FillRectangle(brush, e.Bounds);
@@ -1014,7 +1014,7 @@ namespace Tal.Forms
                 );
             }
 
- // ⭐ RAMKA DLA ZAZNACZONEGO
+            // ⭐ FRAME FOR THE SELECTED ONE
             if ((e.State & DrawItemState.Selected) == DrawItemState.Selected)
             {
                 using var pen = new Pen(System.Drawing.Color.FromArgb(0, 80, 160), 2);
@@ -1044,9 +1044,9 @@ namespace Tal.Forms
             UpdateMoleculeList();
         }
 
- // ============================================================
- // ⭐ LOGOWANIE DO OKNA DEBUG
- // ============================================================
+        // ============================================================
+        // ⭐ LOGGING TO THE DEBUG WINDOW
+        // ============================================================
 
         private void LogToDebug(string message, System.Drawing.Color? color = null)
         {

@@ -139,13 +139,13 @@ namespace Tal.Calculate
             Matrix raw = mol.FractionaltoCarttesianMatrix(0, 0, 0);
 
             // ═══════════════════════════════════════════════════════════
-            // ⭐ POPRAWKA: wektory a/b/c to KOLUMNY macierzy raw,
-            //    nie wiersze. FractionaltoCarttesianMatrix ma wektory
-            //    bazy w kolumnach (konwencja MACE/ASE "cell").
+            // ⭐ FIX: the a/b/c vectors are the COLUMNS of the raw matrix,
+            //    not the rows. FractionaltoCarttesianMatrix has the vectors
+            //    basis in the columns (MACE/ASE "cell" convention).
             //
-            //    Kolumna 1 = a: (M11, M21, M31)
-            //    Kolumna 2 = b: (M12, M22, M32)
-            //    Kolumna 3 = c: (M13, M23, M33)
+            //    Column 1 = a: (M11, M21, M31)
+            //    Column 2 = b: (M12, M22, M32)
+            //    Column 3 = c: (M13, M23, M33)
             // ═══════════════════════════════════════════════════════════
             Vector3 aVec = new Vector3(raw.M11, raw.M21, raw.M31);
             Vector3 bVec = new Vector3(raw.M12, raw.M22, raw.M32);
@@ -153,8 +153,8 @@ namespace Tal.Calculate
 
             Vector3 shift = mol.MoleculeShift;
 
-            // Tolerancja dopasowania — 0.1 Å (wcześniej 1 Å było za luźne
-            // dla gęstych struktur, mogło dopasować zły atom tego samego Z).
+            // Matching tolerance — 0.1 Å (previously 1 Å was too loose
+            // for dense structures and could match the wrong atom of the same Z).
             const float tol2 = 0.1f * 0.1f;
 
             int applied = 0;
@@ -219,8 +219,8 @@ namespace Tal.Calculate
         }
 
         /// <summary>
-        /// Minimalna odległość kwadratowa z uwzględnieniem obrazów komórki (±1 w każdym kierunku).
-        /// Wektory a/b/c muszą być wektorami bazy w KOLUMNACH macierzy frakcyjne→kartezjańskie.
+        /// Minimum squared distance taking cell images into account (±1 in every direction).
+        /// The a/b/c vectors must be the basis vectors in the COLUMNS of the fractional→Cartesian matrix.
         /// </summary>
         private static float MinImageD2(Vector3 p, Vector3 q, Vector3 a, Vector3 b, Vector3 c)
         {

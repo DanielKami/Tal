@@ -14,10 +14,10 @@ namespace Tal.Core.PowderDiffraction
         public int K { get; set; }
         public int L { get; set; }
 
-        public double TwoTheta { get; set; }      // 2θ w stopniach
-        public double DSpacing { get; set; }      // d w Å
-        public double Q { get; set; }             // Q = 4π·sin(θ)/λ w Å⁻¹
-        public double ReciprocalD { get; set; }   // 1/d w Å⁻¹
+        public double TwoTheta { get; set; }      // 2θ in degrees
+        public double DSpacing { get; set; }      // d in Å
+        public double Q { get; set; }             // Q = 4π·sin(θ)/λ in Å⁻¹
+        public double ReciprocalD { get; set; }   // 1/d in Å⁻¹
 
         public double Intensity { get; set; }
         public int Multiplicity { get; set; }

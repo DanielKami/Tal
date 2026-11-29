@@ -14,12 +14,12 @@ namespace Tal
     {
         #region Unit Cell Preparation
 
- /// <summary>
- /// Builds the unit cell frame (UnitCellFrame list) — 8 corners and
- /// 12 edges transformed to Cartesian and shifted by MoleculeShift.
- /// Edges along a, b, c are drawn with colors R, G, B;
- /// the rest with light gray.
- /// </summary>
+        /// <summary>
+        /// Builds the unit cell frame (UnitCellFrame list) — 8 corners and
+        /// 12 edges transformed to Cartesian and shifted by MoleculeShift.
+        /// Edges along a, b, c are drawn with colors R, G, B;
+        /// the rest with light gray.
+        /// </summary>
         private void PrepareUnitCell()
         {
             UnitCellFrame.Clear();
@@ -43,22 +43,22 @@ namespace Tal
                 position[i] -= MoleculeShift;
             }
 
- // ── Axis a (red) ──
+            // ── Axis a (red) ──
             object3d ob = CalcAngles(position[0], position[1]);
             ob.color = new Vector3(0.9f, 0.0f, 0.0f);
             UnitCellFrame.Add(ob);
 
- // ── Axis b (green) ──
+            // ── Axis b (green) ──
             ob = CalcAngles(position[0], position[2]);
             ob.color = new Vector3(0.0f, 0.9f, 0.0f);
             UnitCellFrame.Add(ob);
 
- // ── Axis c (blue) ──
+            // ── Axis c (blue) ──
             ob = CalcAngles(position[0], position[3]);
             ob.color = new Vector3(0.0f, 0.0f, 0.9f);
             UnitCellFrame.Add(ob);
 
- // ── Remaining 9 edges (light grey) ──
+            // ── Remaining 9 edges (light grey) ──
             AddCellEdge(position[1], position[4]);
             AddCellEdge(position[1], position[5]);
             AddCellEdge(position[4], position[6]);
@@ -74,9 +74,9 @@ namespace Tal
 
         #region Edge Construction
 
- /// <summary>
- /// Adds a cell edge with the default light-gray color.
- /// </summary>
+        /// <summary>
+        /// Adds a cell edge with the default light-gray color.
+        /// </summary>
         private void AddCellEdge(Vector3 v1, Vector3 v2)
         {
             object3d ob = CalcAngles(v1, v2);
@@ -84,10 +84,10 @@ namespace Tal
             UnitCellFrame.Add(ob);
         }
 
- /// <summary>
- /// Builds an <see cref="object3d"/> describing the segment from v1 to v2:
- /// position, distance, and the two angles used by the renderer.
- /// </summary>
+        /// <summary>
+        /// Builds an <see cref="object3d"/> describing the segment from v1 to v2:
+        /// position, distance, and the two angles used by the renderer.
+        /// </summary>
         private object3d CalcAngles(Vector3 v1, Vector3 v2)
         {
             object3d res = new object3d();

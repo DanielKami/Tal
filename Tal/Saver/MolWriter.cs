@@ -17,17 +17,17 @@ namespace Tal
         {
             var sb = new StringBuilder();
 
- // Header
+            // Header
             sb.AppendLine(Truncate(s.Name, 80));
             sb.AppendLine("  TAL    3D");
             sb.AppendLine();
 
- // Counts line
+            // Counts line
             sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
                 "{0,3}{1,3}  0  0  0  0  0  0  0  0999 V2000",
                 s.Atoms.Count, 0)); // bonds = 0 for now (can be extended)
 
- // Atoms
+            // Atoms
             foreach (var a in s.Atoms)
             {
                 sb.AppendLine(string.Format(CultureInfo.InvariantCulture,

@@ -11,7 +11,7 @@ using WeifenLuo.WinFormsUI.Docking;
 namespace Tal.Forms
 {
     /// <summary>
-    /// Centralna konfiguracja look i zachowania okien DockContent.
+    /// Central configuration of the look and behaviour of DockContent windows.
     /// All tool windows should call SetupWindow() in the constructor,
     /// that have a uniform size and are docked on the left side.
     /// </summary>
@@ -34,9 +34,9 @@ namespace Tal.Forms
             System.Drawing.Color.FromArgb(51, 51, 51);
 
         /// <summary>
-        /// Sets jednolity size, obszary dokowania i hint for windows.
-        /// Call w konstruktorze PO InitializeComponent(),
-        /// ale BEFORE LoadFromFlags().
+        /// Sets a uniform size, docking areas and hint for the window.
+        /// Call in the constructor AFTER InitializeComponent(),
+        /// but BEFORE LoadFromFlags().
         /// </summary>
         public static void SetupWindow(DockContent window, string title)
         {

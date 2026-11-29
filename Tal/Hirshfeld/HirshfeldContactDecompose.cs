@@ -16,15 +16,15 @@ namespace Tal.Hirshfeld
 {
     public static class HirshfeldContactDecompose
     {
- /// <summary>
- /// Extracts the element symbol from an atom name ("H12" → "H", "C12A" → "C", "CL1" → "CL").
- /// </summary>
+        /// <summary>
+        /// Extracts the element symbol from an atom name ("H12" → "H", "C12A" → "C", "CL1" → "CL").
+        /// </summary>
         public static string ElementFromName(string name)
         {
             if (string.IsNullOrEmpty(name) || name == "?")
                 return "?";
 
- // Skip leading digits / spaces
+            // Skip leading digits / spaces
             int i = 0;
             while (i < name.Length && !char.IsLetter(name[i]))
                 i++;
@@ -32,7 +32,7 @@ namespace Tal.Hirshfeld
             if (i >= name.Length)
                 return "?";
 
- // 1–2 litery (Cl, Br, Fe…)
+            // 1–2 letters (Cl, Br, Fe…)
             var sb = new StringBuilder(2);
             sb.Append(char.ToUpperInvariant(name[i]));
             i++;
@@ -44,16 +44,16 @@ namespace Tal.Hirshfeld
             return sb.ToString();
         }
 
- /// <summary>
- /// Normalises contact type: always lighter/alphabetically first ··· second.
- /// Thanks to this H···O and O···H go into one bin.
- /// </summary>
+        /// <summary>
+        /// Normalises contact type: always lighter/alphabetically first ··· second.
+        /// Thanks to this H···O and O···H go into one bin.
+        /// </summary>
         public static string NormalizeContactType(string elemA, string elemB)
         {
             if (string.IsNullOrEmpty(elemA)) elemA = "?";
             if (string.IsNullOrEmpty(elemB)) elemB = "?";
 
- // Alphabetical order (stable, as in many CE reports)
+            // Alphabetical order (stable, as in many CE reports)
             if (string.CompareOrdinal(elemA, elemB) <= 0)
                 return elemA + "···" + elemB;
             return elemB + "···" + elemA;
@@ -66,10 +66,10 @@ namespace Tal.Hirshfeld
                 ElementFromName(outerName));
         }
 
- /// <summary>
- /// Fills ContactTypes[], areas, percentages, table.
- /// Area-weighting: each triangle dzieli area after ⅓ na 3 vertices.
- /// </summary>
+        /// <summary>
+        /// Fills ContactTypes[], areas, percentages, table.
+        /// Area weighting: each triangle splits its area by ⅓ among its 3 vertices.
+        /// </summary>
         public static void Compute(HirshfeldAnalysisResults analysis, HirshfeldSurface surface)
         {
             if (analysis == null || surface == null || !surface.IsValid)
@@ -91,7 +91,7 @@ namespace Tal.Hirshfeld
                 analysis.ContactTypes[i] = MakeContactType(inner, outer);
             }
 
- // ── Area per vertex (⅓ areas each triangle) ──
+            // ── Area per vertex (⅓ areas each triangle) ──
             var areaPerVertex = new float[n];
             var inds = surface.Indices;
             var verts = surface.Vertices;
@@ -121,7 +121,7 @@ namespace Tal.Hirshfeld
                 }
             }
 
- // Fallback: no triangles → equal weight 1
+            // Fallback: no triangles → equal weight 1
             bool useArea = totalArea > 1e-6f;
             if (!useArea)
             {
@@ -132,7 +132,7 @@ namespace Tal.Hirshfeld
 
             analysis.TotalSurfaceArea = useArea ? totalArea : 0f;
 
- // ── Sumy per type ──
+            // ── Sumy per type ──
             analysis.ContactTypeCounts = new Dictionary<string, int>();
             analysis.ContactTypeAreas = new Dictionary<string, float>();
             analysis.ContactTypePercentages = new Dictionary<string, float>();

@@ -25,9 +25,9 @@ namespace Tal.Forms
         private void InitializeComponent()
         {
             this.SuspendLayout();
- // 
- // OverlayViewWindow
- // 
+            // 
+            // OverlayViewWindow
+            // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(30, 30, 50);

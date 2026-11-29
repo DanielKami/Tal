@@ -47,26 +47,13 @@ namespace Tal
         public string adp_type = "Uiso";
     }
 
- /// <summary>
- /// Parser for MDL Molfile / SDF (V2000).
- /// Supports classic 3-line header + counts line + atom/bond blocks.
- /// Coordinates are Cartesian. No unit cell → treated as P1 molecule.
- /// </summary>
+    /// <summary>
+    /// Parser for MDL Molfile / SDF (V2000).
+    /// Supports classic 3-line header + counts line + atom/bond blocks.
+    /// Coordinates are Cartesian. No unit cell → treated as P1 molecule.
+    /// </summary>
     public static class MolParser
     {
-        private static readonly string[] _elements = new string[]
-        {
-            "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg",
-            "Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr",
-            "Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br",
-            "Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd",
-            "Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La",
-            "Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er",
-            "Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au",
-            "Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th",
-            "Pa","U","Np","Pu","Am","Cm","Bk","Cf"
-        };
-
         public static bool Parse(string content, MolData mol)
         {
             Debug.WriteLine("[MolParser] ========== START PARSING MOL/SDF ==========");
@@ -83,29 +70,29 @@ namespace Tal
                 return false;
             }
 
- // --- Header (3 lines) ---
+            // --- Header (3 lines) ---
             mol.Title = lines[0].Trim();
             mol.Program = lines.Length > 1 ? lines[1].Trim() : "";
             mol.Comment = lines.Length > 2 ? lines[2].Trim() : "";
 
- // Detect V3000
+            // Detect V3000
             string countsLine = lines[3].Trim();
             if (countsLine.Contains("V3000", StringComparison.OrdinalIgnoreCase))
             {
                 mol.isV3000 = true;
                 Debug.WriteLine("[MolParser] V3000 detected – not fully supported yet");
- // For now we only implement V2000 robustly
+                // For now we only implement V2000 robustly
             }
 
- // --- Counts line (V2000) ---
- // Columns: aaabbblllfffcccsssxxxrrrpppiiimmmvvvvvv
- // aa = atoms, bb = bonds (fixed width 3)
+            // --- Counts line (V2000) ---
+            // Columns: aaabbblllfffcccsssxxxrrrpppiiimmmvvvvvv
+            // aa = atoms, bb = bonds (fixed width 3)
             int numAtoms = 0;
             int numBonds = 0;
 
             if (!mol.isV3000)
             {
- // Robust parse: first two integers
+                // Robust parse: first two integers
                 var countParts = Regex.Split(countsLine, @"\s+");
                 if (countParts.Length >= 2)
                 {
@@ -114,7 +101,7 @@ namespace Tal
                 }
                 else if (countsLine.Length >= 6)
                 {
- // Fixed-width fallback
+                    // Fixed-width fallback
                     int.TryParse(countsLine.Substring(0, 3).Trim(), out numAtoms);
                     int.TryParse(countsLine.Substring(3, 3).Trim(), out numBonds);
                 }
@@ -125,7 +112,7 @@ namespace Tal
 
             int lineIdx = 4; // start of atom block
 
- // --- Atom block ---
+            // --- Atom block ---
             for (int i = 0; i < numAtoms && lineIdx < lines.Length; i++, lineIdx++)
             {
                 string line = lines[lineIdx];
@@ -139,7 +126,7 @@ namespace Tal
                     mol.atom.Add(atom);
             }
 
- // --- Bond block ---
+            // --- Bond block ---
             for (int i = 0; i < numBonds && lineIdx < lines.Length; i++, lineIdx++)
             {
                 string line = lines[lineIdx];
@@ -153,7 +140,7 @@ namespace Tal
                     mol.Bonds.Add(bond);
             }
 
- // Skip to M END or $$$$
+            // Skip to M END or $$$$
             while (lineIdx < lines.Length)
             {
                 string line = lines[lineIdx].Trim();
@@ -171,14 +158,14 @@ namespace Tal
 
         private static MolAtom ParseAtomLine(string line)
         {
- // V2000 atom line (fixed width preferred, but we also accept space-separated)
- // xxxxx.xxxxyyyyy.yyyyzzzzz.zzzz aaaddcccssshhhbbbvvvHHHrrriiimmmnnneee
+            // V2000 atom line (fixed width preferred, but we also accept space-separated)
+            // xxxxx.xxxxyyyyy.yyyyzzzzz.zzzz aaaddcccssshhhbbbvvvHHHrrriiimmmnnneee
             try
             {
                 float x, y, z;
                 string elem;
 
- // Try fixed-width first (most reliable for CCDC/MOL)
+                // Try fixed-width first (most reliable for CCDC/MOL)
                 if (line.Length >= 34)
                 {
                     x = ParseFloatFixed(line, 0, 10);
@@ -188,7 +175,7 @@ namespace Tal
                 }
                 else
                 {
- // Fallback: space-separated
+                    // Fallback: space-separated
                     var parts = Regex.Split(line.Trim(), @"\s+");
                     if (parts.Length < 4) return null;
                     if (!float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out x)) return null;
@@ -199,14 +186,14 @@ namespace Tal
 
                 if (string.IsNullOrEmpty(elem)) return null;
 
- // Charge (optional, columns 37-39 in fixed format)
+                // Charge (optional, columns 37-39 in fixed format)
                 int charge = 0;
                 if (line.Length >= 39)
                 {
                     string chStr = line.Substring(36, 3).Trim();
                     if (int.TryParse(chStr, out int ch))
                     {
- // MDL charge encoding: 0=none, 1=+3, 2=+2, 3=+1, 4=doublet, 5=-1, 6=-2, 7=-3
+                        // MDL charge encoding: 0=none, 1=+3, 2=+2, 3=+1, 4=doublet, 5=-1, 6=-2, 7=-3
                         charge = ch switch
                         {
                             1 => 3,
@@ -244,7 +231,7 @@ namespace Tal
 
                 if (line.Length >= 9)
                 {
- // Fixed width: aaabbbttt
+                    // Fixed width: aaabbbttt
                     a1 = ParseIntFixed(line, 0, 3);
                     a2 = ParseIntFixed(line, 3, 3);
                     order = ParseIntFixed(line, 6, 3);
@@ -278,7 +265,7 @@ namespace Tal
             {
                 Name = name,
                 FilePath = filePath,
- // No crystallographic cell → isolated molecule
+                // No crystallographic cell → isolated molecule
                 a = 1f,
                 b = 1f,
                 c = 1f,
@@ -310,8 +297,8 @@ namespace Tal
                 structure.Atoms.Add(atom);
             }
 
- // Optional: you can later store bonds in StructureData if you extend it
- // structure.Bonds = mol.Bonds; // if you add such a property
+            // Optional: you can later store bonds in StructureData if you extend it
+            // structure.Bonds = mol.Bonds; // if you add such a property
 
             return structure;
         }
@@ -337,22 +324,7 @@ namespace Tal
             return 0;
         }
 
-        private static int GetAtomicNumber(string symbol)
-        {
-            if (string.IsNullOrEmpty(symbol)) return 6;
-            string clean = symbol.Trim();
-            for (int i = 0; i < _elements.Length; i++)
-                if (string.Equals(_elements[i], clean, StringComparison.OrdinalIgnoreCase))
-                    return i + 1;
-            if (clean.Length >= 1)
-            {
-                string one = clean.Substring(0, 1);
-                for (int i = 0; i < _elements.Length; i++)
-                    if (string.Equals(_elements[i], one, StringComparison.OrdinalIgnoreCase))
-                        return i + 1;
-            }
-            return 6;
-        }
+        private static int GetAtomicNumber(string symbol) => Tal.ElementTable.GetAtomicNumber(symbol);
 
         private static void LogSummary(MolData mol)
         {

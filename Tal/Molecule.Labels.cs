@@ -12,10 +12,10 @@ namespace Tal
     {
         #region Internal Helpers
 
- /// <summary>
- /// Allocates LabelOffsets array (size = NumberOfAtoms) and fills with defaults.
- /// Called after 3D atoms are generated.
- /// </summary>
+        /// <summary>
+        /// Allocates LabelOffsets array (size = NumberOfAtoms) and fills with defaults.
+        /// Called after 3D atoms are generated.
+        /// </summary>
         private void InitializeLabelOffsets()
         {
             if (atom == null || NumberOfAtoms == 0) return;
@@ -36,10 +36,10 @@ namespace Tal
 
         #region Public API
 
- /// <summary>
- /// Sets a custom label offset for the given atom.
- /// Automatically allocates LabelOffsets if needed.
- /// </summary>
+        /// <summary>
+        /// Sets a custom label offset for the given atom.
+        /// Automatically allocates LabelOffsets if needed.
+        /// </summary>
         public void SetLabelOffset(int atomIndex, float offsetX, float offsetY)
         {
             if (atomIndex < 0 || atomIndex >= NumberOfAtoms) return;
@@ -53,9 +53,9 @@ namespace Tal
             LabelOffsets[atomIndex].IsCustom = true;
         }
 
- /// <summary>
- /// Resets a single atom's label to its default offset (0, -0.04).
- /// </summary>
+        /// <summary>
+        /// Resets a single atom's label to its default offset (0, -0.04).
+        /// </summary>
         public void ResetLabelOffset(int atomIndex)
         {
             if (atomIndex < 0 || atomIndex >= NumberOfAtoms) return;
@@ -66,9 +66,9 @@ namespace Tal
             LabelOffsets[atomIndex].IsCustom = false;
         }
 
- /// <summary>
- /// Resets all label offsets to their default values (0, -0.04).
- /// </summary>
+        /// <summary>
+        /// Resets all label offsets to their default values (0, -0.04).
+        /// </summary>
         public void ResetAllLabelOffsets()
         {
             if (LabelOffsets == null) return;
@@ -123,10 +123,10 @@ namespace Tal
         }
 
 
- /// <summary>
- /// Gets the label offset for the given atom.
- /// Returns defaults (0, -0.04) if the array hasn't been allocated yet.
- /// </summary>
+        /// <summary>
+        /// Gets the label offset for the given atom.
+        /// Returns defaults (0, -0.04) if the array hasn't been allocated yet.
+        /// </summary>
         public (float offsetX, float offsetY) GetLabelOffset(int atomIndex)
         {
             if (atomIndex < 0 || atomIndex >= NumberOfAtoms) return (0f, -0.04f);
@@ -138,9 +138,9 @@ namespace Tal
             return (LabelOffsets[atomIndex].OffsetX, LabelOffsets[atomIndex].OffsetY);
         }
 
- /// <summary>
- /// Returns the raw LabelOffsets array (used by Draw for rendering).
- /// </summary>
+        /// <summary>
+        /// Returns the raw LabelOffsets array (used by Draw for rendering).
+        /// </summary>
         public AtomLabelOffset[] GetAllLabelOffsets()
         {
             return LabelOffsets;

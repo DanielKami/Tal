@@ -22,10 +22,10 @@ using GdiTextRenderingHint = System.Drawing.Text.TextRenderingHint;
 
 namespace Tal.Forms
 {
- /// <summary>
- /// Rendering warstwa for <see cref="PowderDiffractionWindow"/> — drawing
- /// tła, mesh, osi, wzorca dyfractionalgo i podpowiedzi myszy.
- /// </summary>
+    /// <summary>
+    /// Rendering layer for <see cref="PowderDiffractionWindow"/> — drawing of the
+    /// background, grid, axes, the diffraction pattern and the mouse tooltip.
+    /// </summary>
     public partial class PowderDiffractionWindow
     {
         #region Painting
@@ -116,12 +116,12 @@ namespace Tal.Forms
             using var font = new GdiFont("Segoe UI", 9f, System.Drawing.FontStyle.Bold);
             using var brush = new GdiSolidBrush(GdiColor.FromArgb(80, 60, 60, 70));
 
- // Oś X (dolna)
+            // X axis (bottom)
             g.DrawLine(pen, rect.Left, rect.Bottom, rect.Right, rect.Bottom);
- // Oś Y
+            // Y axis
             g.DrawLine(pen, rect.Left, rect.Top, rect.Left, rect.Bottom);
 
- // ---- DOLNA SKALA: 2θ ----
+            // ---- BOTTOM SCALE: 2θ ----
             using var fontAxis = new GdiFont("Segoe UI", 8.5f);
             using var brushAxis = new GdiSolidBrush(AxisColor);
 
@@ -144,10 +144,10 @@ namespace Tal.Forms
                 g.DrawLine(pen, x, rect.Bottom, x, rect.Bottom + (i % 2 == 0 ? 6 : 3));
             }
 
- // Etykieta dolnej osi
+            // Bottom axis label
             g.DrawString("2θ (°)", fontAxis, brushAxis, rect.Right - 50, rect.Bottom + 22);
 
- // ---- GÓRNA SKALA: d (Å) - if włączona ----
+            // ---- TOP SCALE: d (Å) — if enabled ----
             if (chkShowDScale.Checked)
             {
                 using var bgBrush = new GdiSolidBrush(GdiColor.FromArgb(20, 0, 120, 212));
@@ -178,7 +178,7 @@ namespace Tal.Forms
                 g.DrawString("d (Å)", fontAxis, brushAxis, rect.Left + 5, rect.Top - 22);
             }
 
- // ---- LEWA SKALA: Intensywność — obrócona o 90° ----
+            // ---- LEFT SCALE: Intensity — rotated by 90° ----
             using var fontY = new GdiFont("Segoe UI", 9f, System.Drawing.FontStyle.Bold);
             using var brushY = new GdiSolidBrush(GdiColor.FromArgb(80, 60, 60, 70));
 

@@ -13,9 +13,9 @@ using Tal.Saver;
 
 namespace Tal
 {
- /// <summary>
- /// Central writer – saves StructureData to all supported formats.
- /// </summary>
+    /// <summary>
+    /// Central writer – saves StructureData to all supported formats.
+    /// </summary>
     public static class StructureWriter
     {
         public static bool Save(StructureData structure, string filePath)
@@ -47,9 +47,9 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Zapisuje .d12 i pokazuje warning (np. o niestandardowej grupie przestrzennej).
- /// </summary>
+        /// <summary>
+        /// Writes the .d12 and shows a warning (e.g. about a non-standard space group).
+        /// </summary>
         private static bool WriteD12WithWarnings(StructureData structure, string filePath)
         {
             if (!CrystalWriter.Write(structure, filePath, out var warnings))

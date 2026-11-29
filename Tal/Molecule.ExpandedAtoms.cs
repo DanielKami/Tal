@@ -17,29 +17,29 @@ namespace Tal
     {
         #region Remove Hanging Expanded Atoms (keep seeds + descendants)
 
- /// <summary>
- /// Usuwa z atom[] only te atoms dodane przez Expand Contacts, which NIE
- /// belong to the transitive closure from ExpandedSeedAtomIndices.
- ///
- /// In other words:
- /// - atoms the user clicked in Expand Contacts mode (seed) — STAY
- /// - their neighbours in the bond graph (descendants) — STAY
- /// - "orphans" — atoms from ExpandedAtomIndices that nobody expanded — REMOVED
- ///
- /// All indices in BondedAtom / H_BondedAtom / ContactAtom are remapped.
- ///
- /// After finishing, clears ExpandedAtomIndices and ExpandedSeedAtomIndices.
- /// </summary>
- /// <returns>Number of removed atoms.</returns>
+        /// <summary>
+        /// Removes from atom[] only the atoms added by Expand Contacts that are NOT
+        /// belong to the transitive closure from ExpandedSeedAtomIndices.
+        ///
+        /// In other words:
+        /// - atoms the user clicked in Expand Contacts mode (seed) — STAY
+        /// - their neighbours in the bond graph (descendants) — STAY
+        /// - "orphans" — atoms from ExpandedAtomIndices that nobody expanded — REMOVED
+        ///
+        /// All indices in BondedAtom / H_BondedAtom / ContactAtom are remapped.
+        ///
+        /// After finishing, clears ExpandedAtomIndices and ExpandedSeedAtomIndices.
+        /// </summary>
+        /// <returns>Number of removed atoms.</returns>
         public int RemoveHangingExpandedAtoms()
         {
             if (atom == null || NumberOfAtoms == 0) return 0;
             if (ExpandedAtomIndices == null || ExpandedAtomIndices.Count == 0) return 0;
 
- // ⭐ 1. Zbuduj graf neighbourhood z BondedAtom[] — only between existcymi atomami
+            // ⭐ 1. Build the neighbourhood graph from BondedAtom[] — only between existing atoms
             var adjacency = BuildBondAdjacency();
 
- // 2. Collect "keep" — transitive closure from seeds
+            // 2. Collect "keep" — transitive closure from seeds
             var keep = new HashSet<int>();
 
             if (ExpandedSeedAtomIndices != null && ExpandedSeedAtomIndices.Count > 0)
@@ -64,7 +64,7 @@ namespace Tal
                 }
             }
 
- // 3. Atoms to remove = ExpandedAtomIndices \ keep
+            // 3. Atoms to remove = ExpandedAtomIndices \ keep
             var toRemove = new HashSet<int>();
             foreach (var idx in ExpandedAtomIndices)
             {
@@ -84,8 +84,8 @@ namespace Tal
                             $"expanded={ExpandedAtomIndices.Count}, " +
                             $"remove={toRemove.Count}");
 
- // 4. Actual removal — identical to RemoveExpandedAtomsPhysically
- // clearExpandedLists = true → clear ExpandedAtomIndices i ExpandedSeedAtomIndices
+            // 4. Actual removal — identical to RemoveExpandedAtomsPhysically
+            // clearExpandedLists = true → clear ExpandedAtomIndices i ExpandedSeedAtomIndices
             return RemoveAtomsInternal(toRemove, clearExpandedLists: true);
         }
 
@@ -93,9 +93,9 @@ namespace Tal
 
         #region Build Bond Adjacency
 
- /// <summary>
- /// Builds graf neighbourhood (nieskierowany) z currentch bonds kowalencyjnych.
- /// </summary>
+        /// <summary>
+        /// Builds the (undirected) neighbourhood graph from the current covalent bonds.
+        /// </summary>
         private Dictionary<int, List<int>> BuildBondAdjacency()
         {
             var adj = new Dictionary<int, List<int>>();
@@ -120,7 +120,7 @@ namespace Tal
 
                     list.Add(t);
 
- // edge in the other direction
+                    // edge in the other direction
                     if (!adj.TryGetValue(t, out var list2))
                     {
                         list2 = new List<int>();
@@ -137,22 +137,22 @@ namespace Tal
 
         #region Remove Atoms Internal (shared by all methods)
 
- /// <summary>
- /// Fizycznie usuwa podane indexy z atom[], przemapowuje all
- /// index arrays and compacts them.
- /// </summary>
- /// <param name="toRemove">Set of indices to remove.</param>
- /// <param name="clearExpandedLists">
- /// true — clear ExpandedAtomIndices i ExpandedSeedAtomIndices
- /// (default for Short Contacts).
- /// false — do NOT touch those lists (for H-Bonds, to preserve ExpandedAtomIndices).
- /// </param>
- /// <returns>Number of removed atoms.</returns>
+        /// <summary>
+        /// Physically removes the given indices from atom[], remaps all
+        /// index arrays and compacts them.
+        /// </summary>
+        /// <param name="toRemove">Set of indices to remove.</param>
+        /// <param name="clearExpandedLists">
+        /// true — clear ExpandedAtomIndices i ExpandedSeedAtomIndices
+        /// (default for Short Contacts).
+        /// false — do NOT touch those lists (for H-Bonds, to preserve ExpandedAtomIndices).
+        /// </param>
+        /// <returns>Number of removed atoms.</returns>
         internal int RemoveAtomsInternal(HashSet<int> toRemove, bool clearExpandedLists = true)
         {
             if (toRemove.Count == 0) return 0;
 
- // ⭐ 1. Mapa old→new (-1 for usuwanych)
+            // ⭐ 1. Map old→new (-1 for removed ones)
             var oldToNew = new int[NumberOfAtoms];
             int newCount = 0;
             for (int i = 0; i < NumberOfAtoms; i++)
@@ -162,7 +162,7 @@ namespace Tal
 
             if (newCount == NumberOfAtoms) return 0;
 
- // ⭐ 2. Przemapuj i skompaktuj all indexy w zachowanych atomach
+            // ⭐ 2. Remap and compact all indices in the kept atoms
             for (int i = 0; i < NumberOfAtoms; i++)
             {
                 if (oldToNew[i] < 0) continue;
@@ -177,7 +177,7 @@ namespace Tal
                 CompactContactArrays(ref atom[i]);
             }
 
- // ⭐ 3. Nowa array atom[]
+            // ⭐ 3. New atom[] array
             var newAtoms = new Atom[newCount];
             int write = 0;
             for (int i = 0; i < NumberOfAtoms; i++)
@@ -190,15 +190,15 @@ namespace Tal
             atom = newAtoms;
             NumberOfAtoms = newCount;
 
- // ⭐ 4. Clear list — TYLKO when clearExpandedLists == true.
- // For H-Bonds (false) zachowujemy ExpandedAtomIndices.
+            // ⭐ 4. Clear the lists — ONLY when clearExpandedLists == true.
+            // For H-Bonds (false) ExpandedAtomIndices are kept.
             if (clearExpandedLists)
             {
                 ExpandedAtomIndices.Clear();
                 ExpandedSeedAtomIndices.Clear();
             }
 
- // ⭐ 5. Przelicz zaznaczenie
+            // ⭐ 5. Recalculate the selection
             RecalculateSelectionOrder();
 
             Debug.WriteLine($"[RemoveAtomsInternal] Removed {removedCount} atoms " +

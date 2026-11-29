@@ -15,18 +15,18 @@ namespace Tal.DrawMethods
     {
         #region DrawOverlayAtoms — main overlay entry point
 
- /// <summary>
- /// Draws all overlay atoms grouped by (color, style).
- ///
- /// ⭐ TIER 2.2: uses cached _cachedOverlayGroups. The cache is
- /// rebuilt only when _overlayGroupingDirty is set — usually
- /// once per SetOverlayAtoms, not every frame.
- /// </summary>
+        /// <summary>
+        /// Draws all overlay atoms grouped by (color, style).
+        ///
+        /// ⭐ TIER 2.2: uses cached _cachedOverlayGroups. The cache is
+        /// rebuilt only when _overlayGroupingDirty is set — usually
+        /// once per SetOverlayAtoms, not every frame.
+        /// </summary>
         private void DrawOverlayAtoms(Matrix scaleRotate)
         {
             if (_overlayAtoms.Count == 0) return;
 
- // ═══ Ensure models are loaded ═══
+            // ═══ Ensure models are loaded ═══
             if (_modelsNeedInit)
             {
                 InitializeCache();
@@ -42,7 +42,7 @@ namespace Tal.DrawMethods
                     return;
             }
 
- // ═══ Rebuild overlay groups if dirty ═══
+            // ═══ Rebuild overlay groups if dirty ═══
             if (_overlayGroupingDirty || _cachedOverlayGroups == null)
             {
                 RebuildOverlayGroups();
@@ -51,7 +51,7 @@ namespace Tal.DrawMethods
 
             ApplyGlobalEffectState();
 
- // ═══ Save current material ═══
+            // ═══ Save current material ═══
             var origDiffuse = _effectCache.DiffuseColor;
             var origAmbient = _effectCache.AmbientLightColor;
             var origLightDiffuse = _effectCache.LightDiffuseColor;
@@ -59,14 +59,14 @@ namespace Tal.DrawMethods
             var origLightSpecular = _effectCache.LightSpecularColor;
             var origAlpha = _effectCache.Alpha;
 
- // ═══ Draw each cached group ═══
+            // ═══ Draw each cached group ═══
             foreach (var group in _cachedOverlayGroups)
             {
                 Vector3 color = group.Color;
                 int style = group.Style;
                 var atoms = group.Atoms;
 
- // ── Set material for the whole group ──
+                // ── Set material for the whole group ──
                 _effectCache.DiffuseColor = color;
                 _effectCache.AmbientLightColor = Vector3.One * 0.5f;
                 _effectCache.LightDiffuseColor = color;
@@ -74,7 +74,7 @@ namespace Tal.DrawMethods
                 _effectCache.LightSpecularColor = new Vector3(0.5f, 0.5f, 0.5f);
                 _effectCache.Alpha = 1.0f;
 
- // ── Dispatch by style ──
+                // ── Dispatch by style ──
                 switch (style)
                 {
                     case 0: DrawOverlayCPK(atoms, scaleRotate); break;
@@ -85,7 +85,7 @@ namespace Tal.DrawMethods
                 }
             }
 
- // ═══ Restore material ═══
+            // ═══ Restore material ═══
             _effectCache.DiffuseColor = origDiffuse;
             _effectCache.AmbientLightColor = origAmbient;
             _effectCache.LightDiffuseColor = origLightDiffuse;
@@ -98,16 +98,16 @@ namespace Tal.DrawMethods
 
         #region RebuildOverlayGroups — ⭐ TIER 2.2
 
- /// <summary>
- /// Rebuilds the cached overlay group list from _overlayAtoms.
- ///
- /// Called only when _overlayGroupingDirty is true (i.e. when
- /// SetOverlayAtoms or RefreshOverlayCache was called).
- ///
- /// Groups are keyed by (CustomColor, style). Custom colors are
- /// resolved here — if CustomColor is unset (-1), the CPK color
- /// of the first atom in the group is used.
- /// </summary>
+        /// <summary>
+        /// Rebuilds the cached overlay group list from _overlayAtoms.
+        ///
+        /// Called only when _overlayGroupingDirty is true (i.e. when
+        /// SetOverlayAtoms or RefreshOverlayCache was called).
+        ///
+        /// Groups are keyed by (CustomColor, style). Custom colors are
+        /// resolved here — if CustomColor is unset (-1), the CPK color
+        /// of the first atom in the group is used.
+        /// </summary>
         private void RebuildOverlayGroups()
         {
             _cachedOverlayGroups = new List<OverlayGroup>();
@@ -115,7 +115,7 @@ namespace Tal.DrawMethods
             if (_overlayAtoms == null || _overlayAtoms.Count == 0)
                 return;
 
- // ═══ Group by (color, style) via ToLookup — single pass ═══
+            // ═══ Group by (color, style) via ToLookup — single pass ═══
             var lookup = _overlayAtoms
                 .ToLookup(a => (Color: a.CustomColor, Style: a.style));
 
@@ -124,7 +124,7 @@ namespace Tal.DrawMethods
                 Vector3 color = group.Key.Color;
                 int style = group.Key.Style;
 
- // ═══ Fallback: unset custom color → CPK color of first atom ═══
+                // ═══ Fallback: unset custom color → CPK color of first atom ═══
                 if (color.X < 0 || color.Y < 0 || color.Z < 0)
                 {
                     var firstAtom = group.First();
@@ -134,7 +134,7 @@ namespace Tal.DrawMethods
                         color = new Vector3(0.6f, 0.6f, 0.6f);
                 }
 
- // ═══ Materialize the atoms list once — reused every frame ═══
+                // ═══ Materialize the atoms list once — reused every frame ═══
                 var atomsList = new List<Molecule.Atom>(group);
 
                 _cachedOverlayGroups.Add(new OverlayGroup

@@ -17,10 +17,10 @@ using XnaVector3 = Microsoft.Xna.Framework.Vector3;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// VoxelScanner - Core class for generating voxel grids and SDF (Signed Distance Function)
- /// Fully optimized with spatial sorting, bounding boxes, and pre-computed anisotropic data.
- /// </summary>
+    /// <summary>
+    /// VoxelScanner - Core class for generating voxel grids and SDF (Signed Distance Function)
+    /// Fully optimized with spatial sorting, bounding boxes, and pre-computed anisotropic data.
+    /// </summary>
     public class VoxelScanner : CavityDetectorBase
     {
         #region Constants
@@ -32,25 +32,25 @@ namespace Tal.Cavity
 
         #region Scanning Parameters
 
- /// <summary>Van der Waals radius multiplier.</summary>
+        /// <summary>Van der Waals radius multiplier.</summary>
         public float RadiusMultiplier { get; set; } = 1.1f;
 
- /// <summary>Probe radius for surface point detection.</summary>
+        /// <summary>Probe radius for surface point detection.</summary>
         public float ProbeRadius { get; set; } = 0.0f;
 
- /// <summary>Whether to use crystallographic symmetry.</summary>
+        /// <summary>Whether to use crystallographic symmetry.</summary>
         public bool UseSymmetry { get; set; } = true;
 
- /// <summary>Maximum distance for coarse search.</summary>
+        /// <summary>Maximum distance for coarse search.</summary>
         public float MaxDistCoarse => _maxDistFine;
 
- /// <summary>Scan margin in Angstroms.</summary>
+        /// <summary>Scan margin in Angstroms.</summary>
         public float ScanMargin { get; set; } = 2.0f;
 
- /// <summary>Voxel size in Angstroms.</summary>
+        /// <summary>Voxel size in Angstroms.</summary>
         public float VoxelSize { get; set; } = 0.10f;
 
- /// <summary>Indicates whether voxel size has changed and needs rebuilding.</summary>
+        /// <summary>Indicates whether voxel size has changed and needs rebuilding.</summary>
         public bool IsVoxelSizeDirty { get; set; } = false;
 
         #endregion
@@ -81,10 +81,10 @@ namespace Tal.Cavity
         private readonly object _spatialDataLock = new object();
         private readonly object _resetLock = new object();
 
- /// <summary>
- /// Immutable snapshot of spatial data for lock-free reads on the hot path.
- /// Published atomically (reference assignment) after PrepareSpatialData completes.
- /// </summary>
+        /// <summary>
+        /// Immutable snapshot of spatial data for lock-free reads on the hot path.
+        /// Published atomically (reference assignment) after PrepareSpatialData completes.
+        /// </summary>
         private sealed class SpatialSnapshot
         {
             public AtomData[] Atoms;
@@ -155,10 +155,10 @@ namespace Tal.Cavity
 
         #region Atom Data Structure
 
- /// <summary>
- /// Atom data structure used for scanning and SDF computation.
- /// Identical to the CIF atom data structure.
- /// </summary>
+        /// <summary>
+        /// Atom data structure used for scanning and SDF computation.
+        /// Identical to the CIF atom data structure.
+        /// </summary>
         public struct AtomData
         {
             public float X, Y, Z;
@@ -182,9 +182,9 @@ namespace Tal.Cavity
 
         #region Voxel Grid Class
 
- /// <summary>
- /// Represents a 3D voxel grid with fractional coordinates and positions.
- /// </summary>
+        /// <summary>
+        /// Represents a 3D voxel grid with fractional coordinates and positions.
+        /// </summary>
         public class VoxelGrid
         {
             public float[,,] FracX { get; set; }
@@ -301,26 +301,26 @@ namespace Tal.Cavity
         #endregion
 
         #region Private Logging Methods
- //
- // ⭐ REFACTOR: LogToDebug / LogProgress delegate to SafeDebugLogger.
- // - Worker threads: only ConcurrentQueue.Enqueue (~50-100 ns)
- // - UI thread: Drain() once per second (Timer in MainForm)
- // - ZERO Application.OpenForms w hot path
- // - ZERO cross-thread UI calls z threads roboczych
- //
+        //
+        // ⭐ REFACTOR: LogToDebug / LogProgress delegate to SafeDebugLogger.
+        // - Worker threads: only ConcurrentQueue.Enqueue (~50-100 ns)
+        // - UI thread: Drain() once per second (Timer in MainForm)
+        // - ZERO Application.OpenForms in the hot path
+        // - ZERO cross-thread UI calls from worker threads
+        //
 
- /// <summary>
- /// Logs a message via SafeDebugLogger. Thread-safe, non-blocking.
- /// </summary>
+        /// <summary>
+        /// Logs a message via SafeDebugLogger. Thread-safe, non-blocking.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void LogToDebug(string message, System.Drawing.Color? color = null)
         {
             SafeDebugLogger.LogTagged("[VoxelScanner]", message, color);
         }
 
- /// <summary>
- /// Logs progress information with percentage.
- /// </summary>
+        /// <summary>
+        /// Logs progress information with percentage.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void LogProgress(string message, float percent, System.Drawing.Color? color = null)
         {
@@ -398,7 +398,7 @@ namespace Tal.Cavity
                 _maxDistFine = 0;
                 _isReset = true;
 
- // ⭐ Reset flagi dirty
+                // ⭐ Reset the dirty flag
                 IsVoxelSizeDirty = false;
 
                 lock (_spatialDataLock)
@@ -409,20 +409,20 @@ namespace Tal.Cavity
                     _spatialSnapshot = null; // ⭐ OPT: invalidate lock-free snapshot
                 }
 
- // ⭐ Reset scan parameters
+                // ⭐ Reset scan parameters
                 RadiusMultiplier = 1.1f;
                 ProbeRadius = 0.0f;
                 UseSymmetry = true;
                 ScanMargin = 2.0f;
                 VoxelSize = 0.10f;
 
- // ⭐ Reset cell
+                // ⭐ Reset cell
                 _minCorner = new FastVec3(SysVector3.Zero);
                 _maxCorner = new FastVec3(SysVector3.Zero);
                 _cellVolume = 0f;
                 _cellSize = SysVector3.Zero;
 
- // ⭐ Reset matrixy
+                // ⭐ Reset the matrices
                 _fracToCart = XnaMatrix.Identity;
                 _sysFracToCart = SysMatrix4x4.Identity;
 
@@ -496,10 +496,10 @@ namespace Tal.Cavity
 
             var symMatrix = _molecule.SymmetryOperations;
 
- // PATCH (ADP of symmetry copies): _molecule.SymetryEquivalents already contains the full cell,
- // with Un transformed per equivalent (Molecule.CalculateSymmetryEquivalents). Re-applying the
- // symmetry operations here made every orbit inherit the Un of its first atom (unrotated).
- // Set ReExpandSymmetry = true to restore the old behaviour for an A/B comparison.
+            // PATCH (ADP of symmetry copies): _molecule.SymetryEquivalents already contains the full cell,
+            // with Un transformed per equivalent (Molecule.CalculateSymmetryEquivalents). Re-applying the
+            // symmetry operations here made every orbit inherit the Un of its first atom (unrotated).
+            // Set ReExpandSymmetry = true to restore the old behaviour for an A/B comparison.
             const bool ReExpandSymmetry = false;
             int maxSym = ReExpandSymmetry ? Math.Min(symMatrix.Count, 48) : Math.Min(symMatrix.Count, 1);
 
@@ -522,12 +522,12 @@ namespace Tal.Cavity
                 float effRadius = radius * RadiusMultiplier + probeRad;
                 float effRadiusSq = effRadius * effRadius;
 
- // ── Poprawka: jednoznaczne przypisanie ──
- // Molecule.Atom.Un = matrix after Eigen.main (wektory own × semi-axes w wierszach)
- // Molecule.Atom.Ue = same as Un (Eigen.main(ref Ue) overwrote Ue)
- //
- // Do SDF we use TYLKO Un (patrz CavityDetector.ComputeSDFWithDensityOptimized).
- // Ue is copied for compatibility, but is not used for ellipsoid geometry.
+                // ── Fix: unambiguous assignment ──
+                // Molecule.Atom.Un = matrix after Eigen.main (eigenvectors × semi-axes in the rows)
+                // Molecule.Atom.Ue = same as Un (Eigen.main(ref Ue) overwrote Ue)
+                //
+                // For the SDF we use ONLY Un (see CavityDetector.ComputeSDFWithDensityOptimized).
+                // Ue is copied for compatibility, but is not used for ellipsoid geometry.
 
                 Matrix un_physical = atom.Un;
                 Matrix ue_physical = atom.Ue;
@@ -587,7 +587,7 @@ namespace Tal.Cavity
                     }
                     tz += sym.shift[2];
 
- // PATCH: atom is already a symmetry equivalent - keep its own (wrapped) position and its own Un
+                    // PATCH: atom is already a symmetry equivalent - keep its own (wrapped) position and its own Un
                     if (!ReExpandSymmetry) { tx = nx; ty = ny; tz = nz; }
 
                     tx = tx - (float)Math.Floor(tx);
@@ -731,7 +731,7 @@ namespace Tal.Cavity
 
             result = RemoveDuplicateAtomsByCartesian(result);
 
- // Molecule detection on cell atoms [0,1)
+            // Molecule detection on cell atoms [0,1)
             var cellAtomsForDetection = new List<AtomData>();
             var cellIndicesForDetection = new List<int>();
 
@@ -957,8 +957,8 @@ namespace Tal.Cavity
 
                 groups.Add(group);
 
- // ⭐ NOTE: LogToDebug per molecule REMOVED from the loop —
- // instead we only log a summary after the loop.
+                // ⭐ NOTE: LogToDebug per molecule REMOVED from the loop —
+                // instead we only log a summary after the loop.
             }
 
             LogToDebug($"Total: {groups.Count} molecules, {groups.Sum(g => g.Atoms.Count)} atoms", System.Drawing.Color.LightGray);
@@ -1362,9 +1362,9 @@ namespace Tal.Cavity
 
                 _spatialDataReady = true;
 
- // ⭐ OPT: Publish the lock-free snapshot atomically (volatile write).
- // From this point on, FindAtomsGradualFast can read all spatial data
- // without acquiring any lock.
+                // ⭐ OPT: Publish the lock-free snapshot atomically (volatile write).
+                // From this point on, FindAtomsGradualFast can read all spatial data
+                // without acquiring any lock.
                 _spatialSnapshot = new SpatialSnapshot
                 {
                     Atoms = atoms,
@@ -1388,9 +1388,9 @@ namespace Tal.Cavity
             if (output == null)
                 return 0;
 
- // ⭐ OPT: Lock-free read of the immutable snapshot. The snapshot is published
- // atomically once PrepareSpatialData() completes, so no lock is needed here
- // even when called from millions of parallel voxel-scanning threads.
+            // ⭐ OPT: Lock-free read of the immutable snapshot. The snapshot is published
+            // atomically once PrepareSpatialData() completes, so no lock is needed here
+            // even when called from millions of parallel voxel-scanning threads.
             var snap = _spatialSnapshot;
             if (snap == null)
                 return 0;

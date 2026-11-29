@@ -31,13 +31,14 @@ namespace Tal
                 if (!detector.HasBaseSDF)
                 {
                     debugWin.Log("No base SDF available. Computing base SDF first...", System.Drawing.Color.Yellow);
-                    SetStatus("Computing base SDF...", "⏳");
+                    SetStatus("Computing base SDF...", $"Structures: {StructureStorage.Instance.StructureCount}", "⏳");
 
-                    bool baseOk = await detector.ComputeBaseSDFAsync(CavityDetector.BASE_SDF_RADIUS);
+                    // ComputeBaseSDFAsync has no internal await (synchronous SDF) — run it off the UI thread
+                    bool baseOk = await Task.Run(() => detector.ComputeBaseSDFAsync(CavityDetector.BASE_SDF_RADIUS));
                     if (!baseOk)
                     {
                         debugWin.Log("❌ Failed to compute base SDF!", System.Drawing.Color.Red);
-                        SetStatus("Failed to compute base SDF", "❌");
+                        SetStatus("Failed to compute base SDF", $"Structures: {StructureStorage.Instance.StructureCount}", "❌");
                         return;
                     }
                     debugWin.Log("✅ Base SDF computed successfully", System.Drawing.Color.LightGreen);
@@ -51,7 +52,6 @@ namespace Tal
                     detector.Scanner.VoxelSize = Flags.Instance.Resolution;
                     detector.Scanner.RadiusMultiplier = CavityDetector.BASE_SDF_RADIUS;
                 }
-                Flags.Instance.UseSDFCorrection = true;
 
                 debugWin.Log($"Using resolution: {Flags.Instance.Resolution:F3} Å", System.Drawing.Color.LightGray);
                 debugWin.Log($"Anisotropic: {Flags.Instance.UseThermalMotion}", System.Drawing.Color.LightGray);
@@ -62,19 +62,23 @@ namespace Tal
                     if (percent % 10 == 0 || percent == 100)
                     {
                         SetProgress(percent);
-                        SetStatus($"VDW analysis: {percent}%", "⏳");
+                        SetStatus($"VDW analysis: {percent}%", $"Structures: {StructureStorage.Instance.StructureCount}", "⏳");
                     }
                 });
 
                 debugWin.Log("Starting VdW scale analysis...", System.Drawing.Color.Cyan);
 
-                results = await VdWScaleAnalyzer.RunAnalysisAsync(
+                // The analyzer runs the detector synchronously (DetectVoidsAsync, sphere fits,
+                // Marching Cubes, channels) for every scale — keep the whole loop off the UI thread.
+                // Progress<T> was created on the UI thread and posts back to it; renderer updates
+                // inside the analyzer are marshalled to the UI thread (UpdateCavityRenderer).
+                results = await Task.Run(() => VdWScaleAnalyzer.RunAnalysisAsync(
                     molecule,
                     detector,
                     scales: null,
                     progress: progress,
                     cancellationToken: CancellationToken.None
-                );
+                ));
 
                 if (results != null && results.CavityResults.Count > 0)
                 {
@@ -98,7 +102,7 @@ namespace Tal
                     debugWin.Log("═══════════════════════════════════════════════════════════════", System.Drawing.Color.Cyan);
 
                     SetProgress(100);
-                    SetStatus($"Report generated - {results.CavityResults.Count} cavities analyzed", "📊");
+                    SetStatus($"Report generated - {results.CavityResults.Count} cavities analyzed", $"Structures: {StructureStorage.Instance.StructureCount}", "📊");
 
                     var result = MessageBox.Show(
                         $"Analysis complete! {results.CavityResults.Count} cavities analyzed.\n\nDo you want to save the report?",
@@ -114,19 +118,19 @@ namespace Tal
                 else
                 {
                     debugWin.Log("❌ No results from VdW analysis", System.Drawing.Color.Orange);
-                    SetStatus("No results from VdW analysis", "ℹ️");
+                    SetStatus("No results from VdW analysis", $"Structures: {StructureStorage.Instance.StructureCount}", "ℹ️");
                 }
             }
             catch (OperationCanceledException)
             {
                 debugWin.Log("⚠️ Analysis cancelled by user", System.Drawing.Color.Orange);
-                SetStatus("Analysis cancelled", "⚠️");
+                SetStatus("Analysis cancelled", $"Structures: {StructureStorage.Instance.StructureCount}", "⚠️");
             }
             catch (Exception ex)
             {
                 debugWin.Log($"❌ ERROR: {ex.Message}", System.Drawing.Color.Red);
                 debugWin.Log($"Stack: {ex.StackTrace}", System.Drawing.Color.Red);
-                SetStatus($"VdW analysis error: {ex.Message}", "❌");
+                SetStatus($"VdW analysis error: {ex.Message}", $"Structures: {StructureStorage.Instance.StructureCount}", "❌");
             }
             finally
             {
@@ -139,8 +143,34 @@ namespace Tal
                     detector.UpdateVdwMultiplier(currentVdw);
                 }
 
-                Flags.Instance.smuth = 1;
-                Debug.WriteLine("[VDW] Analysis complete - Smoothing reset to 1");
+                // The analyzer meshes the cavities it displays with smoothing level 1 (fixed, so the
+                // report does not depend on the display setting). Until 3.7.6 the user's setting was
+                // then overwritten with 1 (and saved with the other flags on exit). Now the setting is
+                // kept and the displayed cavities are re-meshed with it — the same as moving the
+                // Smoothing control in Cavity Settings.
+                int smoothing = Flags.Instance.smuth;
+                if (smoothing != 1)
+                    await RemeshDisplayedCavitiesAsync(smoothing);
+            }
+        }
+
+        private async Task RemeshDisplayedCavitiesAsync(int smoothing)
+        {
+            try
+            {
+                var doc = GetActiveDocument();
+                if (doc == null) return;
+                var renderer = doc.GetCavityRenderer();
+                if (renderer == null) return;
+
+                await renderer.RegenerateMeshWithSmoothingAsync(smoothing);
+                renderer.ForceRefresh();
+                doc.RefreshView();
+                Debug.WriteLine($"[VDW] Analysis complete - displayed cavities re-meshed with smoothing {smoothing}");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[VDW] Re-mesh after analysis failed: {ex.Message}");
             }
         }
 

@@ -13,55 +13,55 @@ using System.Diagnostics;
 
 namespace Tal.Calculate
 {
- /// <summary>
- /// Statyczna klasa do wykrywania bonds wodorowych w strukturze molekularnej.
- ///
- /// ⭐ NOWE (2026): Instead of removing atoms, we use UseForHBonds flags.
- /// - RemoveOwnNeighborAtoms NIE usuwa atoms — only zeruje flag.
- /// - Calculate filtere after UseForHBonds (KROK 5, 6, 7).
- /// - Indices in atom[] stay stable → ContactAtom[], BondedAtom[],
- /// H_BondedAtom[] always point to the correct atoms.
- ///
- /// ⭐ NOWE (2026): filtrowanie donors i acceptors after listch
- /// Flags.HBondAllowedDonors / Flags.HBondAllowedAcceptors.
- /// Atomowy Z must be na odpowiedniej list, so that uczestniczyć
- /// w wiązaniu wodorowym.
- ///
- /// Logika:
- /// 1. Zeruje flag UseForHBonds na atomach, which SAM dodał w poprzednim
- /// wywołaniu (rejestrowane w Molecule.HBondNeighborAtomIndices).
- /// NIE rusza atoms structure (nawet z CellShift != 0).
- ///
- /// 2. H-bondy wewnątrzcząsteczkowe — szuka w atom[] (filtr UseForHBonds
- /// + filtr HBondAllowedDonors/Acceptors).
- ///
- /// 3. H-bondy międzycząsteczkowe — szuka acceptors w SymetryEquivalents
- /// × translacje ±1. Znalezione akceptory (te which faktycznie tworzą
- /// H-bond) są DODAWANE do atom[] z CellShift i flagami:
- /// UseForHBonds = true, UseForShortContacts = false.
- /// </summary>
+    /// <summary>
+    /// Static class that detects hydrogen bonds in a molecular structure.
+    ///
+    /// ⭐ NEW (2026): instead of removing atoms, the UseForHBonds flags are used.
+    /// - RemoveOwnNeighborAtoms does NOT remove atoms — it only clears the flag.
+    /// - Calculate filters by UseForHBonds (STEPS 5, 6, 7).
+    /// - Indices in atom[] stay stable → ContactAtom[], BondedAtom[],
+    /// H_BondedAtom[] always point to the correct atoms.
+    ///
+    /// ⭐ NEW (2026): donors and acceptors are filtered by lists
+    /// Flags.HBondAllowedDonors / Flags.HBondAllowedAcceptors.
+    /// The atomic number Z must be on the appropriate list for the atom to take part
+    /// in a hydrogen bond.
+    ///
+    /// Logika:
+    /// 1. Clears the UseForHBonds flag on the atoms it added itself in the previous
+    /// call (registered in Molecule.HBondNeighborAtomIndices).
+    /// Does NOT touch the structure atoms (even with CellShift != 0).
+    ///
+    /// 2. Intramolecular H-bonds — searches atom[] (UseForHBonds filter
+    /// + HBondAllowedDonors/Acceptors filter).
+    ///
+    /// 3. Intermolecular H-bonds — searches for acceptors in SymetryEquivalents
+    /// × translations ±1. The acceptors found (those that actually form an
+    /// H-bond) are ADDED to atom[] with CellShift and flags:
+    /// UseForHBonds = true, UseForShortContacts = false.
+    /// </summary>
     public static class HBondFinder
     {
- // Tolerancja for wykrywania duplikatów (w Å²)
+        // Tolerance for duplicate detection (in Å²)
         private const float DUPLICATE_TOLERANCE_SQ = 0.01f;
 
- // Twarde limity bezpieczeństwa — żaden H-bond must not be dłuższy
+        // Hard safety limits — no H-bond may be longer
         private const float MAX_H_BOND_DISTANCE = 5.0f;
         private const float MIN_H_BOND_DISTANCE = 0.5f;
 
         #region Public API
 
- /// <summary>
- /// Main method — wykrywa H-bonds w molekule.
- /// </summary>
+        /// <summary>
+        /// Main method — detects H-bonds in the molecule.
+        /// </summary>
         public static void Calculate(Molecule molecule)
         {
             if (molecule == null) return;
             if (molecule.atom == null || molecule.NumberOfAtoms == 0) return;
 
- // ═══════════════════════════════════════════════════════════
- // KROK 0: Diagnostyka
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // STEP 0: Diagnostics
+            // ═══════════════════════════════════════════════════════════
             int origCount = 0;
             int hBondActive = 0;
             for (int i = 0; i < molecule.NumberOfAtoms; i++)
@@ -76,11 +76,11 @@ namespace Tal.Calculate
                             $"orig={origCount}, UseForHBonds={hBondActive}, " +
                             $"registered={molecule.HBondNeighborAtomIndices?.Count ?? 0}");
 
- // ═══════════════════════════════════════════════════════════
- // KROK 1: Wyzeruj flag UseForHBonds na atomach, which
- // HBondFinder sam dodał w poprzednim wywołaniu.
- // NIE usuwamy ich z atom[] — indexy pozostają stabilne.
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // STEP 1: Clear the UseForHBonds flag on the atoms that
+            // HBondFinder added itself in the previous call.
+            // They are NOT removed from atom[] — the indices stay stable.
+            // ═══════════════════════════════════════════════════════════
             if (molecule.HBondNeighborAtomIndices != null &&
                 molecule.HBondNeighborAtomIndices.Count > 0)
             {
@@ -88,29 +88,29 @@ namespace Tal.Calculate
                 Debug.WriteLine($"[HBondFinder] After flag reset: total={molecule.NumberOfAtoms}");
             }
 
- // ═══════════════════════════════════════════════════════════
- // KROK 2: If H-bonds wyłączone — clear i wyjdź
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // STEP 2: if H-bonds are off — clear and return
+            // ═══════════════════════════════════════════════════════════
             if (!Flags.Instance.ShowHBonds)
             {
                 Clear(molecule);
                 return;
             }
 
- // ═══════════════════════════════════════════════════════════
- // KROK 3: Inicjalizacja tablic H-bond
- // Ensure on ALL atoms — Short Contacts adds atoms with only
- // partial H_* arrays; donors/H can still host H-bond records.
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // STEP 3: Initialise the H-bond arrays
+            // Ensure on ALL atoms — Short Contacts adds atoms with only
+            // partial H_* arrays; donors/H can still host H-bond records.
+            // ═══════════════════════════════════════════════════════════
             for (int i = 0; i < molecule.NumberOfAtoms; i++)
             {
                 EnsureArraysForAtom(molecule, i);
                 molecule.atom[i].H_NrBondedAtoms = 0;
             }
 
- // ═══════════════════════════════════════════════════════════
- // KROK 4: Cache flags
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // STEP 4: Cache flags
+            // ═══════════════════════════════════════════════════════════
             var f = Flags.Instance;
             int distanceMode = f.HBondDistanceMode;
             float actualMin = f.HBondActualMinDistance;
@@ -124,7 +124,7 @@ namespace Tal.Calculate
             bool allowIntra = f.HBondIntramolecular;
             int maxHBond = f.MAX_H_BONDED_ATOMS;
 
- // ⭐ NEW: list dozwolonych donors i acceptors
+            // ⭐ NEW: lists of allowed donors and acceptors
             var allowedDonors = f.HBondAllowedDonors ?? new List<int>();
             var allowedAcceptors = f.HBondAllowedAcceptors ?? new List<int>();
 
@@ -150,23 +150,23 @@ namespace Tal.Calculate
             Debug.WriteLine($"[HBondFinder] Allowed donors: [{string.Join(",", allowedDonors)}], " +
                             $"acceptors: [{string.Join(",", allowedAcceptors)}]");
 
- // ═══════════════════════════════════════════════════════════
- // KROK 5–7: Bidirectional H-bond search
- //
- // PASS A — donor-centric (D–H already in atom[]):
- //   For every donor with bonded H, scan acceptors in atom[] and
- //   SymetryEquivalents × ±1 (wrapped), like ShortContacts.
- //
- // PASS B — acceptor-centric (A already in atom[], e.g. O in
- //   neighbouring cell from Short Contacts / expand):
- //   For every acceptor in atom[], scan lattice images of D–H pairs
- //   from SymetryEquivalents. This catches H-bonds that PASS A misses
- //   when the donor sits only in a lattice image, not in atom[].
- //
- // Donors are NOT required to have UseForHBonds=true up front —
- // Short Contacts marks neighbours with UseForHBonds=false, which
- // previously caused those D–H groups to be skipped entirely.
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // STEPS 5–7: Bidirectional H-bond search
+            //
+            // PASS A — donor-centric (D–H already in atom[]):
+            //   For every donor with bonded H, scan acceptors in atom[] and
+            //   SymetryEquivalents × ±1 (wrapped), like ShortContacts.
+            //
+            // PASS B — acceptor-centric (A already in atom[], e.g. O in
+            //   neighbouring cell from Short Contacts / expand):
+            //   For every acceptor in atom[], scan lattice images of D–H pairs
+            //   from SymetryEquivalents. This catches H-bonds that PASS A misses
+            //   when the donor sits only in a lattice image, not in atom[].
+            //
+            // Donors are NOT required to have UseForHBonds=true up front —
+            // Short Contacts marks neighbours with UseForHBonds=false, which
+            // previously caused those D–H groups to be skipped entirely.
+            // ═══════════════════════════════════════════════════════════
             if ((molecule.SymetryEquivalents == null || molecule.SymetryEquivalents.Count == 0) &&
                 molecule.AsymmetricPart != null && molecule.AsymmetricPart.Count > 0)
             {
@@ -656,7 +656,7 @@ namespace Tal.Calculate
                             $"neighbor atoms queued: {foundNeighborAcceptors.Count}");
 
             // ═══════════════════════════════════════════════════════════
-            // KROK 8: Add neighbour acceptors found in PASS A
+            // STEP 8: Add neighbour acceptors found in PASS A
             // ═══════════════════════════════════════════════════════════
             if (shouldAddNeighborAcceptors && foundNeighborAcceptors.Count > 0)
             {
@@ -933,9 +933,9 @@ namespace Tal.Calculate
             return true;
         }
 
- /// <summary>
- /// Zeruje all H-bondy w molekule.
- /// </summary>
+        /// <summary>
+        /// Clears all H-bonds in the molecule.
+        /// </summary>
         public static void Clear(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null) return;
@@ -965,14 +965,14 @@ namespace Tal.Calculate
 
         #region Private — Remove (flag reset)
 
- /// <summary>
- /// ⭐ ZMIENIONE: NIE usuwa atoms. Tylko zeruje flag UseForHBonds
- /// na atomach zarejestrowanych w HBondNeighborAtomIndices.
- /// Thanks to this indexy w atom[] pozostają stabilne, a stare atoms
- /// (z flagą = false) są after prostu invisible for kolejnych obliczeń.
- ///
- /// NIE rusza atoms structure (nawet z CellShift != 0).
- /// </summary>
+        /// <summary>
+        /// ⭐ CHANGED: does NOT remove atoms. It only clears the UseForHBonds flag
+        /// on the atoms registered in HBondNeighborAtomIndices.
+        /// Thanks to this the indices in atom[] stay stable, and the old atoms
+        /// (with flag = false) are simply invisible to subsequent calculations.
+        ///
+        /// Does NOT touch the structure atoms (even with CellShift != 0).
+        /// </summary>
         private static void RemoveOwnNeighborAtoms(Molecule molecule)
         {
             if (molecule.HBondNeighborAtomIndices == null ||
@@ -995,15 +995,15 @@ namespace Tal.Calculate
                             $"(total remains: {molecule.NumberOfAtoms})");
         }
 
- /// <summary>
- /// Adde wybrane akceptory z neighbouring cells do atom[].
- /// Rejestruje ich indexy w molecule.HBondNeighborAtomIndices,
- /// so that one can było je później wyłączyć flagą.
- ///
- /// ⭐ Setia UseForHBonds = true, UseForShortContacts = false.
- /// ⭐ Checks duplikaty after coordinates — nie adde atom if
- /// taki sam already exists i jest AKTYWNY for H-bondów.
- /// </summary>
+        /// <summary>
+        /// Adds the selected acceptors from neighbouring cells to atom[]
+        /// Registers their indices in molecule.HBondNeighborAtomIndices,
+        /// so that they can later be switched off with the flag.
+        ///
+        /// ⭐ Sets UseForHBonds = true, UseForShortContacts = false.
+        /// ⭐ Checks duplicates by coordinates — does not add an atom if
+        /// an identical one already exists and is ACTIVE for H-bonds.
+        /// </summary>
 
         /// <summary>
         /// True only for atoms that were appended as lattice neighbours (not base-structure atoms).
@@ -1069,7 +1069,7 @@ namespace Tal.Calculate
             int style = Flags.Instance.Presentation;
             int oldCount = molecule.NumberOfAtoms;
 
- // Policz ile faktycznie dodamy (without duplikatów activech)
+            // Count how many will actually be added (without active duplicates)
             var toAdd = new List<AcceptorEntry>();
             foreach (var acc in acceptors)
             {
@@ -1107,7 +1107,7 @@ namespace Tal.Calculate
             {
                 int idx = molecule.NumberOfAtoms;
 
- // Alokacja tablic bonds kowalencyjnych
+                // Allocate the covalent-bond arrays
                 molecule.atom[idx].Distance = new float[Flags.Instance.MAX_BONDED_ATOMS];
                 molecule.atom[idx].BondOccupancy = new float[Flags.Instance.MAX_BONDED_ATOMS];
                 molecule.atom[idx].BondedAtom = new int[Flags.Instance.MAX_BONDED_ATOMS];
@@ -1115,14 +1115,14 @@ namespace Tal.Calculate
                 molecule.atom[idx].AngleXY = new float[Flags.Instance.MAX_BONDED_ATOMS];
                 molecule.atom[idx].NrBondedAtoms = 0;
 
- // Alokacja tablic H-bond
+                // Allocate the H-bond arrays
                 molecule.atom[idx].H_Distance = new float[Flags.Instance.MAX_H_BONDED_ATOMS];
                 molecule.atom[idx].H_AngleZ = new float[Flags.Instance.MAX_H_BONDED_ATOMS];
                 molecule.atom[idx].H_AngleXY = new float[Flags.Instance.MAX_H_BONDED_ATOMS];
                 molecule.atom[idx].H_BondedAtom = new int[Flags.Instance.MAX_H_BONDED_ATOMS];
                 molecule.atom[idx].H_NrBondedAtoms = 0;
 
- // Wypełnienie pól
+                // Fill in the fields
                 molecule.atom[idx].Coordinate = acc.CartPos;
                 molecule.atom[idx].AtomicNumber = acc.AtomicNumber;
                 molecule.atom[idx].name = acc.Name;
@@ -1138,7 +1138,7 @@ namespace Tal.Calculate
                 molecule.atom[idx].CellShiftY = acc.CellY;
                 molecule.atom[idx].CellShiftZ = acc.CellZ;
 
- // Reset contact fields (new atom nie ma still contacts)
+                // Reset contact fields (the new atom has no contacts yet)
                 molecule.atom[idx].ContactCount = 0;
                 molecule.atom[idx].ContactDistance = null;
                 molecule.atom[idx].ContactAtom = null;
@@ -1147,13 +1147,13 @@ namespace Tal.Calculate
                 molecule.atom[idx].PrecomputedContactMatrix = null;
                 molecule.atom[idx].ContactIsNew = null;
 
- // Reset precomputed matrices
+                // Reset precomputed matrices
                 molecule.atom[idx].PrecomputedBondMatrix = null;
                 molecule.atom[idx].PrecomputedHBondMatrix = null;
 
                 molecule.atom[idx].Z_Depth = 0;
 
- // ⭐ FLAGI: only H-bonds, NIE Short Contacts
+                // ⭐ FLAGS: H-bonds only, NOT Short Contacts
                 molecule.atom[idx].UseForHBonds = true;
                 molecule.atom[idx].UseForShortContacts = false;
 
@@ -1177,10 +1177,10 @@ namespace Tal.Calculate
                             $"(skipped {acceptors.Count - toAdd.Count} duplicates)");
         }
 
- /// <summary>
- /// After dodaniu acceptors z neighbouring cells — set H_BondedAtom[k]
- /// na true indexy w atom[] (te which have flag UseForHBonds=true).
- /// </summary>
+        /// <summary>
+        /// After adding acceptors from neighbouring cells — set H_BondedAtom[k]
+        /// to true — the indices in atom[] (those with UseForHBonds = true).
+        /// </summary>
         private static void UpdateHBondAcceptorIndices(
             Molecule molecule,
             List<AcceptorEntry> addedAcceptors)
@@ -1220,9 +1220,9 @@ namespace Tal.Calculate
 
         #region Private — Helpers
 
- /// <summary>
- /// Zapewnia że tablice H-bond for danego atom są zaalokowane.
- /// </summary>
+        /// <summary>
+        /// Ensures that the H-bond arrays of the given atom are allocated.
+        /// </summary>
         private static void EnsureArraysForAtom(Molecule molecule, int i)
         {
             if (i < 0 || i >= molecule.NumberOfAtoms) return;

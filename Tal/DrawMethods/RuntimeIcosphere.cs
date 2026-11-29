@@ -15,25 +15,25 @@ namespace Tal.DrawMethods
     {
         #region Constants
 
- /// <summary>
- /// Radius bazowy zgodny z existcym ball.X (DirectX units).
- /// W kodzie skalowany przez 
- /// </summary>
- //public const float BASE_RADIUS = 4.37f;
+        /// <summary>
+        /// Base radius consistent with the existing ball.X (DirectX units).
+        /// In the code it is scaled by 
+        /// </summary>
+        //public const float BASE_RADIUS = 4.37f;
         public const float BASE_RADIUS = 1f;
- /// <summary>Maksymalny level subdywizji (5 → 10242 vertices).</summary>
+        /// <summary>Maximum subdivision level (5 → 10242 vertices).</summary>
         public const int MAX_LEVEL = 5;
 
         #endregion
 
         #region Public API
 
- /// <summary>
- /// Creates a Model (MonoGame 3.8) representing an icosphere.
- /// </summary>
- /// <param name="device">GraphicsDevice.</param>
- /// <param name="subdivisionLevel">0..5.</param>
- /// <param name="radius">Radius kuli w jednostkach modelu.</param>
+        /// <summary>
+        /// Creates a Model (MonoGame 3.8) representing an icosphere.
+        /// </summary>
+        /// <param name="device">GraphicsDevice.</param>
+        /// <param name="subdivisionLevel">0..5.</param>
+        /// <param name="radius">Sphere radius in model units.</param>
         public static Model Create(GraphicsDevice device, int subdivisionLevel, float radius)
         {
             if (device == null) throw new ArgumentNullException(nameof(device));
@@ -46,9 +46,9 @@ namespace Tal.DrawMethods
 
             var (positions, normals, indices) = BuildIcosphere(subdivisionLevel, radius);
 
- // ═══════════════════════════════════════════════════════════
- // 1. VertexBuffer
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 1. VertexBuffer
+            // ═══════════════════════════════════════════════════════════
             var vertexBuffer = new VertexBuffer(
                 device,
                 VertexPositionNormalTexture.VertexDeclaration,
@@ -65,9 +65,9 @@ namespace Tal.DrawMethods
             }
             vertexBuffer.SetData(vertexData);
 
- // ═══════════════════════════════════════════════════════════
- // 2. IndexBuffer (16-bit or 32-bit)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 2. IndexBuffer (16-bit or 32-bit)
+            // ═══════════════════════════════════════════════════════════
             bool use32Bit = positions.Length > 65535;
 
             var indexBuffer = new IndexBuffer(
@@ -88,9 +88,9 @@ namespace Tal.DrawMethods
                 indexBuffer.SetData(shortIndices);
             }
 
- // ═══════════════════════════════════════════════════════════
- // 3. BasicEffect (default efekt)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 3. BasicEffect (default effect)
+            // ═══════════════════════════════════════════════════════════
             var effect = new BasicEffect(device)
             {
                 VertexColorEnabled = false,
@@ -100,9 +100,9 @@ namespace Tal.DrawMethods
             };
             effect.EnableDefaultLighting();
 
- // ═══════════════════════════════════════════════════════════
- // 4. ModelMeshPart — BEZ Effect (parent jest still null)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 4. ModelMeshPart — WITHOUT Effect (parent is still null)
+            // ═══════════════════════════════════════════════════════════
             var part = new ModelMeshPart
             {
                 VertexBuffer = vertexBuffer,
@@ -113,9 +113,9 @@ namespace Tal.DrawMethods
                 VertexOffset = 0,
             };
 
- // ═══════════════════════════════════════════════════════════
- // 5. ModelBone (root)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 5. ModelBone (root)
+            // ═══════════════════════════════════════════════════════════
             var rootBone = new ModelBone
             {
                 Name = "Root",
@@ -123,23 +123,23 @@ namespace Tal.DrawMethods
                 Transform = Matrix.Identity,
             };
 
- // ═══════════════════════════════════════════════════════════
- // 6. ModelMesh — tu konstruktor setia part.parent = this
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 6. ModelMesh — the constructor sets part.parent = this here
+            // ═══════════════════════════════════════════════════════════
             var mesh = new ModelMesh(device, new List<ModelMeshPart> { part })
             {
                 Name = "Sphere",
                 ParentBone = rootBone,
             };
 
- // ═══════════════════════════════════════════════════════════
- // 7. Dopiero TERAZ setiamy Effect (parent already exists)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 7. Only NOW is Effect set (the parent already exists)
+            // ═══════════════════════════════════════════════════════════
             part.Effect = effect;
 
- // ═══════════════════════════════════════════════════════════
- // 8. Model — MonoGame 3.8 ma public konstruktor
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 8. Model — MonoGame 3.8 has a public constructor
+            // ═══════════════════════════════════════════════════════════
             var model = new Model(
                 device,
                 new List<ModelBone> { rootBone },
@@ -147,7 +147,7 @@ namespace Tal.DrawMethods
 
             model.Root = rootBone;
 
- // Opcjonalnie, ale zalecane — pobond mesha z bone
+            // Optional but recommended — bind the mesh to the bone
             rootBone.AddMesh(mesh);
 
             return model;
@@ -160,16 +160,16 @@ namespace Tal.DrawMethods
         private static (Vector3[] positions, Vector3[] normals, int[] indices)
             BuildIcosphere(int level, float radius)
         {
- // ═══════════════════════════════════════════════════════════
- // Base: icosahedron with 12 vertices
- //
- // 12 vertices are the vertices of 3 orthogonal golden rectangles:
- // (-1, φ, 0), ( 1, φ, 0), (-1, -φ, 0), ( 1, -φ, 0)
- // ( 0, -1, φ), ( 0, 1, φ), ( 0, -1, -φ), ( 0, 1, -φ)
- // ( φ, 0, -1), ( φ, 0, 1), (-φ, 0, -1), (-φ, 0, 1)
- //
- // where φ = (1 + √5) / 2 is the golden ratio.
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // Base: icosahedron with 12 vertices
+            //
+            // 12 vertices are the vertices of 3 orthogonal golden rectangles:
+            // (-1, φ, 0), ( 1, φ, 0), (-1, -φ, 0), ( 1, -φ, 0)
+            // ( 0, -1, φ), ( 0, 1, φ), ( 0, -1, -φ), ( 0, 1, -φ)
+            // ( φ, 0, -1), ( φ, 0, 1), (-φ, 0, -1), (-φ, 0, 1)
+            //
+            // where φ = (1 + √5) / 2 is the golden ratio.
+            // ═══════════════════════════════════════════════════════════
 
             float φ = (1f + MathF.Sqrt(5f)) / 2f;
 
@@ -189,24 +189,24 @@ namespace Tal.DrawMethods
                 new Vector3(-φ,  0,  1),   // 11
             };
 
- // 20 triangles ikosaedru — kanoniczna list (CCW z outside)
+            // 20 icosahedron triangles — canonical list (CCW seen from outside)
             var tris = new List<(int a, int b, int c)>
             {
- // 5 triangles around the north pole (vertex 0)
+                // 5 triangles around the north pole (vertex 0)
                 (0, 11,  5),
                 (0,  5,  1),
                 (0,  1,  7),
                 (0,  7, 10),
                 (0, 10, 11),
 
- // 5 triangles around bieguna dolnego (vertex 3)
+                // 5 triangles around the bottom pole (vertex 3)
                 (3,  9,  4),
                 (3,  4,  2),
                 (3,  2,  6),
                 (3,  6,  8),
                 (3,  8,  9),
 
- // Middle band (10 triangles)
+                // Middle band (10 triangles)
                 ( 5, 11,  4), ( 4, 11,  2),
                 ( 5,  4,  9), ( 5,  9,  1),
                 ( 1,  9,  8), ( 1,  8,  7),
@@ -214,13 +214,13 @@ namespace Tal.DrawMethods
                 (10,  6,  2), (10,  2, 11),
             };
 
- // Normalise bazowe vertices do sfery jednostkowej
+            // Normalise the base vertices onto the unit sphere
             for (int i = 0; i < verts.Count; i++)
                 verts[i] = Vector3.Normalize(verts[i]);
 
- // ═══════════════════════════════════════════════════════════
- // Subdywizja — each triangle dzielimy na 4
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // Subdivision — each triangle is split into 4
+            // ═══════════════════════════════════════════════════════════
             for (int s = 0; s < level; s++)
             {
                 var newTris = new List<(int a, int b, int c)>(tris.Count * 4);
@@ -254,26 +254,26 @@ namespace Tal.DrawMethods
                 tris = newTris;
             }
 
- // ═══════════════════════════════════════════════════════════
- // Scale do radius i zbuduj tablice
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // Scale to the radius and build the arrays
+            // ═══════════════════════════════════════════════════════════
             var positions = new Vector3[verts.Count];
             var normals = new Vector3[verts.Count];
 
             for (int i = 0; i < verts.Count; i++)
             {
                 positions[i] = verts[i] * radius;
-                normals[i] = verts[i];   // na sferze jednostkowej normalna = pozycja
+                normals[i] = verts[i];   // on the unit sphere the normal = the position
             }
 
             var indices = new int[tris.Count * 3];
             for (int i = 0; i < tris.Count; i++)
             {
- // REVERSED winding (CW → CCW or vice versa)
- // MonoGame by default: CullCounterClockwise
+                // REVERSED winding (CW → CCW or vice versa)
+                // MonoGame by default: CullCounterClockwise
                 indices[i * 3 + 0] = tris[i].a;
-                indices[i * 3 + 1] = tris[i].c;   // było b
-                indices[i * 3 + 2] = tris[i].b;   // było c
+                indices[i * 3 + 1] = tris[i].c;   // was b
+                indices[i * 3 + 2] = tris[i].b;   // was c
             }
 
             return (positions, normals, indices);

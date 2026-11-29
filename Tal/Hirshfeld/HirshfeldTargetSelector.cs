@@ -12,33 +12,33 @@ using Microsoft.Xna.Framework;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// Molecule selection for Hirshfeld analysis and collecting target + neighbour atoms.
- ///
- /// "Target" atoms — belong to the selected molecule in the (0,0,0) cell.
- /// "Neighbour" atoms — all other atoms within R_max + margin of the target centre,
- /// together with their copies from cells ±1 (via symmetry).
- /// </summary>
+    /// <summary>
+    /// Molecule selection for Hirshfeld analysis and collecting target + neighbour atoms.
+    ///
+    /// "Target" atoms — belong to the selected molecule in the (0,0,0) cell.
+    /// "Neighbour" atoms — all other atoms within R_max + margin of the target centre,
+    /// together with their copies from cells ±1 (via symmetry).
+    /// </summary>
     public static class HirshfeldTargetSelector
     {
- /// <summary>
- /// Info o molekule do dropdown w GUI.
- /// </summary>
+        /// <summary>
+        /// Molecule info for the GUI dropdown.
+        /// </summary>
         public class TargetMoleculeInfo
         {
             public int MoleculeId;
             public int AtomCount;
-            public List<int> TargetAtomIndices;      // indeksy w molecule.atom[]
+            public List<int> TargetAtomIndices;      // indices in molecule.atom[]
             public Vector3 Center;
             public string Label;
 
             public override string ToString() => Label;
         }
 
- /// <summary>
- /// Returns list molecules w activem Molecule.
- /// Grupuje after IndividualMoleculeInCell (ignoruje ujemne).
- /// </summary>
+        /// <summary>
+        /// Returns the list of molecules in the active Molecule.
+        /// Groups by IndividualMoleculeInCell (ignores negative values).
+        /// </summary>
         public static List<TargetMoleculeInfo> EnumerateMolecules(Molecule molecule)
         {
             var result = new List<TargetMoleculeInfo>();
@@ -80,9 +80,9 @@ namespace Tal.Hirshfeld
             return result.OrderBy(x => x.MoleculeId).ToList();
         }
 
- /// <summary>
- /// Returns info o molekule o danym ID (or null).
- /// </summary>
+        /// <summary>
+        /// Returns info on the molecule with the given ID (or null).
+        /// </summary>
         public static TargetMoleculeInfo GetMoleculeInfo(Molecule molecule, int molId)
         {
             var list = EnumerateMolecules(molecule);

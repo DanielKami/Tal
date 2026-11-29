@@ -150,7 +150,6 @@ namespace Tal.Forms
         private static void RefreshScene()
         {
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             var main = MainForm.Instance;
             var dock = main?.GetDockPanel();
             if (dock == null) return;

@@ -13,7 +13,7 @@ using System.Windows.Forms;
 namespace Tal
 {
     /// <summary>
-    /// ⭐ Handling drag & drop files na MainForm.
+    /// ⭐ Handling files dropped (drag & drop) onto MainForm.
     /// Allows dragging file(s) from Explorer and dropping onto the TAL window.
     /// Shares logic with Main args, IPC and Open Recent via OpenFileInternal().
     /// </summary>
@@ -22,8 +22,8 @@ namespace Tal
         #region Initialization
 
         /// <summary>
-        /// Called w konstruktorze MainForm.
-        /// Enables drag & drop na formie, dock containerze i dock panelu.
+        /// Called in the MainForm constructor.
+        /// Enables drag & drop on the form, the dock container and the dock panel.
         /// </summary>
         private void InitializeFileDrop()
         {

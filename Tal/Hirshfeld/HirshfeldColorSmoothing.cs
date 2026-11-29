@@ -12,30 +12,30 @@ using Microsoft.Xna.Framework;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// Per-vertex COLOR smoothing (does NOT change geometry).
- ///
- /// ⭐ v3:
- /// - DNorm is smoothed ONLY in the middle zone (|dnorm| < 0.5).
- /// The red/blue extremes stay sharp.
- /// - DE and DI are NOT smoothed — preserve their contact contrast.
- /// - BASE_RADIUS increased to 0.40 Å for better middle-zone averaging.
- /// </summary>
+    /// <summary>
+    /// Per-vertex COLOR smoothing (does NOT change geometry).
+    ///
+    /// ⭐ v3:
+    /// - DNorm is smoothed ONLY in the middle zone (|dnorm| < 0.5).
+    /// The red/blue extremes stay sharp.
+    /// - DE and DI are NOT smoothed — preserve their contact contrast.
+    /// - BASE_RADIUS increased to 0.40 Å for better middle-zone averaging.
+    /// </summary>
     public static class HirshfeldColorSmoothing
     {
- // ⭐ FIX #2: Base neighborhood radius in Å — for level 1.
- // Increased from 0.20 Å to 0.40 Å so the middle-zone
- // fluctuations (spatial extent ~0.3-0.5 Å) are averaged out.
+        // ⭐ FIX #2: Base neighborhood radius in Å — for level 1.
+        // Increased from 0.20 Å to 0.40 Å so the middle-zone
+        // fluctuations (spatial extent ~0.3-0.5 Å) are averaged out.
         private const float BASE_RADIUS = 0.40f;
 
- // ⭐ FIX #2: Radius step per level (level 2 = 0.60, level 5 = 1.20 Å)
+        // ⭐ FIX #2: Radius step per level (level 2 = 0.60, level 5 = 1.20 Å)
         private const float RADIUS_STEP = 0.20f;
 
- // ⭐ FIX #1: Middle-zone threshold.
- // DNorm values with |dnorm| < this threshold are smoothed.
- // Values with |dnorm| >= this threshold are kept sharp.
- // 0.5 is a good balance — matches the visual width of the
- // white transition zone in CrystalExplorer-style palettes.
+        // ⭐ FIX #1: Middle-zone threshold.
+        // DNorm values with |dnorm| < this threshold are smoothed.
+        // Values with |dnorm| >= this threshold are kept sharp.
+        // 0.5 is a good balance — matches the visual width of the
+        // white transition zone in CrystalExplorer-style palettes.
         private const float MIDDLE_ZONE_THRESHOLD = 0.5f;
 
         public static void Apply(HirshfeldSurface surface, int level)
@@ -44,7 +44,7 @@ namespace Tal.Hirshfeld
 
             int n = surface.VertexCount;
 
- // ⭐ Always start from the originals (deterministic slider)
+            // ⭐ Always start from the originals (deterministic slider)
             if (surface.DNormOriginal != null && surface.DNormOriginal.Length == n)
                 surface.DNorm = (float[])surface.DNormOriginal.Clone();
 
@@ -57,12 +57,12 @@ namespace Tal.Hirshfeld
             if (level <= 0) return;
             if (n < 3) return;
 
- // Level → parameters mapping (with increased radius):
- // Level 1: radius 0.40 Å, 1 iter
- // Level 2: radius 0.60 Å, 1 iter
- // Level 3: radius 0.80 Å, 2 iter
- // Level 4: radius 1.00 Å, 2 iter
- // Level 5: radius 1.20 Å, 3 iter
+            // Level → parameters mapping (with increased radius):
+            // Level 1: radius 0.40 Å, 1 iter
+            // Level 2: radius 0.60 Å, 1 iter
+            // Level 3: radius 0.80 Å, 2 iter
+            // Level 4: radius 1.00 Å, 2 iter
+            // Level 5: radius 1.20 Å, 3 iter
             float radius = BASE_RADIUS + (level - 1) * RADIUS_STEP;
 
             int iterations = level switch
@@ -77,17 +77,17 @@ namespace Tal.Hirshfeld
 
             var neighbors = BuildNeighborList(surface, radius);
 
- // ═══════════════════════════════════════════════════════════
- // ⭐ FIX #1: SELECTIVE smoothing for DNorm.
- //
- // Smooth ONLY the middle zone (|dnorm| < MIDDLE_ZONE_THRESHOLD),
- // where pixel-level fluctuations around zero produce ugly
- // non-physical blotches.
- //
- // Leave the red/blue extremes (|dnorm| >= threshold) SHARP —
- // they were already good and smoothing them would destroy
- // the strong contact features.
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // ⭐ FIX #1: SELECTIVE smoothing for DNorm.
+            //
+            // Smooth ONLY the middle zone (|dnorm| < MIDDLE_ZONE_THRESHOLD),
+            // where pixel-level fluctuations around zero produce ugly
+            // non-physical blotches.
+            //
+            // Leave the red/blue extremes (|dnorm| >= threshold) SHARP —
+            // they were already good and smoothing them would destroy
+            // the strong contact features.
+            // ═══════════════════════════════════════════════════════════
             if (surface.DNorm != null && surface.DNorm.Length == n)
             {
                 var smoothed = SmoothValues(
@@ -98,27 +98,27 @@ namespace Tal.Hirshfeld
                     float d = surface.DNorm[i];
                     if (MathF.Abs(d) < MIDDLE_ZONE_THRESHOLD)
                         surface.DNorm[i] = smoothed[i];   // smooth middle
- // else: keep sharp (red/blue extremes)
+                        // else: keep sharp (red/blue extremes)
                 }
             }
 
- // ⭐ v3: DE and DI are NOT smoothed — preserve their contrast.
- // Smoothing DE/DI would flatten the very features that
- // make those visualizations useful.
- //
- // if (surface.DE != null && surface.DE.Length == n)
- // surface.DE = SmoothValues(surface.DE, ...);
- //
- // if (surface.DI != null && surface.DI.Length == n)
- // surface.DI = SmoothValues(surface.DI, ...);
+            // ⭐ v3: DE and DI are NOT smoothed — preserve their contrast.
+            // Smoothing DE/DI would flatten the very features that
+            // make those visualizations useful.
+            //
+            // if (surface.DE != null && surface.DE.Length == n)
+            // surface.DE = SmoothValues(surface.DE, ...);
+            //
+            // if (surface.DI != null && surface.DI.Length == n)
+            // surface.DI = SmoothValues(surface.DI, ...);
         }
 
- /// <summary>
- /// Builds a neighbor list within radius R with distance-based weights.
- /// Returns an array of (index, weight) pairs for each vertex.
- ///
- /// Uses a spatial hash grid (bucket size = radius) for O(n) lookup.
- /// </summary>
+        /// <summary>
+        /// Builds a neighbor list within radius R with distance-based weights.
+        /// Returns an array of (index, weight) pairs for each vertex.
+        ///
+        /// Uses a spatial hash grid (bucket size = radius) for O(n) lookup.
+        /// </summary>
         private static List<(int index, float weight)>[] BuildNeighborList(
             HirshfeldSurface surface, float radius)
         {
@@ -171,9 +171,9 @@ namespace Tal.Hirshfeld
                                 float d2 = (verts[j] - p).LengthSquared();
                                 if (d2 > radiusSq || d2 < 1e-9f) continue;
 
- // ⭐ Weight = 1/d² — closer neighbors dominate.
- // This preserves local structure while
- // still averaging out small fluctuations.
+                                // ⭐ Weight = 1/d² — closer neighbors dominate.
+                                // This preserves local structure while
+                                // still averaging out small fluctuations.
                                 float w = 1.0f / d2;
 
                                 result.Add((j, w));
@@ -186,13 +186,13 @@ namespace Tal.Hirshfeld
             return neighbors;
         }
 
- /// <summary>
- /// Smooths a value array with distance weights.
- /// new[i] = (own + Σ w_j · v_j) / (1 + Σ w_j)
- ///
- /// The own value has weight 1.0, so the result is a proper
- /// weighted average centered on the original value.
- /// </summary>
+        /// <summary>
+        /// Smooths a value array with distance weights.
+        /// new[i] = (own + Σ w_j · v_j) / (1 + Σ w_j)
+        ///
+        /// The own value has weight 1.0, so the result is a proper
+        /// weighted average centered on the original value.
+        /// </summary>
         private static float[] SmoothValues(
             float[] values,
             List<Vector3> vertices,
@@ -214,7 +214,7 @@ namespace Tal.Hirshfeld
                         continue;
                     }
 
- // Own value with weight 1.0
+                    // Own value with weight 1.0
                     float sum = current[i];
                     float sumW = 1.0f;
 
@@ -227,7 +227,7 @@ namespace Tal.Hirshfeld
                     next[i] = sum / sumW;
                 }
 
- // Swap buffers (no allocation per iteration)
+                // Swap buffers (no allocation per iteration)
                 var tmp = current;
                 current = next;
                 next = tmp;

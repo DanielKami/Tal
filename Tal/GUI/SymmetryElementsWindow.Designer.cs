@@ -214,7 +214,7 @@ namespace Tal.GUI
             _grpElementTypes.Text = "Element Types && Colors";
 
             // ═══════════════════════════════════════════════════════
-            // _gridElements — 2 kolumny × 23 wierszy
+            // _gridElements — 2 columns × 23 rows
             // ═══════════════════════════════════════════════════════
             _gridElements.ColumnCount = 2;
             _gridElements.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 82F));
@@ -254,7 +254,7 @@ namespace Tal.GUI
             AddElementRow(_gridElements, _chkShowRotoinv4, _btnColorRotoinv4, "Rotoinversion Axis  −4", ref row);
             AddElementRow(_gridElements, _chkShowRotoinv6, _btnColorRotoinv6, "Rotoinversion Axis  −6", ref row);
 
-            // ⭐ Planes & centers — NOT UCINAMY!
+            // ⭐ Planes & centers — NOT CLIPPED!
             AddSectionHeader(_gridElements, "───  Planes & Centers  ───", ref row);
             AddElementRow(_gridElements, _chkShowMirrorPlanes, _btnColorMirror, "Mirror Plane  (m)", ref row);
             AddElementRow(_gridElements, _chkShowGlidePlanes, _btnColorGlide, "Glide Plane  (a, b, c, n, d, g)", ref row);

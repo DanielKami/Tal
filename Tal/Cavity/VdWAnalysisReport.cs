@@ -11,10 +11,10 @@ using System.Text.RegularExpressions;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Generates reports from VdW analysis results.
- /// Supports TXT and HTML formats.
- /// </summary>
+    /// <summary>
+    /// Generates reports from VdW analysis results.
+    /// Supports TXT and HTML formats.
+    /// </summary>
     public static class VdWAnalysisReport
     {
         #region Public Methods
@@ -104,7 +104,7 @@ namespace Tal.Cavity
             sb.AppendLine("=".PadRight(80, '='));
             sb.AppendLine();
 
- // ⭐ CELL PARAMETERS
+            // ⭐ CELL PARAMETERS
             sb.AppendLine("CELL PARAMETERS:");
             sb.AppendLine($"  Volume:         {results.CellVolume:F4} Å³");
             sb.AppendLine($"  Voxel volume:   {CellParameters.GetVoxelVolume():F6} Å³");
@@ -116,7 +116,7 @@ namespace Tal.Cavity
             sb.AppendLine($"  Cell mass:      {results.CellMass:F2} u");
             sb.AppendLine();
 
- // ⭐ PARAMETRY ANALIZY
+            // ⭐ ANALYSIS PARAMETERS
             sb.AppendLine("ANALYSIS PARAMETERS:");
             sb.AppendLine($"  Resolution:     {Flags.Instance.Resolution:F3} Å");
             sb.AppendLine($"  Thermal motion (ADP):    {(Flags.Instance.UseThermalMotion ? "YES" : "NO")}");
@@ -126,7 +126,7 @@ namespace Tal.Cavity
             sb.AppendLine($"  Analysis time:  {results.TotalProcessingTimeMs / 1000:F2} s");
             sb.AppendLine();
 
- // ⭐ RESULTS SUMMARY
+            // ⭐ RESULTS SUMMARY
             int totalCavities = 0;
             int totalChannels = results.GetTotalChannelCount();
             int cavitiesWithChannels = results.GetCavitiesWithChannelsCount();
@@ -153,7 +153,7 @@ namespace Tal.Cavity
             sb.AppendLine($"  Total channels:             {totalChannels}");
             sb.AppendLine();
 
- // Largest cavity
+            // Largest cavity
             var largest = results.CavityResults
                 .SelectMany(kvp => kvp.Value)
                 .Where(r => r != null && r.Volume > 0 && !r.IsPeriodicDuplicate && Math.Abs(r.VdWScale - 1.0f) < 0.001f)
@@ -173,7 +173,7 @@ namespace Tal.Cavity
                 sb.AppendLine();
             }
 
- // Largest sphere
+            // Largest sphere
             if (results.SpherePacking.Count > 0)
             {
                 var bestPacking = results.SpherePacking.Values
@@ -205,7 +205,7 @@ namespace Tal.Cavity
             sb.AppendLine("-".PadRight(80, '-'));
             sb.AppendLine();
 
- // I_frag
+            // I_frag
             sb.AppendLine($"I_frag (Fragmentation Index):        {results.FragmentationIndex:F6}");
             sb.AppendLine($"  → Number of cavities per atom in the cell; measure of structural fragmentation");
             sb.AppendLine($"    I_frag = N_cavities / N_atoms(cell), counted at the reference scale (VdW≈1.0),");
@@ -214,7 +214,7 @@ namespace Tal.Cavity
             sb.AppendLine($"    No validated threshold: compare only between structures analysed the same way");
             sb.AppendLine();
 
- // f_collapse
+            // f_collapse
             sb.AppendLine($"f_collapse (Critical Collapse):      {results.CollapseScale:F2}");
             sb.AppendLine($"  → Smallest VdW scale at which total cavity volume falls below 0.1% of the cell volume");
             sb.AppendLine($"    (2.00 means the threshold was not reached); structural stability indicator");
@@ -223,7 +223,7 @@ namespace Tal.Cavity
             sb.AppendLine($"    f_collapse < 1.2 → fragile framework");
             sb.AppendLine();
 
- // Ω_Q
+            // Ω_Q
             sb.AppendLine($"Ω_Q (Electrostatic Frustration):     {results.ElectrostaticFrustration:F6}");
             sb.AppendLine($"  → Total charge distribution inhomogeneity on cavity surfaces");
             sb.AppendLine($"    Ω_Q = ∫ ⟨σ_Q²⟩ · V d(scale) over the tested VdW scales (trapezoidal rule)");
@@ -231,7 +231,7 @@ namespace Tal.Cavity
             sb.AppendLine($"    Low values → uniform charge distribution, less selective");
             sb.AppendLine();
 
- // Ψ_H
+            // Ψ_H
             sb.AppendLine($"Ψ_H (Hydrophobic Frustration):       {results.HydrophobicFrustration:F6}");
             sb.AppendLine($"  → Total hydrophobicity inhomogeneity on cavity surfaces");
             sb.AppendLine($"    Ψ_H = ∫ ⟨σ_H²⟩ · S d(scale) over the tested VdW scales (trapezoidal rule)");
@@ -239,7 +239,7 @@ namespace Tal.Cavity
             sb.AppendLine($"    Controls selectivity for polar vs non-polar guests");
             sb.AppendLine();
 
- // ⟨Z_cav⟩
+            // ⟨Z_cav⟩
             sb.AppendLine($"⟨Z_cav⟩ (Mean Polarizability):       {results.MeanPolarizability:F4}");
             sb.AppendLine($"  → Average polarizability of cavities; measure of polarizability capacity");
             sb.AppendLine($"    ⟨Z_cav⟩ = (1/N) Σ Z_effective over all cavities");
@@ -247,7 +247,7 @@ namespace Tal.Cavity
             sb.AppendLine($"    Correlates with adsorption enthalpy of non-polar guests");
             sb.AppendLine();
 
- // α_polar
+            // α_polar
             sb.AppendLine($"α_polar (Max Dipole Sensitivity):    {results.MaxDipoleSensitivity:F6}");
             sb.AppendLine($"  → Maximum dipole sensitivity; response to external electric field");
             sb.AppendLine($"    α_polar = max |d|Dipole|/d(VdW)| between consecutive VdW scales");
@@ -808,7 +808,7 @@ namespace Tal.Cavity
 
         private static void AppendHtmlHeader(StringBuilder sb, VdWAnalysisResults results)
         {
- // ⭐ CELL PARAMETERS
+            // ⭐ CELL PARAMETERS
             sb.AppendLine("<div class='section'>");
             sb.AppendLine("<h2>📐 Cell Parameters</h2>");
             sb.AppendLine("<div class='info-grid'>");
@@ -821,7 +821,7 @@ namespace Tal.Cavity
             sb.AppendLine("</div>");
             sb.AppendLine("</div>");
 
- // ⭐ ANALYSIS PARAMETERS
+            // ⭐ ANALYSIS PARAMETERS
             sb.AppendLine("<div class='section'>");
             sb.AppendLine("<h2>⚙️ Analysis Parameters</h2>");
             sb.AppendLine("<div class='info-grid'>");
@@ -834,7 +834,7 @@ namespace Tal.Cavity
             sb.AppendLine("</div>");
             sb.AppendLine("</div>");
 
- // ⭐ SUMMARY
+            // ⭐ SUMMARY
             int totalCavities = 0;
             int totalChannels = results.GetTotalChannelCount();
             int cavitiesWithChannels = results.GetCavitiesWithChannelsCount();
@@ -864,7 +864,7 @@ namespace Tal.Cavity
             sb.AppendLine("</div>");
             sb.AppendLine("</div>");
 
- // Largest cavity
+            // Largest cavity
             var largest = results.CavityResults
                 .SelectMany(kvp => kvp.Value)
                 .Where(r => r != null && r.Volume > 0 && !r.IsPeriodicDuplicate && Math.Abs(r.VdWScale - 1.0f) < 0.001f)
@@ -887,7 +887,7 @@ namespace Tal.Cavity
                 sb.AppendLine("</div>");
             }
 
- // Largest sphere
+            // Largest sphere
             if (results.SpherePacking.Count > 0)
             {
                 var bestPacking = results.SpherePacking.Values
@@ -919,40 +919,40 @@ namespace Tal.Cavity
             sb.AppendLine("<table>");
             sb.AppendLine("<tr><th>Descriptor</th><th>Value</th><th>Description</th><th>Interpretation</th></tr>");
 
- // I_frag
+            // I_frag
             sb.AppendLine($"<tr><td><strong>I_frag</strong></td>" +
                 $"<td>{results.FragmentationIndex:F6}</td>" +
                 $"<td>Fragmentation Index</td>" +
                 $"<td style='font-size:11px;color:#9cdcfe;'>N_cavities (≥ 1 Å³, VdW≈1.0) / N_atoms in cell<br/>Higher → more fragmented</td></tr>");
 
- // f_collapse
+            // f_collapse
             string collapseColor = results.CollapseScale >= 1.5 ? "#6a9955" : results.CollapseScale >= 1.2 ? "#dcdcaa" : "#f44747";
             sb.AppendLine($"<tr><td><strong>f_collapse</strong></td>" +
                 $"<td style='color:{collapseColor};'>{results.CollapseScale:F2}</td>" +
                 $"<td>Critical Collapse</td>" +
                 $"<td style='font-size:11px;color:#9cdcfe;'>Smallest VdW scale at which total cavity volume &lt; 0.1% of cell<br/>Higher → more stable</td></tr>");
 
- // Ω_Q
+            // Ω_Q
             string qColor = results.ElectrostaticFrustration > 0.5 ? "#dcdcaa" : "#6a9955";
             sb.AppendLine($"<tr><td><strong>Ω_Q</strong></td>" +
                 $"<td style='color:{qColor};'>{results.ElectrostaticFrustration:F6}</td>" +
                 $"<td>Electrostatic Frustration</td>" +
                 $"<td style='font-size:11px;color:#9cdcfe;'>Charge inhomogeneity on surfaces<br/>Higher → more heterogeneous</td></tr>");
 
- // Ψ_H
+            // Ψ_H
             string hColor = results.HydrophobicFrustration > 0.5 ? "#dcdcaa" : "#6a9955";
             sb.AppendLine($"<tr><td><strong>Ψ_H</strong></td>" +
                 $"<td style='color:{hColor};'>{results.HydrophobicFrustration:F6}</td>" +
                 $"<td>Hydrophobic Frustration</td>" +
                 $"<td style='font-size:11px;color:#9cdcfe;'>Hydrophobicity inhomogeneity<br/>Higher → more selective</td></tr>");
 
- // ⟨Z_cav⟩
+            // ⟨Z_cav⟩
             sb.AppendLine($"<tr><td><strong>⟨Z_cav⟩</strong></td>" +
                 $"<td>{results.MeanPolarizability:F4}</td>" +
                 $"<td>Mean Polarizability</td>" +
                 $"<td style='font-size:11px;color:#9cdcfe;'>Polarizability capacity<br/>Higher → stronger dispersion interactions</td></tr>");
 
- // α_polar
+            // α_polar
             sb.AppendLine($"<tr><td><strong>α_polar</strong></td>" +
                 $"<td>{results.MaxDipoleSensitivity:F6}</td>" +
                 $"<td>Max Dipole Sensitivity</td>" +

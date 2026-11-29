@@ -66,9 +66,9 @@ namespace Tal.Forms
             middlePanel.SuspendLayout();
             bottomPanel.SuspendLayout();
             SuspendLayout();
- // 
- // topPanel
- // 
+            // 
+            // topPanel
+            // 
             topPanel.BackColor = Color.FromArgb(248, 248, 250);
             topPanel.Controls.Add(btnAddMolecule);
             topPanel.Controls.Add(btnAddStructure);
@@ -86,9 +86,9 @@ namespace Tal.Forms
             topPanel.Padding = new Padding(5);
             topPanel.Size = new Size(432, 120);
             topPanel.TabIndex = 0;
- // 
- // btnAddMolecule
- // 
+            // 
+            // btnAddMolecule
+            // 
             btnAddMolecule.Location = new Point(121, 7);
             btnAddMolecule.Margin = new Padding(3, 4, 3, 4);
             btnAddMolecule.Name = "btnAddMolecule";
@@ -96,9 +96,9 @@ namespace Tal.Forms
             btnAddMolecule.TabIndex = 0;
             btnAddMolecule.Text = "Add molecule";
             btnAddMolecule.UseVisualStyleBackColor = true;
- // 
- // btnAddStructure
- // 
+            // 
+            // btnAddStructure
+            // 
             btnAddStructure.Location = new Point(256, 7);
             btnAddStructure.Margin = new Padding(3, 4, 3, 4);
             btnAddStructure.Name = "btnAddStructure";
@@ -106,9 +106,9 @@ namespace Tal.Forms
             btnAddStructure.TabIndex = 1;
             btnAddStructure.Text = "Add from ring";
             btnAddStructure.UseVisualStyleBackColor = true;
- // 
- // btnRemoveSelected
- // 
+            // 
+            // btnRemoveSelected
+            // 
             btnRemoveSelected.Location = new Point(5, 45);
             btnRemoveSelected.Margin = new Padding(3, 4, 3, 4);
             btnRemoveSelected.Name = "btnRemoveSelected";
@@ -116,9 +116,9 @@ namespace Tal.Forms
             btnRemoveSelected.TabIndex = 3;
             btnRemoveSelected.Text = "❌ Remove";
             btnRemoveSelected.UseVisualStyleBackColor = true;
- // 
- // btnClearAll
- // 
+            // 
+            // btnClearAll
+            // 
             btnClearAll.Location = new Point(107, 45);
             btnClearAll.Margin = new Padding(3, 4, 3, 4);
             btnClearAll.Name = "btnClearAll";
@@ -126,9 +126,9 @@ namespace Tal.Forms
             btnClearAll.TabIndex = 4;
             btnClearAll.Text = "🗑️ Clear";
             btnClearAll.UseVisualStyleBackColor = true;
- // 
- // btnCenter
- // 
+            // 
+            // btnCenter
+            // 
             btnCenter.Location = new Point(197, 45);
             btnCenter.Margin = new Padding(3, 4, 3, 4);
             btnCenter.Name = "btnCenter";
@@ -136,9 +136,9 @@ namespace Tal.Forms
             btnCenter.TabIndex = 5;
             btnCenter.Text = "🎯 Center";
             btnCenter.UseVisualStyleBackColor = true;
- // 
- // btnShowOverlay
- // 
+            // 
+            // btnShowOverlay
+            // 
             btnShowOverlay.Location = new Point(245, 45);
             btnShowOverlay.Margin = new Padding(3, 4, 3, 4);
             btnShowOverlay.Name = "btnShowOverlay";
@@ -146,9 +146,9 @@ namespace Tal.Forms
             btnShowOverlay.TabIndex = 8;
             btnShowOverlay.Text = "👁️ Show";
             btnShowOverlay.UseVisualStyleBackColor = true;
- // 
- // btnColor
- // 
+            // 
+            // btnColor
+            // 
             btnColor.BackColor = Color.FromArgb(0, 122, 204);
             btnColor.Location = new Point(351, 45);
             btnColor.Margin = new Padding(3, 4, 3, 4);
@@ -156,9 +156,9 @@ namespace Tal.Forms
             btnColor.Size = new Size(45, 35);
             btnColor.TabIndex = 7;
             btnColor.UseVisualStyleBackColor = false;
- // 
- // chkShowAll
- // 
+            // 
+            // chkShowAll
+            // 
             chkShowAll.AutoSize = true;
             chkShowAll.Checked = true;
             chkShowAll.CheckState = CheckState.Checked;
@@ -169,9 +169,9 @@ namespace Tal.Forms
             chkShowAll.TabIndex = 9;
             chkShowAll.Text = "Show All";
             chkShowAll.UseVisualStyleBackColor = true;
- // 
- // lblAtomCount
- // 
+            // 
+            // lblAtomCount
+            // 
             lblAtomCount.AutoSize = true;
             lblAtomCount.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             lblAtomCount.ForeColor = Color.FromArgb(51, 51, 51);
@@ -180,9 +180,9 @@ namespace Tal.Forms
             lblAtomCount.Size = new Size(156, 20);
             lblAtomCount.TabIndex = 10;
             lblAtomCount.Text = "\U0001f9ea Atoms: 0 | Mol: 0";
- // 
- // middlePanel
- // 
+            // 
+            // middlePanel
+            // 
             middlePanel.BackColor = Color.FromArgb(248, 248, 250);
             middlePanel.Controls.Add(lstMolecules);
             middlePanel.Dock = DockStyle.Fill;
@@ -192,9 +192,9 @@ namespace Tal.Forms
             middlePanel.Padding = new Padding(5);
             middlePanel.Size = new Size(432, 587);
             middlePanel.TabIndex = 1;
- // 
- // lstMolecules
- // 
+            // 
+            // lstMolecules
+            // 
             lstMolecules.Dock = DockStyle.Fill;
             lstMolecules.FormattingEnabled = true;
             lstMolecules.Location = new Point(5, 5);
@@ -202,9 +202,9 @@ namespace Tal.Forms
             lstMolecules.Name = "lstMolecules";
             lstMolecules.Size = new Size(422, 577);
             lstMolecules.TabIndex = 18;
- // 
- // bottomPanel
- // 
+            // 
+            // bottomPanel
+            // 
             bottomPanel.BackColor = Color.FromArgb(248, 248, 250);
             bottomPanel.Controls.Add(lblTransformation);
             bottomPanel.Controls.Add(rbTransformationNone);
@@ -217,9 +217,9 @@ namespace Tal.Forms
             bottomPanel.Padding = new Padding(5);
             bottomPanel.Size = new Size(432, 93);
             bottomPanel.TabIndex = 2;
- // 
- // lblTransformation
- // 
+            // 
+            // lblTransformation
+            // 
             lblTransformation.AutoSize = true;
             lblTransformation.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             lblTransformation.ForeColor = Color.FromArgb(51, 51, 51);
@@ -228,9 +228,9 @@ namespace Tal.Forms
             lblTransformation.Size = new Size(122, 20);
             lblTransformation.TabIndex = 11;
             lblTransformation.Text = "Transformation:";
- // 
- // rbTransformationNone
- // 
+            // 
+            // rbTransformationNone
+            // 
             rbTransformationNone.AutoSize = true;
             rbTransformationNone.Checked = true;
             rbTransformationNone.Font = new Font("Segoe UI", 8F);
@@ -243,9 +243,9 @@ namespace Tal.Forms
             rbTransformationNone.TabStop = true;
             rbTransformationNone.Text = "None";
             rbTransformationNone.UseVisualStyleBackColor = true;
- // 
- // rbTransformationMirror
- // 
+            // 
+            // rbTransformationMirror
+            // 
             rbTransformationMirror.AutoSize = true;
             rbTransformationMirror.Font = new Font("Segoe UI", 8F);
             rbTransformationMirror.ForeColor = Color.FromArgb(51, 51, 51);
@@ -258,9 +258,9 @@ namespace Tal.Forms
             rbTransformationMirror.UseVisualStyleBackColor = true;
 
 
- // 
- // lblStatus
- // 
+            // 
+            // lblStatus
+            // 
             lblStatus.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
             lblStatus.ForeColor = Color.FromArgb(120, 120, 120);
             lblStatus.Location = new Point(5, 35);
@@ -269,9 +269,9 @@ namespace Tal.Forms
             lblStatus.TabIndex = 17;
             lblStatus.Text = "Ready - select atoms and click 'Add Molecule' or load a structure";
             lblStatus.TextAlign = ContentAlignment.MiddleLeft;
- // 
- // MoleculeOverlayWindow
- // 
+            // 
+            // MoleculeOverlayWindow
+            // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(248, 248, 250);

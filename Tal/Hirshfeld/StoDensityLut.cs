@@ -13,31 +13,31 @@ namespace Tal.Hirshfeld.Sto
 {
     public sealed class StoDensityLut
     {
- // ═══════════════════════════════════════════════════════════════
- // KONFIGURACJA (runtime-mutable)
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // CONFIGURATION (runtime-mutable)
+        // ═══════════════════════════════════════════════════════════════
 
         #region Configuration
 
- /// <summary>Default LUT mesh step (Å).</summary>
+        /// <summary>Default LUT mesh step (Å).</summary>
         public static float DefaultStep { get; set; } = 0.02f;
 
- /// <summary>Minimum rMax (Å). Constant — not configurable.</summary>
+        /// <summary>Minimum rMax (Å). Constant — not configurable.</summary>
         public const float MinRMax = 3.0f;
 
- /// <summary>
- /// Maksymalny rMax (Å) — hard limit.
- /// Konfigurowalny w runtime przez Advanced panel.
- /// </summary>
+        /// <summary>
+        /// Maximum rMax (Å) — hard limit.
+        /// Configurable at runtime through the Advanced panel.
+        /// </summary>
         public static float MaxRMax { get; set; } = 15.0f;
 
- /// <summary>
- /// Coefficient for GetMaxRadius: rMax = ExpCutoff / minXi.
- /// Konfigurowalny w runtime przez Advanced panel.
- /// </summary>
+        /// <summary>
+        /// Coefficient for GetMaxRadius: rMax = ExpCutoff / minXi.
+        /// Configurable at runtime through the Advanced panel.
+        /// </summary>
         public static float ExpCutoff { get; set; } = 20.0f;
 
- /// <summary>Radius for punktu r=0.</summary>
+        /// <summary>Radius for the point r=0.</summary>
         public const float R0Epsilon = 1e-6f;
 
         #endregion
@@ -70,10 +70,10 @@ namespace Tal.Hirshfeld.Sto
 
         #region Build
 
- /// <summary>
- /// Builds LUT for danego atom.
- /// Uses current DefaultStep / ExpCutoff / MaxRMax values.
- /// </summary>
+        /// <summary>
+        /// Builds the LUT for the given atom.
+        /// Uses current DefaultStep / ExpCutoff / MaxRMax values.
+        /// </summary>
         public static StoDensityLut Build(StoAtomData atom,
                                             float step = -1f,
                                             float rMaxOverride = 0f,
@@ -82,7 +82,7 @@ namespace Tal.Hirshfeld.Sto
             if (atom == null)
                 throw new ArgumentNullException(nameof(atom));
 
- // ⭐ -1 = use current runtime values
+            // ⭐ -1 = use current runtime values
             if (step <= 0f) step = DefaultStep;
             if (step < 0.005f) step = 0.005f;
             if (step > 0.10f) step = 0.10f;
@@ -94,11 +94,11 @@ namespace Tal.Hirshfeld.Sto
             }
             else
             {
- // ⭐ Use runtime ExpCutoff
+                // ⭐ Use runtime ExpCutoff
                 rMax = StoAtomDensity.GetMaxRadiusWithCutoff(atom, ExpCutoff);
             }
 
- // ⭐ Use runtime MaxRMax
+            // ⭐ Use runtime MaxRMax
             if (rMax < MinRMax) rMax = MinRMax;
             if (rMax > MaxRMax) rMax = MaxRMax;
 

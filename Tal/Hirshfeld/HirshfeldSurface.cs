@@ -11,91 +11,91 @@ using Microsoft.Xna.Framework;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// Hirshfeld surface extraction result — mesh + per-vertex properties.
- /// </summary>
+    /// <summary>
+    /// Hirshfeld surface extraction result — mesh + per-vertex properties.
+    /// </summary>
     public class HirshfeldSurface
     {
- // ── Mesh ──
+        // ── Mesh ──
         public List<Vector3> Vertices = new List<Vector3>();
         public List<int> Indices = new List<int>();
         public List<Vector3> Normals = new List<Vector3>();
 
- // ⭐ Kopia oryginalnych vertices (before mesh smoothingiem)
+        // ⭐ Copy of the original vertices (before mesh smoothing)
         public List<Vector3> VerticesOriginal { get; set; } = new List<Vector3>();
 
- // ── Per-vertex properties ──
+        // ── Per-vertex properties ──
 
- /// <summary>Distance to the nearest OUTER (outside target) atom.</summary>
+        /// <summary>Distance to the nearest OUTER (outside target) atom.</summary>
         public float[] DE;
 
- /// <summary>Distance to the nearest INNER (target) atom.</summary>
+        /// <summary>Distance to the nearest INNER (target) atom.</summary>
         public float[] DI;
 
- /// <summary>Znormalizowana distance: (d_e - r_vdW)/r_vdW + (d_i - r_vdW)/r_vdW.</summary>
+        /// <summary>Znormalizowana distance: (d_e - r_vdW)/r_vdW + (d_i - r_vdW)/r_vdW.</summary>
         public float[] DNorm;
 
- /// <summary>Indeks nearest atom externalgo w list outerAtoms.</summary>
+        /// <summary>Index of the nearest external atom in the outerAtoms list.</summary>
         public int[] NearestOuterAtom;
 
- /// <summary>Indeks nearest atom internalgo w list targetAtoms.</summary>
+        /// <summary>Index of the nearest internal atom in the targetAtoms list.</summary>
         public int[] NearestInnerAtom;
 
- /// <summary>Nazwa nearest atom externalgo (np. "H12").</summary>
+        /// <summary>Name of the nearest external atom (e.g. "H12").</summary>
         public string[] NearestOuterAtomName;
 
- /// <summary>Nazwa nearest atom internalgo (np. "O1").</summary>
+        /// <summary>Name of the nearest internal atom (e.g. "O1").</summary>
         public string[] NearestInnerAtomName;
 
- // ⭐═══════════════════════════════════════════════════════════════
- // ⭐ Charge & Hydrophobicity per-vertex (weighted average)
- // ═══════════════════════════════════════════════════════════════
+        // ⭐═══════════════════════════════════════════════════════════════
+        // ⭐ Charge & Hydrophobicity per-vertex (weighted average)
+        // ═══════════════════════════════════════════════════════════════
 
- /// <summary>
- /// Partial charge at the vertex (weighted average over atoms).
- /// Jednostka: e (electron charge). Typically [-0.5, +0.5].
- /// </summary>
+        /// <summary>
+        /// Partial charge at the vertex (weighted average over atoms).
+        /// Jednostka: e (electron charge). Typically [-0.5, +0.5].
+        /// </summary>
         public float[] Charge;
 
- /// <summary>
- /// Hydrophobicity at the vertex (weighted average over atoms).
- /// Typically [-0.5, +0.5].
- /// </summary>
+        /// <summary>
+        /// Hydrophobicity at the vertex (weighted average over atoms).
+        /// Typically [-0.5, +0.5].
+        /// </summary>
         public float[] Hydrophobicity;
 
- /// <summary>
- /// Zakres charges na tej surface (min, max) — do auto-scaling colouru.
- /// </summary>
+        /// <summary>
+        /// Charge range on this surface (min, max) — for colour auto-scaling.
+        /// </summary>
         public float ChargeMin = -0.5f;
         public float ChargeMax = +0.5f;
 
- /// <summary>
- /// Zakres hydrophobicity na tej surface (min, max).
- /// </summary>
+        /// <summary>
+        /// Hydrophobicity range on this surface (min, max).
+        /// </summary>
         public float HydrophobicityMin = -0.5f;
         public float HydrophobicityMax = +0.5f;
 
- // ── Metadata ──
+        // ── Metadata ──
         public int TargetMoleculeId;
         public int TargetAtomCount;
         public int OuterAtomCount;
 
- /// <summary>Geometric centre of the target (Cartesian, same frame as Vertices).</summary>
+        /// <summary>Geometric centre of the target (Cartesian, same frame as Vertices).</summary>
         public Vector3 Center;
 
- /// <summary>Radius of the sphere enclosing the surface (from Center).</summary>
+        /// <summary>Radius of the sphere enclosing the surface (from Center).</summary>
         public float BoundingRadius;
 
- /// <summary>Iso level used in MC (typically 0.5).</summary>
+        /// <summary>Iso level used in MC (typically 0.5).</summary>
         public float IsoLevel = 0.5f;
 
- /// <summary>Was ADP anisotropy used?</summary>
+        /// <summary>Was ADP anisotropy used?</summary>
         public bool UsedAnisotropic;
 
- // ⭐═══════════════════════════════════════════════════════════════
- // ⭐ SHIFT KOMPENSACJA
- // ═══════════════════════════════════════════════════════════════
- /// <summary>MoleculeShift w momencie generation surface.</summary>
+        // ⭐═══════════════════════════════════════════════════════════════
+        // ⭐ SHIFT COMPENSATION
+        // ═══════════════════════════════════════════════════════════════
+        /// <summary>MoleculeShift at the time the surface was generated.</summary>
         public Vector3 ShiftAtGeneration = Vector3.Zero;
 
         public int VertexCount => Vertices.Count;
@@ -103,14 +103,34 @@ namespace Tal.Hirshfeld
 
         public bool IsValid => Vertices.Count > 0 && Indices.Count > 0;
 
- // ⭐ Oryginalne values (before color smoothingiem) — do deterministycznego suwaka
+        // ⭐ Original values (before colour smoothing) — for the deterministic slider
         public float[] DNormOriginal;
+
+        /// <summary>d_norm as a soft-min over the 8 nearest atoms on each side (smooth; default).</summary>
+        public float[] DNormSoftMin;
+
+        /// <summary>d_norm from the nearest inner and outer atom only (CrystalExplorer definition).</summary>
+        public float[] DNormNearest;
+
+        /// <summary>
+        /// Makes <see cref="DNorm"/> (and <see cref="DNormOriginal"/>) the d_norm of the given definition
+        /// (<see cref="Flags.HirshfeldDNormMode"/>: 0 = soft-min, 1 = nearest atoms). False when the
+        /// surface holds no values for it (e.g. not computed yet).
+        /// </summary>
+        public bool SelectDNorm(int mode)
+        {
+            float[] src = mode == 1 ? DNormNearest : DNormSoftMin;
+            if (src == null || src.Length != VertexCount) return false;
+            DNorm = (float[])src.Clone();
+            DNormOriginal = (float[])src.Clone();
+            return true;
+        }
         public float[] DEOriginal;
         public float[] DIOriginal;
 
- /// <summary>
- /// Calculates BoundingRadius od Center.
- /// </summary>
+        /// <summary>
+        /// Calculates BoundingRadius from Center.
+        /// </summary>
         public void ComputeBoundingRadius()
         {
             float r2 = 0f;
@@ -123,9 +143,9 @@ namespace Tal.Hirshfeld
             if (BoundingRadius < 0.01f) BoundingRadius = 1.0f;
         }
 
- /// <summary>
- /// Info debug.
- /// </summary>
+        /// <summary>
+        /// Info debug.
+        /// </summary>
         public string GetInfo()
         {
             return $"Surface: {VertexCount} verts, {TriangleCount} tris, " +

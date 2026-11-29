@@ -21,7 +21,7 @@ namespace Tal.Forms
         private System.Windows.Forms.RadioButton _radioChargeColor;
         private System.Windows.Forms.RadioButton _radioHydrophobicityColor;
         private System.Windows.Forms.GroupBox _grpOptions;
-        // ⭐ USUWAMY _chkApplyToSelected
+        // ⭐ _chkApplyToSelected REMOVED
         private System.Windows.Forms.Panel _pnlColorPicker;
         private System.Windows.Forms.Button _btnPickColor;
         private System.Windows.Forms.Label _lblStatus;
@@ -62,7 +62,7 @@ namespace Tal.Forms
             ((System.ComponentModel.ISupportInitialize)_trkContrast).BeginInit();
             _radioHydrophobicityColor = new System.Windows.Forms.RadioButton();
             _grpOptions = new System.Windows.Forms.GroupBox();
-            // ⭐ USUWAMY _chkApplyToSelected
+            // ⭐ _chkApplyToSelected REMOVED
             _pnlColorPicker = new System.Windows.Forms.Panel();
             _btnPickColor = new System.Windows.Forms.Button();
             _lblStatus = new System.Windows.Forms.Label();

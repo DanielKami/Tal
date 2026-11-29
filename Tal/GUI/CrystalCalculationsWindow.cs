@@ -104,7 +104,7 @@ namespace Tal.Forms
             Controls.Add(gbModel);
             y += 96;
 
-// ── Supercell (only 1³ and 3³ — 2³ has no physical centre / incomplete shell)
+            // ── Supercell (only 1³ and 3³ — 2³ has no physical centre / incomplete shell)
             var gbSc = new GroupBox
             {
                 Text = "Supercell",
@@ -506,67 +506,30 @@ namespace Tal.Forms
                 Debug("Preparing structure & calling worker (background)…", System.Drawing.Color.Cyan);
                 var sw = Stopwatch.StartNew();
 
-                // Progress from background stages (worker itself has no % callback → marquee while it runs)
-                var progress = new Progress<(int pct, string msg)>(p => SetProgress(p.pct, p.msg));
+                // Steps that MODIFY the molecule run on the UI thread: the 3D view renders this
+                // molecule every frame from the same thread, so rebuilding atom[] / SymetryEquivalents
+                // on a worker raced with the renderer (and EnsureFullUnitCellForCalculations
+                // temporarily switches the global EnabledSymmetryOps). They take milliseconds.
+                SetProgress(5, "Normalizing hydrogens…");
+                HydrogenNormalizer.Normalize(_molecule!, cutoffHeavy: 1.3f, skipBridging: true);
+                _molecule!.HydrogenNormalizationApplied = true;
+                _molecule.RebuildFromAsymmetricPart();
 
-                // All heavy work off the UI thread: H-normalize, full cell, neighbour graph, worker.
-                // Molecule is still shared with the 3D view — avoid user edits during _busy.
-                var prep = await Task.Run(() =>
-                {
-                    void Report(int pct, string msg)
-                    {
-                        try { ((IProgress<(int, string)>)progress).Report((pct, msg)); }
-                        catch { /* UI disposed */ }
-                    }
+                // Full unit cell (all symmetry ops) + molecule IDs + geometry arrays.
+                // FromMolecule already does EnsureFullUnitCellForCalculations, DetectMoleculesInUnitCell,
+                // the per-symmetry-op fallback and PropagateMoleculeIdsToAsymmetricPart — this block
+                // was previously executed twice (here and again inside FromMolecule).
+                SetProgress(20, "Building full unit cell & molecules…");
+                var geom = MaceCrystalAnalyzer.FromMolecule(_molecule);
+                System.Diagnostics.Debug.WriteLine($"[CrystalCalc] unit cell for MACE → {geom.z.Length} atoms");
 
-                    Report(5, "Normalizing hydrogens…");
-                    HydrogenNormalizer.Normalize(_molecule!, cutoffHeavy: 1.3f, skipBridging: true);
-                    _molecule!.HydrogenNormalizationApplied = true;
-                    _molecule.RebuildFromAsymmetricPart();
-
-                    Report(20, "Building full unit cell…");
-                    int n = _molecule.EnsureFullUnitCellForCalculations();
-                    System.Diagnostics.Debug.WriteLine($"[CrystalCalc] EnsureFullUnitCell → {n} atoms");
-                    try
-                    {
-                        if (_molecule.SymetryEquivalents?.Count > 0)
-                        {
-                            Report(30, "Detecting molecules…");
-                            int nMol = _molecule.DetectMoleculesInUnitCell(_molecule.SymetryEquivalents, true);
-                            int nOpsLocal = _molecule.SymmetryOperations?.Count ?? 1;
-                            if (nMol < 2 && nOpsLocal > 1)
-                                nMol = _molecule.AssignMoleculeIdsBySymmetryOp(_molecule.SymetryEquivalents);
-                            _molecule.PropagateMoleculeIdsToAsymmetricPart();
-                            System.Diagnostics.Debug.WriteLine($"[CrystalCalc] molecules in cell = {nMol}");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine("[CrystalCalc] molecule detect: " + ex.Message);
-                    }
-
-                    Report(40, "Building supercell & neighbour list…");
-                    var geom = MaceCrystalAnalyzer.FromMolecule(_molecule);
-
-                    // Worker has no granular progress — show marquee for the long GPU/CPU phase
-                    Report(50, "Running MACE worker (GPU/CPU)…");
-                    try
-                    {
-                        // Switch to marquee on UI for indeterminate worker time
-                        if (!IsDisposed)
-                        {
-                            try { BeginInvoke(new Action(() => SetProgressMarquee("Running MACE worker (GPU/CPU)…"))); }
-                            catch { }
-                        }
-                    }
-                    catch { /* ignore */ }
-
-                    var eval = MaceCrystalAnalyzer.Evaluate(
-                        geom.z, geom.coords, geom.cell, modelName, supercellSize, geom.moleculeIds);
-
-                    Report(90, "Worker finished — mapping forces…");
-                    return (geom, eval);
-                });
+                // Only the pure part goes to the thread pool: supercell, neighbour graph and the
+                // external worker process work on plain arrays and never touch the molecule.
+                // The worker has no granular progress → marquee while it runs.
+                SetProgressMarquee("Running MACE worker (GPU/CPU)…");
+                var eval = await Task.Run(() => MaceCrystalAnalyzer.Evaluate(
+                    geom.z, geom.coords, geom.cell, modelName, supercellSize, geom.moleculeIds));
+                var prep = (geom, eval);
                 sw.Stop();
 
                 int[] z = prep.geom.z;
@@ -614,12 +577,12 @@ namespace Tal.Forms
                 }
 
                 Debug(
-                    $"[C#] użyto: requested={result.ModelName} used={result.ModelUsed} " +
+                    $"[C#] used: requested={result.ModelName} used={result.ModelUsed} " +
                     $"params={result.ModelParams} file={result.ModelFile} fallback={result.FallbackUsed}",
                     System.Drawing.Color.Cyan);
                 if (result.FallbackUsed)
-                    Debug("  UWAGA: " + (string.IsNullOrEmpty(result.ModelWarning)
-                        ? "worker użył innego modelu niż wybrany"
+                    Debug("  WARNING: " + (string.IsNullOrEmpty(result.ModelWarning)
+                        ? "the worker used a different model than the one selected"
                         : result.ModelWarning), System.Drawing.Color.Orange);
 
                 bool onCuda = result.DeviceName.Contains("cuda", StringComparison.OrdinalIgnoreCase);

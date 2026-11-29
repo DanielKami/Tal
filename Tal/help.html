@@ -242,7 +242,7 @@
             <a href="https://dkami.umcs.pl/cavity-detector-in-cif-v1-82/">Cavity detector notes</a>
         </p>
         <p class="editorial-meta">
-            Version 3.74 · Last updated: 2026 · Help aligned with source
+            Version 3.7.6 · Last updated: 2026 · Help aligned with source
         </p>
 
         <nav>
@@ -429,7 +429,7 @@
             <h3>Help menu</h3>
             <ul>
                 <li><code>Contents</code> (F1) — opens this <code>help.html</code> documentation.</li>
-                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.74</strong>), author, and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
+                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.7.6</strong>), author, and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
                 <li>Program home page: <a href="https://dkami.umcs.pl/tal/"><strong>https://dkami.umcs.pl/tal/</strong></a></li>
             </ul>
         </section>
@@ -479,11 +479,12 @@
 
             <h3>3.5. Programmatic selection helpers</h3>
             <p>
-                <code>MeanPlaneCalculator</code> (namespace <code>Tal.Core.PowderDiffraction</code>) exposes:
+                <code>MeanPlaneCalculator</code> (namespace <code>Tal.Planes</code>; before 3.7.6 the plane classes sat in the unrelated <code>Tal.Core.PowderDiffraction</code>) exposes:
             </p>
             <ul>
                 <li><code>CollectSelectedAtomIndices(Molecule)</code> — indices with <code>selected == true</code>.</li>
                 <li><code>CountSelectedAtoms(Molecule)</code> — count of selected atoms.</li>
+                <li><code>FitPlane(double[][] points, out centroid, out normal)</code> — least-squares plane fit (smallest-eigenvalue normal).</li>
             </ul>
             <p>Used by the <a href="#planes">Crystal Planes</a> tool when building mean planes.</p>
         </section>
@@ -590,8 +591,26 @@
                 <li><strong>SSAA:</strong> Off (1×), 2×, 4× — default <code>Flags.SSAASamples = 2</code>.</li>
                 <li><strong>MSAA on scene RT:</strong> Off, 2×, 4×, 8× — default <code>MSAAOnSceneRT = 4</code>.</li>
                 <li><strong>Anisotropy</strong> of textures — default <code>AnisotropyLevel = 4</code>.</li>
-                <li>Progressive AA when the camera is static: <code>Flags.ProgressiveAASamples</code> (default 4).</li>
+                <li><code>Flags.ProgressiveAASamples</code> (default 4) is still stored in the settings, but the current renderer does not use it (there is no progressive accumulation).</li>
             </ul>
+            <p>
+                <strong>Frame rate (since 3.7.6).</strong> The structure view renders at up to ~60 frames per second
+                (16 ms timer) only while something can change: for 0.6 s after any mouse or keyboard input anywhere in
+                the application (<code>RenderActivity</code> message filter), when <code>Flags.VisualRevision</code>,
+                the camera (<code>Camera.ChangeCounter</code>, zoom, position, rotation, perspective, clipping planes),
+                a pending mouse rotation, the SSAA setting, the panel size or the internal molecule/plane/measure dirty
+                flags change. Otherwise the scene is redrawn only every 250 ms (a heartbeat that also picks up changes
+                made by background jobs). <code>RefreshView()</code> always renders immediately. Before 3.7.6 every
+                frame was redrawn every 16 ms on the UI thread even when the scene was static.
+            </p>
+            <p>
+                The other MonoGame windows — Hirshfeld surface, Hirshfeld fingerprint plot, crystal morphology and Wulff plot —
+                use the same rules through <code>FrameGate</code> (33 ms timer, so up to ~30 frames per second while active):
+                input anywhere in the application during the last 0.6 s, a <code>VisualRevision</code>, panel size or camera change
+                (pending / active rotation, <code>ChangeCounter</code>), the end of a Hirshfeld surface calculation, and otherwise a
+                250 ms heartbeat. Direct redraw calls (e.g. <code>RefreshView()</code>, the label check box of the Wulff plot) still
+                render at once. Before 3.7.6 these windows redrew every 33 ms whenever they were visible.
+            </p>
 
             <h3>4.12. Display Options (Window menu)</h3>
             <p><code>DisplayOptionsWindow</code> quick toggles:</p>
@@ -627,8 +646,8 @@
                 checking a box, moving a slider, or picking a color updates the 3D view at once.
                 There is no Apply button. The mechanism is the same as in <code>Atom Color</code> and
                 <code>Atom Display Settings</code>: each change writes the new value into
-                <code>Flags.Instance</code>, bumps <code>VisualRevision</code> (which resets
-                Progressive AA), invalidates the renderer's element cache, and triggers
+                <code>Flags.Instance</code>, bumps <code>VisualRevision</code> (which makes the 3D views
+                redraw, see 4.11), invalidates the renderer's element cache, and triggers
                 <code>RefreshAllDocuments()</code>.
             </div>
 
@@ -815,8 +834,7 @@
             </p>
             <ol>
                 <li>
-                    A control changes a <code>Flags</code> field, calls
-                    <code>Flags.MarkDirty()</code>, and calls the shared
+                    A control changes a <code>Flags</code> field and calls the shared
                     <code>RefreshView()</code> helper.
                 </li>
                 <li>
@@ -1062,6 +1080,30 @@
                 has no split-charge variable and keeps q = 0, so purely ionic crystals without bonds in the sense of that criterion get zero charges;
                 formal charges of ions are not set. The parameters χ⁰, η⁰, β are generic element values and the mapping β → κ<sub>ij</sub> is a choice of this implementation (the article lists no numerical κ values); they are not fitted to a reference charge set — use the charges as a
                 qualitative property map. The occupancy of disordered atoms is not used in the equilibration; it only weights the reported total charge.
+            </p>
+
+            <h4>When charges, hydrophobicity and molecule IDs are recalculated (since 3.7.6)</h4>
+            <p>
+                <code>Molecule.Presentation()</code> runs on every change of the display mode (asymmetric unit / symmetry / packing) and
+                of the style. Charges, hydrophobicity and the molecule detection (<code>IndividualMoleculeInCell</code>) depend only on the
+                atoms of the cell, the cell, the symmetry operations, the charge model and the bond / molecule settings
+                (<code>BOND_FACTOR</code>, <code>BOND_FACTOR_METALS</code>, <code>MAX_ATOM_DISTANCE</code>, <code>MOLECULE_BOND_FACTOR</code>,
+                <code>H_COVALENT_MAX_DISTANCE</code>, <code>MOLECULE_POSITION_TOLERANCE</code>). The results of the last calculation are kept
+                together with a copy of these inputs; when all of them are unchanged, the stored values (per-atom charge, hydrophobicity and
+                molecule ID in <code>AsymmetricPart</code> and <code>SymetryEquivalents</code>, total charge, both value ranges and the
+                colour-scale ranges) are written back instead of running SQE / PEOE, the hydrophobicity calculator and the molecule search
+                again. The comparison covers the complete state of every atom before the calculation (position, element, occupancy,
+                ADP, disorder group, name, … and also the charge, hydrophobicity and molecule ID left by the previous call, because the
+                molecule search reads the IDs already in the asymmetric unit), so any change of an atom, of the cell, of the symmetry or
+                of one of the settings gives a full recalculation and the results are identical to recomputing every time. After a
+                structure is loaded usually the first two calls calculate (the second one starts from the values of the first); from then on
+                switching the display mode or style reuses the results.
+                <code>InvalidateCellPropertyCache()</code> forces the next call to recalculate. The debug log prints
+                <em>"unchanged inputs — cached results"</em> on a reuse.
+            </p>
+            <p>
+                The hydrophobicity of the 3D atoms is copied from the cell atoms by (symmetry operation, asymmetric atom), like the charges;
+                until 3.7.6 every 3D atom was compared with every symmetry equivalent by coordinates (O(N·M)).
             </p>
 
             <h3>5.10. Normalize Hydrogens...</h3>
@@ -2800,9 +2842,13 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
             <!-- ===================== 7.5 ===================== -->
             <h3>7.5. Advanced Panel — STO Tuning</h3>
             <p>
-                The right-side control panel contains an <strong>Advanced</strong> checkbox.
-                Ticking it reveals a small group with three numeric up-down controls and a
-                rebuild button:
+                The right-side control panel contains an <strong>⚙ Advanced settings</strong> checkbox
+                (directly below the target selection). Ticking it reveals the density settings of 7.7 —
+                density model, voxel size, sigma multiplier, iso level, grid margin and density mode
+                (STO / Gaussian) — and below them a small group with three numeric up-down controls and a
+                rebuild button. Since 3.7.6 the density settings are hidden by default as well (before, only
+                the STO group was); the defaults (spherical, 0.10 Å, 1.00, 0.50, 3.00 Å, STO) are used while
+                the section is closed, and values changed there stay in effect after it is closed again:
             </p>
             <table class="param-table">
                 <tr><th>Control</th><th>Meaning</th><th>Range</th></tr>
@@ -2905,9 +2951,29 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                 <li>
                     <strong>Right: control panel</strong> (<code>_controlsHost</code>, 300 px
                     wide, docked <code>Right</code>). A <code>FlowLayoutPanel</code> with all
-                    controls, sorted top-down.
+                    controls, sorted top-down. The density controls (<code>_cmbDensityModel</code> …
+                    <code>_cmbDensityMode</code>) and the STO panel are shown only while
+                    <code>_chkAdvanced</code> (<em>⚙ Advanced settings</em>) is ticked (since 3.7.6, see 7.5).
                 </li>
             </ul>
+            <p>
+                <strong>Molecule drawing.</strong> The molecule is drawn like in the main window: the same runtime
+                cylinder for bonds (<code>RuntimeCylinder</code>, 24 segments, radius
+                <code>RuntimeIcosphere.BASE_RADIUS</code>), <code>Flags.StickRadius</code> /
+                <code>StickRadiusFactor</code> and ball radii, the style of each atom (<code>atom.style</code>:
+                0 CPK, 1 sticks, 2 and 4 ball-and-stick, 3 ellipsoids), no hydrogens and no half-bonds to hidden
+                atoms while <em>Show Hydrogens</em> is off. Until 3.7.6 the window loaded the thicker Content
+                model <code>rod</code> and used the global <code>Flags.Presentation</code> for every atom, so the
+                bonds looked heavier than in the main view.
+            </p>
+            <p>
+                <strong>During a calculation</strong> the view keeps rendering (since 3.7.6): the surface is
+                computed on the thread pool into a new <code>HirshfeldSurface</code>, and the one on screen (or
+                just the molecule) is replaced on the UI thread only when the calculation has finished, so it
+                can be rotated and zoomed meanwhile. A new surface of the same target molecule keeps the
+                current orientation; a different molecule, the first surface and <em>Clear</em> reset the view.
+                Until 3.7.6 <code>RenderFrame</code> returned at once while <code>_isGenerating</code> was set.
+            </p>
 
             <h4>Control panel — Target selection</h4>
             <table class="param-table">
@@ -3047,6 +3113,14 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                             </li>
                         </ul>
                         Effect is immediate (no regeneration needed).
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>d_norm definition</strong> (combo box, since 3.7.6)</td>
+                    <td>
+                        <em>Soft-min, 8 nearest atoms (current, default)</em> or <em>Nearest atoms (CrystalExplorer)</em>
+                        (<code>Flags.HirshfeldDNormMode</code> 0 / 1, see <em>HirshfeldProperties</em> below).
+                        Both are computed with the surface, so the effect is immediate (no regeneration needed).
                     </td>
                 </tr>
                 <tr>
@@ -3433,7 +3507,8 @@ float[] RhoProm_Outer;    // surrounding atoms</code></pre>
             <p>For each mesh vertex, computes:</p>
             <pre><code>d_e     = min distance to any outer atom
 d_i     = min distance to any target atom
-d_norm  = soft-min average of (d_e − r_vdW) / r_vdW  +  (d_i − r_vdW) / r_vdW
+d_norm  = soft-min average of (d_e − r_vdW) / r_vdW  +  (d_i − r_vdW) / r_vdW     (default)
+        or (d_e − r_e) / r_e  +  (d_i − r_i) / r_i   (nearest atoms, CrystalExplorer)
 charge  = gaussian-weighted average of atom.charge
 hydro   = gaussian-weighted average of atom.Hydrophobicity</code></pre>
             <p>
@@ -3441,6 +3516,20 @@ hydro   = gaussian-weighted average of atom.Hydrophobicity</code></pre>
                 neighbours with a Gaussian weight <code>exp(−β·d)</code> and <code>β = 8</code>.
                 This removes the Voronoi discontinuities that a hard nearest-neighbour approach
                 produces on the surface. The result is clamped to <code>[−3, +3]</code>.
+                (The weight <code>exp(−β·d)</code> is exponential in d; each side contributes the weighted mean of
+                (d − r)/r over its 8 nearest atoms, which in general differs from the value of the nearest atom alone.)
+            </p>
+            <p>
+                <strong>d_norm definition (since 3.7.6).</strong> The <em>d_norm definition</em> list below the
+                d_norm scale slider (<code>Flags.HirshfeldDNormMode</code>, saved with the settings) chooses between
+                <em>Soft-min, 8 nearest atoms</em> — the value above, unchanged and the default — and
+                <em>Nearest atoms (CrystalExplorer)</em>: <code>(d_i − r_i)/r_i + (d_e − r_e)/r_e</code> with d_i, d_e
+                the distances to the nearest inner and outer atom and r_i, r_e their van der Waals radii, as defined by
+                McKinnon, Jayatilaka &amp; Spackman (2007) and used in CrystalExplorer. That value is comparable with
+                published d_norm maps; it is continuous inside each Voronoi region and may step where the nearest atom
+                changes. Both values are computed for every vertex when the surface is generated
+                (<code>HirshfeldSurface.DNormSoftMin</code> / <code>DNormNearest</code>, clamped to [−3, +3]), so
+                switching only recolours the surface. d_e, d_i and the fingerprint plot do not depend on the choice.
             </p>
             <p>
                 The <code>charge</code> and <code>hydrophobicity</code> values use a plain
@@ -3874,7 +3963,8 @@ H···H         412.5    30.9     16840
             <ul>
                 <li>
                     <strong>PLY</strong> — ASCII, one line per vertex
-                    (<code>x y z nx ny nz r g b</code>), then a face list. Compatible with
+                    (<code>x y z nx ny nz r g b</code>), then a face list. Numbers always use a
+                    decimal point, independent of the Windows regional settings. Compatible with
                     MeshLab, Blender, CloudCompare.
                 </li>
                 <li><strong>PNG</strong> — a high-resolution screenshot rendered with SSAA = 2.</li>
@@ -3918,7 +4008,7 @@ H···H         412.5    30.9     16840
                 <tr><th>Control</th><th>Description</th></tr>
                 <tr><td><code>numericFWHM</code></td><td>Peak full-width at half-maximum (FWHM) in the units of the X axis. Range 0.01–10, default <strong>0.05</strong>.</td></tr>
                 <tr><td><code>comboProfile</code></td><td>Profile type: <code>Gaussian</code>, <code>Lorentzian</code>, <code>Pseudo-Voigt</code> (default).</td></tr>
-                <tr><td><code>numericResolution</code> (label <em>Points / pixel</em>)</td><td>Number of profile points calculated per screen pixel of the plot width. Range 1–10, default <strong>2</strong>. It only controls how smoothly the curve is drawn (higher = smoother, slower redraw); peak positions, intensities and FWHM are not affected, and it is <em>not</em> an instrumental resolution — use <code>numericFWHM</code> for the peak width.</td></tr>
+                <tr><td><code>numericResolution</code> (label <em>Points / pixel</em>)</td><td>Number of profile points calculated per screen pixel of the plot width. Range 1–10, default <strong>6</strong>. It only controls how smoothly the curve is drawn (higher = smoother, slower redraw); peak positions, intensities and FWHM are not affected, and it is <em>not</em> an instrumental resolution — use <code>numericFWHM</code> for the peak width.</td></tr>
             </table>
 
             <h4>Debye-Waller (groupBoxDebye)</h4>
@@ -4015,7 +4105,7 @@ H···H         412.5    30.9     16840
             <h3>8.5. Export</h3>
             <p>The <code>ExportData()</code> dialog offers two paths:</p>
             <ul>
-                <li><strong>📊 CSV data</strong> — one row per peak: 2θ(°), d(Å), Q(Å⁻¹), h, k, l, Intensity, Multiplicity, |F|. Written as UTF-8 with a leading comment line.</li>
+                <li><strong>📊 CSV data</strong> — one row per peak: 2θ(°), d(Å), Q(Å⁻¹), h, k, l, Intensity, Multiplicity, |F|. Written as UTF-8 with a leading comment line; numbers always use a decimal point (invariant culture), independent of the Windows regional settings.</li>
                 <li><strong>🖼️ Image</strong> — saves the current plot bitmap as PNG, JPEG (quality 95, via <code>EncoderParameters</code>), or BMP.</li>
             </ul>
             <p><code>btnCopy</code> places the bitmap on the clipboard as both a <code>DataFormats.Bitmap</code> and a raw PNG stream.</p>
@@ -4105,8 +4195,7 @@ H···H         412.5    30.9     16840
             </p>
             <ol>
                 <li>Collect the selected atom positions in <em>raw Cartesian</em> space. Because <code>Molecule.atom[i].Coordinate</code> is stored with <code>−MoleculeShift</code> applied, the shift is added back so the plane is independent of re-centering.</li>
-                <li>Compute the centroid.</li>
-                <li>Build the 3×3 symmetric covariance matrix of the centered positions.</li>
+                <li>Compute the centroid and the 3×3 symmetric covariance matrix of the centered positions (<code>MeanPlaneCalculator.FitPlane</code>, double precision — the same routine the esd propagation in <code>Measure</code> uses when it refits the plane for numerical derivatives).</li>
                 <li>Eigendecompose it with the Jacobi algorithm (max 50 sweeps, ε = 1e-12). Eigenvectors are returned as columns.</li>
                 <li>The eigenvector with the <strong>smallest</strong> eigenvalue is the plane normal.</li>
                 <li>Corners are built by <code>PlaneGeometry.BuildRectangle(center, normal, size)</code>, which constructs an orthonormal (u, v) basis inside the plane and returns the four corners <code>center ± u·size ± v·size</code>.</li>
@@ -4168,7 +4257,7 @@ H···H         412.5    30.9     16840
         <section id="morphology">
             <h2>10. Morphology</h2>
             <p>Opened from the <code>Advanced</code> menu, this tool is used for analyzing and visualizing the macroscopic crystal habit (morphology) based on the internal crystal structure.</p>
-            <p>The morphology is predicted using the Bravais-Friedel-Donnay-Harker (BFDH) method, which relates the importance of a crystal face to its interplanar spacing (dhkl) and the lattice geometry. The tool allows you to:</p>
+            <p>The morphology is predicted using the Bravais-Friedel-Donnay-Harker (BFDH) method, which relates the importance of a crystal face to its interplanar spacing (dhkl) and the lattice geometry. Since version 3.7.6 the Donnay–Harker extinction rule is applied (lattice centring, screw axes and glide planes; see section 10.4) and the habitus is classified from the shape of the BFDH crystal. The tool allows you to:</p>
             <ul>
                 <li>Generate a 3D polyhedron representing the predicted crystal habit.</li>
                 <li>Color the faces based on their Miller index (hkl) or other properties.</li>
@@ -4181,7 +4270,7 @@ H···H         412.5    30.9     16840
             </p>
             <ul>
                 <li><strong>Top panel</strong> — calculation parameters and action buttons.</li>
-                <li><strong>Info panel</strong> — a summary of the predicted habitus and unit cell.</li>
+                <li><strong>Info panel</strong> — the predicted habitus, the shape ratios L1 : L2 : L3 of the BFDH crystal, the dominant form, where the symmetry operations came from and whether Donnay–Harker was applied, and the unit cell.</li>
                 <li><strong>Face table</strong> — an owner-drawn <code>ListView</code> listing every face that survived the BFDH filtering.</li>
             </ul>
 
@@ -4193,6 +4282,7 @@ H···H         412.5    30.9     16840
                 <tr><td><code>_numMinD</code></td><td>Min d-spacing (Å)</td><td>Planes with a d-spacing smaller than this value are discarded before any clipping is attempted. Range <strong>0.1–10.0</strong>, default <strong>0.5</strong>. This is the primary way to control the number of "small" faces that appear on the crystal.</td></tr>
                 <tr><td><code>_numSoftening</code></td><td>Softening strength</td><td>Controls the amount of compression applied by the selected softening mode. Range <strong>0.05–20.0</strong>, default <strong>1.00</strong> (pure BFDH). The meaning of the value depends on the mode (see below).</td></tr>
                 <tr><td><code>_cmbSofteningMode</code></td><td>Softening mode</td><td>Determines how the relative growth rates are compressed. Options: <code>None (pure BFDH)</code>, <code>Clamp</code>, <code>Sqrt</code>, <code>Tanh</code>, <code>Linear</code>. Default: <strong>None</strong>. Selecting a mode auto-fills the softening strength with a suggested value (see the table in section 10.5).</td></tr>
+                <tr><td><code>_chkDonnayHarker</code></td><td>Donnay–Harker (extinctions)</td><td>Default <strong>on</strong>. Ranks every face by the spacing of its first non-extinct reflection n·(hkl), i.e. by d/n (section 10.4). Off = the plain Bravais–Friedel law (d of the primitive (hkl)), as in versions before 3.7.6 — useful for comparison.</td></tr>
             </table>
 
             <h3>10.3. Face Table</h3>
@@ -4201,11 +4291,12 @@ H···H         412.5    30.9     16840
             </p>
             <table class="param-table">
                 <tr><th>Column</th><th>Description</th></tr>
-                <tr><td><strong>Face</strong></td><td>The face name in ASCII (hkl) format (e.g. <code>(100)</code>, <code>(1-10)</code>, <code>(111)</code>). This column is drawn with a small colored square (12 px) in front of the text; the color is deterministically derived from the face name via <code>MorphologyCrystal.NameToColor</code> (FNV-1a hash of the name mapped to HSV hue).</td></tr>
-                <tr><td><strong>d (Å)</strong></td><td>The interplanar spacing of the (hkl) plane.</td></tr>
+                <tr><td><strong>Face</strong></td><td>The face name in ASCII (hkl) format (e.g. <code>(100)</code>, <code>(1-10)</code>, <code>(111)</code>). With Donnay–Harker the name shows the indices of the first allowed reflection n·(hkl), as in Mercury and the BFDH literature — e.g. <code>(020)</code> and <code>(002)</code> instead of (010) and (001) in P2<sub>1</sub>/c. This column is drawn with a small colored square (12 px) in front of the text; the color is deterministically derived from the face name via <code>MorphologyCrystal.NameToColor</code> (FNV-1a hash of the name mapped to HSV hue).</td></tr>
+                <tr><td><strong>d (Å)</strong></td><td>The effective spacing used by BFDH: d(hkl)/n, the spacing of the first non-extinct reflection (equal to d(hkl) when n = 1).</td></tr>
+                <tr><td><strong>n</strong></td><td>The Donnay–Harker order: the smallest n for which n·(hkl) is not systematically absent (1 without extinctions or with Donnay–Harker switched off).</td></tr>
                 <tr><td><strong>R (rel.)</strong></td><td>The relative growth rate, <code>R ∝ 1/d</code>.</td></tr>
                 <tr><td><strong>DistFrac</strong></td><td>The fractional distance from the crystal center to the face, <strong>after</strong> softening. A value of 1.0 corresponds to the largest face; larger values correspond to smaller faces.</td></tr>
-                <tr><td><strong>Mult</strong></td><td>The multiplicity of the face, i.e. the number of symmetry-equivalent (hkl) planes in the crystal's space group. This is computed from the <em>real</em> space group operations (not a cubic approximation) via <code>CrystalMorphologyFinder.CountEquivalentPlanesReal</code>, which builds the orbit of the (hkl) vector under the linear part of every symmetry operation and counts the distinct canonical forms.</td></tr>
+                <tr><td><strong>Mult</strong></td><td>The multiplicity of the face, i.e. the number of symmetry-equivalent (hkl) planes in the crystal's space group. This is computed from the <em>real</em> space group operations (not a cubic approximation) via <code>CrystalMorphologyFinder.CountEquivalentPlanes</code>, which builds the orbit of the (hkl) vector under the linear part of every symmetry operation and counts the distinct canonical forms.</td></tr>
                 <tr><td><strong>Description</strong></td><td>A short human-readable description built from three components: the morphological role (<code>dominant</code>, <code>major</code>, <code>minor</code>, <code>trace</code>), the crystallographic role (<code>basal a/b/c</code>, <code>prism ab/ac/bc</code>, <code>diagonal</code>, <code>octahedral</code>, <code>pyramidal</code>, <code>general</code>), and the relative size (<code>large</code>, <code>medium</code>, <code>small</code>, <code>tiny</code>).</td></tr>
             </table>
             <p>
@@ -4225,10 +4316,16 @@ H···H         412.5    30.9     16840
                     <strong>Plane enumeration:</strong> All integer triples (h, k, l) with |h|, |k|, |l| ≤ <code>maxIndex</code> are generated. The trivial (0,0,0) is rejected, as are all triples whose GCD is greater than 1 (they represent the same plane as the primitive triple). This is done by <code>GenerateUniquePlanes</code>.
                 </li>
                 <li>
-                    <strong>d-spacing calculation:</strong> For each candidate, the d-spacing is computed from the triclinic metric tensor by <code>CalculateDSpacing</code>. Planes with d &lt; <code>minDSpacing</code> are discarded.
+                    <strong>Symmetry operations:</strong> read once per calculation by <code>GetSymmetryOperations</code> — the operations the structure was built with (CIF/RES symmetry loop or the space-group table used at load time, i.e. the setting that matches the cell); the space-group table is used only when the structure carries no operations. The source is shown in the info panel.
                 </li>
                 <li>
-                    <strong>Multiplicity calculation:</strong> The <em>real</em> multiplicity is computed from the crystal's space group by <code>CountEquivalentPlanesReal</code>, which builds the orbit of (hkl) under the linear parts of all symmetry operations and counts distinct canonical forms. If the space group is unavailable or invalid, the code falls back to a cubic approximation (<code>CountEquivalentPlanesCubic</code>), which is clearly marked as a fallback.
+                    <strong>d-spacing calculation:</strong> For each candidate, the geometric d-spacing is computed from the triclinic metric tensor by <code>CalculateDSpacing</code>.
+                </li>
+                <li>
+                    <strong>Donnay–Harker rule</strong> (<code>DonnayHarkerOrder</code>, on by default): a reflection <strong>h</strong> is systematically absent when an operation (R, t) of the space group leaves it invariant (<strong>h</strong>·R = <strong>h</strong>) while <strong>h</strong>·t is not an integer; the structure factor then cancels exactly. This one criterion covers lattice centring (identity + centring translation), screw axes and glide planes, and the phase <strong>h</strong>·t of such an operation does not depend on the origin. For the reflection n·<strong>h</strong> the phase is n·(<strong>h</strong>·t), so the smallest allowed order n is the least common multiple of the denominators of these phases (2, 3, 4 or 6). The face is then ranked by <code>d = d(hkl) / n</code>; it keeps its primitive indices for all geometry, and its name shows n·(hkl). Examples: P2<sub>1</sub>/c — (010) → (020), (001) → (002), (101) → (202); C-centring — (100) → (200); I-centring — (100) → (200), (111) → (222); P4<sub>1</sub> — (001) → (004); P6<sub>1</sub> — (001) → (006). Faces with d/n &lt; <code>minDSpacing</code> are discarded.
+                </li>
+                <li>
+                    <strong>Multiplicity calculation:</strong> The <em>real</em> multiplicity is computed from the same operations by <code>CountEquivalentPlanes</code>, which builds the orbit of (hkl) under the linear parts of all symmetry operations and counts distinct canonical forms. If no operations are available, the code falls back to a cubic approximation (<code>CountEquivalentPlanesCubic</code>), which is clearly marked as a fallback. The fallback counts plane sets in the same way as the real path ((hkl) and (−h−k−l) are one set), i.e. half the number of faces of the m-3m form: {100} → 3, {110} → 6, {111} → 4, {hk0} and {hhl} → 12, {hkl} → 24.
                 </li>
                 <li>
                     <strong>Relative growth rate:</strong> <code>RelativeGrowthRate = 1 / d</code>.
@@ -4237,7 +4334,10 @@ H···H         412.5    30.9     16840
                     <strong>DistFrac computation:</strong> DistFrac is defined as <code>RelativeGrowthRate / min(RelativeGrowthRate)</code>, so the largest face has DistFrac = 1.
                 </li>
                 <li>
-                    <strong>Softening (optional):</strong> The DistFrac values are compressed according to the selected <code>SofteningMode</code> (see section 10.5).
+                    <strong>Habitus classification</strong> (<code>ClassifyHabitus</code>), from the <em>pure</em> BFDH DistFrac values, i.e. before the visual softening: the BFDH crystal is the polyhedron { x : n̂<sub>i</sub>·x ≤ DistFrac<sub>i</sub> } over <em>all</em> faces. Its radial function r(u) = min over faces with n̂<sub>i</sub>·u &gt; 0 of DistFrac<sub>i</sub> / (n̂<sub>i</sub>·u) is sampled in 2000 directions (Fibonacci sphere); the second-moment tensor of the solid, I = (3/5)·Σ r⁵ u uᵀ / Σ r³, gives box-equivalent principal lengths L<sub>i</sub> = √(12 λ<sub>i</sub>), L1 ≥ L2 ≥ L3. The class follows Zingg with e = L2/L1, f = L3/L2 and the limit 2/3: <code>equant (isometric)</code> (e ≥ ⅔, f ≥ ⅔), <code>plate / tabular</code> (e ≥ ⅔, f &lt; ⅔), <code>needle / prismatic</code> (e &lt; ⅔, f ≥ ⅔), <code>lath / blade</code> (e &lt; ⅔, f &lt; ⅔), or <code>unknown</code> when the face set does not close. The ratios 1 : L2/L1 : L3/L1 (<code>AspectRatio</code>) and the dominant form (the face with the smallest DistFrac, e.g. <code>{002}</code>) are shown in the info panel. <em>Before version 3.7.6 the habitus came from a family-sum heuristic that, because of an index-sorting error, always returned "equant (isometric)".</em>
+                </li>
+                <li>
+                    <strong>Softening (optional):</strong> The DistFrac values are compressed according to the selected <code>SofteningMode</code> (see section 10.5). Softening changes the drawn crystal only — not the habitus.
                 </li>
                 <li>
                     <strong>Relative area:</strong> <code>RelativeArea = 1 / DistFrac</code>, normalized to the maximum. Note that this is a visual heuristic — the code explicitly does <em>not</em> multiply by multiplicity, because the physical area of a face depends on the depth of the cut (DistFrac), not on the number of symmetry-equivalent planes.
@@ -4245,12 +4345,9 @@ H···H         412.5    30.9     16840
                 <li>
                     <strong>Sorting:</strong> The face list is sorted by DistFrac ascending, so the largest faces come first.
                 </li>
-                <li>
-                    <strong>Habitus classification:</strong> <code>ClassifyHabitus</code> inspects the relative areas of the {100}, {010}, {001}, {110}, {101}, {011}, and {111} families and returns one of: <code>cubic / octahedral</code>, <code>plate</code>, <code>needle / prismatic</code>, <code>rhombic / dodecahedral</code>, <code>equant (isometric)</code>, <code>prismatic</code>, or <code>unknown</code>.
-                </li>
             </ol>
             <div class="note">
-                <strong>Caching:</strong> <code>CrystalMorphologyFinder</code> keeps a single-entry cache keyed by the molecule's cell parameters, space group, and the three calculation parameters. If the same molecule is recalculated with the same parameters, the cached <code>CrystalMorphologyResult</code> is returned immediately. This avoids the expensive enumeration + clipping cycle during UI experimentation. Call <code>ClearCache()</code> to invalidate it explicitly.
+                <strong>Caching:</strong> <code>CrystalMorphologyFinder</code> keeps a single-entry cache keyed by the molecule's cell parameters, space group, number of symmetry operations, and the calculation parameters (including the Donnay–Harker switch). If the same molecule is recalculated with the same parameters, the cached <code>CrystalMorphologyResult</code> is returned immediately. This avoids the expensive enumeration + clipping cycle during UI experimentation. Call <code>ClearCache()</code> to invalidate it explicitly.
             </div>
 
             <h3>10.5. Softening Modes</h3>
@@ -4283,7 +4380,7 @@ H···H         412.5    30.9     16840
                 <li>Sort the surviving faces by <code>DistFrac</code> ascending (largest faces first).</li>
                 <li>For each face, compute its unit normal in Cartesian space and the scaled plane offset <code>dScaled = DistFrac · ‖g‖ · faceOffset</code>, where ‖g‖ is the norm of the reciprocal-lattice vector of (hkl).</li>
                 <li>Clip the current polyhedron by the half-space defined by this plane (<code>ConvexPolyhedronFrac.ClipByPlane</code>). The clipping is a Sutherland–Hodgman-style operation on each triangle, followed by a cap construction from the intersection points (a fan triangulation of the cap polygon, oriented to match the plane normal).</li>
-                <li>If a clip would destroy the polyhedron entirely, it is rolled back. A maximum of <code>MaxSuccessfulClips = 14</code> successful clips is enforced to keep the polyhedron manageable.</li>
+                <li>If a clip would destroy the polyhedron entirely, it is rolled back. A maximum of <code>MaxSuccessfulClips = 14</code> successful clips is enforced to keep the polyhedron manageable; after the limit the set of symmetry-equivalent faces being clipped (same DistFrac) is still completed, so the crystal keeps its symmetry (before 3.7.6 the loop could stop in the middle of a set, e.g. after 8 of the 12 {110} faces). The habitus (section 10.4) is computed from all faces, independently of this limit.</li>
                 <li>The resulting fractional-space triangles are converted to Cartesian space using the molecule's fractional-to-Cartesian matrix (transposed to match <code>Molecule.PrepareUnitCell</code>).</li>
                 <li>Face colors are assigned deterministically from the face name (<code>NameToColor</code>) using an FNV-1a hash mapped to HSV. The starting cube's "cell-*" faces are rendered in neutral grey.</li>
             </ol>
@@ -4779,7 +4876,7 @@ p_new = P0_target + a · xt + b · yt + c · zt</code></pre>
 
             <h3>How TAL evaluates a crystal</h3>
             <ol>
-                <li>Hydrogens are moved to neutron X–H distances (<code>HydrogenNormalizer</code>) and the structure is rebuilt. The UI stays responsive (background thread).</li>
+                <li>Hydrogens are moved to neutron X–H distances (<code>HydrogenNormalizer</code>) and the structure is rebuilt. This and the next two steps modify the molecule shown in the 3D view, so they run on the UI thread (they take milliseconds); only the supercell, the neighbour graph and the worker run in the background, and the UI stays responsive while MACE is working.</li>
                 <li>The <strong>crystallographic unit cell</strong> is taken from <code>SymetryEquivalents</code> (full cell content). Display mode (asymmetric / symmetry / packing) does <em>not</em> change what is sent to MACE.</li>
                 <li>Molecules are detected so each atom has a <strong>Molecule ID</strong> (<code>IndividualMoleculeInCell</code>).</li>
                 <li>TAL builds an <strong>N×N×N supercell</strong> (N = selected size) and a neighbour graph with R<sub>cut</sub> = 5&nbsp;Å. The supercell is treated as periodic (minimum-image convention, with integer cell shifts passed to the model), so with 3×3×3 the central cell sees the full crystal environment. With 1×1×1 the cutoff exceeds half the cell, so the environment is incomplete.</li>
@@ -5147,9 +5244,9 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
 
             <h4>12.5.5. Dynamic Behaviour</h4>
             <ul>
-                <li>The window caches <code>Section</code> objects in a <code>Dictionary&lt;string, Section&gt;</code>. When the structure changes (a new file is loaded or the active document switches), <code>LoadStructure</code> re-populates every section from the new <code>Molecule</code>, then re-fills the currently visible table.</li>
-                <li>The <code>Angles</code> and <code>Torsions</code> sections are special: they are populated lazily, only when the corresponding button is clicked. This avoids the cost of enumerating up to 50,000 rows when the user is only interested in, say, the unit cell parameters.</li>
-                <li>Switching between sections does not re-run the parsers — all data is extracted once in <code>PopulateSections</code> and simply re-displayed.</li>
+                <li>The window caches <code>Section</code> objects in a <code>Dictionary&lt;string, Section&gt;</code>. When the structure changes (a new file is loaded, the active document switches, or the display options refresh the window), <code>LoadStructure</code> resets the sections for the new <code>Molecule</code> and builds only the currently visible one. Since 3.7.6 every other section is built the first time it is shown (or when all sections are exported); until then <code>LoadStructure</code> built all eleven sections (contacts, H-bonds, SMILES, …) on every call.</li>
+                <li>The <code>Angles</code> and <code>Torsions</code> sections are special: they are rebuilt every time the corresponding button is clicked. This avoids the cost of enumerating up to 50,000 rows when the user is only interested in, say, the unit cell parameters. Export of all sections contains them as last shown.</li>
+                <li>Switching back to a section that was already built does not re-run the calculation — its rows are simply re-displayed until the next <code>LoadStructure</code>. If building a section fails, that section shows the error message and the others still work.</li>
             </ul>
 
             <h4>12.5.6. Number Formatting</h4>
@@ -5167,7 +5264,8 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
                 <li>Unit cell a, b, c, α, β, γ and their e.s.d.'s — from the CIF <code>_cell_length_*</code> and <code>_cell_angle_*</code> tags, or from the RES <code>CELL</code>/<code>ZERR</code> cards.</li>
                 <li>Cell volume — from <code>_cell_volume</code> if present; otherwise computed from a, b, c, α, β, γ.</li>
                 <li>Space group number, H-M name — from <code>_space_group_IT_number</code>, <code>_space_group_name_H-M_alt</code> / <code>_symmetry_space_group_name_H-M</code>; RES reads <code>TITL</code> and <code>LATT</code>.</li>
-                <li>Symmetry operations — from the <code>_space_group_symop_operation_xyz</code> loop; RES reads the <code>SYMM</code> cards. The full list is displayed verbatim in the Symmetry section.</li>
+                <li>Symmetry operations — from the <code>_space_group_symop_operation_xyz</code> loop; RES reads the <code>SYMM</code> cards. The full list is displayed verbatim in the Symmetry section.
+                    <br><em>RES (since 3.7.6):</em> the <code>SYMM</code> cards are first expanded with <code>LATT</code> exactly as SHELX does (<code>ShelxSymmetry.Expand</code>): identity + SYMM, the inversion images when LATT &gt; 0, and the centring translations of |LATT| (1 P, 2 I, 3 R obverse, 4 F, 5 A, 6 B, 7 C); duplicates are removed and the default without a LATT card is LATT 1. The expanded list (which is in the file's own setting) is used when it has at least as many operations as the space-group table entry for the TITL group; the table is used only when the file lists fewer. Before 3.7.6 the cards were compared unexpanded, so every centrosymmetric or centred RES file took its operations from the table — wrong whenever the table entry or the recognised setting did not match the file (e.g. P2/n, P2/a, P2<sub>1</sub>/b, Pnam, Pbnm, unique-axis-c settings).</li>
                 <li>Atoms — from the <code>_atom_site_*</code> loop (label, type symbol, fractional x/y/z, x/y/z esd's, occupancy, U<sub>iso</sub>, ADP type, disorder group, and the six U<sup>ij</sup> components when <code>_atom_site_adp_type</code> = <code>Uani</code>); RES reads the atom cards with the SFAC mapping.</li>
             </ul>
 
@@ -5240,10 +5338,16 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
 
             <h3>13.3. ResWriter</h3>
             <p>
-                Writes a SHELX-format <code>.res</code> file: <code>TITL</code>, <code>CELL</code>, <code>ZERR</code>, <code>LATT</code>, <code>SYMM</code> cards (identity excluded; inversion sign of LATT inferred from <code>SymmetryHelper.ContainsInversion</code>), <code>SFAC</code>/<code>UNIT</code>, atom lines, <code>HKLF 4</code>, <code>END</code>. Occupancy is written as <code>occ + 10</code> (SHELX free-variable convention). Anisotropic atoms emit the full 6-element U line with the second-line convention.
+                Writes a SHELX-format <code>.res</code> file: <code>TITL</code>, <code>CELL</code>, <code>ZERR</code>, <code>LATT</code>, <code>SYMM</code> cards, <code>SFAC</code>/<code>UNIT</code>, <code>REM</code> lines for renamed atoms, <code>FVAR 1.00000</code>, atom lines, <code>HKLF 4</code>, <code>END</code>. Anisotropic atoms are written on two lines joined with <code>=</code> (U11 on the first, U22 U33 U23 U13 U12 on the second).
+            </p>
+            <p>
+                <strong>ZERR, UNIT, occupancies and names (since 3.7.6).</strong> <code>ZERR</code> starts with Z, the number of formula units per cell, taken from the source file (<code>StructureData.FormulaUnitsZ</code>, read from CIF <code>_cell_formula_units_Z</code> or SHELX <code>ZERR</code>); when it is unknown the number of general positions is written (Z' = 1). <code>UNIT</code> gives the cell contents per element: for every atom the chemical occupancy × the number of images of its site in the cell (<code>ShelxSymmetry.SiteMultiplicity</code>, images compared modulo lattice translations within 0.001). The occupancy field is <code>10 + sof</code>, a fixed value, with the SHELX site occupation factor sof = chemical occupancy × m / N (m = images of the site, N = general positions): 11.000 for a full atom in a general position, 10.500 on a 2-fold site of a centrosymmetric group, and so on. Structures read from <code>.res</code>/<code>.ins</code> already hold the SHELX sof and are written unchanged; a value above 1 (a free-variable reference such as 21.000) is kept as it was. Atom names follow SHELXL rules — at most 4 characters, letters and digits, starting with a letter, unique; other names become the element symbol plus the first free number (e.g. C10AB → C3) and every change is listed in a <code>REM renamed …</code> line. Before 3.7.6 ZERR held the atom count, UNIT the counts in the asymmetric unit, every occupancy was written as <code>occ + 10</code> (11.000 also on special positions) and names were cut to 6 characters.
+            </p>
+            <p>
+                <strong>LATT / SYMM (since 3.7.6).</strong> <code>ShelxSymmetry.Reduce</code> turns the full operation list into what SHELX expects: |LATT| is the lattice type found from the pure centring translations (1 P, 2 I, 3 R obverse, 4 F, 5 A, 6 B, 7 C), the sign is positive when the inversion centre is at the origin, and SYMM lists one operation per coset — the identity, the inversion images and the centring translations are left out because SHELX generates them. Kept operations are written as stored. The result is checked by expanding it back (the same code <code>ResParser</code> uses); if it does not reproduce the input, or the centring cannot be expressed by LATT (e.g. R reverse), the file gets <code>LATT -1</code> and every non-identity operation. Examples: P2<sub>1</sub>/c → LATT 1 + 1 SYMM, C2/c → LATT 7 + 1, P2<sub>1</sub>2<sub>1</sub>2<sub>1</sub> → LATT −1 + 3, I4<sub>1</sub>/a origin 1 → LATT −2 + 7. Before 3.7.6 the file always had LATT ±1 and every operation, so centrosymmetric structures listed the inversion images twice and centred ones had the centring translations as SYMM cards.
             </p>
 
-            <h3>13.5. XyzWriter</h3>
+            <h3>13.4. XyzWriter</h3>
             <p>Writes atom count, comment line (structure name), and one <code>Element x y z</code> line per atom. Coordinates are written as stored (Cartesian for non-crystal formats). UTF-8 encoding.</p>
 
             <h3>13.5. PdbWriter</h3>
@@ -5333,9 +5437,44 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
                 <li>Resolve the source and target operation sets (<code>ReadSymm</code>) from the internal <code>SymmetryElements</code> table.</li>
                 <li>If the sets are already equivalent, return <code>null</code> (nothing to do).</li>
                 <li>Try a hard-coded transformation; verify it by conjugating the source set and comparing with the target set (3 test points, tolerance 1e-3).</li>
-                <li>If verification fails, brute-force over all integer matrices with determinant ±1 (cached) and a small set of candidate shifts (0, ¼, ½). The first matrix that maps the source set onto the target set is used.</li>
+                <li>If verification fails, brute-force over all integer matrices with determinant ±1 (cached) and a small set of candidate shifts (0, ¼, ½). The first matrix that maps the source set onto the target set is used; since 3.7.6 matrices with determinant +1 are tried first, so a non-centrosymmetric structure is not inverted (enantiomer / reversed polarity) by the search.</li>
                 <li>Apply the transform to the atoms (optionally wrapping to the unit cell), rotate the ADP tensors, update the cell by <code>M' = M · P</code> where P = Q⁻¹, regenerate the symmetry operations, and set the new name.</li>
             </ol>
+            <div class="note">
+                <strong>Corrections in 3.7.6 (symmetry table and hard-coded matrices).</strong>
+                Several table entries used for files without their own operation list and as targets of
+                <code>TransformTo</code> were wrong: <code>P2/n</code> held the operations of P2<sub>1</sub>/a (group 14),
+                <code>P2/a</code> those of P2/m (group 10), <code>P21/b</code> repeated P2<sub>1</sub>/c (it is now
+                P 1 1 2<sub>1</sub>/b, unique axis c: x,y,z; −x,−y+½,z+½; −x,−y,−z; x,y+½,−z+½), and <code>Pnam</code> had only the
+                four operations of the P2<sub>1</sub>2<sub>1</sub>2<sub>1</sub> subgroup. All six settings of No. 62
+                (Pnma, Pnam, Pmcn, Pbnm, Pmnb, Pcmn) are now present, generated from Pnma by the ITA axis permutations.
+                The hard-coded cell-choice matrix 3 → 1 (<code>Q_31</code>) was not the inverse of 1 → 3 and never passed
+                verification; it is now <code>[[0,0,−1],[0,1,0],[1,0,0]]</code>. Consequences of the old state: P2<sub>1</sub>/c → P2<sub>1</sub>/b
+                reported "No transformation found" (the two table entries were identical); P2<sub>1</sub>/n → P2<sub>1</sub>/b and
+                P2<sub>1</sub>/a → P2<sub>1</sub>/b returned a structure in the unique-axis-b setting merely labelled P2<sub>1</sub>/b;
+                every transformation within No. 13 to P2/n or P2/a failed; structures named P2/n, P2/a, P2<sub>1</sub>/b, Pnam,
+                Pbnm, Pmcn or Pmnb without their own operation list were expanded with the wrong group. All hard-coded
+                transformations of groups 13 and 14 now verify against the table.
+                <br>
+                Group 15 now has a <code>C2/n</code> entry (C 1 2/n 1: (0,0,0)+ (½,½,0)+; x,y,z; −x+½,y,−z+½; −x,−y,−z; x+½,−y,z+½),
+                so C2/c ↔ C2/n is offered in the setting dialog. The hard-coded matrix for this pair was the cell-choice matrix
+                1 → 2, which turns C2/c into A 1 2/n 1; it is now the ITA change of basis a′ = a, b′ = −b, c′ = −a−c
+                (x′ = x − z, y′ = −y, z′ = −z, determinant +1, its own inverse). The C lattice is kept and the c-glide becomes
+                the n-glide; c′ is the a+c diagonal, so c and β grow (e.g. β 110° → about 137°). Table rows with orientation
+                index 4 or 5 (Pmnb, Pcmn) are now read correctly by <code>CreateTransformations(group)</code>, which previously
+                skipped the orientation column only for indices 0–3.
+                <br>
+                Group 9 (Cc): the A-centred entry generated from C 1 c 1 with the cell-choice matrix 1 → 2 has the operations of
+                A 1 n 1 (the c-glide becomes an n-glide), but it was called <code>Aa</code>. It is now named <code>An</code>
+                (orientation 1), and a separate <code>Aa</code> entry holds A 1 a 1 — C 1 c 1 in the basis (c, −b, a):
+                (0,0,0)+ (0,½,½)+; x,y,z; x+½,−y,z (orientation 2). The setting dialog offers Cc, Aa and An with hard-coded,
+                verified matrices for all three pairs: Cc → An = cell choice 1 → 2, Cc → Aa = x′ = z, y′ = −y, z′ = x, and
+                An → Aa = x′ = −x, y′ = −y, z′ = −x + z (all with determinant +1). A file whose space-group name is
+                <code>A 1 n 1</code> or <code>A 1 a 1</code> (or A2, Am, A2/m) and that has no operation list now gets the operations
+                of that setting; before, <code>GetOrientationForGroup</code> knew no names for groups 5, 8, 9 and 12, so the C-centred
+                operations were used.
+            </div>
+
             <h4>Refinement after transform</h4>
             <p>
                 <code>RefineMoleculePositionsAfterTransform(structure, bonds, maxIterations)</code> performs an iterative relaxation of atoms around their covalent bonds (minimum-image convention), followed by an "attractor" step that pulls smaller connected fragments toward the largest one using integer fractional shifts of up to ±2. Finally, each molecule is translated so that its heaviest non-hydrogen anchor sits near (0.5, 0.5, 0.5) — a whole-molecule translation, not a wrap.
@@ -5370,10 +5509,6 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
                 Singleton that maintains the recent-files list persisted in <code>%LocalAppData%\Tal\RecentFiles.json</code>. See <a href="#file">section 2.2</a>.
             </p>
 
-            <h3>13.15. Complex (Tal.Utils)</h3>
-            <p>
-                A lightweight <code>struct Complex</code> (double-precision) used by the powder-diffraction structure-factor calculation. It provides the standard arithmetic operators, <code>Magnitude</code>, <code>MagnitudeSquared</code>, <code>Phase</code>, <code>Conjugate</code>, and a <code>FromPolar</code> factory. The BCL <code>System.Numerics.Complex</code> is intentionally not used to avoid name clashes and to keep the operations minimal.
-            </p>
         </section>
 
         <!-- 14. APPENDIX: TECHNICAL DETAILS -->
@@ -5402,8 +5537,14 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
 
             <h3>14.5. Settings and Persistence</h3>
             <p>
-                All application settings, window layouts, and user preferences are managed by the <code>Flags</code> singleton. Key settings are saved to a JSON file on application exit and loaded on startup. This includes window positions, lighting settings, background colors, atom color overrides, and camera parameters. The <code>Flags.Instance.MarkDirty()</code> method is used to flag that settings have changed and need to be saved.
+                All application settings, window layouts, and user preferences are managed by the <code>Flags</code> singleton. Key settings are saved to a JSON file on application exit and loaded on startup. This includes window positions, lighting settings, background colors, atom color overrides, and camera parameters. Settings are written by <code>Flags.Save()</code> / <code>SaveForce()</code> (on exit and when a window saves explicitly); there is no "dirty" tracking — the former <code>MarkDirty()</code> / <code>IsDirty</code> pair was never read and was removed.
             </p>
+
+            <h3>14.5a. Startup Splash</h3>
+            <p><code>SplashForm</code> is shown for <code>SplashForm.DisplayMs</code> = 2 s before the main window opens (the window is reserved for future content, e.g. an announcement area). It runs its own message loop, so the row of loading dots fills once during that time; then it closes itself. Before 3.7.6 it was shown for 1.5 s with <code>Thread.Sleep</code>, which blocked the UI thread and froze the dots.</p>
+            <p>The footer with the dots is a double-buffered panel (<code>OptimizedDoubleBuffer</code> + <code>AllPaintingInWmPaint</code>): each frame is drawn completely into an off-screen buffer that then replaces the visible one, and a timer tick invalidates only the row of dots, and only when a dot is added. With the plain panel used before, each redraw first cleared the background on screen, so the dots flickered.</p>
+            <h4>About window</h4>
+            <p><code>AboutForm</code> (Help → About) sizes the author / copyright block from its text (<code>TextRenderer.MeasureText</code>, so display scaling and a wrapped <code>Flags.Friend</code> line are taken into account) and places the scrollable list of third-party projects below it; the window grows when the list would get less than eight lines. Until 3.7.6 the block had a fixed height of 150 px and the list could cover the copyright lines.</p>
 
             <h3>14.6. Camera and POV-Ray FOV Conversion</h3>
             <p>
@@ -5434,6 +5575,19 @@ s = sinθ / λ</code></pre>
             <p>
                 <code>ResParser</code> performs a second pass over the parsed atoms. For each hydrogen with <code>afix_multiplier &gt; 0</code>, it finds the nearest non-hydrogen atom within 1.3 Å (minimum-image convention, using the cell's fractional-to-Cartesian matrix), computes <code>U_eq = (U11 + U22 + U33) / 3</code> for anisotropic neighbors or uses <code>U_iso</code> for isotropic ones, and writes the resulting value into <code>iso</code>. Hydrogens without an AFIX multiplier keep the value given directly by SHELX.
             </p>
+
+            <h3>14.9. Source Layout</h3>
+            <p>Main folders of the project (the SDK-style project compiles every <code>*.cs</code> below the project folder, except <code>Tal.Tests</code>):</p>
+            <ul>
+                <li><strong>root</strong> — <code>Molecule.*</code> partials (including <code>Molecule.HydrogenCheck.cs</code>), <code>Measure</code>, <code>Flags</code>, <code>GameWindow</code>, <code>StructureData</code> / <code>StructureStorage</code>, <code>Program</code>.</li>
+                <li><strong>Core/</strong> — crystallographic core without UI: <code>SymmetryElements</code> (space-group table), <code>HardcodedTransformations</code>, <code>ShelxSymmetry</code> (LATT/SYMM), <code>ElementTable</code>, <code>MathHelperTal</code>, <code>Cov3</code> (esd covariance; linked into <code>Tal.Tests</code>). Namespaces unchanged (<code>Tal</code>, <code>Tal.Saver</code> for the hard-coded transformations).</li>
+                <li><strong>Diagnostics/</strong> — <code>SafeDebugLogger</code> (<code>Tal.Diagnostics</code>) and <code>ProgressReporter</code> (<code>Tal.Utils</code>).</li>
+                <li><strong>Plane/</strong> — crystal planes; core classes in namespace <code>Tal.Planes</code>, windows in <code>Tal.Forms</code>.</li>
+                <li><strong>Powder diffraction/</strong> — <code>Tal.Core.PowderDiffraction</code> (engine, form factors, geometry) and the window in <code>Tal.Forms</code>.</li>
+                <li><strong>Parsers/</strong>, <strong>Saver/</strong> (writers and <code>SpaceGroupTransformer</code>), <strong>Cavity/</strong>, <strong>Hirshfeld/</strong>, <strong>Morphology/</strong>, <strong>Overlay/</strong>, <strong>DrawMethods/</strong>, <strong>Calculate/</strong>, <strong>Info/</strong>, <strong>Screen export/</strong>, <strong>GUI/</strong> (main form, documents, tool windows).</li>
+            </ul>
+            <p>Code comments are in English and indented to the level of the code they describe (cleanup in 3.7.6; the comment text was changed only, no code).</p>
+
 
         </section>
 
@@ -5479,6 +5633,9 @@ s = sinθ / λ</code></pre>
                     When the loop finishes, the analyzer restores the original VdW multiplier and SDF flag
                     state, and stores the <code>VdWAnalysisResults</code> object in
                     <code>VdWScaleAnalyzer.CurrentResults</code>. The report can be saved as TXT or HTML.
+                    The analyzer meshes the cavities it shows with smoothing level 1 (fixed, so the report does not
+                    depend on the display setting); afterwards the displayed cavities are re-meshed with the
+                    Smoothing value from Cavity Settings. Before 3.7.6 that setting was overwritten with 1 instead.
                 </li>
             </ol>
             <div class="note">

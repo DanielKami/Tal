@@ -32,7 +32,7 @@ namespace Tal
             Icon = (Icon)resources.GetObject("$this.Icon");
             IsMdiContainer = true;
             Name = "MainForm";
-            Text = "Tal - Aplikacja Krystalograficzna";
+            Text = "Tal - Crystallographic Application";
             
             FormClosing += MainForm_FormClosing;
             SizeChanged += MainForm_SizeChanged;

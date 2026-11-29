@@ -60,7 +60,7 @@
 // │  Un in Cartesian, Transformation = I
 
 // ▼
-// CreateTransformations / ApplySymmetry
+// ApplySymmetry (operations: file list or SymmetryElements.CreateTransformations)
 // │  R_frac from ReadSymm, R_cart = A · R_frac · A⁻¹
 // │  Un' = Un · R_cartᵀ          // eigen form, semi-axes preserved
 // │  T   = R_cart                // Draw: R · (Un·Rᵀ) = R·Un·Rᵀ
@@ -138,62 +138,6 @@ namespace Tal
 
         #region Symmetry Operations Generation
 
-        public void CreateTransformations(int group)
-        {
-            SymmetryOperations.Clear();
-            SymmetryOperationStrings.Clear();
-            if (group < 1) return;
-
-            int targetGroup = group;
-            int targetOrientation = 0;
-
-            if (!string.IsNullOrEmpty(_spaceGroupName))
-            {
-                string normalized = NormalizeGroupName(_spaceGroupName);
-                targetOrientation = GetOrientationForGroup(normalized, targetGroup);
-            }
-
-            string[] selectedEntry = null;
-            foreach (var entry in SymmetryElements.SymmetryOperations)
-            {
-                if (entry.Length > 3 && int.Parse(entry[0]) == targetGroup && int.Parse(entry[3]) == targetOrientation)
-                {
-                    selectedEntry = entry;
-                    break;
-                }
-            }
-
-            if (selectedEntry == null)
-            {
-                foreach (var entry in SymmetryElements.SymmetryOperations)
-                {
-                    if (entry.Length > 3 && int.Parse(entry[0]) == targetGroup && int.Parse(entry[3]) == 0)
-                    {
-                        selectedEntry = entry;
-                        targetOrientation = 0;
-                        break;
-                    }
-                }
-            }
-
-            if (selectedEntry == null) return;
-
-            int startIndex = 3;
-            if (selectedEntry.Length > 4 && (selectedEntry[3] == "0" || selectedEntry[3] == "1" ||
-                                              selectedEntry[3] == "2" || selectedEntry[3] == "3"))
-            {
-                startIndex = 4;
-            }
-
-            for (int i = startIndex; i < selectedEntry.Length; i++)
-            {
-                SymmetryOperations.Add(RetriveTransformation(selectedEntry[i]));
-                SymmetryOperationStrings.Add(selectedEntry[i]);
-            }
-
-            Debug.WriteLine($"[CreateTransformations] Created {SymmetryOperations.Count} symmetry operations for group {group}");
-        }
-
         public void AddSymmetryOperationFromFile(string value)
         {
             string modifiedString = value.Replace(" ", "").Replace("'", "").Replace("`", "").Replace("\"", "");
@@ -253,18 +197,6 @@ namespace Tal
             Flags.Instance.EnabledSymmetryOps = neu;
         }
 
-        #region Helpers
-
-        private string NormalizeGroupName(string name)
-        {
-            if (string.IsNullOrEmpty(name)) return name;
-            return name.Replace(" ", "").Replace("(", "").Replace(")", "");
-        }
-
-        private int GetOrientationForGroup(string normalizedName, int groupNumber) => 0;
-
-        #endregion
-
         #region ADP / R_cart helpers
 
         private static void BuildRfrac(ReadSymm s, out Matrix rFrac)
@@ -305,11 +237,11 @@ namespace Tal
             return true;
         }
 
- /// <summary>
- /// Un' = Un · R_cartᵀ.
- /// Rows: √|λ|·eᵀ → √|λ|·(R e)ᵀ. Row length = semi-axis (SDF requirement).
- /// Together with Transformation = R_cart yields in Draw: R·Un·Rᵀ.
- /// </summary>
+        /// <summary>
+        /// Un' = Un · R_cartᵀ.
+        /// Rows: √|λ|·eᵀ → √|λ|·(R e)ᵀ. Row length = semi-axis (SDF requirement).
+        /// Together with Transformation = R_cart yields in Draw: R·Un·Rᵀ.
+        /// </summary>
         private static Matrix TransformUnEigenRows(Matrix un, Matrix rCart)
         {
             Matrix m = un * Matrix.Transpose(rCart);
@@ -319,7 +251,7 @@ namespace Tal
             return m;
         }
 
- /// <summary>Legacy column sign scale (bit-compatible with old code).</summary>
+        /// <summary>Legacy column sign scale (bit-compatible with old code).</summary>
         private static Matrix TransformUnSignOnly(Matrix un, ReadSymm matrix)
         {
             int sig1 = matrix.sign2[0]; if (sig1 == 0) sig1 = 1;
@@ -381,16 +313,16 @@ namespace Tal
 
         #region Symmetry Equivalents
 
- /// <summary>
- /// Builds SymetryEquivalents z AsymmetricPart.
- /// Positions: R_frac·x + t.
- /// ADP: Un' = Un·R_cartᵀ, Transformation = R_cart (see file header).
- /// </summary>
+        /// <summary>
+        /// Builds SymetryEquivalents from AsymmetricPart.
+        /// Positions: R_frac·x + t.
+        /// ADP: Un' = Un·R_cartᵀ, Transformation = R_cart (see file header).
+        /// </summary>
         public void CalculateSymmetryEquivalents()
         {
             SymetryEquivalents.Clear();
 
- // A: x_cart = A · x_frac (column). Same as Uij→Ue in Molecule.Data.
+            // A: x_cart = A · x_frac (column). Same as Uij→Ue in Molecule.Data.
             Matrix A = FractionaltoCarttesianMatrix(0, 0, 0);
             bool haveCell = Math.Abs(A.Determinant()) >= 1e-12f;
 
@@ -437,12 +369,12 @@ namespace Tal
                         BuildRfrac(matrix, out Matrix rFrac);
                         if (TryBuildRcart(A, rFrac, out Matrix rCart))
                         {
- // --- ADP split (see file header diagram) ---
- // Un' = Un · Rᵀ → SDF reads rows as axes; |row| = √|λ|
+                            // --- ADP split (see file header diagram) ---
+                            // Un' = Un · Rᵀ → SDF reads rows as axes; |row| = √|λ|
                             atom_local.Un = TransformUnEigenRows(AsymmetricPart[j].Un, rCart);
                             atom_local.Ue = TransformUnEigenRows(AsymmetricPart[j].Ue, rCart);
- // T = R → Draw: M = T·Un' = R·Un·Rᵀ (≃ old S·Un·S)
- // VoxelScanner / CavityDetector ignore Transformation.
+                            // T = R → Draw: M = T·Un' = R·Un·Rᵀ (≃ old S·Un·S)
+                            // VoxelScanner / CavityDetector ignore Transformation.
                             atom_local.Transformation = rCart;
                             // Position covariance rotates with the operation: C' = R_cart · C · R_cartᵀ
                             if (!atom_local.CoordCov.IsZero)

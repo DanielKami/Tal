@@ -27,6 +27,7 @@ namespace Tal.Forms
         private NumericUpDown _numMinD;
         private NumericUpDown _numSoftening;
         private ComboBox _cmbSofteningMode;
+        private CheckBox _chkDonnayHarker;
         private Button _btnCalculate;
         private Button _btnClose;
         private Button _btnWulffPlot;
@@ -35,9 +36,7 @@ namespace Tal.Forms
         private MorphologyDocument _doc3D;
         private WulffPlotDocument _wulffDoc;
 
-        private string _lastParamsKey;
         private Molecule _lastMolecule;
-        private string _lastMoleculeFingerprint;
 
         private bool _isAutoUpdatingSoftening = false;
 
@@ -63,9 +62,9 @@ namespace Tal.Forms
 
         private void BuildUI()
         {
- // ═══════════════════════════════════════════════════════════
- // PANEL GÓRNY — parametery + przyciski
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // TOP PANEL — parameters + buttons
+            // ═══════════════════════════════════════════════════════════
             var panelTop = new Panel
             {
                 Dock = DockStyle.Top,
@@ -146,7 +145,21 @@ namespace Tal.Forms
             _cmbSofteningMode.SelectedIndex = 0;   // default None
             _cmbSofteningMode.SelectedIndexChanged += CmbSofteningMode_SelectedIndexChanged;
 
- // Note on methods
+            // Donnay–Harker: use the first non-extinct order n·(hkl) (centring, screw axes, glides).
+            // Off = the plain Bravais–Friedel law (d of the primitive hkl), as in versions before 3.7.6.
+            _chkDonnayHarker = new CheckBox
+            {
+                Text = "Donnay–Harker (extinctions)",
+                Location = new System.Drawing.Point(300, 9),
+                AutoSize = true,
+                Checked = true
+            };
+            new ToolTip().SetToolTip(_chkDonnayHarker,
+                "BFDH with the Donnay–Harker rule: a face whose reflection (hkl) is systematically\n" +
+                "absent (lattice centring, screw axis, glide plane) is ranked by the first allowed\n" +
+                "order n·(hkl), i.e. by d/n. Unchecked = Bravais–Friedel law only.");
+
+            // Note on methods
             _lblMethodNote = new Label
             {
                 Text = "Only 'None' is pure BFDH. Other modes are visual adjustments without physical basis.",
@@ -190,17 +203,18 @@ namespace Tal.Forms
                 lbl2, _numMinD,
                 lbl3, _numSoftening,
                 lbl4, _cmbSofteningMode,
+                _chkDonnayHarker,
                 _lblMethodNote,
                 _btnCalculate, _btnWulffPlot, _btnClose
             });
 
- // ═══════════════════════════════════════════════════════════
- // PANEL INFO — habitus + cell
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // PANEL INFO — habitus + cell
+            // ═══════════════════════════════════════════════════════════
             var panelInfo = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 70,
+                Height = 88,
                 Padding = new Padding(10),
                 BackColor = System.Drawing.Color.FromArgb(248, 248, 250)
             };
@@ -223,9 +237,9 @@ namespace Tal.Forms
 
             panelInfo.Controls.AddRange(new Control[] { _lblHabitus, _lblCell });
 
- // ═══════════════════════════════════════════════════════════
- // LISTVIEW — tabela ścian
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // LISTVIEW — table of faces
+            // ═══════════════════════════════════════════════════════════
             _listFaces = new ListView
             {
                 Dock = DockStyle.Fill,
@@ -236,9 +250,10 @@ namespace Tal.Forms
                 OwnerDraw = true
             };
 
- // ⭐ Kolumny z dokładniejszymi opisami
+            // ⭐ Columns with more precise descriptions
             _listFaces.Columns.Add("Face", 100);
             _listFaces.Columns.Add("d (Å)", 80);
+            _listFaces.Columns.Add("n", 36);
             _listFaces.Columns.Add("R (rel.)", 80);
             _listFaces.Columns.Add("DistFrac", 80);
             _listFaces.Columns.Add("Mult", 60);
@@ -266,12 +281,12 @@ namespace Tal.Forms
 
         private void ListFaces_DrawItem(object sender, DrawListViewItemEventArgs e)
         {
- // Drawemy w DrawSubItem — nic tu nie robimy
+            // We draw in DrawSubItem — nothing to do here
         }
 
         private void ListFaces_DrawSubItem(object sender, DrawListViewSubItemEventArgs e)
         {
- // ⭐ Tło wiersza
+            // ⭐ Row background
             System.Drawing.Color rowBg = e.Item.Selected
                 ? System.Drawing.Color.FromArgb(0, 120, 215)
                 : (e.ItemIndex % 2 == 0
@@ -281,7 +296,7 @@ namespace Tal.Forms
             using (var brush = new SolidBrush(rowBg))
                 e.Graphics.FillRectangle(brush, e.Bounds);
 
- // ⭐ Kolumna 0 — colourowy pasek + tekst
+            // ⭐ Column 0 — colour bar + text
             if (e.ColumnIndex == 0)
             {
                 string faceName = e.SubItem.Text;
@@ -322,7 +337,7 @@ namespace Tal.Forms
             }
             else
             {
- // Inne kolumny — tekst
+                // Other columns — text
                 System.Drawing.Color textColor = e.Item.Selected
                     ? System.Drawing.Color.White
                     : System.Drawing.Color.Black;
@@ -339,7 +354,7 @@ namespace Tal.Forms
 
         private void ListFaces_SelectedIndexChanged(object sender, EventArgs e)
         {
- // ⭐ Podświetl wybraną ścianę w 3D
+            // ⭐ Highlight the selected face in 3D
             if (_doc3D == null || _doc3D.IsDisposed) return;
 
             if (_listFaces.SelectedItems.Count == 0)
@@ -388,27 +403,6 @@ namespace Tal.Forms
             {
                 _isAutoUpdatingSoftening = false;
             }
-
-            _lastParamsKey = null;
-        }
-
-        #endregion
-
-        #region Fingerprint Helpers
-
-        private static string MoleculeFingerprint(Molecule mol)
-        {
-            if (mol == null) return "null";
-            return $"{mol.Name}|" +
-                   $"{mol.a:F5}|{mol.b:F5}|{mol.c:F5}|" +
-                   $"{mol.alpha:F5}|{mol.beta:F5}|{mol.gamma:F5}|" +
-                   $"{mol.SpaceGroupNumber}|" +
-                   $"atoms={mol.NumberOfAtoms}";
-        }
-
-        private static string BfdhFingerprint(int maxIdx, float minD, float softening, SofteningMode mode)
-        {
-            return $"maxIdx={maxIdx}|minD={minD:F4}|soft={softening:F4}|mode={(int)mode}";
         }
 
         #endregion
@@ -440,27 +434,18 @@ namespace Tal.Forms
                 return;
             }
 
-            string newMolFp = MoleculeFingerprint(molecule);
-            bool sameMolecule = (newMolFp == _lastMoleculeFingerprint);
-
             int maxIdx = (int)_numMaxIndex.Value;
             float minD = (float)_numMinD.Value;
             float softening = (float)_numSoftening.Value;
             var mode = (SofteningMode)_cmbSofteningMode.SelectedIndex;
+            bool donnayHarker = _chkDonnayHarker.Checked;
 
-            string newBfdhFp = BfdhFingerprint(maxIdx, minD, softening, mode);
-            bool sameBfdh = (newBfdhFp == _lastParamsKey);
-
-            bool useCache = sameMolecule && sameBfdh && (_lastResult != null);
-
-            if (!useCache)
-            {
-                _lastResult = CrystalMorphologyFinder.Calculate(
-                    molecule, maxIdx, minD, softening, mode);
-
-                _lastMoleculeFingerprint = newMolFp;
-                _lastParamsKey = newBfdhFp;
-            }
+            // CrystalMorphologyFinder keeps the last result (keyed by cell, space group, symmetry
+            // operations and BFDH parameters) and returns the same object on a repeat call.
+            var previous = _lastResult;
+            _lastResult = CrystalMorphologyFinder.Calculate(
+                molecule, maxIdx, minD, softening, mode, donnayHarker);
+            bool useCache = previous != null && ReferenceEquals(previous, _lastResult);
 
             _lastMolecule = molecule;
             Text = $"Crystal Morphology (BFDH) — {molecule.Name}";
@@ -470,9 +455,10 @@ namespace Tal.Forms
 
             OpenOrUpdateMorphologyViewer(molecule.Name);
 
+            string baseLabel = _lastResult.DonnayHarkerApplied ? "BFDH (Donnay–Harker)" : "Bravais–Friedel";
             string methodLabel = mode == SofteningMode.None
-                ? "BFDH"
-                : $"BFDH + {mode} (visual)";
+                ? baseLabel
+                : $"{baseLabel} + {mode} (visual)";
 
             mainForm?.SetStatus(
                 $"Morphology: {_lastResult.Faces.Count} faces, " +
@@ -545,6 +531,7 @@ namespace Tal.Forms
             {
                 var item = new ListViewItem(face.Name);
                 item.SubItems.Add(face.DSpacing.ToString("F3"));
+                item.SubItems.Add(face.DhOrder.ToString());
                 item.SubItems.Add(face.RelativeGrowthRate.ToString("F3"));
                 item.SubItems.Add(face.DistFrac.ToString("F3"));
                 item.SubItems.Add(face.Multiplicity.ToString());
@@ -565,11 +552,14 @@ namespace Tal.Forms
                 return;
             }
 
- // ⭐ Habitus — krótko after angielsku z krótkim dopiskiem
+            // Habitus from the shape of the pure BFDH polyhedron (principal lengths L1 ≥ L2 ≥ L3)
             string habitusNote = GetHabitusNote(result.Habitus);
             _lblHabitus.Text = $"Habitus: {result.Habitus}{habitusNote}";
 
-            _lblCell.Text = $"Cell: a={result.CellA:F3} b={result.CellB:F3} c={result.CellC:F3} Å  " +
+            string dominant = string.IsNullOrEmpty(result.DominantForm) ? "" : $", dominant {result.DominantForm}";
+            string symmetry = $"symmetry: {result.SymmetrySource}, Donnay–Harker: {(result.DonnayHarkerApplied ? "on" : "off")}";
+            _lblCell.Text = $"Shape L1:L2:L3 = 1 : {result.AspectRatio.Y:F2} : {result.AspectRatio.Z:F2}{dominant} · {symmetry}\n" +
+                            $"Cell: a={result.CellA:F3} b={result.CellB:F3} c={result.CellC:F3} Å  " +
                             $"α={result.CellAlpha:F1}° β={result.CellBeta:F1}° γ={result.CellGamma:F1}°  " +
                             $"V={result.CellVolume:F2} Å³";
         }
@@ -578,11 +568,11 @@ namespace Tal.Forms
 
         #region Descriptions
 
- /// <summary>
- /// ⭐ Krótki opis faces w tabeli:
- /// - znaczenie krystalograficzne
- /// - rola morfologsczna
- /// </summary>
+        /// <summary>
+        /// ⭐ Short face description in the table:
+        /// - crystallographic meaning
+        /// - morphological role
+        /// </summary>
         private static string DescribeFace(CrystalFace face)
         {
             if (face == null) return "";
@@ -591,13 +581,13 @@ namespace Tal.Forms
             int k = Math.Abs(face.K);
             int l = Math.Abs(face.L);
 
- // ─── Klasyfikacja morfologsczna ────────────────────────────
+            // ─── Morphological classification ────────────────────────────
             string morph = ClassifyMorphRole(face, h, k, l);
 
- // ─── Klasyfikacja krystalograficzna ────────────────────────
+            // ─── Crystallographic classification ────────────────────────
             string cryst = ClassifyCrystalRole(h, k, l);
 
- // ─── Rozmiar ───────────────────────────────────────────────
+            // ─── Size ───────────────────────────────────────────────
             string size = face.DistFrac < 1.2f ? "large"
                         : face.DistFrac < 2.0f ? "medium"
                         : face.DistFrac < 4.0f ? "small"
@@ -608,7 +598,7 @@ namespace Tal.Forms
 
         private static string ClassifyMorphRole(CrystalFace f, int h, int k, int l)
         {
- // Największe faces (DistFrac ≈ 1) — dominujące
+            // Largest faces (DistFrac ≈ 1) — dominant
             if (f.DistFrac < 1.05f) return "dominant";
             if (f.DistFrac < 1.5f) return "major";
             if (f.DistFrac < 3.0f) return "minor";
@@ -617,12 +607,12 @@ namespace Tal.Forms
 
         private static string ClassifyCrystalRole(int h, int k, int l)
         {
- // Zlicz niezerowe
+            // Count the non-zero ones
             int nz = (h != 0 ? 1 : 0) + (k != 0 ? 1 : 0) + (l != 0 ? 1 : 0);
 
             if (nz == 1)
             {
- // Płaszczyzny osiowe
+                // Axial planes
                 if (h != 0) return "basal a";
                 if (k != 0) return "basal b";
                 return "basal c";
@@ -630,40 +620,36 @@ namespace Tal.Forms
 
             if (nz == 2)
             {
- // Płaszczyzny diagonalne (2 osie)
+                // Diagonal planes (2 axes)
                 if (h == k && l == 0) return "prism ab";
                 if (h == l && k == 0) return "prism ac";
                 if (k == l && h == 0) return "prism bc";
                 return "diagonal";
             }
 
- // nz == 3
+            // nz == 3
             if (h == k && k == l) return "octahedral";
             if (h == k || h == l || k == l) return "pyramidal";
             return "general";
         }
 
- /// <summary>
- /// ⭐ Krótki dopisek do habitusu — after angielsku.
- /// </summary>
+        /// <summary>
+        /// ⭐ Short habitus note — in English.
+        /// </summary>
         private static string GetHabitusNote(string habitus)
         {
             if (string.IsNullOrEmpty(habitus)) return "";
 
             switch (habitus.ToLowerInvariant())
             {
-                case "cubic / octahedral":
-                    return "  (isometric)";
-                case "plate":
-                    return "  (flattened)";
-                case "needle / prismatic":
-                    return "  (elongated)";
-                case "rhombic / dodecahedral":
-                    return "  (rhombic)";
                 case "equant (isometric)":
-                    return "  (equant)";
-                case "prismatic":
-                    return "  (columnar)";
+                    return "  (L2/L1 ≥ ⅔, L3/L2 ≥ ⅔)";
+                case "plate / tabular":
+                    return "  (flattened: L3/L2 < ⅔)";
+                case "needle / prismatic":
+                    return "  (elongated: L2/L1 < ⅔)";
+                case "lath / blade":
+                    return "  (elongated and flattened)";
                 case "unknown":
                     return "  (unclassified)";
                 default:

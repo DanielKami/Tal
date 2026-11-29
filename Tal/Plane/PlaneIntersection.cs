@@ -8,25 +8,25 @@
 
 using Microsoft.Xna.Framework;
 
-namespace Tal.Core.PowderDiffraction
+namespace Tal.Planes
 {
- /// <summary>
- /// Linia przecięcia dwóch planes w przestrzeni 3D.
- /// </summary>
+    /// <summary>
+    /// Intersection line of two planes in 3D space.
+    /// </summary>
     public struct PlaneIntersection
     {
- /// <summary>Punkt na linii (dowolny).</summary>
+        /// <summary>A point on the line (any).</summary>
         public Vector3 Point;
 
- /// <summary>Znormalizowany kierunek linii.</summary>
+        /// <summary>Znormalizowany kierunek linii.</summary>
         public Vector3 Direction;
 
- /// <summary>Segment half-length for drawing (od point w obu kierunkach).</summary>
+        /// <summary>Segment half-length for drawing (from point in both directions).</summary>
         public float HalfLength;
 
- /// <summary>
- /// Returns true if linia jest prawidłowa (planes nie są równoległe).
- /// </summary>
+        /// <summary>
+        /// Returns true if the line is valid (the planes are not parallel).
+        /// </summary>
         public bool IsValid => Direction.LengthSquared() > 1e-9f;
     }
 }

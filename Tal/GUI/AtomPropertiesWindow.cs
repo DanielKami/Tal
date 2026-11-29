@@ -18,11 +18,11 @@ using Rectangle = System.Drawing.Rectangle;
 namespace Tal.Forms
 {
     /// <summary>
-    /// Window edycji GLOBALNEJ tabeli colours elements (VdwParameters.color).
+    /// Window for editing the GLOBAL element colour table (VdwParameters.color).
     ///
     /// Table contains 118 elements. Changes go to VdwParameters.color
-    /// and do Flags.AtomColorOverrides DOPIERO after click OK.
-    /// Cancel zamyka window without zapisu — VdwParameters.color pozostaje without zmian.
+    /// and to Flags.AtomColorOverrides ONLY after clicking OK.
+    /// Cancel closes the window without saving — VdwParameters.color stays unchanged.
     ///
     /// ⭐ Zapis:
     ///     OK  → VdwParameters.color[z] = new colour (immediately)
@@ -41,8 +41,8 @@ namespace Tal.Forms
 
         // Working copy — index = atomic number, value = current working colour.
         // Filled in LoadCurrentColors() from VdwParameters.color.
-        // Zmieniana via ColorDialog i Reset; zapisywana do VdwParameters.color
-        // dopiero w ApplyChanges().
+        // Changed via ColorDialog and Reset; saved to VdwParameters.color
+        // only in ApplyChanges().
         private readonly Dictionary<int, Vector3> _workingColors
             = new Dictionary<int, Vector3>();
 
@@ -55,7 +55,7 @@ namespace Tal.Forms
             InitializeComponent();
             DockWindowConfig.SetupWindow(this, "🎨 Atom Colors");
 
-            // ⭐ CellClick (not CellContentClick) — patrz opis class.
+            // ⭐ CellClick (not CellContentClick) — see the class description.
             dgvElements.CellClick += DgvElements_CellClick;
             dgvElements.CellPainting += DgvElements_CellPainting;
         }
@@ -78,7 +78,7 @@ namespace Tal.Forms
                 Math.Min(VdwParameters.ElementSymbols.Length,
                          VdwParameters.ElementNames.Length));
 
-            // ⭐ Start od 1 — pomijamy indeks 0 (default gray, not pierwiastek)
+            // ⭐ Start from 1 — index 0 is skipped (default grey, not an element)
             for (int z = 1; z < count; z++)
             {
                 Vector3 c = VdwParameters.color[z];
@@ -91,7 +91,7 @@ namespace Tal.Forms
                 row.Cells[colZ.Index].Value = z.ToString();
                 row.Cells[colSymbol.Index].Value = VdwParameters.ElementSymbols[z];
                 row.Cells[colName.Index].Value = VdwParameters.ElementNames[z];
-                row.Cells[colColor.Index].Value = "";   // rysowane przez CellPainting
+                row.Cells[colColor.Index].Value = "";   // drawn by CellPainting
 
                 // ⭐ Rows with overridden colour — cream background
                 if (VdwParameters.IsColorModified(z))
@@ -188,7 +188,7 @@ namespace Tal.Forms
 
         private void BtnCancel_Click(object sender, EventArgs e)
         {
-            // ⭐ Nic not zapisujemy — VdwParameters.color pozostaje without zmian,
+            // ⭐ Nothing is saved — VdwParameters.color stays unchanged,
             //    the window closes, _workingColors is discarded on the next Load.
             Close();
         }
@@ -275,7 +275,7 @@ namespace Tal.Forms
                 }
             }
 
-            // ⭐ 3. Poliedry — colour kopiowany raz w FindPolihedral().
+            // ⭐ 3. Polyhedra — the colour is copied once in FindPolihedral().
             //    If the current style is Polyhedrals, rebuild.
             if (Flags.Instance.Presentation == 4)
             {
@@ -285,7 +285,6 @@ namespace Tal.Forms
 
             // ⭐ 4. Force redraw of 3D scenes in all documents
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             Flags.Instance.SaveForce();
             Flags.Instance.VisualRevision++;
             MainForm.Instance?.RefreshAllDocuments();

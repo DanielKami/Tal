@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Cov3.cs" Link="Linked\Cov3.cs" />
+    <Compile Include="..\Core\Cov3.cs" Link="Linked\Cov3.cs" />
     <Compile Include="..\Powder diffraction\CromerMannTable.cs" Link="Linked\CromerMannTable.cs" />
     <Compile Include="..\Powder diffraction\ReflectionGeometry.cs" Link="Linked\ReflectionGeometry.cs" />
   </ItemGroup>

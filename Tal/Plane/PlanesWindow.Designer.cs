@@ -31,17 +31,17 @@ namespace Tal.Forms
             this.btnDelete = new System.Windows.Forms.Button();
             this.btnClose = new System.Windows.Forms.Button();
             this.SuspendLayout();
- // 
- // labelInfo
- // 
+            // 
+            // labelInfo
+            // 
             this.labelInfo.Location = new System.Drawing.Point(12, 9);
             this.labelInfo.Name = "labelInfo";
             this.labelInfo.Size = new System.Drawing.Size(360, 40);
             this.labelInfo.TabIndex = 0;
             this.labelInfo.Text = "Pick an object from the list below, or in the\r\ngraphics window, or right-click on a list item";
- // 
- // listViewPlanes
- // 
+            // 
+            // listViewPlanes
+            // 
             this.listViewPlanes.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] {
             this.columnHeader});
             this.listViewPlanes.FullRowSelect = true;
@@ -57,19 +57,19 @@ namespace Tal.Forms
             this.listViewPlanes.UseCompatibleStateImageBehavior = false;
             this.listViewPlanes.View = System.Windows.Forms.View.Details;
             this.listViewPlanes.SelectedIndexChanged += new System.EventHandler(this.ListViewPlanes_SelectedIndexChanged);
- // 
- // columnHeader
- // 
+            // 
+            // columnHeader
+            // 
             this.columnHeader.Width = 340;
- // 
- // imageList
- // 
+            // 
+            // imageList
+            // 
             this.imageList.ColorDepth = System.Windows.Forms.ColorDepth.Depth32Bit;
             this.imageList.ImageSize = new System.Drawing.Size(16, 16);
             this.imageList.TransparentColor = System.Drawing.Color.Transparent;
- // 
- // btnNewPlane
- // 
+            // 
+            // btnNewPlane
+            // 
             this.btnNewPlane.Location = new System.Drawing.Point(12, 315);
             this.btnNewPlane.Name = "btnNewPlane";
             this.btnNewPlane.Size = new System.Drawing.Size(110, 30);
@@ -77,9 +77,9 @@ namespace Tal.Forms
             this.btnNewPlane.Text = "New Plane...";
             this.btnNewPlane.UseVisualStyleBackColor = true;
             this.btnNewPlane.Click += new System.EventHandler(this.BtnNewPlane_Click);
- // 
- // btnEdit
- // 
+            // 
+            // btnEdit
+            // 
             this.btnEdit.Enabled = false;
             this.btnEdit.Location = new System.Drawing.Point(128, 315);
             this.btnEdit.Name = "btnEdit";
@@ -88,9 +88,9 @@ namespace Tal.Forms
             this.btnEdit.Text = "Edit...";
             this.btnEdit.UseVisualStyleBackColor = true;
             this.btnEdit.Click += new System.EventHandler(this.BtnEdit_Click);
- // 
- // btnDelete
- // 
+            // 
+            // btnDelete
+            // 
             this.btnDelete.Enabled = false;
             this.btnDelete.Location = new System.Drawing.Point(244, 315);
             this.btnDelete.Name = "btnDelete";
@@ -99,9 +99,9 @@ namespace Tal.Forms
             this.btnDelete.Text = "Delete";
             this.btnDelete.UseVisualStyleBackColor = true;
             this.btnDelete.Click += new System.EventHandler(this.BtnDelete_Click);
- // 
- // btnClose
- // 
+            // 
+            // btnClose
+            // 
             this.btnClose.Location = new System.Drawing.Point(143, 355);
             this.btnClose.Name = "btnClose";
             this.btnClose.Size = new System.Drawing.Size(100, 32);
@@ -109,9 +109,9 @@ namespace Tal.Forms
             this.btnClose.Text = "Close";
             this.btnClose.UseVisualStyleBackColor = true;
             this.btnClose.Click += new System.EventHandler(this.BtnClose_Click);
- // 
- // PlanesWindow
- // 
+            // 
+            // PlanesWindow
+            // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(384, 400);

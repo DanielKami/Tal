@@ -17,19 +17,19 @@ namespace Tal.DrawMethods
     {
         #region OrderAtoms3D — depth sort + visible atom list
 
- /// <summary>
- /// Sorts atoms by view-space depth (Z), farthest first.
- ///
- /// ⭐ TIER 2.1: also fills _visibleAtomIndices with the compact
- /// list of visible atoms in render order. The list is reused
- /// across frames (reallocated only when atom count changes).
- ///
- /// Side effects:
- /// - _molecule.atom[i].Z_Depth — render index (0 = first drawn)
- /// - _zDepthCache — full array including hidden atoms (index = -1)
- /// - _visibleAtomIndices — ONLY visible atoms in render order
- /// - _visibleAtomCount — number of entries filled
- /// </summary>
+        /// <summary>
+        /// Sorts atoms by view-space depth (Z), farthest first.
+        ///
+        /// ⭐ TIER 2.1: also fills _visibleAtomIndices with the compact
+        /// list of visible atoms in render order. The list is reused
+        /// across frames (reallocated only when atom count changes).
+        ///
+        /// Side effects:
+        /// - _molecule.atom[i].Z_Depth — render index (0 = first drawn)
+        /// - _zDepthCache — full array including hidden atoms (index = -1)
+        /// - _visibleAtomIndices — ONLY visible atoms in render order
+        /// - _visibleAtomCount — number of entries filled
+        /// </summary>
         private void OrderAtoms3D(Matrix rotateViewProjMatrix)
         {
             if (_molecule == null || _molecule.atom == null || _molecule.NumberOfAtoms <= 0)
@@ -40,7 +40,7 @@ namespace Tal.DrawMethods
 
             int atomCount = _molecule.NumberOfAtoms;
 
- // ═══ Ensure both caches are allocated ═══
+            // ═══ Ensure both caches are allocated ═══
             if (_zDepthCache == null || _zDepthCache.Length != atomCount)
             {
                 _zDepthCache = new (int index, float z)[atomCount];
@@ -50,7 +50,7 @@ namespace Tal.DrawMethods
                 _visibleAtomIndices = new int[atomCount];
             }
 
- // ═══ Pass 1: compute view-space Z for every atom ═══
+            // ═══ Pass 1: compute view-space Z for every atom ═══
             bool showH = Flags.Instance.ShowHydrogens;
 
             for (int i = 0; i < atomCount; i++)
@@ -74,10 +74,10 @@ namespace Tal.DrawMethods
                 _zDepthCache[i] = (i, vReal.Z);
             }
 
- // ═══ Pass 2: sort by Z (descending, far → near) ═══
+            // ═══ Pass 2: sort by Z (descending, far → near) ═══
             Array.Sort(_zDepthCache, ZComparer.Instance);
 
- // ═══ Pass 3: assign render order + build visible list ═══
+            // ═══ Pass 3: assign render order + build visible list ═══
             int renderIndex = 0;
             int visibleIndex = 0;
 
@@ -98,10 +98,10 @@ namespace Tal.DrawMethods
 
         #region ZComparer — allocation-free comparer
 
- /// <summary>
- /// Static singleton comparer for (index, z) tuples.
- /// Descending by Z — farthest atoms first.
- /// </summary>
+        /// <summary>
+        /// Static singleton comparer for (index, z) tuples.
+        /// Descending by Z — farthest atoms first.
+        /// </summary>
         private sealed class ZComparer : IComparer<(int index, float z)>
         {
             public static readonly ZComparer Instance = new ZComparer();

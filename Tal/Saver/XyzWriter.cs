@@ -21,8 +21,8 @@ namespace Tal
 
             foreach (var a in s.Atoms)
             {
- // XYZ expects Cartesian – if we have cell we could convert, 
- // but for simplicity we write whatever is stored (most non-crystal formats keep Cartesian)
+                // XYZ expects Cartesian – if we have cell we could convert, 
+                // but for simplicity we write whatever is stored (most non-crystal formats keep Cartesian)
                 sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
                     "{0,-3} {1,12:F6} {2,12:F6} {3,12:F6}",
                     a.Symbol, a.X, a.Y, a.Z));

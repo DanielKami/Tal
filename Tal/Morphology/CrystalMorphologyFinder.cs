@@ -11,17 +11,17 @@ using Microsoft.Xna.Framework;
 
 namespace Tal.Calculate
 {
- /// <summary>
- /// Tryby osłabiania BFDH (kompresji DistFrac).
- /// NOTE: to NIE są modele fizyczne — to heurystyka wizualna.
- /// </summary>
+    /// <summary>
+    /// BFDH softening modes (DistFrac compression).
+    /// NOTE: these are NOT physical models — this is a visual heuristic.
+    /// </summary>
     public enum SofteningMode
     {
-        None = 0,     // brak kompresji — czysty BFDH
-        Clamp = 1,    // twardy clamp do maxAllowedDist
-        Sqrt = 2,     // kompresja sqrt — naturalna
-        Tanh = 3,     // kompresja tanh — najbardziej elastyczna
-        Linear = 4    // kompresja liniowa — zachowuje proporcje
+        None = 0,     // no compression — pure BFDH
+        Clamp = 1,    // hard clamp to maxAllowedDist
+        Sqrt = 2,     // sqrt compression — natural
+        Tanh = 3,     // tanh compression — the most flexible
+        Linear = 4    // linear compression — keeps the proportions
     }
 
     public static class CrystalMorphologyFinder
@@ -32,12 +32,13 @@ namespace Tal.Calculate
         private static CrystalMorphologyResult _lastResult;
 
         private static string MakeCacheKey(Molecule mol, int maxIdx, float minD,
-                                            float softening, SofteningMode mode)
+                                            float softening, SofteningMode mode, bool donnayHarker)
         {
             return $"{mol?.Name}|{mol?.a:F3}|{mol?.b:F3}|{mol?.c:F3}|" +
                    $"{mol?.alpha:F4}|{mol?.beta:F4}|{mol?.gamma:F4}|" +
                    $"{mol?.SpaceGroupNumber}|{mol?.SpaceGroupName}|" +
-                   $"{maxIdx}|{minD:F3}|{softening:F3}|{(int)mode}";
+                   $"ops={mol?.SymmetryOperations?.Count ?? 0}|" +
+                   $"{maxIdx}|{minD:F3}|{softening:F3}|{(int)mode}|dh={donnayHarker}";
         }
 
         public static void ClearCache()
@@ -55,17 +56,18 @@ namespace Tal.Calculate
             int maxIndex = 3,
             float minDSpacing = 0.5f,
             float softening = 3.0f,
-            SofteningMode mode = SofteningMode.Sqrt)
+            SofteningMode mode = SofteningMode.Sqrt,
+            bool donnayHarker = true)
         {
- // ═══ CACHE HIT ═══
-            string key = MakeCacheKey(molecule, maxIndex, minDSpacing, softening, mode);
+            // ═══ CACHE HIT ═══
+            string key = MakeCacheKey(molecule, maxIndex, minDSpacing, softening, mode, donnayHarker);
             if (_lastCacheKey == key && _lastResult != null)
             {
-                Debug.WriteLine($"[CrystalMorphologyFinder] ✅ CACHE HIT — zwracam poprzedni wynik");
+                Debug.WriteLine($"[CrystalMorphologyFinder] ✅ CACHE HIT — returning the previous result");
                 return _lastResult;
             }
 
-            Debug.WriteLine($"[CrystalMorphologyFinder] 🔄 CACHE MISS — liczę od nowa");
+            Debug.WriteLine($"[CrystalMorphologyFinder] 🔄 CACHE MISS — recalculating");
 
             var result = new CrystalMorphologyResult();
 
@@ -95,25 +97,44 @@ namespace Tal.Calculate
             Debug.WriteLine($"[CrystalMorphologyFinder] SpaceGroup: " +
                             $"{molecule.SpaceGroupNumber} ({molecule.SpaceGroupName})");
 
- // ═══ 1. Generate planes ═══
+            // ═══ 1. Generate planes ═══
             var uniquePlanes = GenerateUniquePlanes(maxIndex);
             Debug.WriteLine($"[CrystalMorphologyFinder] Generated {uniquePlanes.Count} planes");
 
- // ═══ 2. Policz d_hkl i multiplicity (PRAWDZIWĄ z space group) ═══
+            // ═══ 2. Symmetry operations — read once, shared by Donnay–Harker and multiplicity ═══
+            var ops = GetSymmetryOperations(molecule, out string opsSource);
+            result.SymmetrySource = opsSource;
+            result.DonnayHarkerApplied = donnayHarker && ops != null;
+            Debug.WriteLine($"[CrystalMorphologyFinder] Symmetry: {ops?.Count ?? 0} ops ({opsSource}), " +
+                            $"Donnay–Harker={result.DonnayHarkerApplied}");
+
+            // ═══ 3. d_hkl (Donnay–Harker effective) and multiplicity ═══
+            // BFDH (Donnay–Harker): the morphological importance of the face (hkl) follows the spacing of the
+            // FIRST NON-EXTINCT reflection n·(hkl). Centring, screw axes and glide planes make (hkl) itself
+            // systematically absent, e.g. (010) → (020) and (001) → (002) in P2₁/c; the face then grows as a
+            // plane with d/n. The face keeps its primitive Miller indices for geometry; Name shows n·(hkl).
             var faces = new List<CrystalFace>();
 
             foreach (var (h, k, l) in uniquePlanes)
             {
-                float d = CalculateDSpacing(molecule, h, k, l);
-                if (d < minDSpacing || d <= 0) continue;
+                float dGeom = CalculateDSpacing(molecule, h, k, l);
+                if (dGeom <= 0) continue;
 
-                int multiplicity = CountEquivalentPlanesReal(h, k, l, molecule);
+                int n = result.DonnayHarkerApplied ? DonnayHarkerOrder(h, k, l, ops) : 1;
+                float d = dGeom / n;
+                if (d < minDSpacing) continue;
+
+                int multiplicity = ops != null
+                    ? CountEquivalentPlanes(h, k, l, ops)
+                    : CountEquivalentPlanesCubic(h, k, l);
 
                 var face = new CrystalFace
                 {
                     H = h,
                     K = k,
                     L = l,
+                    DhOrder = n,
+                    DSpacingGeom = dGeom,
                     DSpacing = d,
                     Multiplicity = multiplicity,
                     NormalCart = ComputeCartesianNormal(molecule, h, k, l)
@@ -125,16 +146,16 @@ namespace Tal.Calculate
             Debug.WriteLine($"[CrystalMorphologyFinder] Kept {faces.Count} faces");
             if (faces.Count == 0) return result;
 
- // ═══ 3. maxD ═══
+            // ═══ 3. maxD ═══
             float maxD = 0f;
             foreach (var f in faces)
                 if (f.DSpacing > maxD) maxD = f.DSpacing;
 
- // ═══ 4. RelativeGrowthRate ∝ 1/d ═══
+            // ═══ 4. RelativeGrowthRate ∝ 1/d ═══
             foreach (var f in faces)
                 f.RelativeGrowthRate = 1.0f / f.DSpacing;
 
- // ═══ 4b. DistFrac = RelativeGrowthRate / minGrowth ═══
+            // ═══ 4b. DistFrac = RelativeGrowthRate / minGrowth ═══
             float minGrowth = float.MaxValue;
             foreach (var f in faces)
                 if (f.RelativeGrowthRate > 1e-9f && f.RelativeGrowthRate < minGrowth)
@@ -147,16 +168,19 @@ namespace Tal.Calculate
                     : 1f;
             }
 
- // ═══ 4c. SOFTENING — różne tryby ═══
+            // ═══ 4c. Habitus from the PURE BFDH polyhedron (before the visual softening) ═══
+            ClassifyHabitus(faces, result);
+
+            // ═══ 4d. SOFTENING — visual only (does not change the habitus) ═══
             ApplySoftening(faces, softening, mode);
 
- // ═══ 5. RelativeArea — TYLKO jako info, NIE do sortowania ═══
- // ⚠️ Fizycznie: pole faces zależy od DistFrac (depth cięcia),
- // a nie od Multiplicity. Fortego NIE mnożymy przez Multiplicity.
+            // ═══ 5. RelativeArea — ONLY as info, NOT for sorting ═══
+            // ⚠️ Physically: the face area depends on DistFrac (cutting depth),
+            // not on Multiplicity. Therefore we do NOT multiply by Multiplicity.
             float maxArea = 0f;
             foreach (var f in faces)
             {
-                f.RelativeArea = 1.0f / f.DistFrac;   // im mniejsze DistFrac, tym większa ściana
+                f.RelativeArea = 1.0f / f.DistFrac;   // the smaller DistFrac, the larger the face
                 if (f.RelativeArea > maxArea) maxArea = f.RelativeArea;
             }
 
@@ -164,20 +188,20 @@ namespace Tal.Calculate
                 foreach (var f in faces)
                     f.RelativeArea /= maxArea;
 
- // ═══ 6. Sort after DistFrac (od największej faces = najmniejszy DistFrac) ═══
+            // ═══ 6. Sort by DistFrac (largest face first = smallest DistFrac) ═══
             faces.Sort((a, b) => a.DistFrac.CompareTo(b.DistFrac));
 
             result.Faces = faces;
-            result.Habitus = ClassifyHabitus(faces);
 
-            Debug.WriteLine($"[CrystalMorphologyFinder] Habitus: {result.Habitus}, mode={mode}");
+            Debug.WriteLine($"[CrystalMorphologyFinder] Habitus: {result.Habitus} " +
+                            $"(L1:L2:L3 = 1 : {result.AspectRatio.Y:F2} : {result.AspectRatio.Z:F2}), mode={mode}");
             for (int i = 0; i < Math.Min(10, faces.Count); i++)
             {
                 var f = faces[i];
-                Debug.WriteLine($"  {f.Name}  d={f.DSpacing:F3}  mult={f.Multiplicity}  DistFrac={f.DistFrac:F3}");
+                Debug.WriteLine($"  {f.Name}  d={f.DSpacing:F3}  n={f.DhOrder}  mult={f.Multiplicity}  DistFrac={f.DistFrac:F3}");
             }
 
- // ═══ CACHE STORE ═══
+            // ═══ CACHE STORE ═══
             _lastCacheKey = key;
             _lastResult = result;
 
@@ -193,7 +217,7 @@ namespace Tal.Calculate
             switch (mode)
             {
                 case SofteningMode.None:
-                    Debug.WriteLine("[Softening] None — brak kompresji");
+                    Debug.WriteLine("[Softening] None — no compression");
                     break;
 
                 case SofteningMode.Clamp:
@@ -263,99 +287,167 @@ namespace Tal.Calculate
 
         #endregion
 
-        #region Equivalent Planes — PRAWDZIWA symetria
+        #region Symmetry operations
 
- /// <summary>
- /// ⭐ Prawdziwa multiplicity — orbita faces (hkl) pod działaniem
- /// operacji symmetry z space group kryształu.
- ///
- /// Zamiast zakładać cubic — we use RZECZYWISTEJ grupy z Molecule.
- ///
- /// For ścian we use TYLKO part liniowej operacji symmetry
- /// (without translation — translacje nie zmieniają orientacji planes).
- /// </summary>
-        private static int CountEquivalentPlanesReal(int h, int k, int l, Molecule molecule)
+        /// <summary>
+        /// Integer rotation part and translation of one space-group operation:
+        /// x'_row = Σ_col M[row, col] · x_col + T[row].
+        /// </summary>
+        private sealed class SymOp
         {
-            if (molecule == null)
-                return CountEquivalentPlanesCubic(h, k, l);
+            public readonly int[,] M = new int[3, 3];
+            public readonly double[] T = new double[3];
+        }
 
-            int groupNum = molecule.SpaceGroupNumber;
-            if (groupNum < 1 || groupNum > 230)
+        /// <summary>
+        /// Operations of the structure: the list the structure was built with (CIF/RES/table,
+        /// i.e. the setting that matches the cell); the space-group table only when the structure
+        /// carries no operations. Returns null when neither is available (cubic fallback).
+        /// </summary>
+        private static List<SymOp> GetSymmetryOperations(Molecule molecule, out string source)
+        {
+            List<SymmetryElements.ReadSymm> raw = null;
+            source = "none (cubic fallback)";
+
+            if (molecule.SymmetryOperations != null && molecule.SymmetryOperations.Count > 0)
             {
-                Debug.WriteLine(
-                    $"[Multiplicity] ⚠️ Invalid group number {groupNum} → cubic fallback");
-                return CountEquivalentPlanesCubic(h, k, l);
+                raw = molecule.SymmetryOperations;
+                source = "structure";
+            }
+            else if (molecule.SpaceGroupNumber >= 1 && molecule.SpaceGroupNumber <= 230)
+            {
+                try
+                {
+                    raw = SymmetryElements.CreateTransformations(
+                        molecule.SpaceGroupNumber, molecule.SpaceGroupName, explicitOperations: null);
+                    source = "space-group table";
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[CrystalMorphologyFinder] CreateTransformations failed: {ex.Message}");
+                    raw = null;
+                }
             }
 
- // ⭐ Pobierz operacje symmetry z grupy
-            List<SymmetryElements.ReadSymm> ops;
-            try
+            if (raw == null || raw.Count == 0)
             {
-                ops = SymmetryElements.CreateTransformations(
-                    groupNum,
-                    molecule.SpaceGroupName,
-                    explicitOperations: null);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(
-                    $"[Multiplicity] ⚠️ CreateTransformations failed: {ex.Message} → cubic fallback");
-                return CountEquivalentPlanesCubic(h, k, l);
+                source = "none (cubic fallback)";
+                return null;
             }
 
-            if (ops == null || ops.Count == 0)
+            var ops = new List<SymOp>(raw.Count);
+            foreach (var op in raw)
             {
-                Debug.WriteLine(
-                    $"[Multiplicity] ⚠️ No symmetry operations for group {groupNum} → cubic fallback");
-                return CountEquivalentPlanesCubic(h, k, l);
+                if (op.pos1 == null || op.sign1 == null || op.pos2 == null || op.sign2 == null) continue;
+
+                var so = new SymOp();
+                for (int row = 0; row < 3; row++)
+                {
+                    if (op.pos1[row] >= 0 && op.pos1[row] < 3 && op.sign1[row] != 0)
+                        so.M[row, op.pos1[row]] += op.sign1[row];
+
+                    if (op.pos2[row] >= 0 && op.pos2[row] < 3 && op.sign2[row] != 0)
+                        so.M[row, op.pos2[row]] += op.sign2[row];
+
+                    so.T[row] = op.shift != null ? op.shift[row] : 0.0;
+                }
+                ops.Add(so);
             }
 
- // ⭐ Zbierz orbitę (hkl)
+            if (ops.Count == 0)
+            {
+                source = "none (cubic fallback)";
+                return null;
+            }
+            return ops;
+        }
+
+        /// <summary>
+        /// (hkl) transformed by the rotation part as a row vector: h' = h·R
+        /// (the reciprocal-space action; equal to Rᵀ·h).
+        /// </summary>
+        private static (int h, int k, int l) TransformHkl(int h, int k, int l, SymOp op)
+        {
+            int[,] M = op.M;
+            return (M[0, 0] * h + M[1, 0] * k + M[2, 0] * l,
+                    M[0, 1] * h + M[1, 1] * k + M[2, 1] * l,
+                    M[0, 2] * h + M[1, 2] * k + M[2, 2] * l);
+        }
+
+        #endregion
+
+        #region Donnay–Harker
+
+        /// <summary>
+        /// Smallest n ≥ 1 for which the reflection n·(hkl) is not systematically absent.
+        /// A reflection h is extinct when some operation (R, t) of the group leaves it invariant
+        /// (h·R = h) while h·t is not an integer — F(h) then cancels exactly. For n·h the phase
+        /// becomes n·(h·t), so n must make every such phase integral: n = lcm of the denominators.
+        /// The phase h·t of an operation with h·R = h does not depend on the origin choice.
+        /// Covers lattice centring (identity + translation), screw axes and glide planes.
+        /// </summary>
+        private static int DonnayHarkerOrder(int h, int k, int l, List<SymOp> ops)
+        {
+            const double TOL = 1e-3;
+            int order = 1;
+
+            foreach (var op in ops)
+            {
+                var (hn, kn, ln) = TransformHkl(h, k, l, op);
+                if (hn != h || kn != k || ln != l) continue;
+
+                double phase = h * op.T[0] + k * op.T[1] + l * op.T[2];
+                double frac = phase - Math.Floor(phase);
+                if (frac < TOL || frac > 1.0 - TOL) continue;   // integral → no condition
+
+                int n = 0;
+                for (int m = 2; m <= 12; m++)
+                {
+                    double x = m * frac;
+                    if (Math.Abs(x - Math.Round(x)) < m * TOL) { n = m; break; }
+                }
+                if (n == 0)
+                {
+                    Debug.WriteLine($"[Donnay–Harker] ({h}{k}{l}): unexpected translation phase {frac:F4} — ignored");
+                    continue;
+                }
+
+                order = order / Gcd(order, n) * n;   // lcm
+                if (order > 12) { order = 12; break; }
+            }
+
+            return order;
+        }
+
+        #endregion
+
+        #region Equivalent Planes — real symmetry
+
+        /// <summary>
+        /// Multiplicity of (hkl): size of its orbit under the rotation parts of the space-group
+        /// operations, counted as plane sets ((hkl) and (−h−k−l) folded by CanonicalHkl).
+        /// Translations do not change the orientation of a plane.
+        /// </summary>
+        private static int CountEquivalentPlanes(int h, int k, int l, List<SymOp> ops)
+        {
             var orbit = new HashSet<(int, int, int)>();
 
             foreach (var op in ops)
             {
- // Zbuduj matrix liniową 3×3 operacji (wiersze = osie x', y', z')
- // Wiersz i: for each coordinatesj j, współczynnik przy x_j
-                int[,] M = new int[3, 3];
-                for (int row = 0; row < 3; row++)
-                {
-                    if (op.pos1[row] >= 0 && op.pos1[row] < 3 && op.sign1[row] != 0)
-                        M[row, op.pos1[row]] += op.sign1[row];
-
-                    if (op.pos2[row] >= 0 && op.pos2[row] < 3 && op.sign2[row] != 0)
-                        M[row, op.pos2[row]] += op.sign2[row];
-                }
-
- // ⭐ Transformacja kontrawariantna wektora normalnego (hkl):
- // h'_i = sum_j M[j, i] * h_j (transposition matrixy liniowej)
-                int hNew = M[0, 0] * h + M[1, 0] * k + M[2, 0] * l;
-                int kNew = M[0, 1] * h + M[1, 1] * k + M[2, 1] * l;
-                int lNew = M[0, 2] * h + M[1, 2] * k + M[2, 2] * l;
-
- // Zredukuj do kanonicznej postaci
-                var canonical = CanonicalHkl(hNew, kNew, lNew);
-                orbit.Add(canonical);
+                var (hNew, kNew, lNew) = TransformHkl(h, k, l, op);
+                orbit.Add(CanonicalHkl(hNew, kNew, lNew));
             }
 
-            int mult = orbit.Count;
-
-#if DEBUG
-            Debug.WriteLine(
-                $"[Multiplicity] ({h}{k}{l}) in group {groupNum} → mult={mult} " +
-                $"(cubic would give {CountEquivalentPlanesCubic(h, k, l)})");
-#endif
-
-            return mult;
+            return Math.Max(1, orbit.Count);
         }
 
- /// <summary>
- /// ⭐ Kanoniczna become (hkl) — zredukowana przez GCD i ustalonym znakiem.
- /// Dwie faces (hkl) i (-h-k-l) to ta sama ściana geometrycznie.
- /// </summary>
+        /// <summary>
+        /// ⭐ Canonical form of (hkl) — reduced by the GCD and with a fixed sign.
+        /// The faces (hkl) and (-h-k-l) are geometrically the same face.
+        /// </summary>
         private static (int h, int k, int l) CanonicalHkl(int h, int k, int l)
         {
- // Remove wspólny dzielnik
+            // Remove the common divisor
             int g = Gcd3(h, k, l);
             if (g > 1)
             {
@@ -364,7 +456,7 @@ namespace Tal.Calculate
                 l /= g;
             }
 
- // Ustal znak: pierwsza niezerowa współrzędna ma be dodatnia
+            // Fix the sign: the first non-zero index must be positive
             if (h < 0 || (h == 0 && k < 0) || (h == 0 && k == 0 && l < 0))
             {
                 h = -h;
@@ -375,11 +467,11 @@ namespace Tal.Calculate
             return (h, k, l);
         }
 
- /// <summary>
- /// ⭐ Fallback — zakłada symetrię kubiczną.
- /// Used TYLKO when nie mamy space group kryształu
- /// albo when CreateTransformations zwróciło 0 operacji.
- /// </summary>
+        /// <summary>
+        /// ⭐ Fallback — assumes cubic symmetry.
+        /// Used ONLY when we do not have the space group of the crystal
+        /// or when CreateTransformations returned 0 operations.
+        /// </summary>
         private static int CountEquivalentPlanesCubic(int h, int k, int l)
         {
             int ah = Math.Abs(h), ak = Math.Abs(k), al = Math.Abs(l);
@@ -400,16 +492,22 @@ namespace Tal.Calculate
             }
             else uniq++;
 
+            // Face counts of the m-3m forms, halved: the space-group path counts plane sets
+            // (hkl and -h-k-l folded by CanonicalHkl), so the fallback must do the same
+            // ({100} → 3, {110} → 6, {111} → 4, {hk0} → 12, {hhl} → 12, {hkl} → 24).
+            int faces;
             switch (nonzero)
             {
-                case 1: return 6;
-                case 2: return uniq == 1 ? 12 : 24;
+                case 1: faces = 6; break;
+                case 2: faces = uniq == 1 ? 12 : 24; break;
                 case 3:
-                    if (uniq == 1) return 8;
-                    if (uniq == 2) return 24;
-                    return 48;
+                    if (uniq == 1) faces = 8;
+                    else if (uniq == 2) faces = 24;
+                    else faces = 48;
+                    break;
+                default: faces = 2; break;
             }
-            return 2;
+            return Math.Max(1, faces / 2);
         }
 
         #endregion
@@ -467,52 +565,110 @@ namespace Tal.Calculate
 
         #region Habitus
 
-        private static string ClassifyHabitus(List<CrystalFace> faces)
+        /// <summary>Number of directions sampled on the unit sphere for the shape analysis.</summary>
+        private const int HabitusDirections = 2000;
+
+        /// <summary>
+        /// Habitus from the SHAPE of the pure BFDH polyhedron (all faces, before the visual softening).
+        ///
+        /// The polyhedron is { x : n̂ᵢ·x ≤ Dᵢ } with Dᵢ = DistFrac (∝ 1/d_eff). Its radial function is
+        /// r(u) = min over faces with n̂ᵢ·u &gt; 0 of Dᵢ / (n̂ᵢ·u). With u sampled uniformly on the sphere
+        /// (Fibonacci lattice) the second-moment tensor of the solid is
+        ///   I = (3/5) · Σ r⁵ u uᵀ / Σ r³,
+        /// and its eigenvalues give box-equivalent principal lengths Lᵢ = √(12 λᵢ), L1 ≥ L2 ≥ L3.
+        /// The class follows Zingg (1935) with the ratios e = L2/L1 and f = L3/L2 and the limit 2/3:
+        ///   e ≥ ⅔, f ≥ ⅔ → equant (isometric); e ≥ ⅔, f &lt; ⅔ → plate / tabular;
+        ///   e &lt; ⅔, f ≥ ⅔ → needle / prismatic; e &lt; ⅔, f &lt; ⅔ → lath / blade.
+        /// Writes Habitus, AspectRatio (1, L2/L1, L3/L1) and DominantForm into the result.
+        /// </summary>
+        private static void ClassifyHabitus(List<CrystalFace> faces, CrystalMorphologyResult result)
         {
-            if (faces.Count == 0) return "unknown";
+            result.Habitus = "unknown";
+            result.AspectRatio = new Vector3(1, 1, 1);
+            result.DominantForm = "";
 
-            float sum100 = 0, sum010 = 0, sum001 = 0;
-            float sum110 = 0, sum101 = 0, sum011 = 0;
-            float sum111 = 0;
+            if (faces == null || faces.Count == 0) return;
 
-            foreach (var f in faces)
+            int nf = faces.Count;
+            var nx = new double[nf];
+            var ny = new double[nf];
+            var nz = new double[nf];
+            var dist = new double[nf];
+            int dominant = -1;
+
+            for (int i = 0; i < nf; i++)
             {
-                int h = Math.Abs(f.H), k = Math.Abs(f.K), l = Math.Abs(f.L);
-                float a = f.RelativeArea;
-
-                var sorted = new[] { h, k, l };
-                Array.Sort(sorted);
-                int s0 = sorted[0], s1 = sorted[1], s2 = sorted[2];
-
-                if (s0 == 1 && s1 == 0 && s2 == 0)
-                {
-                    if (h == 1 && k == 0 && l == 0) sum100 += a;
-                    else if (h == 0 && k == 1 && l == 0) sum010 += a;
-                    else if (h == 0 && k == 0 && l == 1) sum001 += a;
-                }
-                else if (s0 == 1 && s1 == 1 && s2 == 0)
-                {
-                    if (h == 1 && k == 1 && l == 0) sum110 += a;
-                    else if (h == 1 && k == 0 && l == 1) sum101 += a;
-                    else if (h == 0 && k == 1 && l == 1) sum011 += a;
-                }
-                else if (s0 == 1 && s1 == 1 && s2 == 1) sum111 += a;
+                var n = faces[i].NormalCart;
+                nx[i] = n.X; ny[i] = n.Y; nz[i] = n.Z;
+                dist[i] = faces[i].DistFrac;
+                if (dominant < 0 || faces[i].DistFrac < faces[dominant].DistFrac) dominant = i;
             }
 
-            float maxAxial = Math.Max(sum100, Math.Max(sum010, sum001));
-            float sumAll = sum100 + sum010 + sum001 + sum110 + sum101 + sum011 + sum111;
-            if (sumAll < 0.001f) return "unknown";
+            if (dominant >= 0)
+            {
+                var df = faces[dominant];
+                int n = df.DhOrder;
+                result.DominantForm = "{" + CrystalFace.FormatHkl(
+                    Math.Abs(df.H) * n, Math.Abs(df.K) * n, Math.Abs(df.L) * n).Trim('(', ')') + "}";
+            }
 
-            if (sum111 > 0.3f * sumAll && maxAxial > 0.2f * sumAll) return "cubic / octahedral";
-            if (sum001 > 0.4f * sumAll && sum100 + sum010 > 0.3f * sumAll) return "plate";
-            int bigAxes = 0;
-            if (sum100 > 0.15f * sumAll) bigAxes++;
-            if (sum010 > 0.15f * sumAll) bigAxes++;
-            if (sum001 > 0.15f * sumAll) bigAxes++;
-            if (bigAxes >= 2 && sum111 < 0.1f * sumAll) return "needle / prismatic";
-            if (sum110 + sum101 + sum011 > 0.3f * sumAll) return "rhombic / dodecahedral";
-            if (maxAxial < 0.4f * sumAll) return "equant (isometric)";
-            return "prismatic";
+            double s3 = 0;
+            var I = new double[3, 3];
+            double golden = Math.PI * (1.0 + Math.Sqrt(5.0));
+
+            for (int j = 0; j < HabitusDirections; j++)
+            {
+                double z = 1.0 - 2.0 * (j + 0.5) / HabitusDirections;
+                double rho = Math.Sqrt(Math.Max(0.0, 1.0 - z * z));
+                double th = golden * (j + 0.5);
+                double ux = Math.Cos(th) * rho, uy = Math.Sin(th) * rho, uz = z;
+
+                double r = double.MaxValue;
+                for (int i = 0; i < nf; i++)
+                {
+                    double c = nx[i] * ux + ny[i] * uy + nz[i] * uz;
+                    if (c <= 1e-6) continue;
+                    double ri = dist[i] / c;
+                    if (ri < r) r = ri;
+                }
+
+                // a direction not bounded by any face → the face set is not closed
+                if (r == double.MaxValue) return;
+
+                double r3 = r * r * r;
+                double r5 = r3 * r * r;
+                s3 += r3;
+                I[0, 0] += r5 * ux * ux; I[0, 1] += r5 * ux * uy; I[0, 2] += r5 * ux * uz;
+                I[1, 1] += r5 * uy * uy; I[1, 2] += r5 * uy * uz; I[2, 2] += r5 * uz * uz;
+            }
+
+            if (s3 <= 0) return;
+
+            double scale = 0.6 / s3;   // (3/5) / Σ r³
+            I[0, 0] *= scale; I[0, 1] *= scale; I[0, 2] *= scale;
+            I[1, 1] *= scale; I[1, 2] *= scale; I[2, 2] *= scale;
+            I[1, 0] = I[0, 1]; I[2, 0] = I[0, 2]; I[2, 1] = I[1, 2];
+
+            if (!Tal.Planes.MeanPlaneCalculator.SymmetricEigen3x3(I, out double[] ev, out _))
+                return;
+
+            var lengths = new double[3];
+            for (int i = 0; i < 3; i++)
+                lengths[i] = Math.Sqrt(12.0 * Math.Max(0.0, ev[i]));
+            Array.Sort(lengths);                       // ascending
+            double L1 = lengths[2], L2 = lengths[1], L3 = lengths[0];
+            if (L1 <= 1e-12) return;
+
+            result.AspectRatio = new Vector3(1f, (float)(L2 / L1), (float)(L3 / L1));
+
+            const double ZINGG = 2.0 / 3.0;
+            double e = L2 / L1;
+            double f = L2 > 1e-12 ? L3 / L2 : 0.0;
+
+            if (e >= ZINGG && f >= ZINGG) result.Habitus = "equant (isometric)";
+            else if (e >= ZINGG) result.Habitus = "plate / tabular";
+            else if (f >= ZINGG) result.Habitus = "needle / prismatic";
+            else result.Habitus = "lath / blade";
         }
 
         #endregion

@@ -13,10 +13,10 @@ using Microsoft.Xna.Framework;
 
 namespace Tal.Calculate
 {
- /// <summary>
- /// Statyczna klasa do normalisation wodoru do length neutronewch.
- /// Operates exclusively on AsymmetricPart.
- /// </summary>
+    /// <summary>
+    /// Static class that normalises hydrogens to neutron bond lengths.
+    /// Operates exclusively on AsymmetricPart.
+    /// </summary>
     public static class HydrogenNormalizer
     {
         #region Static constructor
@@ -149,7 +149,7 @@ namespace Tal.Calculate
             var asym = molecule.AsymmetricPart;
             if (asym.Count == 0) return result;
 
- // ⭐ DetectMolecules(AsymPart) — przypisz IndividualMoleculeInCell
+            // ⭐ DetectMolecules(AsymPart) — assign IndividualMoleculeInCell
             molecule.DetectMolecules(asym, resetExisting: true);
 
             int n = asym.Count;
@@ -248,7 +248,7 @@ namespace Tal.Calculate
                 int hIdx = fix.AsymHydrogenIndex;
                 int heavyIdx = fix.AsymHeavyIndex;
 
- // ⭐ v10: Zachowaj oryginalne hFrac (may be poza [0, 1))
+                // ⭐ v10: keep the original hFrac (may lie outside [0, 1))
                 Vector3 hFrac = new Vector3(asym[hIdx].x, asym[hIdx].y, asym[hIdx].z);
                 Vector3 heavyFrac = new Vector3(asym[heavyIdx].x, asym[heavyIdx].y, asym[heavyIdx].z);
 
@@ -262,17 +262,17 @@ namespace Tal.Calculate
 
                 Vector3 unit = dir / len;
 
- // v10: We compute Cartesian SHIFT, not a new absolute position
+                // v10: We compute Cartesian SHIFT, not a new absolute position
                 Vector3 cartShift = unit * (fix.TargetLength - len);
 
- // ⭐ Konversion shifts Cartesiango na frakcjonalne (delta)
+                // ⭐ Convert the Cartesian shift to fractional (delta)
                 Vector3 fracShift = molecule.CartDeltaToFracDelta(cartShift);
 
- // ⭐ Nowa position = old + shift
- // Preserves the copy: hFrac.Z = 1.0090 → newHFrac.Z = 1.024
+                // ⭐ New position = old + shift
+                // Preserves the copy: hFrac.Z = 1.0090 → newHFrac.Z = 1.024
                 Vector3 newHFrac = hFrac + fracShift;
 
- // ⭐ Save BEZ klampowania, BEZ redukcji do [0, 1)
+                // ⭐ Save WITHOUT clamping, WITHOUT reduction to [0, 1)
                 var a = asym[hIdx];
                 a.x = newHFrac.X;
                 a.y = newHFrac.Y;
@@ -325,18 +325,18 @@ namespace Tal.Calculate
 
         #region Helpers — heavy neighbor
 
- /// <summary>
- /// Finds nearest heavy for H w AsymmetricPart.
- ///
- /// ⭐ Filtr: heavy must have TEN SAM IndividualMoleculeInCell co H.
- ///
- /// v10: Fractional difference WITHOUT mod-1 reduction.
- /// H and heavy are in the same copy (local chemistry) — if
- /// even both are outside [0, 1), the difference is small.
- /// Detector uses minimum-image only przy szukaniu przez
- /// unit-cell boundary, but here H and heavy are chemically bonded,
- /// so they are close in Cartesian space.
- /// </summary>
+        /// <summary>
+        /// Finds the nearest heavy atom for H in AsymmetricPart.
+        ///
+        /// ⭐ Filter: the heavy atom must have THE SAME IndividualMoleculeInCell as H.
+        ///
+        /// v10: Fractional difference WITHOUT mod-1 reduction.
+        /// H and heavy are in the same copy (local chemistry) — if
+        /// even both are outside [0, 1), the difference is small.
+        /// The detector uses minimum-image only when searching through
+        /// unit-cell boundary, but here H and heavy are chemically bonded,
+        /// so they are close in Cartesian space.
+        /// </summary>
         private static (int idx, float dist, int candidateCount)
             FindHeavyNeighbor(
                 Molecule molecule,
@@ -360,13 +360,13 @@ namespace Tal.Calculate
                 if (j == hIdx) continue;
                 if (zList[j] == 1) continue;
 
- // ⭐ Filtr molekularny
+                // ⭐ Molecular filter
                 if (molList[j] != hMol) continue;
 
                 string name = asym[j].name;
                 if (string.IsNullOrEmpty(name)) name = $"_{j}";
 
- // Fractional difference — without reduction
+                // Fractional difference — without reduction
                 float dx = hFrac.X - frac[j].X;
                 float dy = hFrac.Y - frac[j].Y;
                 float dz = hFrac.Z - frac[j].Z;

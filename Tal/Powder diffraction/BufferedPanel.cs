@@ -8,10 +8,10 @@
 
 namespace Tal.Forms
 {
- /// <summary>
- /// WinForms panel with DoubleBuffered + full OwnerPaint enabled.
- /// Used for smooth chart drawing (e.g. powder diffraction).
- /// </summary>
+    /// <summary>
+    /// WinForms panel with DoubleBuffered + full OwnerPaint enabled.
+    /// Used for smooth chart drawing (e.g. powder diffraction).
+    /// </summary>
     public class BufferedPanel : System.Windows.Forms.Panel
     {
         public BufferedPanel()

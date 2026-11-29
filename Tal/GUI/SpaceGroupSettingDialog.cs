@@ -25,7 +25,7 @@ namespace Tal.Forms
         #region Public Properties
 
         /// <summary>
-        /// Wybrane docelowe ustawienie (np. "P21/n").
+        /// Selected target setting (e.g. "P21/n").
         /// Set after click "Transform".
         /// </summary>
         public string SelectedSetting { get; private set; } = "";

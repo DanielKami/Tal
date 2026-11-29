@@ -11,7 +11,7 @@ using Microsoft.Xna.Framework.Graphics;
 using System.Globalization;
 using System.Text;
 using Tal.Cavity;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 using Tal.DrawMethods;
 using Tal.GUI;
 
@@ -26,14 +26,14 @@ namespace Tal
 
         private const float DISK_THICKNESS_DIVISOR = 1.0f;
 
- // ⭐ Minimalna length segmentu cylindra
+        // ⭐ Minimalna length segmentu cylindra
         private const float MIN_SEGMENT_LENGTH = 1e-4f;
 
         #endregion
 
         #region Stałe kontrastu / jasności / soczystości
 
- // ⭐ Dostrojone — mniej światła, mniej kontrastu, mniej emisji, mniej phong.
+        // ⭐ Tuned — less light, less contrast, less emission, less phong.
         private const float _globalBrightness = 1.00f;
         private const float _lightingContrast = 0.80f;
         private const float _phongBoost = 2.70f;
@@ -44,15 +44,15 @@ namespace Tal
 
         #region Stałe kamery
 
- // ⭐ 1.0 = without dodatkowego stretchu (samo przeliczenie przez aspect).
+        // ⭐ 1.0 = no additional stretch (only the aspect conversion).
         private const float CAMERA_FOV_STRETCH = 1.0f;
 
- // ⭐ Wysokość renderu w komentarzu (+H). Szerokość liczona z aspectu.
+        // ⭐ Render height in the comment (+H). The width is computed from the aspect.
         private const int RENDER_HINT_HEIGHT = 1080;
 
- // ⭐ right w POV-Ray MUSI be stały = 1.0.
- // POV-Ray sam scalee obraz z rozdzielczości renderu (+W / +H).
- // Setienie right = aspect ściska obraz levelo.
+        // ⭐ right in POV-Ray MUST be constant = 1.0.
+        // POV-Ray scales the image itself from the render resolution (+W / +H).
+        // Setting right = aspect squeezes the image horizontally.
         private const float CAMERA_RIGHT_FIXED = 1.33f;
 
         #endregion
@@ -189,12 +189,12 @@ namespace Tal
 
         #region Aspect ratio
 
- /// <summary>
- /// ⭐ Returns current aspect viewportu TAL. Used do:
- /// - komentarza renderu (+W / +H) — so that POV-Ray nie rozciągał obrazu
- /// - przeliczenia fov pionew → levely
- /// ⚠️ NIE used w right (right jest stały = 1.0)!
- /// </summary>
+        /// <summary>
+        /// ⭐ Returns current aspect viewportu TAL. Used do:
+        /// - render comment (+W / +H) — so that POV-Ray does not stretch the image
+        /// - the vertical → horizontal fov conversion
+        /// ⚠️ NOT used in right (right is constant = 1.0)!
+        /// </summary>
         private float GetAspectRatio()
         {
             var camera = MainForm.Instance?.GetActiveCamera();
@@ -271,9 +271,9 @@ namespace Tal
 
         private void WriteHeader()
         {
- // ⭐ Rozdzielczość renderu LICZONA Z ASPECTU viewportu.
- // POV-Ray must renderować w tym samym aspekcie co right/up sceny,
- // inaczej deformuje obraz.
+            // ⭐ Render resolution COMPUTED FROM THE viewport ASPECT.
+            // POV-Ray must render with the same aspect as the scene right/up,
+            // otherwise it distorts the image.
             float aspect = GetAspectRatio();
             int renderH = RENDER_HINT_HEIGHT;
             int renderW = (int)MathF.Round(renderH * aspect);
@@ -331,19 +331,19 @@ namespace Tal
 
         #region Camera
 
- /// <summary>
- /// ⭐ XNA fov = PEŁNY angle PIONOWY (TAL: Matrix.CreatePerspectiveFieldOfView).
- /// ⭐ POV-Ray `angle` = PEŁNY angle POZIOMY.
- ///
- /// Poprawne przeliczenie (nieliniowe przez tangens):
- /// halfV = radians(fovVertical) / 2
- /// halfH = atan(tan(halfV) * aspect)
- /// angle = degrees(2 * halfH)
- ///
- /// ⭐ KEY: `right <-1.0, 0, 0>` NA STAŁE (nie aspect!).
- /// POV-Ray sam scalee obraz z rozdzielczości renderu (+W / +H).
- /// Setienie right = aspect ściska obraz levelo.
- /// </summary>
+        /// <summary>
+        /// ⭐ XNA fov = FULL VERTICAL angle (TAL: Matrix.CreatePerspectiveFieldOfView).
+        /// ⭐ POV-Ray `angle` = FULL HORIZONTAL angle.
+        ///
+        /// Correct conversion (non-linear, through the tangent):
+        /// halfV = radians(fovVertical) / 2
+        /// halfH = atan(tan(halfV) * aspect)
+        /// angle = degrees(2 * halfH)
+        ///
+        /// ⭐ KEY: `right <-1.0, 0, 0>` FIXED (not the aspect!).
+        /// POV-Ray scales the image itself from the render resolution (+W / +H).
+        /// Setting right = aspect squeezes the image horizontally.
+        /// </summary>
         private void WriteCamera()
         {
             var camera = MainForm.Instance?.GetActiveCamera();
@@ -367,15 +367,15 @@ namespace Tal
                 fovVerticalDeg = 45f;
             }
 
- // ⭐ Przeliczenie pionew (XNA) → levely (POV-Ray) przez tangens
+            // ⭐ Vertical (XNA) → horizontal (POV-Ray) conversion through the tangent
             float halfVRad = MathHelper.ToRadians(fovVerticalDeg) * 0.5f;
             float halfHRad = MathF.Atan(MathF.Tan(halfVRad) * aspectRatio);
             float hFovDeg = MathHelper.ToDegrees(halfHRad * 2f);
 
- // ⭐ Stretch PO przeliczeniu
+            // ⭐ Stretch AFTER the conversion
             float povRayAngleDeg = hFovDeg * CAMERA_FOV_STRETCH;
 
- // Sanity clamp
+            // Sanity clamp
             if (povRayAngleDeg > 170f) povRayAngleDeg = 170f;
             if (povRayAngleDeg < 0.1f) povRayAngleDeg = 0.1f;
 

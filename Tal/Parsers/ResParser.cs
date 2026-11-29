@@ -15,31 +15,18 @@ using Tal.GUI;
 
 namespace Tal.Parsers
 {
- /// <summary>
- /// Parser for SHELX RES/INS files.
- /// Handles unit cell parameters, symmetry operations, atoms, refinement data
- /// (including REM comment lines with statistics), and metadata.
- /// Uses SymmetryElements for group resolution and validation.
- ///
- /// ⭐ NEW: Drugi przebieg — przeliczenie U_iso wodoru geometrycznego (AFIX)
- /// z U_eq neighbour: U_iso(H) = |multiplier| × U_eq(neighbor).
- /// </summary>
+    /// <summary>
+    /// Parser for SHELX RES/INS files.
+    /// Handles unit cell parameters, symmetry operations, atoms, refinement data
+    /// (including REM comment lines with statistics), and metadata.
+    /// Uses SymmetryElements for group resolution and validation.
+    ///
+    /// ⭐ NEW: Second pass — recalculation of U_iso of geometric hydrogens (AFIX)
+    /// from the neighbour's U_eq: U_iso(H) = |multiplier| × U_eq(neighbor).
+    /// </summary>
     public static class ResParser
     {
         #region Elements & Instructions
-
-        private static readonly string[] _elements = new string[]
-        {
-            "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg",
-            "Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr",
-            "Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br",
-            "Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd",
-            "Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La",
-            "Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er",
-            "Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au",
-            "Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th",
-            "Pa","U","Np","Pu","Am","Cm","Bk","Cf"
-        };
 
         private static readonly HashSet<string> _knownInstructions = new HashSet<string>
         {
@@ -53,22 +40,22 @@ namespace Tal.Parsers
             "Q", "ZERR", "MERG"
         };
 
- /// <summary>
- /// Radius poszukiwań neighbour wodoru (Å) w drugim przebiegu AFIX.
- /// Kowalencyjne H-C/N/O: 0.92–1.10 Å; hydrogen bonds > 1.4 Å.
- /// </summary>
+        /// <summary>
+        /// Search radius for the hydrogen's neighbour (Å) in the second AFIX pass.
+        /// Kowalencyjne H-C/N/O: 0.92–1.10 Å; hydrogen bonds > 1.4 Å.
+        /// </summary>
         private const float HYDROGEN_NEIGHBOR_SEARCH_RADIUS = 1.3f;
 
         #endregion
 
         #region Main Parse
 
- /// <summary>
- /// Parses the content of a SHELX RES/INS file and populates a ResData object.
- /// </summary>
- /// <param name="content">The complete file content.</param>
- /// <param name="res">The ResData object to populate.</param>
- /// <returns>True if parsing was successful and at least one atom was found.</returns>
+        /// <summary>
+        /// Parses the content of a SHELX RES/INS file and populates a ResData object.
+        /// </summary>
+        /// <param name="content">The complete file content.</param>
+        /// <param name="res">The ResData object to populate.</param>
+        /// <returns>True if parsing was successful and at least one atom was found.</returns>
         public static bool Parse(string content, ResData res)
         {
             Debug.WriteLine("[ResParser] ========================================");
@@ -89,13 +76,14 @@ namespace Tal.Parsers
             float currentPart = 1.0f;
             int currentPartNumber = 1;
             var fileSymmetryOps = new List<string>();
+            int latt = 1;   // SHELX default when LATT is absent: primitive, centrosymmetric
 
             for (int i = 0; i < mergedLines.Count; i++)
             {
                 string line = mergedLines[i].Trim();
                 if (string.IsNullOrEmpty(line)) continue;
 
- // ⭐ REM lines — parse refinement statistics instead of skipping
+                // ⭐ REM lines — parse refinement statistics instead of skipping
                 if (line.StartsWith("REM", StringComparison.OrdinalIgnoreCase))
                 {
                     ParseRemLine(line, res);
@@ -124,7 +112,13 @@ namespace Tal.Parsers
 
                 if (line.StartsWith("LATT", StringComparison.OrdinalIgnoreCase))
                 {
-                    Debug.WriteLine($"[ResParser] LATT: {line.Substring(4).Trim()}");
+                    string lattText = line.Substring(4).Trim();
+                    string firstToken = lattText.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)
+                                                .FirstOrDefault() ?? "";
+                    if (int.TryParse(firstToken, NumberStyles.Integer, CultureInfo.InvariantCulture, out int lattValue)
+                        && lattValue != 0 && Math.Abs(lattValue) <= 7)
+                        latt = lattValue;
+                    Debug.WriteLine($"[ResParser] LATT: {lattText} → {latt}");
                     continue;
                 }
 
@@ -185,7 +179,7 @@ namespace Tal.Parsers
 
                 if (line.StartsWith("Q", StringComparison.OrdinalIgnoreCase)) continue;
 
- // Atom line
+                // Atom line
                 if (IsAtomLine(line, sfacMapping))
                 {
                     var atom = ParseAtomLine(line, sfacMapping, currentPart, currentPartNumber);
@@ -210,14 +204,18 @@ namespace Tal.Parsers
                 }
             }
 
- // ⭐ Drugi przebieg: przelicz U_iso wodoru geometrycznego (AFIX)
- // z U_eq neighbour: U_iso(H) = |multiplier| × U_eq(neighbor)
+            // ⭐ Second pass: recalculate U_iso of geometric hydrogens (AFIX)
+            // from the neighbour's U_eq: U_iso(H) = |multiplier| × U_eq(neighbor)
             RecalculateHydrogenUiso(res);
 
- // Symmetry strategy with validation
-            DetermineSymmetryOperations(res, fileSymmetryOps);
+            // Symmetry strategy with validation. SYMM lists only the operations that LATT does not
+            // generate (no identity, no centring translations, no inversion images), so the file
+            // list is expanded first; before 3.7.6 it was compared unexpanded, which sent every
+            // centrosymmetric or centred RES to the space-group table.
+            var expandedSymmetryOps = ShelxSymmetry.Expand(fileSymmetryOps, latt);
+            DetermineSymmetryOperations(res, expandedSymmetryOps);
 
- // Legacy refinement extraction (R-factors embedded in some RES files)
+            // Legacy refinement extraction (R-factors embedded in some RES files)
             ExtractRefinementData(content, res);
 
             res.cell_volume = CalculateCellVolume(res.a, res.b, res.c,
@@ -241,22 +239,22 @@ namespace Tal.Parsers
 
         #region Hydrogen U_iso Recalculation (AFIX second pass)
 
- /// <summary>
- /// Drugi przebieg: for each atom wodoru z AFIX multiplier
- /// (afix_multiplier &gt; 0), find najbliższy atom ciężki (C/N/O/S),
- /// oblicz jego U_eq = (U11 + U22 + U33) / 3 i set:
- ///
- /// U_iso(H) = afix_multiplier × U_eq(neighbor)
- ///
- /// Atomy wodoru without AFIX (multiplier == 0) są skipped —
- /// ich U_iso zostało podane wprost przez SHELX i jest already correct.
- /// </summary>
+        /// <summary>
+        /// Second pass: for each hydrogen atom with an AFIX multiplier
+        /// (afix_multiplier &gt; 0), find the nearest heavy atom (C/N/O/S),
+        /// compute its U_eq = (U11 + U22 + U33) / 3 and set:
+        ///
+        /// U_iso(H) = afix_multiplier × U_eq(neighbor)
+        ///
+        /// Hydrogen atoms without AFIX (multiplier == 0) are skipped —
+        /// their U_iso was given directly by SHELX and is already correct.
+        /// </summary>
         private static void RecalculateHydrogenUiso(ResData res)
         {
             if (res?.atom == null || res.atom.Count == 0)
                 return;
 
- // Zbuduj matrix frac → cart raz (użyta w każdym sąsiedztwie)
+            // Build the frac → cart matrix once (used for every neighbourhood)
             Matrix fracToCart = BuildFracToCart(res);
 
             int totalHydrogens = 0;
@@ -269,14 +267,14 @@ namespace Tal.Parsers
                 if (!hAtom.is_hydrogen) continue;
                 totalHydrogens++;
 
- // ⭐ Interesują nas TYLKO wodory z AFIX multiplier
+                // ⭐ We are interested ONLY in hydrogens with an AFIX multiplier
                 if (hAtom.afix_multiplier <= 0f)
                 {
                     skippedCount++;
                     continue;
                 }
 
- // ⭐ Find najbliższy atom ciężki w promieniu HYDROGEN_NEIGHBOR_SEARCH_RADIUS
+                // ⭐ Find the nearest heavy atom within HYDROGEN_NEIGHBOR_SEARCH_RADIUS
                 ResAtom nearest = null;
                 float bestDistance = float.MaxValue;
 
@@ -285,7 +283,7 @@ namespace Tal.Parsers
                     if (ReferenceEquals(other, hAtom)) continue;
                     if (other.is_hydrogen) continue;
 
- // Wektor frakcyjny z uwzględnieniem periodyczności
+                    // Fractional vector taking periodicity into account
                     float dx = other.x - hAtom.x;
                     float dy = other.y - hAtom.y;
                     float dz = other.z - hAtom.z;
@@ -315,7 +313,7 @@ namespace Tal.Parsers
                     continue;
                 }
 
- // ⭐ U_eq neighbour
+                // ⭐ U_eq neighbour
                 float uEq;
                 if (nearest.has_aniso)
                 {
@@ -330,11 +328,11 @@ namespace Tal.Parsers
                 {
                     Debug.WriteLine(
                         $"[ResParser][H-Uiso] '{hAtom.name}': neighbour '{nearest.name}' " +
-                        $"ma U_eq = 0 — pomijam");
+                        $"has U_eq = 0 — skipped");
                     continue;
                 }
 
- // ⭐ Finalne U_iso
+                // ⭐ Finalne U_iso
                 float newIso = hAtom.afix_multiplier * uEq;
 
                 Debug.WriteLine(
@@ -353,10 +351,10 @@ namespace Tal.Parsers
                 $"no neighbour found for {notFoundCount} (of {totalHydrogens} total)");
         }
 
- /// <summary>
- /// Builds matrix konversion frakcjonalne → Cartesian
- /// z parameterów cell w ResData.
- /// </summary>
+        /// <summary>
+        /// Builds matrix konversion frakcjonalne → Cartesian
+        /// from the cell parameters in ResData.
+        /// </summary>
         private static Matrix BuildFracToCart(ResData res)
         {
             double alpha = MathHelper.ToRadians(res.alp);
@@ -410,10 +408,10 @@ namespace Tal.Parsers
 
         #region REM Line Parsing
 
- /// <summary>
- /// Parses a REM line from a RES file. REM lines typically carry
- /// refinement statistics, F(000), and other metadata.
- /// </summary>
+        /// <summary>
+        /// Parses a REM line from a RES file. REM lines typically carry
+        /// refinement statistics, F(000), and other metadata.
+        /// </summary>
         private static void ParseRemLine(string line, ResData res)
         {
             if (string.IsNullOrEmpty(line)) return;
@@ -421,7 +419,7 @@ namespace Tal.Parsers
             string body = line.Length > 3 ? line.Substring(3).Trim() : "";
             if (string.IsNullOrEmpty(body)) return;
 
- // ─── R1 ──────────────────────────────────────────────
+            // ─── R1 ──────────────────────────────────────────────
             var mR1 = Regex.Match(body,
                 @"R1\s*=\s*([\d.]+)\s*for\s*(\d+)\s*Fo\s*>\s*4sig\s*\(\s*Fo\s*\)\s*and\s*([\d.]+)\s*for\s*all\s*(\d+)\s*data",
                 RegexOptions.IgnoreCase);
@@ -437,7 +435,7 @@ namespace Tal.Parsers
                 return;
             }
 
- // ─── wR2 + GooF ──────────────────────────────────────
+            // ─── wR2 + GooF ──────────────────────────────────────
             var mWR2 = Regex.Match(body,
                 @"wR2\s*=\s*([\d.]+)\s*,\s*GooF\s*=\s*S\s*=\s*([\d.]+)",
                 RegexOptions.IgnoreCase);
@@ -449,7 +447,7 @@ namespace Tal.Parsers
                 return;
             }
 
- // ─── wR2 fallback (without GooF) ─────────────────────────
+            // ─── wR2 fallback (without GooF) ─────────────────────────
             if (res.wR2 == 0)
             {
                 var mWR2b = Regex.Match(body, @"wR2\s*=\s*([\d.]+)", RegexOptions.IgnoreCase);
@@ -460,7 +458,7 @@ namespace Tal.Parsers
                 }
             }
 
- // ─── GooF fallback ───────────────────────────────────
+            // ─── GooF fallback ───────────────────────────────────
             if (res.goof == 0)
             {
                 var mGooF = Regex.Match(body, @"GooF\s*=\s*S?\s*=\s*([\d.]+)", RegexOptions.IgnoreCase);
@@ -471,7 +469,7 @@ namespace Tal.Parsers
                 }
             }
 
- // ─── parameters / restraints ─────────────────────────
+            // ─── parameters / restraints ─────────────────────────
             var mParams = Regex.Match(body,
                 @"(\d+)\s*parameters?\s*refined\s*using\s*(\d+)\s*restraints?",
                 RegexOptions.IgnoreCase);
@@ -484,7 +482,7 @@ namespace Tal.Parsers
                 return;
             }
 
- // ─── difference density ──────────────────────────────
+            // ─── difference density ──────────────────────────────
             var mDiff = Regex.Match(body,
                 @"Highest difference peak\s*([-\d.]+)\s*,\s*deepest hole\s*([-\d.]+)",
                 RegexOptions.IgnoreCase);
@@ -497,7 +495,7 @@ namespace Tal.Parsers
                 return;
             }
 
- // ─── F(000) ──────────────────────────────────────────
+            // ─── F(000) ──────────────────────────────────────────
             var mF000 = Regex.Match(body, @"F\s*\(\s*000\s*\)\s*=\s*([\d.]+)", RegexOptions.IgnoreCase);
             if (mF000.Success)
             {
@@ -506,7 +504,7 @@ namespace Tal.Parsers
                 return;
             }
 
- // ─── shift/su max ────────────────────────────────────
+            // ─── shift/su max ────────────────────────────────────
             var mShiftMax = Regex.Match(body,
                 @"shift(?:/su)?[_\s]*max[_\s]*=\s*([\d.]+)", RegexOptions.IgnoreCase);
             if (mShiftMax.Success)
@@ -514,7 +512,7 @@ namespace Tal.Parsers
                 res.refine_shift_max = ParseFloat(mShiftMax.Groups[1].Value);
             }
 
- // ─── shift/su mean ───────────────────────────────────
+            // ─── shift/su mean ───────────────────────────────────
             var mShiftMean = Regex.Match(body,
                 @"shift(?:/su)?[_\s]*mean[_\s]*=\s*([\d.]+)", RegexOptions.IgnoreCase);
             if (mShiftMean.Success)
@@ -537,9 +535,9 @@ namespace Tal.Parsers
 
         #region Symmetry — VALIDATION STRATEGY
 
- /// <summary>
- /// Determines symmetry operations with VALIDATION against the internal database.
- /// </summary>
+        /// <summary>
+        /// Determines symmetry operations with VALIDATION against the internal database.
+        /// </summary>
         private static void DetermineSymmetryOperations(ResData res, List<string> fileSymmetryOps)
         {
             Debug.WriteLine("[ResParser] ========== SYMMETRY DETERMINATION ==========");
@@ -547,7 +545,7 @@ namespace Tal.Parsers
             bool hasFileOps = fileSymmetryOps.Count > 0;
             bool hasGroupName = !string.IsNullOrEmpty(res.space_group_name_HM);
 
- // 1. Determine group number from TITL name
+            // 1. Determine group number from TITL name
             int groupNumber = res.space_group_IT_number;
             string normalizedName = "";
 
@@ -567,7 +565,7 @@ namespace Tal.Parsers
                 }
             }
 
- // 2. Get expected ops from database
+            // 2. Get expected ops from database
             List<SymmetryElements.ReadSymm> dbOps = null;
             if (groupNumber > 0)
             {
@@ -575,7 +573,7 @@ namespace Tal.Parsers
                 Debug.WriteLine($"[ResParser] Database has {dbOps?.Count ?? 0} ops for group #{groupNumber}");
             }
 
- // 3. Count file ops (with identity check)
+            // 3. Count file ops (with identity check)
             bool fileHasIdentity = false;
             foreach (var op in fileSymmetryOps)
             {
@@ -593,7 +591,7 @@ namespace Tal.Parsers
             Debug.WriteLine($"[ResParser] File ops: {fileSymmetryOps.Count} (+identity={!fileHasIdentity}) → effective {fileOpsCount}");
             Debug.WriteLine($"[ResParser] DB ops: {dbOpsCount}");
 
- // 4. Decide source
+            // 4. Decide source
             bool useFile = false;
 
             if (hasFileOps)
@@ -615,7 +613,7 @@ namespace Tal.Parsers
                 }
             }
 
- // 5. Apply decision
+            // 5. Apply decision
             res.SymmetryOperations.Clear();
 
             if (useFile)
@@ -641,7 +639,7 @@ namespace Tal.Parsers
                 Debug.WriteLine("[ResParser] ⚠️ FALLBACK: identity only");
             }
 
- // 6. Debug output
+            // 6. Debug output
             Debug.WriteLine($"[ResParser] Final symmetry ops ({res.symmetry_source}, {res.SymmetryOperations.Count}):");
             for (int i = 0; i < res.SymmetryOperations.Count; i++)
             {
@@ -650,9 +648,9 @@ namespace Tal.Parsers
             Debug.WriteLine("[ResParser] ========================================");
         }
 
- /// <summary>
- /// Ensures "x,y,z" is at position 0.
- /// </summary>
+        /// <summary>
+        /// Ensures "x,y,z" is at position 0.
+        /// </summary>
         private static void EnsureIdentityFirst(List<string> ops)
         {
             int identityIndex = -1;
@@ -680,9 +678,9 @@ namespace Tal.Parsers
             }
         }
 
- /// <summary>
- /// Converts ReadSymm to a string like "x,y,z", "-x+1/2,y+1/2,-z+1/2".
- /// </summary>
+        /// <summary>
+        /// Converts ReadSymm to a string like "x,y,z", "-x+1/2,y+1/2,-z+1/2".
+        /// </summary>
         private static string ConvertSymmToString(SymmetryElements.ReadSymm op)
         {
             string[] axes = new string[3];
@@ -807,12 +805,12 @@ namespace Tal.Parsers
             }
         }
 
- /// <summary>
- /// Parses SFAC card. Supports both formats:
- /// SFAC C H N O
- /// SFAC C 0.003 H 0.001 N 0.006 O 0.004
- /// Skips numeric scattering-factor coefficients after each symbol.
- /// </summary>
+        /// <summary>
+        /// Parses SFAC card. Supports both formats:
+        /// SFAC C H N O
+        /// SFAC C 0.003 H 0.001 N 0.006 O 0.004
+        /// Skips numeric scattering-factor coefficients after each symbol.
+        /// </summary>
         private static void ParseSFAC(string line, Dictionary<int, string> sfacMapping, ResData res)
         {
             var tokens = SplitLine(line.Substring(4));
@@ -825,7 +823,7 @@ namespace Tal.Parsers
             {
                 string t = tokens[i];
 
- // Symbol elementu: litera + optionally cyfry (np. "C", "O", "C1")
+                // Element symbol: letter + optional digits (e.g. "C", "O", "C1")
                 if (t.Length > 0 && char.IsLetter(t[0]))
                 {
                     string cleanSymbol = Regex.Replace(t, @"\d", "");
@@ -833,7 +831,7 @@ namespace Tal.Parsers
                     {
                         symbols.Add(cleanSymbol);
 
- // Skip ewentualne liczby after symbolu (współczynniki)
+                        // Skip any numbers after the symbol (coefficients)
                         i++;
                         while (i < tokens.Length && IsNumeric(tokens[i]))
                             i++;
@@ -895,9 +893,9 @@ namespace Tal.Parsers
 
         #region Space Group Extraction
 
- /// <summary>
- /// Extracts space group name from TITL line.
- /// </summary>
+        /// <summary>
+        /// Extracts space group name from TITL line.
+        /// </summary>
         private static string ExtractSpaceGroupFromTITL(string titl)
         {
             if (string.IsNullOrEmpty(titl)) return null;
@@ -999,7 +997,7 @@ namespace Tal.Parsers
 
             int currentIndex = 5;
 
- // Occupancy
+            // Occupancy
             if (parts.Length > currentIndex)
             {
                 string occPart = CleanNumber(parts[currentIndex]);
@@ -1025,7 +1023,7 @@ namespace Tal.Parsers
 
             if (remaining >= 6)
             {
- // Anisotropic (6 values)
+                // Anisotropic (6 values)
                 atom.adp_type = "Uani";
                 atom.has_aniso = true;
 
@@ -1047,26 +1045,26 @@ namespace Tal.Parsers
             }
             else if (remaining >= 1)
             {
- // ═══════════════════════════════════════════════════════════
- // ⭐ SHELX U-iso konwencja:
- //
- // iso >= 0: U_iso = iso (Å²) — bezpośrednia value
- // iso < 0: AFIX multiplier |iso| — U_iso zostanie
- // przeliczone w drugim przebiegu:
- // U_iso(H) = |iso| × U_eq(neighbor)
- // iso >= 10: U_iso = iso - 10 (fixed U marker)
- // ═══════════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════════
+                // ⭐ SHELX U-iso convention:
+                //
+                // iso >= 0: U_iso = iso (Å²) — direct value
+                // iso < 0: AFIX multiplier |iso| — U_iso will be
+                // recalculated in the second pass:
+                // U_iso(H) = |iso| × U_eq(neighbor)
+                // iso >= 10: U_iso = iso - 10 (fixed U marker)
+                // ═══════════════════════════════════════════════════════════
                 string isoPart = CleanNumber(parts[currentIndex]);
                 if (float.TryParse(isoPart, NumberStyles.Float, CultureInfo.InvariantCulture, out float iso))
                 {
                     if (iso < 0)
                     {
- // ⭐ AFIX multiplier — save oryginalną value,
- // U_iso zostanie przeliczone w RecalculateHydrogenUiso
+                        // ⭐ AFIX multiplier — save the original value,
+                        // U_iso will be recalculated in RecalculateHydrogenUiso
                         atom.is_fixed_iso = true;
                         atom.afix_multiplier = Math.Abs(iso);
 
- // Tymczasowa value (fallback whenby nie znaleziono neighbour)
+                        // Temporary value (fallback in case no neighbour is found)
                         atom.iso = atom.afix_multiplier * 0.01f;
 
                         Debug.WriteLine(
@@ -1116,9 +1114,9 @@ namespace Tal.Parsers
 
         #region Conversion to Molecule
 
- /// <summary>
- /// Converts ResData to a Molecule.
- /// </summary>
+        /// <summary>
+        /// Converts ResData to a Molecule.
+        /// </summary>
         public static Molecule ConvertToMolecule(ResData resData)
         {
             if (resData == null || !resData.completed) return null;
@@ -1393,11 +1391,7 @@ namespace Tal.Parsers
         }
 
         private static string GetElementSymbol(int atomicNumber)
-        {
-            if (atomicNumber > 0 && atomicNumber <= _elements.Length)
-                return _elements[atomicNumber - 1];
-            return "C";
-        }
+            => ElementTable.GetSymbol(atomicNumber, "C");
 
         #endregion
 
@@ -1421,7 +1415,7 @@ namespace Tal.Parsers
             Debug.WriteLine($"[ResParser] Volume: {res.cell_volume:F2} Å³");
             Debug.WriteLine($"[ResParser] Atoms: {res.atom.Count} (aniso: {res.atom.Count(a => a.has_aniso)})");
 
- // ⭐ Extended refinement summary
+            // ⭐ Extended refinement summary
             Debug.WriteLine($"[ResParser] R1(F>4σ)={res.s_R_factor_gt:F4} R1(all)={res._refine_ls_R_factor_all:F4} " +
                             $"wR2={res.wR2:F4} GooF={res.goof:F3}");
             Debug.WriteLine($"[ResParser] Reflns: gt={res.refine_nreflns_gt}, all={res.refine_nreflns_all} " +
@@ -1429,7 +1423,7 @@ namespace Tal.Parsers
             Debug.WriteLine($"[ResParser] F(000)={res.F_000:F1} Δρ max/min={res.refine_diff_max:F3}/{res.refine_diff_min:F3}");
             Debug.WriteLine($"[ResParser] ══════════════════════════════════════════");
 
- // Also log to DebugWindow if it's open
+            // Also log to DebugWindow if it's open
             try
             {
                 DebugWindow debugWin = null;
@@ -1449,7 +1443,7 @@ namespace Tal.Parsers
                 debugWin.Log($"  Cell: {res.a:F4} {res.b:F4} {res.c:F4}  α={res.alp:F2} β={res.bet:F2} γ={res.gam:F2}");
                 debugWin.Log($"  Atoms: {res.atom.Count} (aniso: {res.atom.Count(a => a.has_aniso)})");
 
- // ⭐ Extended summary
+                // ⭐ Extended summary
                 debugWin.Log($"  R1(F>4σ)={res.s_R_factor_gt:F4}  R1(all)={res._refine_ls_R_factor_all:F4}  " +
                              $"wR2={res.wR2:F4}  GooF={res.goof:F3}");
                 if (res.refine_nreflns_all > 0 || res.refine_nparams > 0)

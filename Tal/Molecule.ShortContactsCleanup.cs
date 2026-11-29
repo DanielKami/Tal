@@ -16,36 +16,36 @@ namespace Tal
     {
         #region Turn Off Short Contacts (== Remove hanging contacts)
 
- /// <summary>
- /// ⭐ Odznaczenie checkboxa "Short Contacts".
- ///
- /// Does EXACTLY the same as the context menu → "Remove hanging contacts":
- /// 1. Usuwa fizycznie atoms z ExpandedAtomIndices
- /// (preserves seeds + transitive closure over the bond graph)
- /// 2. Remapuje all indexy (BondedAtom / H_BondedAtom / ContactAtom)
- /// 3. Clears Contact* data on remaining atoms
- /// 4. Clears list HBondNeighborAtomIndices (niecurrent after removal)
- /// 5. Recalculates bonds / H-bonds / matrixe
- /// 6. Setia Flags.Instance.ShortContact = false
- /// </summary>
+        /// <summary>
+        /// ⭐ Unticking the "Short Contacts" checkbox.
+        ///
+        /// Does EXACTLY the same as the context menu → "Remove hanging contacts":
+        /// 1. Physically removes the atoms in ExpandedAtomIndices
+        /// (preserves seeds + transitive closure over the bond graph)
+        /// 2. Remaps all indices (BondedAtom / H_BondedAtom / ContactAtom)
+        /// 3. Clears Contact* data on remaining atoms
+        /// 4. Clears list HBondNeighborAtomIndices (niecurrent after removal)
+        /// 5. Recalculates bonds / H-bonds / matrices
+        /// 6. Sets Flags.Instance.ShortContact = false
+        /// </summary>
         public void TurnOffShortContacts()
         {
             Debug.WriteLine("═══════════════════════════════════════════════════════");
             Debug.WriteLine($"[Molecule] TurnOffShortContacts: START " +
                             $"(atoms={NumberOfAtoms}, expanded={ExpandedAtomIndices?.Count ?? 0})");
 
- // ⭐ 1. Remove fizycznie atoms dodane przez Expand Contacts
- // (to samo co HideKind.RemoveHanging w ContextMenu)
+            // ⭐ 1. Physically remove the atoms added by Expand Contacts
+            // (the same as HideKind.RemoveHanging in the context menu)
             int removed = RemoveHangingExpandedAtoms();
 
- // 2. Clear contact data on remaining atoms
+            // 2. Clear contact data on remaining atoms
             ClearAllContacts();
 
- // 3. Clear H-bond neighbour lists — after atom removal
- // their indices are stale (may point to -1 or wrong atoms)
+            // 3. Clear H-bond neighbour lists — after atom removal
+            // their indices are stale (may point to -1 or wrong atoms)
             HBondNeighborAtomIndices?.Clear();
 
- // ⭐ 4. Przelicz bonds / H-bonds / matrixe od new
+            // ⭐ 4. Recalculate bonds / H-bonds / matrices from scratch
             if (removed > 0)
             {
                 Calculate_Bonds3D();
@@ -53,7 +53,7 @@ namespace Tal
                 PrecomputeBondMatrices();
             }
 
- // ⭐ 5. Globalna flaga
+            // ⭐ 5. Global flag
             Flags.Instance.ShortContact = false;
             Flags.Instance.ShortContactsActive = false;
 
@@ -66,37 +66,37 @@ namespace Tal
 
         #region Turn Off H-Bonds
 
- /// <summary>
- /// ⭐ Odznaczenie checkboxa "H-Bonds".
- ///
- /// Analogscznie do Short Contacts — usuwa fizycznie atoms dodane
- /// przez HBondFinder, clears dane H-bond, recalculates bonds.
- ///
- /// Difference relative to TurnOffShortContacts:
- /// - clearExpandedLists: false → NIE ruszamy ExpandedAtomIndices
- /// (so that Short Contacts can be turned on after H-Bonds)
- /// - HBondNeighborAtomIndices.Clear() after remapowaniu
- /// </summary>
+        /// <summary>
+        /// ⭐ Unticking the "H-Bonds" checkbox.
+        ///
+        /// Analogous to Short Contacts — physically removes the atoms added
+        /// by HBondFinder, clears the H-bond data, recalculates the bonds.
+        ///
+        /// Difference relative to TurnOffShortContacts:
+        /// - clearExpandedLists: false → ExpandedAtomIndices are NOT touched
+        /// (so that Short Contacts can be turned on after H-Bonds)
+        /// - HBondNeighborAtomIndices.Clear() after remapping
+        /// </summary>
         public void TurnOffHBonds()
         {
             Debug.WriteLine(
                 $"[Molecule] TurnOffHBonds: START " +
                 $"(atoms={NumberOfAtoms}, hBondNeighbors={HBondNeighborAtomIndices?.Count ?? 0})");
 
- // ⭐ 1. Remove fizycznie atoms dodane przez HBondFinder
+            // ⭐ 1. Physically remove the atoms added by HBondFinder
             int removed = RemoveHBondNeighborAtomsPhysical();
 
- // 2. Clear H-bond data on remaining atoms
+            // 2. Clear H-bond data on remaining atoms
             HBondFinder.Clear(this);
 
- // 3. Recalculate bonds from scratch (because atoms disappeared)
+            // 3. Recalculate bonds from scratch (because atoms disappeared)
             if (removed > 0)
             {
                 Calculate_Bonds3D();
                 PrecomputeBondMatrices();
             }
 
- // ⭐ 4. Globalna flaga
+            // ⭐ 4. Global flag
             Flags.Instance.ShowHBonds = false;
             Flags.Instance.Hydrogen_bonds1 = false;
 
@@ -104,11 +104,11 @@ namespace Tal
                             $"(removed={removed}, atoms={NumberOfAtoms})");
         }
 
- /// <summary>
- /// ⭐ Usuwa fizycznie atoms z HBondNeighborAtomIndices
- /// (analogous to RemoveHangingExpandedAtoms, but for H-bonds).
- /// </summary>
- /// <returns>Number of removed atoms.</returns>
+        /// <summary>
+        /// ⭐ Physically removes the atoms in HBondNeighborAtomIndices
+        /// (analogous to RemoveHangingExpandedAtoms, but for H-bonds).
+        /// </summary>
+        /// <returns>Number of removed atoms.</returns>
         private int RemoveHBondNeighborAtomsPhysical()
         {
             if (HBondNeighborAtomIndices == null || HBondNeighborAtomIndices.Count == 0)

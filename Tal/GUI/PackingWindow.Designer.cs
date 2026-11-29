@@ -13,7 +13,7 @@ namespace Tal.Forms
         private System.ComponentModel.IContainer components = null;
 
         // ============================================================
-        // DEKLARACJE KONTROLEK
+        // CONTROL DECLARATIONS
         // ============================================================
 
         // X axis
@@ -37,7 +37,7 @@ namespace Tal.Forms
         private System.Windows.Forms.Button btnZ0to2;
         private System.Windows.Forms.Button btnZ0to3;
 
-        // Przyciski globalne
+        // Global buttons
         private System.Windows.Forms.Button btnReset;
         private System.Windows.Forms.Button btnAllPlusHalf;
         private System.Windows.Forms.Button btnAll0to2;
@@ -113,7 +113,7 @@ namespace Tal.Forms
             numMinX.Size = new Size(55, 27);
             numMinX.TabIndex = 0;
             numMinX.TextAlign = HorizontalAlignment.Center;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             numMinX.ValueChanged += NumMinX_ValueChanged;
             // 
             // numMaxX
@@ -131,7 +131,7 @@ namespace Tal.Forms
             numMaxX.TabIndex = 1;
             numMaxX.TextAlign = HorizontalAlignment.Center;
             numMaxX.Value = new decimal(new int[] { 1, 0, 0, 0 });
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             numMaxX.ValueChanged += NumMaxX_ValueChanged;
             // 
             // numMinY
@@ -148,7 +148,7 @@ namespace Tal.Forms
             numMinY.Size = new Size(55, 27);
             numMinY.TabIndex = 2;
             numMinY.TextAlign = HorizontalAlignment.Center;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             numMinY.ValueChanged += NumMinY_ValueChanged;
             // 
             // numMaxY
@@ -166,7 +166,7 @@ namespace Tal.Forms
             numMaxY.TabIndex = 3;
             numMaxY.TextAlign = HorizontalAlignment.Center;
             numMaxY.Value = new decimal(new int[] { 1, 0, 0, 0 });
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             numMaxY.ValueChanged += NumMaxY_ValueChanged;
             // 
             // numMinZ
@@ -183,7 +183,7 @@ namespace Tal.Forms
             numMinZ.Size = new Size(55, 27);
             numMinZ.TabIndex = 4;
             numMinZ.TextAlign = HorizontalAlignment.Center;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             numMinZ.ValueChanged += NumMinZ_ValueChanged;
             // 
             // numMaxZ
@@ -201,7 +201,7 @@ namespace Tal.Forms
             numMaxZ.TabIndex = 5;
             numMaxZ.TextAlign = HorizontalAlignment.Center;
             numMaxZ.Value = new decimal(new int[] { 1, 0, 0, 0 });
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             numMaxZ.ValueChanged += NumMaxZ_ValueChanged;
             // 
             // btnXPlusHalf
@@ -218,7 +218,7 @@ namespace Tal.Forms
             btnXPlusHalf.Tag = "X";
             btnXPlusHalf.Text = "+0.5";
             btnXPlusHalf.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnXPlusHalf.Click += BtnXPlusHalf_Click;
             // 
             // btnX0to2
@@ -235,7 +235,7 @@ namespace Tal.Forms
             btnX0to2.Tag = "X";
             btnX0to2.Text = "0→2";
             btnX0to2.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnX0to2.Click += BtnX0to2_Click;
             // 
             // btnX0to3
@@ -252,7 +252,7 @@ namespace Tal.Forms
             btnX0to3.Tag = "X";
             btnX0to3.Text = "0→3";
             btnX0to3.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnX0to3.Click += BtnX0to3_Click;
             // 
             // btnYPlusHalf
@@ -269,7 +269,7 @@ namespace Tal.Forms
             btnYPlusHalf.Tag = "Y";
             btnYPlusHalf.Text = "+0.5";
             btnYPlusHalf.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnYPlusHalf.Click += BtnYPlusHalf_Click;
             // 
             // btnY0to2
@@ -286,7 +286,7 @@ namespace Tal.Forms
             btnY0to2.Tag = "Y";
             btnY0to2.Text = "0→2";
             btnY0to2.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnY0to2.Click += BtnY0to2_Click;
             // 
             // btnY0to3
@@ -303,7 +303,7 @@ namespace Tal.Forms
             btnY0to3.Tag = "Y";
             btnY0to3.Text = "0→3";
             btnY0to3.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnY0to3.Click += BtnY0to3_Click;
             // 
             // btnZPlusHalf
@@ -320,7 +320,7 @@ namespace Tal.Forms
             btnZPlusHalf.Tag = "Z";
             btnZPlusHalf.Text = "+0.5";
             btnZPlusHalf.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnZPlusHalf.Click += BtnZPlusHalf_Click;
             // 
             // btnZ0to2
@@ -337,7 +337,7 @@ namespace Tal.Forms
             btnZ0to2.Tag = "Z";
             btnZ0to2.Text = "0→2";
             btnZ0to2.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnZ0to2.Click += BtnZ0to2_Click;
             // 
             // btnZ0to3
@@ -354,7 +354,7 @@ namespace Tal.Forms
             btnZ0to3.Tag = "Z";
             btnZ0to3.Text = "0→3";
             btnZ0to3.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnZ0to3.Click += BtnZ0to3_Click;
             // 
             // btnAllPlusHalf
@@ -369,7 +369,7 @@ namespace Tal.Forms
             btnAllPlusHalf.TabIndex = 15;
             btnAllPlusHalf.Text = "All +0.5";
             btnAllPlusHalf.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnAllPlusHalf.Click += BtnAllPlusHalf_Click;
             // 
             // btnAll0to2
@@ -384,7 +384,7 @@ namespace Tal.Forms
             btnAll0to2.TabIndex = 16;
             btnAll0to2.Text = "All 0→2";
             btnAll0to2.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnAll0to2.Click += BtnAll0to2_Click;
             // 
             // btnAll0to3
@@ -399,7 +399,7 @@ namespace Tal.Forms
             btnAll0to3.TabIndex = 17;
             btnAll0to3.Text = "All 0→3";
             btnAll0to3.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnAll0to3.Click += BtnAll0to3_Click;
             // 
             // btnReset
@@ -414,7 +414,7 @@ namespace Tal.Forms
             btnReset.TabIndex = 18;
             btnReset.Text = "Reset";
             btnReset.UseVisualStyleBackColor = false;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             btnReset.Click += BtnReset_Click;
             // 
             // chkPacking
@@ -427,7 +427,7 @@ namespace Tal.Forms
             chkPacking.TabIndex = 20;
             chkPacking.Text = "Packing";
             chkPacking.UseVisualStyleBackColor = true;
-            // ⭐ ZDARZENIE ⭐
+            // ⭐ EVENT ⭐
             chkPacking.CheckedChanged += ChkPacking_CheckedChanged;
             // 
             // lblMin

@@ -32,7 +32,7 @@ namespace Tal.GUI
 
             DockWindowConfig.SetupWindow(this, "🎨 Background Colors");
 
-            // ⭐ PODPISZ ZDARZENIA
+            // ⭐ SUBSCRIBE TO EVENTS
             this.btnColor1.Click += BtnColor1_Click;
             this.btnColor2.Click += BtnColor2_Click;
             this.btnReset.Click += BtnReset_Click;
@@ -53,19 +53,19 @@ namespace Tal.GUI
             UpdatePresetsCombo();
             LoadFromFlags();
 
-            // ⭐ KONIEC ZABEZPIECZENIA
+            // ⭐ END OF GUARD
             _isUpdating = false;
         }
 
         // ============================================================
-        // ⭐ WCZYTAJ Z FLAGS
+        // ⭐ LOAD FROM FLAGS
         // ============================================================
 
         private void LoadFromFlags()
         {
             var flags = Flags.Instance;
 
-            // ⭐ Pobierz XnaColor RAZ (jedna konwersja float→byte)
+            // ⭐ Get XnaColor ONCE (one float→byte conversion)
             var c1 = flags.color1;
             var c2 = flags.color2;
 
@@ -117,7 +117,7 @@ namespace Tal.GUI
         }
 
         // ============================================================
-        // ⭐ AKTUALIZACJA UI
+        // ⭐ UI UPDATE
         // ============================================================
 
         private void UpdateUI()
@@ -129,7 +129,7 @@ namespace Tal.GUI
             btnColor2.BackColor = _color2;
             previewPanel.Invalidate();
 
-            // Aktualizuj tekst z kolorami w hex
+            // Update the text with the hex colours
             lblColor1Value.Text = $"#{_color1.R:X2}{_color1.G:X2}{_color1.B:X2}";
             lblColor2Value.Text = $"#{_color2.R:X2}{_color2.G:X2}{_color2.B:X2}";
 
@@ -229,10 +229,10 @@ namespace Tal.GUI
                 if (panel == null) return;
             }
 
-            // Pobierz colour z Tag
+            // Get the colour from Tag
             if (panel.Tag is Color color)
             {
-                // ⭐ NATYCHMIASTOWA ZMIANA - USTAWIAMY OBA COLOURS NA TEN SAM
+                // ⭐ IMMEDIATE CHANGE — BOTH COLOURS ARE SET TO THE SAME VALUE
                 _color1 = color;
                 _color2 = color;
                 ApplyColors();
@@ -311,7 +311,7 @@ namespace Tal.GUI
         }
 
         // ============================================================
-        // ⭐ METODY PUBLICZNE
+        // ⭐ PUBLIC METHODS
         // ============================================================
 
         public void UpdateFromFlags()

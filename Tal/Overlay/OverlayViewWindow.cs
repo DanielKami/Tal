@@ -29,7 +29,7 @@ namespace Tal.Forms
         {
             InitializeComponent();
 
- // ⭐ ZAPISZ MENEDŻERA (MOŻE BYĆ NULL PRZY WCZYTYWANIU Z UKŁADU)
+            // ⭐ SAVE THE MANAGER (MAY BE NULL WHEN LOADING FROM THE LAYOUT)
             _overlayManager = manager;
 
             if (_overlayManager != null)
@@ -41,21 +41,21 @@ namespace Tal.Forms
             this.DockAreas = DockAreas.Document | DockAreas.Float;
             this.BackColor = System.Drawing.Color.FromArgb(30, 30, 50);
 
- // ⭐ TWORZYMY PANEL DO RENDEROWANIA
+            // ⭐ CREATE THE RENDER PANEL
             _gamePanel = new Panel();
             _gamePanel.Dock = DockStyle.Fill;
             _gamePanel.BackColor = System.Drawing.Color.FromArgb(30, 30, 50);
 
- // ⭐ TWORZYMY OKNO GRY
+            // ⭐ CREATE THE GAME WINDOW
             _gameWindow = new GameWindow(_gamePanel);
             _gameWindow.Title = "Overlay View";
 
             Controls.Add(_gamePanel);
 
- // ⭐ ZAŁADUJ PUSTĄ MOLEKUŁĘ (IF NIE MA MENEDŻERA)
+            // ⭐ LOAD AN EMPTY MOLECULE (IF THERE IS NO MANAGER)
             LoadEmptyMolecule();
 
- // ⭐ IF JEST MENEDŻER - ODSWIEŻ WIDOK
+            // ⭐ IF THERE IS A MANAGER — REFRESH THE VIEW
             if (_overlayManager != null)
             {
                 UpdateDisplay();
@@ -64,9 +64,9 @@ namespace Tal.Forms
             this.FormClosing += OverlayViewWindow_FormClosing;
         }
 
- /// <summary>
- /// ⭐ USTAWIA MENEDŻERA NAKŁADKI I SUBSKRYBUJE ZDARZENIA
- /// </summary>
+        /// <summary>
+        /// ⭐ SETS THE OVERLAY MANAGER AND SUBSCRIBES TO ITS EVENTS
+        /// </summary>
         public void SetOverlayManager(OverlayManager manager)
         {
             if (_overlayManager != null)
@@ -83,9 +83,9 @@ namespace Tal.Forms
             }
         }
 
- /// <summary>
- /// ⭐ SPRAWDZA CZY OKNO MA PRAWIDŁOWO USTAWIONY MENEDŻER
- /// </summary>
+        /// <summary>
+        /// ⭐ CHECKS WHETHER THE WINDOW HAS A PROPERLY SET MANAGER
+        /// </summary>
         public bool HasValidManager()
         {
             return _overlayManager != null;
@@ -134,7 +134,7 @@ namespace Tal.Forms
                 return;
             }
 
- // ⭐ POBERZ WSZYSTKIE WIDOCZNE ATOMY Z NAKŁADKI
+            // ⭐ GET ALL VISIBLE ATOMS FROM THE OVERLAY
             _displayAtoms.Clear();
             foreach (var mol in _overlayManager.OverlayMolecules)
             {
@@ -147,10 +147,10 @@ namespace Tal.Forms
 
             System.Diagnostics.Debug.WriteLine($"[OverlayView] Total display atoms: {_displayAtoms.Count}");
 
- // ⭐ PRZEKAŻ ATOMY DO RENDERERA
+            // ⭐ PASS THE ATOMS TO THE RENDERER
             _gameWindow.SetOverlayAtoms(_displayAtoms);
 
- // ⭐ WYWOŁAJ ODSWIEŻENIE
+            // ⭐ TRIGGER A REFRESH
             _gameWindow.RefreshView();
 
             UpdateStatus($"Displaying {_displayAtoms.Count} atoms from {_overlayManager.OverlayMolecules.Count(m => m.IsVisible)} molecules");
@@ -165,7 +165,7 @@ namespace Tal.Forms
         {
             System.Diagnostics.Debug.WriteLine("[OverlayView] RefreshView called");
 
- // ⭐ IF MENEDŻER JEST NULL, NIE ODSWIEŻAJ
+            // ⭐ IF THE MANAGER IS NULL, DO NOT REFRESH
             if (_overlayManager == null)
             {
                 System.Diagnostics.Debug.WriteLine("[OverlayView] Cannot refresh - manager is null");
@@ -177,13 +177,13 @@ namespace Tal.Forms
 
         private void OverlayViewWindow_FormClosing(object sender, FormClosingEventArgs e)
         {
- // ⭐ PRZY ZAMYKANIU OKNA - WYCZYŚĆ MENEDŻER
+            // ⭐ WHEN THE WINDOW CLOSES — CLEAR THE MANAGER
             if (_overlayManager != null)
             {
                 _overlayManager.MoleculesChanged -= OnMoleculesChanged;
             }
 
- // ⭐ WYCZYŚĆ ATOMY W RENDERERZE
+            // ⭐ CLEAR THE ATOMS IN THE RENDERER
             if (_gameWindow != null && !_gameWindow.IsDisposed)
             {
                 _displayAtoms.Clear();

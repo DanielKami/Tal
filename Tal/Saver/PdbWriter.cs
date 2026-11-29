@@ -20,7 +20,7 @@ namespace Tal
             sb.AppendLine($"HEADER    {Truncate(s.Name, 40)}");
             sb.AppendLine($"TITLE     {Truncate(s.ChemicalName ?? s.Name, 60)}");
 
- // CRYST1
+            // CRYST1
             if (s.a > 0.1f)
             {
                 sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
@@ -33,9 +33,9 @@ namespace Tal
             int serial = 1;
             foreach (var a in s.Atoms)
             {
- // HETATM (safer for small molecules)
- // columns: 1-6 HETATM, 7-11 serial, 13-16 name, 18-20 res, 23-26 resSeq,
- // 31-38 x, 39-46 y, 47-54 z, 55-60 occ, 61-66 B, 77-78 element
+                // HETATM (safer for small molecules)
+                // columns: 1-6 HETATM, 7-11 serial, 13-16 name, 18-20 res, 23-26 resSeq,
+                // 31-38 x, 39-46 y, 47-54 z, 55-60 occ, 61-66 B, 77-78 element
                 string name = Truncate(a.Name, 4).PadLeft(4);
                 string elem = Truncate(a.Symbol, 2).PadLeft(2);
 

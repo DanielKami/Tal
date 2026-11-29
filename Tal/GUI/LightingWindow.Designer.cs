@@ -12,7 +12,7 @@ namespace Tal.Forms
     {
         private System.ComponentModel.IContainer components = null;
 
-        // ⭐ DEKLARACJE KONTROLEK
+        // ⭐ CONTROL DECLARATIONS
         private System.Windows.Forms.Label _lblTitle;
 
         // ⭐ FIRST LIGHT

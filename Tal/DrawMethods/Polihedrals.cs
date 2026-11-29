@@ -11,17 +11,17 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Tal.DrawMethods
 {
- /// <summary>
- /// Provides functionality for detecting and rendering coordination polyhedra
- /// around metal centers in molecular structures.
- ///
- /// ⭐ Nowa version:
- /// - Rozpoznaje ligandy N, O, F, S, Cl, Br, I
- /// - Uses convex hull (QuickHull 3D) to triangulate an arbitrary polyhedron
- /// - Poprawne normalne (outward from center)
- /// - Klasyfikuje typ polyhedron (tetraedr, oktaedr, piramida, pryzma...)
- /// - Fallback do starej triangulacji (fan) when convex hull zawiedzie
- /// </summary>
+    /// <summary>
+    /// Provides functionality for detecting and rendering coordination polyhedra
+    /// around metal centers in molecular structures.
+    ///
+    /// ⭐ New version:
+    /// - Recognises the ligands N, O, F, S, Cl, Br, I
+    /// - Uses convex hull (QuickHull 3D) to triangulate an arbitrary polyhedron
+    /// - Correct normals (outward from the center)
+    /// - Classifies the polyhedron type (tetrahedron, octahedron, pyramid, prism...)
+    /// - Falls back to the old triangulation (fan) when the convex hull fails
+    /// </summary>
     public static class Polihedrals
     {
         #region Nested Types
@@ -32,8 +32,8 @@ namespace Tal.DrawMethods
             public Vector3 color;
             public VertexPositionNormalTexture[] vertices_n;
             public VertexPositionNormalTexture[] vertices_s;
-            public PolyhedronType Type;      // ⭐ nowe
-            public int LigandCount;           // ⭐ nowe
+            public PolyhedronType Type;      // ⭐ new
+            public int LigandCount;           // ⭐ new
         }
 
         public struct PolihedralsStruct
@@ -43,15 +43,15 @@ namespace Tal.DrawMethods
             public Vector3 Center;
         }
 
- /// <summary>
- /// Rozpoznany typ polyhedron (do reportu / debug).
- /// </summary>
+        /// <summary>
+        /// Recognised polyhedron type (for the report / debug).
+        /// </summary>
         public enum PolyhedronType
         {
             Unknown,
-            Linear,         // 2 ligandy
-            TrigonalPlanar, // 3 ligandy
-            Tetrahedral,    // 4 ligandy
+            Linear,         // 2 ligands
+            TrigonalPlanar, // 3 ligands
+            Tetrahedral,    // 4 ligands
             TrigonalBipyramidal, // 5 ligands (2 axial + 3 equatorial)
             SquarePyramidal,     // 5 ligands (1 apical + 4 base)
             Octahedral,     // 6 ligands
@@ -69,10 +69,10 @@ namespace Tal.DrawMethods
         public static List<PolihedralsStruct> PolihedralsList = new List<PolihedralsStruct>();
         public static Molecule CurrentMolecule { get; set; }
 
- /// <summary>
- /// Atoms treated as ligands. Default: N, O, F, S, Cl, Br, I.
- /// Can be modified at runtime.
- /// </summary>
+        /// <summary>
+        /// Atoms treated as ligands. Default: N, O, F, S, Cl, Br, I.
+        /// Can be modified at runtime.
+        /// </summary>
         public static HashSet<int> LigandAtomicNumbers = new HashSet<int>
         {
             7, 8, 9, 16, 17, 35, 53   // N, O, F, S, Cl, Br, I
@@ -96,7 +96,7 @@ namespace Tal.DrawMethods
                 $"[Polihedrals] Scanning {atomCount} atoms, " +
                 $"Poli_dyst={Flags.Instance.Poli_dyst}");
 
- // ⭐ Faza 1: find centra metali i ligandy
+            // ⭐ Phase 1: find the metal centres and the ligands
             for (int i = 0; i < atomCount; i++)
             {
                 int nu = CurrentMolecule.atom[i].AtomicNumber;
@@ -109,7 +109,7 @@ namespace Tal.DrawMethods
                     PolichedralAtoms = new List<int>()
                 };
 
- // Ligandy around metalu
+                // Ligands around the metal
                 for (int j = 0; j < atomCount; j++)
                 {
                     if (i == j) continue;
@@ -127,12 +127,12 @@ namespace Tal.DrawMethods
                     }
                 }
 
- // Min. 4 ligandy
+                // Min. 4 ligands
                 if (storage.PolichedralAtoms.Count < 4)
                     continue;
 
- // Centre = metal position (not the ligand average!)
- // ⭐ This matters: for a pyramid the apical ligand pulls the mean away from the metal
+                // Centre = metal position (not the ligand average!)
+                // ⭐ This matters: for a pyramid the apical ligand pulls the mean away from the metal
                 storage.Center = CurrentMolecule.atom[i].Coordinate;
                 storage.Nr_centralAtom = nu;
 
@@ -143,7 +143,7 @@ namespace Tal.DrawMethods
                     $"has {storage.PolichedralAtoms.Count} ligands");
             }
 
- // ⭐ Phase 2: build geometry
+            // ⭐ Phase 2: build geometry
             for (int i = 0; i < PolihedralsList.Count; i++)
             {
                 VertexStruct primitive = new VertexStruct();
@@ -153,10 +153,10 @@ namespace Tal.DrawMethods
                 primitive.position = vertices.Center;
                 primitive.LigandCount = vertices.PolichedralAtoms.Count;
 
- // ⭐ Rozpoznaj typ
+                // ⭐ Recognise the type
                 primitive.Type = ClassifyPolyhedron(vertices);
 
- // ⭐ Buduj mesh (convex hull or fallback)
+                // ⭐ Buduj mesh (convex hull or fallback)
                 BuildPolyhedronMesh(vertices, ref primitive);
 
                 VertexesList.Add(primitive);
@@ -194,9 +194,9 @@ namespace Tal.DrawMethods
                    atomicNumber >= 87 && atomicNumber <= 118;
         }
 
- /// <summary>
- /// ⭐ Rozpoznaje typ polyhedron na based on liczby i geometrii ligands.
- /// </summary>
+        /// <summary>
+        /// ⭐ Recognises the polyhedron type from the number and geometry of the ligands.
+        /// </summary>
         private static PolyhedronType ClassifyPolyhedron(PolihedralsStruct vertices)
         {
             int n = vertices.PolichedralAtoms.Count;
@@ -207,7 +207,7 @@ namespace Tal.DrawMethods
             if (n == 7) return PolyhedronType.PentagonalBipyramidal;
             if (n == 8) return PolyhedronType.SquareAntiprismatic;
 
- // For n=5: distinguish trigonal bipyramidal vs square pyramidal
+            // For n=5: distinguish trigonal bipyramidal vs square pyramidal
             if (n == 5)
             {
                 return Classify5Coordinate(vertices);
@@ -216,13 +216,13 @@ namespace Tal.DrawMethods
             return PolyhedronType.Other;
         }
 
- /// <summary>
- /// For 5 ligands: check czy to bipiramida trygonalna czy piramida kwadratowa.
- ///
- /// Metoda: find wektory od centrum do ligands, znormalise.
- /// - Trigonal bipyramidal: 2 ligands are "opposite" (angle ~180°), 3 in plane.
- /// - Square pyramidal: 1 "apical" ligand (axis), 4 in plane.
- /// </summary>
+        /// <summary>
+        /// For 5 ligands: check whether it is a trigonal bipyramid or a square pyramid.
+        ///
+        /// Method: find the vectors from the centre to the ligands and normalise them.
+        /// - Trigonal bipyramidal: 2 ligands are "opposite" (angle ~180°), 3 in plane.
+        /// - Square pyramidal: 1 "apical" ligand (axis), 4 in plane.
+        /// </summary>
         private static PolyhedronType Classify5Coordinate(PolihedralsStruct vertices)
         {
             var dirs = new List<Vector3>();
@@ -235,7 +235,7 @@ namespace Tal.DrawMethods
                 dirs.Add(d);
             }
 
- // Count pairs with angle > 150° (nearly opposite)
+            // Count pairs with angle > 150° (nearly opposite)
             int oppositePairs = 0;
             for (int i = 0; i < dirs.Count; i++)
             {
@@ -247,8 +247,8 @@ namespace Tal.DrawMethods
                 }
             }
 
- // Trigonal bipyramidal: 1 para przeciwna (2 osiowe)
- // Square pyramidal: 0 opposite pairs (all roughly in one hemisphere)
+            // Trigonal bipyramidal: 1 opposite pair (2 axial)
+            // Square pyramidal: 0 opposite pairs (all roughly in one hemisphere)
             return oppositePairs >= 1
                 ? PolyhedronType.TrigonalBipyramidal
                 : PolyhedronType.SquarePyramidal;
@@ -263,14 +263,14 @@ namespace Tal.DrawMethods
             int n = vertices.PolichedralAtoms.Count;
             if (n < 4) return;
 
- // Zbierz positions ligands relative to centrum
+            // Collect the ligand positions relative to the centre
             var points = new List<Vector3>(n);
             foreach (int idx in vertices.PolichedralAtoms)
             {
                 points.Add(CurrentMolecule.atom[idx].Coordinate - vertices.Center);
             }
 
- // ⭐ Convex hull (QuickHull)
+            // ⭐ Convex hull (QuickHull)
             List<(int, int, int)> triangles = ConvexHull3D.Compute(points);
 
             if (triangles == null || triangles.Count < 4)
@@ -281,18 +281,18 @@ namespace Tal.DrawMethods
                 triangles = LegacyTriangulatePolygon(vertices);
             }
 
- // Alokuj
+            // Alokuj
             primitive.vertices_n = new VertexPositionNormalTexture[triangles.Count * 3];
             primitive.vertices_s = new VertexPositionNormalTexture[triangles.Count * 3];
 
- // Fill
+            // Fill
             FillTriangleVertices(points, triangles, ref primitive);
         }
 
- /// <summary>
- /// Fills the vertex arrays with triangles from the convex hull.
- /// Normals always face outside (outward from centre — i.e. from (0,0,0) in local space).
- /// </summary>
+        /// <summary>
+        /// Fills the vertex arrays with triangles from the convex hull.
+        /// Normals always face outside (outward from centre — i.e. from (0,0,0) in local space).
+        /// </summary>
         private static void FillTriangleVertices(
             List<Vector3> points,
             List<(int, int, int)> triangles,
@@ -309,27 +309,27 @@ namespace Tal.DrawMethods
                 Vector3 p1 = points[i1];
                 Vector3 p2 = points[i2];
 
- // ⭐ Normalna — always na outside.
- // Convex hull returns triangles CCW when viewed from outside,
- // so cross(p1-p0, p2-p0) wskazuje na outside.
+                // ⭐ Normal — always outwards.
+                // Convex hull returns triangles CCW when viewed from outside,
+                // so cross(p1-p0, p2-p0) points outwards.
                 Vector3 normal = Vector3.Cross(p1 - p0, p2 - p0);
                 float len = normal.Length();
                 if (len < 1e-6f) continue;   // degenerate
                 normal /= len;
 
- // ⭐ Ensure the normal is "outward":
- // rzut wektora od centre (0,0,0) do centre triangle
- // must agree with the normal
+                // ⭐ Ensure the normal is "outward":
+                // projection of the vector from the centre (0,0,0) to the triangle centre
+                // must agree with the normal
                 Vector3 centroid = (p0 + p1 + p2) / 3f;
                 if (Vector3.Dot(normal, centroid) < 0)
                 {
- // Reverse vertex order
+                    // Reverse vertex order
                     normal = -normal;
                     (i1, i2) = (i2, i1);
                     (p1, p2) = (p2, p1);
                 }
 
- // Front face
+                // Front face
                 primitive.vertices_n[k3 + 0] = new VertexPositionNormalTexture
                 {
                     Position = p0,
@@ -349,7 +349,7 @@ namespace Tal.DrawMethods
                     TextureCoordinate = Vector2.Zero
                 };
 
- // Back face — reversed order, opposite normal
+                // Back face — reversed order, opposite normal
                 primitive.vertices_s[k3 + 0] = new VertexPositionNormalTexture
                 {
                     Position = p0,
@@ -371,9 +371,9 @@ namespace Tal.DrawMethods
             }
         }
 
- /// <summary>
- /// Fallback — old triangulation (fan). Used only when convex hull fails.
- /// </summary>
+        /// <summary>
+        /// Fallback — old triangulation (fan). Used only when convex hull fails.
+        /// </summary>
         private static List<(int, int, int)> LegacyTriangulatePolygon(PolihedralsStruct vertices)
         {
             var result = new List<(int, int, int)>();
@@ -381,11 +381,11 @@ namespace Tal.DrawMethods
 
             if (n < 4) return result;
 
- // Sort around centre
+            // Sort around centre
             Vector3 center = vertices.Center;
             var sorted = SortVerticesAroundCenter(vertices);
 
- // Fan
+            // Fan
             for (int i = 1; i < n - 1; i++)
             {
                 result.Add((sorted[0], sorted[i], sorted[i + 1]));

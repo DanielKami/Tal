@@ -11,11 +11,11 @@ using System.Text;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Generates a complete single-run cavity detection report.
- /// Includes crystal data, grid info, per-cavity table, channels,
- /// sphere fits, gas/solvent compatibility, single-run QSPR, and refinement metadata.
- /// </summary>
+    /// <summary>
+    /// Generates a complete single-run cavity detection report.
+    /// Includes crystal data, grid info, per-cavity table, channels,
+    /// sphere fits, gas/solvent compatibility, single-run QSPR, and refinement metadata.
+    /// </summary>
     public static class CavitySingleRunReport
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -44,9 +44,9 @@ namespace Tal.Cavity
             return sb.ToString();
         }
 
- // ═══════════════════════════════════════════════════════════════
- // 1. HEADER
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // 1. HEADER
+        // ═══════════════════════════════════════════════════════════════
 
         private static void AppendHeader(StringBuilder sb, Molecule molecule, CavityDetector detector)
         {
@@ -72,9 +72,9 @@ namespace Tal.Cavity
             sb.AppendLine();
         }
 
- // ═══════════════════════════════════════════════════════════════
- // 2. CRYSTAL DATA
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // 2. CRYSTAL DATA
+        // ═══════════════════════════════════════════════════════════════
 
         private static void AppendCrystalData(StringBuilder sb, Molecule molecule)
         {
@@ -150,9 +150,9 @@ namespace Tal.Cavity
             return seen.Count;
         }
 
- // ═══════════════════════════════════════════════════════════════
- // 3. GRID / SDF DATA
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // 3. GRID / SDF DATA
+        // ═══════════════════════════════════════════════════════════════
 
         private static void AppendGridData(StringBuilder sb, CavityDetector detector, Molecule molecule)
         {
@@ -161,7 +161,7 @@ namespace Tal.Cavity
             sb.AppendLine(new string('-', 80));
             sb.AppendLine();
 
- // Rozmiar mesh
+            // Mesh size
             int resX = detector.GridResX;
             int resY = detector.GridResY;
             int resZ = detector.GridResZ;
@@ -219,9 +219,9 @@ namespace Tal.Cavity
             sb.AppendLine();
         }
 
- // ═══════════════════════════════════════════════════════════════
- // 4. CAVITY SUMMARY
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // 4. CAVITY SUMMARY
+        // ═══════════════════════════════════════════════════════════════
 
         private static void AppendCavitySummary(
             StringBuilder sb, List<Cavity> cavities, Molecule molecule, CavityHelpers helpers)
@@ -294,9 +294,9 @@ namespace Tal.Cavity
             }
         }
 
- // ═══════════════════════════════════════════════════════════════
- // 5. PER-CAVITY TABLE
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // 5. PER-CAVITY TABLE
+        // ═══════════════════════════════════════════════════════════════
 
         private static void AppendPerCavityTable(StringBuilder sb, List<Cavity> cavities)
         {
@@ -340,9 +340,9 @@ namespace Tal.Cavity
             sb.AppendLine();
         }
 
- // ═══════════════════════════════════════════════════════════════
- // 6. CHANNELS
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // 6. CHANNELS
+        // ═══════════════════════════════════════════════════════════════
 
         private static void AppendChannelSection(StringBuilder sb, List<Cavity> cavities)
         {
@@ -405,9 +405,9 @@ namespace Tal.Cavity
             sb.AppendLine();
         }
 
- // ═══════════════════════════════════════════════════════════════
- // 7. SPHERE FITS
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // 7. SPHERE FITS
+        // ═══════════════════════════════════════════════════════════════
 
         private static void AppendSphereFitSection(StringBuilder sb, List<Cavity> cavities)
         {
@@ -463,9 +463,9 @@ namespace Tal.Cavity
             sb.AppendLine();
         }
 
- // ═══════════════════════════════════════════════════════════════
- // 8. SINGLE-RUN QSPR
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // 8. SINGLE-RUN QSPR
+        // ═══════════════════════════════════════════════════════════════
 
         private static void AppendSingleRunQSPR(StringBuilder sb, List<Cavity> cavities, Molecule molecule)
         {
@@ -537,9 +537,9 @@ namespace Tal.Cavity
             return sumSq / values.Length - mean * mean;
         }
 
- // ═══════════════════════════════════════════════════════════════
- // 9. REFINEMENT METADATA (z Molecule.Metadata.cs)
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // 9. REFINEMENT METADATA (from Molecule.Metadata.cs)
+        // ═══════════════════════════════════════════════════════════════
 
         private static void AppendRefinementMetadata(StringBuilder sb, Molecule m)
         {
@@ -634,9 +634,9 @@ namespace Tal.Cavity
             }
         }
 
- // ═══════════════════════════════════════════════════════════════
- // 10. FOOTER
- // ═══════════════════════════════════════════════════════════════
+        // ═══════════════════════════════════════════════════════════════
+        // 10. FOOTER
+        // ═══════════════════════════════════════════════════════════════
 
         private static void AppendFooter(StringBuilder sb)
         {

@@ -5,7 +5,7 @@
 // License: see license.txt (Academic / Non-Commercial)
 //
 // BackgroundColorWindow designer-generated layout.
-// ⭐ v4: 20 swatchy w siatce 5×4, węższe okno (260 px).
+// ⭐ v4: 20 swatches in a 5×4 grid, narrower window (260 px).
 
 namespace Tal.GUI
 {
@@ -14,7 +14,7 @@ namespace Tal.GUI
         private System.ComponentModel.IContainer components = null;
 
         // ============================================================
-        // DEKLARACJE KONTROLEK
+        // CONTROL DECLARATIONS
         // ============================================================
 
         private System.Windows.Forms.Button btnColor1;
@@ -58,15 +58,15 @@ namespace Tal.GUI
             SuspendLayout();
 
             // ============================================================
-            // ROZMIARY OKNA — 5 swatchy w rzędzie, wąskie okno
+            // WINDOW SIZE — 5 swatches per row, narrow window
             // ============================================================
-            // Szerokość wewnętrzna: 260 px
-            //   lewy margines:    12
-            //   prawy margines:   12
-            //   szerokość treści: 236
+            // Inner width: 260 px
+            //   left margin:    12
+            //   right margin:   12
+            //   content width: 236
             //
-            // Swatche 5 w rzędzie: 5 · (36 + 8) = 220 px — mieści się w 236 px.
-            // Wysokość panelu: 4 rzędy · (36 + 8) + padding = 4·44 + 8 = 184 px → panel 200 px.
+            // Swatches 5 per row: 5 · (36 + 8) = 220 px — fits in 236 px.
+            // Panel height: 4 rows · (36 + 8) + padding = 4·44 + 8 = 184 px → panel 200 px.
 
             // 
             // btnColor1
@@ -170,9 +170,9 @@ namespace Tal.GUI
             // 
             // flpQuickColors
             // 
-            // ⭐ 5 swatche w rzędzie × 4 rzędy = 20 kolorów.
-            //    Swatch: 36×36 px + margines 4 px → szerokość rzędu = 5·(36+8) = 220 px.
-            //    Panel: 236 × 200 px (padding 4 px + 4 rzędy × 44 px + luz 8 px).
+            // ⭐ 5 swatches per row × 4 rows = 20 colours.
+            //    Swatch: 36×36 px + 4 px margin → row width = 5·(36+8) = 220 px.
+            //    Panel: 236 × 200 px (padding 4 px + 4 rows × 44 px + 8 px slack).
             // 
             flpQuickColors.BackColor = Color.FromArgb(240, 240, 242);
             flpQuickColors.Location = new Point(12, 220);
@@ -185,9 +185,9 @@ namespace Tal.GUI
             flpQuickColors.WrapContents = true;
             flpQuickColors.AutoSize = false;
 
-            // ⭐ 20 SWATCHY — 5 w rzędzie, 4 rzędy
+            // ⭐ 20 SWATCHES — 5 per row, 4 rows
             // ============================================================
-            // Rząd 1 — JASNE (ciepłe i chłodne)
+            // Row 1 — LIGHT (warm and cool)
             // ============================================================
             AddQuickColorPanel(Color.White, "White");
             AddQuickColorPanel(Color.FromArgb(173, 216, 230), "Light Blue");
@@ -196,7 +196,7 @@ namespace Tal.GUI
             AddQuickColorPanel(Color.FromArgb(240, 230, 245), "Lavender");
 
             // ============================================================
-            // Rząd 2 — CIEPŁE i PASTELOWE
+            // Row 2 — WARM and PASTEL
             // ============================================================
             AddQuickColorPanel(Color.FromArgb(255, 200, 100), "Golden");
             AddQuickColorPanel(Color.FromArgb(255, 240, 222), "Peach");
@@ -205,16 +205,16 @@ namespace Tal.GUI
             AddQuickColorPanel(Color.FromArgb(188, 143, 143), "Rose");
 
             // ============================================================
-            // Rząd 3 — RETRO CRT + KOLORY ŚREDNIE
+            // Row 3 — RETRO CRT + MEDIUM COLOURS
             // ============================================================
             AddQuickColorPanel(Color.FromArgb(255, 176, 0), "Amber CRT");    // P3 phosphor
             AddQuickColorPanel(Color.FromArgb(51, 255, 51), "Green CRT");    // P1 phosphor
-            AddQuickColorPanel(Color.FromArgb(120, 0, 0), "Dark Red");     // bordo
+            AddQuickColorPanel(Color.FromArgb(120, 0, 0), "Dark Red");     // burgundy
             AddQuickColorPanel(Color.FromArgb(10, 10, 80), "Dark Blue");    // navy
             AddQuickColorPanel(Color.FromArgb(75, 0, 130), "Indigo");
 
             // ============================================================
-            // Rząd 4 — CIEMNE
+            // Row 4 — DARK
             // ============================================================
             AddQuickColorPanel(Color.Black, "Black");
             AddQuickColorPanel(Color.FromArgb(30, 30, 50), "Charcoal");
@@ -279,7 +279,7 @@ namespace Tal.GUI
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(248, 248, 250);
-            ClientSize = new Size(260, 565);          // ⭐ węższe niż v3 (300 px)
+            ClientSize = new Size(260, 565);          // ⭐ narrower than v3 (300 px)
             Controls.Add(lblColor1);
             Controls.Add(btnColor1);
             Controls.Add(lblColor1Value);
@@ -304,10 +304,10 @@ namespace Tal.GUI
         }
 
         // ============================================================
-        // ⭐ METODA POMOCNICZA — DODAWANIE KWADRACIKA
+        // ⭐ HELPER — ADDING A SWATCH
         // ============================================================
-        // Rozmiar 36×36 px, margines 4 px → 5 swatchy w rzędzie zajmują 220 px,
-        // mieszczą się w panelu o szerokości 236 px z paddingiem.
+        // Size 36×36 px, 4 px margin → 5 swatches per row take 220 px,
+        // they fit in the 236 px panel with padding.
         // ============================================================
 
         private void AddQuickColorPanel(System.Drawing.Color color, string name)

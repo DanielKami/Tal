@@ -14,10 +14,10 @@ namespace Tal.Saver
     {
         #region Public types
 
- /// <summary>
- /// Macierz transformation 3×3 + translation.
- /// Aplikacja: x' = M · x + t (frakcjonalne).
- /// </summary>
+        /// <summary>
+        /// 3×3 transformation matrix + translation.
+        /// Application: x' = M · x + t (fractional).
+        /// </summary>
         public struct Transform
         {
             public float M11, M12, M13;
@@ -80,9 +80,9 @@ namespace Tal.Saver
             }
         }
 
- /// <summary>
- /// Wynik operacji TransformTo.
- /// </summary>
+        /// <summary>
+        /// Result of the TransformTo operation.
+        /// </summary>
         public struct TransformResult
         {
             public bool Success;
@@ -97,9 +97,9 @@ namespace Tal.Saver
                        : "none")}";
         }
 
- /// <summary>
- /// Simple 3D vector used internally (double, without XNA).
- /// </summary>
+        /// <summary>
+        /// Simple 3D vector used internally (double, without XNA).
+        /// </summary>
         private struct Vec3d
         {
             public double X, Y, Z;
@@ -110,18 +110,18 @@ namespace Tal.Saver
 
         #region ⭐ MAIN METHOD PUBLIC
 
- /// <summary>
- /// ⭐ MAIN METHOD PUBLIC — complete transformation:
- /// 1. Finds matrix transformation (ResolveTransform)
- /// 2. Applies it to StructureData (atoms, ADP, cell,
- /// SymmetryOperations, SpaceGroupName)
- /// 3. Returns result
- ///
- /// The caller should afterwards:
- /// - call RefineMoleculePositionsAfterTransform(structure)
- /// - rebuild Molecule: molecule.AsignXYZ(structure)
- /// - refresh the view
- /// </summary>
+        /// <summary>
+        /// ⭐ MAIN METHOD PUBLIC — complete transformation:
+        /// 1. Finds matrix transformation (ResolveTransform)
+        /// 2. Applies it to StructureData (atoms, ADP, cell,
+        /// SymmetryOperations, SpaceGroupName)
+        /// 3. Returns result
+        ///
+        /// The caller should afterwards:
+        /// - call RefineMoleculePositionsAfterTransform(structure)
+        /// - rebuild Molecule: molecule.AsignXYZ(structure)
+        /// - refresh the view
+        /// </summary>
         public static TransformResult TransformTo(
             StructureData structure,
             string targetSettingName)
@@ -140,7 +140,7 @@ namespace Tal.Saver
                 return result;
             }
 
- // ── 1. Find matrix ──
+            // ── 1. Find matrix ──
             var transform = ResolveTransform(structure, targetSettingName);
 
             if (!transform.HasValue)
@@ -165,7 +165,7 @@ namespace Tal.Saver
                 return result;
             }
 
- // ── 2. Zastosuj (BEZ wrapowania — Refine to naprawi) ──
+            // ── 2. Apply (WITHOUT wrapping — Refine will fix it) ──
             result.AppliedTransform = transform;
             bool ok = ApplyTransformToStructure(
                 structure, transform.Value, targetSettingName,
@@ -190,19 +190,19 @@ namespace Tal.Saver
 
         #region Apply — kompletny update struktury
 
- /// <summary>
- /// Aplikuje transformation do structure IN-PLACE — KOMPLETNY update:
- /// 1. Fractional coordinates atoms
- /// ⭐ wrapAtoms = false (by default) → do NOT wrap, allow
- /// atoms to land in arbitrary positions. Refine je
- /// will pull them into a common cell.
- /// ⭐ wrapAtoms = true → wrapuj do [0, 1) (stare zachowanie,
- /// but tears molecules apart, that crossed the boundary).
- /// 2. Macierze U (ADP): U' = N'⁻¹ · Q · N · U · Nᵀ · Qᵀ · N'⁻ᵀ
- /// 3. Parametry cell: M' = M · P
- /// 4. SymmetryOperations — regeneratee for newgo settingu
- /// 5. SpaceGroupName — updates name
- /// </summary>
+        /// <summary>
+        /// Applies the transformation to the structure IN PLACE — COMPLETE update:
+        /// 1. Fractional coordinates atoms
+        /// ⭐ wrapAtoms = false (by default) → do NOT wrap, allow
+        /// atoms to land in arbitrary positions. Refine je
+        /// will pull them into a common cell.
+        /// ⭐ wrapAtoms = true → wrap to [0, 1) (old behaviour,
+        /// but tears molecules apart, that crossed the boundary).
+        /// 2. U matrices (ADP): U' = N'⁻¹ · Q · N · U · Nᵀ · Qᵀ · N'⁻ᵀ
+        /// 3. Cell parameters: M' = M · P
+        /// 4. SymmetryOperations — regeneratee for newgo settingu
+        /// 5. SpaceGroupName — updates name
+        /// </summary>
         public static bool ApplyTransformToStructure(
             StructureData structure,
             Transform T,
@@ -213,7 +213,7 @@ namespace Tal.Saver
             if (structure.Atoms == null || structure.Atoms.Count == 0)
                 return false;
 
- // ── 1. Fractional coordinates: x' = Q · x + t ──
+            // ── 1. Fractional coordinates: x' = Q · x + t ──
             foreach (var atom in structure.Atoms)
             {
                 Vector3 frac = new Vector3(atom.X, atom.Y, atom.Z);
@@ -227,16 +227,16 @@ namespace Tal.Saver
                 atom.Z = newFrac.Z;
             }
 
- // ── 2. Snapshot OLD reciprocal metric (N = diag(a*,b*,c*)) BEFORE cell change ──
+            // ── 2. Snapshot OLD reciprocal metric (N = diag(a*,b*,c*)) BEFORE cell change ──
             GetReciprocalMetricN(structure, out float nOld11, out float nOld22, out float nOld33);
 
- // ── 3. Cell parameters: (a',b',c') = (a,b,c) · P, P = Q⁻¹ ──
+            // ── 3. Cell parameters: (a',b',c') = (a,b,c) · P, P = Q⁻¹ ──
             UpdateCellParametersFromTransform(structure, T);
 
- // ── 4. ADP (CIF U^{ij}): must include N, not plain Q·U·Qᵀ ──
- //    With A' = A·P and Q = P⁻¹, Cartesian U is invariant (R_cart = I),
- //    so:  U' = N'⁻¹ · Q · N · U · Nᵀ · Qᵀ · N'⁻ᵀ
- //    Plain U' = Q·U·Qᵀ is wrong when a*,c* change (e.g. β=144° → 99°).
+            // ── 4. ADP (CIF U^{ij}): must include N, not plain Q·U·Qᵀ ──
+            //    With A' = A·P and Q = P⁻¹, Cartesian U is invariant (R_cart = I),
+            //    so:  U' = N'⁻¹ · Q · N · U · Nᵀ · Qᵀ · N'⁻ᵀ
+            //    Plain U' = Q·U·Qᵀ is wrong when a*,c* change (e.g. β=144° → 99°).
             GetReciprocalMetricN(structure, out float nNew11, out float nNew22, out float nNew33);
             Transform R = T.RotationOnly();
             foreach (var atom in structure.Atoms)
@@ -245,7 +245,7 @@ namespace Tal.Saver
                 ApplyAdpRotation(atom, R, nOld11, nOld22, nOld33, nNew11, nNew22, nNew33);
             }
 
- // ── 4. Zaktualizuj name i operacje symmetry ──
+            // ── 4. Update the name and the symmetry operations ──
             int group = ResolveGroupNumber(structure);
             if (group < 1)
             {
@@ -255,14 +255,14 @@ namespace Tal.Saver
                 return true;
             }
 
- // 4a. Nazwa grupy
+            // 4a. Group name
             string newName = string.IsNullOrWhiteSpace(targetSettingName)
                 ? GetStandardName(group)
                 : targetSettingName;
 
             structure.SpaceGroupName = newName;
 
- // 4b. Nowe operacje symmetry
+            // 4b. New symmetry operations
             var newOps = GetOperationStringsForSetting(group, newName);
 
             if (newOps.Count > 0)
@@ -288,11 +288,11 @@ namespace Tal.Saver
             return true;
         }
 
- /// <summary>
- /// Niskolevelowa version — aplikuje only atoms + ADP + cell.
- /// Nie rusza SymmetryOperations ani SpaceGroupName.
- /// Nie wrapuje atoms.
- /// </summary>
+        /// <summary>
+        /// Low-level version — applies only atoms + ADP + cell.
+        /// Does not touch SymmetryOperations or SpaceGroupName.
+        /// Does not wrap atoms.
+        /// </summary>
         public static void ApplyTransform(StructureData structure, Transform T)
         {
             if (structure == null) return;
@@ -302,7 +302,7 @@ namespace Tal.Saver
             {
                 Vector3 frac = new Vector3(atom.X, atom.Y, atom.Z);
                 Vector3 newFrac = T.Apply(frac);
- // ⭐ do NOT wrap
+                // ⭐ do NOT wrap
 
                 atom.X = newFrac.X;
                 atom.Y = newFrac.Y;
@@ -328,10 +328,10 @@ namespace Tal.Saver
 
         #region ResolveTransform — find the matrix
 
- /// <summary>
- /// Finds matrix transformation z currentgo settingu structure
- /// do WYBRANEGO settingu. Hardcoded → weryfikacja → brute-force.
- /// </summary>
+        /// <summary>
+        /// Finds the transformation matrix from the structure's current setting
+        /// to the SELECTED setting. Hard-coded → verification → brute force.
+        /// </summary>
         public static Transform? ResolveTransform(
             StructureData structure,
             string targetSettingName)
@@ -398,7 +398,7 @@ namespace Tal.Saver
                 return null;
             }
 
- // HARDCODED with verification
+            // HARDCODED with verification
             var hardcoded = HardcodedTransformations.Get(group, sourceName, targetName);
             if (hardcoded.HasValue)
             {
@@ -424,7 +424,7 @@ namespace Tal.Saver
                     "[SGT] No hardcoded entry — using brute-force.");
             }
 
- // BRUTE-FORCE
+            // BRUTE-FORCE
             var found = FindTransformationMatrix(srcOps, dstOps, group);
             if (found.HasValue)
             {
@@ -439,7 +439,7 @@ namespace Tal.Saver
             return found;
         }
 
- // ── Convenience ──
+        // ── Convenience ──
 
         public static Transform? GetTransformToStandard(StructureData s)
         {
@@ -507,9 +507,9 @@ namespace Tal.Saver
             return $"#{group}";
         }
 
- /// <summary>
- /// Returns the list of symmetry-operation strings for the given setting.
- /// </summary>
+        /// <summary>
+        /// Returns the list of symmetry-operation strings for the given setting.
+        /// </summary>
         public static List<string> GetOperationStringsForSetting(
             int group, string settingName)
         {
@@ -758,10 +758,18 @@ namespace Tal.Saver
                                                 result.Add(T);
                                             }
 
-            System.Diagnostics.Debug.WriteLine(
-                $"[SGT] Cached {result.Count} integer rotations (det = ±1)");
+            // Proper rotations (det = +1) first, enumeration order kept within each half.
+            // An improper candidate also reproduces the operation set of a centrosymmetric
+            // group, but for a non-centrosymmetric group it would invert the structure
+            // (enantiomer / reversed polarity); before 3.7.6 the search could return one first.
+            var ordered = new List<Transform>(result.Count);
+            foreach (var T in result) if (T.Determinant > 0) ordered.Add(T);
+            foreach (var T in result) if (T.Determinant < 0) ordered.Add(T);
 
-            return result;
+            System.Diagnostics.Debug.WriteLine(
+                $"[SGT] Cached {ordered.Count} integer rotations (det = ±1, proper first)");
+
+            return ordered;
         }
 
         private static List<Transform> GenerateCandidateRotations()
@@ -1208,24 +1216,24 @@ namespace Tal.Saver
 
         #region REFINE — iterative bond relaxation + attractor
 
- /// <summary>
- /// NEW METHOD — called AFTER TransformTo.
- ///
- /// Goal: pull atoms of the same molecule into a common cell
- /// przez iteracyjne translation pojedynczych atoms o ±1 (or ±2)
- /// in fractional coordinates so that CARTESIAN distances
- /// between bonded atoms are close (covalent).
- ///
- /// ⭐ NIE WRAPUJE na starcie ani at the end.
- /// Atoms may leave the cell — that is OK.
- /// We want the molecule to be in one piece, not fragmented across cells.
- ///
- /// ⭐ ATRAKTOR:
- /// After each iteracji checksmy graf bonds w currentj geometrii
- /// Cartesian. If there are 2+ connected components, we pick the LARGEST
- /// as attractor and pull the remaining components toward it by
- /// a common translation of ±2.
- /// </summary>
+        /// <summary>
+        /// NEW METHOD — called AFTER TransformTo.
+        ///
+        /// Goal: pull atoms of the same molecule into a common cell
+        /// by iteratively translating single atoms by ±1 (or ±2)
+        /// in fractional coordinates so that CARTESIAN distances
+        /// between bonded atoms are close (covalent).
+        ///
+        /// ⭐ Does NOT WRAP at the start or at the end.
+        /// Atoms may leave the cell — that is OK.
+        /// We want the molecule to be in one piece, not fragmented across cells.
+        ///
+        /// ⭐ ATRAKTOR:
+        /// After each iteration we check the bond graph in the current geometry
+        /// Cartesian. If there are 2+ connected components, we pick the LARGEST
+        /// as attractor and pull the remaining components toward it by
+        /// a common translation of ±2.
+        /// </summary>
         public static void RefineMoleculePositionsAfterTransform(
             StructureData structure,
             List<(int i, int j)> bonds = null,
@@ -1239,11 +1247,11 @@ namespace Tal.Saver
             System.Diagnostics.Debug.WriteLine(
                 $"[Refine] START — {n} atoms, maxIter={maxIterations}");
 
- // ⭐ do NOT wrap na starcie — allow atomom be w dowolnych positionch
+            // ⭐ do NOT wrap at the start — atoms may be at any position
 
- // ═══════════════════════════════════════════════════════════
- // Macierz frakcjonalne → Cartesian
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // Fractional → Cartesian matrix
+            // ═══════════════════════════════════════════════════════════
             double ca = structure.a, cb = structure.b, cc = structure.c;
             double al = structure.alpha * Math.PI / 180.0;
             double be = structure.beta * Math.PI / 180.0;
@@ -1269,9 +1277,9 @@ namespace Tal.Saver
                     fx * az + fy * bz + fz * cz);
             }
 
- // ═══════════════════════════════════════════════════════════
- // Wykryj bonds (if nie podano)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // Detect bonds (if not given)
+            // ═══════════════════════════════════════════════════════════
             if (bonds == null)
             {
                 System.Diagnostics.Debug.WriteLine(
@@ -1289,9 +1297,9 @@ namespace Tal.Saver
                 return;
             }
 
- // ═══════════════════════════════════════════════════════════
- // Iteracyjna relaksacja after bondsch + atraktor
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // Iterative relaxation along bonds + attractor
+            // ═══════════════════════════════════════════════════════════
             for (int iter = 0; iter < maxIterations; iter++)
             {
                 int changedThisIter = 0;
@@ -1313,7 +1321,7 @@ namespace Tal.Saver
                     if (currentDist < thresh * 1.5)
                         continue;
 
- // Search shifts for atom j (±1)
+                    // Search shifts for atom j (±1)
                     double bestDist = currentDist;
                     int bestDx = 0, bestDy = 0, bestDz = 0;
 
@@ -1350,7 +1358,7 @@ namespace Tal.Saver
                     }
                 }
 
- // Atraktor
+                // Atraktor
                 int attractorAdjustments = ApplyAttractor(
                     structure, FracToCart, iter);
 
@@ -1366,11 +1374,11 @@ namespace Tal.Saver
                 }
             }
 
- // ═══════════════════════════════════════════════════════════
- // Finally — translate each molecule by an INTEGER translation
- // so that the anchor is near (0.5, 0.5, 0.5).
- // This does not wrap atoms — it only shifts the WHOLE molecule.
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // Finally — translate each molecule by an INTEGER translation
+            // so that the anchor is near (0.5, 0.5, 0.5).
+            // This does not wrap atoms — it only shifts the WHOLE molecule.
+            // ═══════════════════════════════════════════════════════════
             int[] molIds = DetectMoleculesSimple(structure);
             var groups = new Dictionary<int, List<int>>();
             for (int i = 0; i < n; i++)
@@ -1405,7 +1413,7 @@ namespace Tal.Saver
                 var indices = kvp.Value;
                 if (indices.Count == 0) continue;
 
- // Anchor: heaviest non-hydrogen
+                // Anchor: heaviest non-hydrogen
                 int anchorIdx = indices[0];
                 int bestZ = -1;
                 foreach (int idx in indices)
@@ -1444,10 +1452,10 @@ namespace Tal.Saver
             System.Diagnostics.Debug.WriteLine("[Refine] END");
         }
 
- /// <summary>
- /// ATTRACTOR — pulls small fragments (connected components of the bond graph)
- /// toward the LARGEST fragment. Trial range: ±2 per axis (125 candidates).
- /// </summary>
+        /// <summary>
+        /// ATTRACTOR — pulls small fragments (connected components of the bond graph)
+        /// toward the LARGEST fragment. Trial range: ±2 per axis (125 candidates).
+        /// </summary>
         private static int ApplyAttractor(
             StructureData structure,
             Func<double, double, double, Vec3d> fracToCart,
@@ -1456,7 +1464,7 @@ namespace Tal.Saver
             int n = structure.Atoms.Count;
             if (n < 2) return 0;
 
- // Cartesian positions of all atoms
+            // Cartesian positions of all atoms
             var cart = new Vec3d[n];
             for (int i = 0; i < n; i++)
             {
@@ -1464,7 +1472,7 @@ namespace Tal.Saver
                 cart[i] = fracToCart(a.X, a.Y, a.Z);
             }
 
- // Connected components via CARTESIAN bonds (< 3 Å)
+            // Connected components via CARTESIAN bonds (< 3 Å)
             var adj = new List<int>[n];
             for (int i = 0; i < n; i++) adj[i] = new List<int>();
 
@@ -1521,7 +1529,7 @@ namespace Tal.Saver
             if (components.Count <= 1)
                 return 0;
 
- // Largest component = attractor
+            // Largest component = attractor
             int attractorId = 0;
             int attractorSize = components[0].Count;
             for (int c = 1; c < components.Count; c++)
@@ -1541,7 +1549,7 @@ namespace Tal.Saver
 
             int totalMoved = 0;
 
- // Trial range: ±2 (125 candidates)
+            // Trial range: ±2 (125 candidates)
             const int RANGE = 2;
 
             for (int c = 0; c < components.Count; c++)
@@ -1550,7 +1558,7 @@ namespace Tal.Saver
 
                 var comp = components[c];
 
- // Find the nearest pair (a ∈ comp, b ∈ attractor)
+                // Find the nearest pair (a ∈ comp, b ∈ attractor)
                 int bestCompIdx = -1;
                 int bestAttIdx = -1;
                 double bestDist = double.MaxValue;
@@ -1639,11 +1647,11 @@ namespace Tal.Saver
             return totalMoved;
         }
 
- /// <summary>
- /// Detects covalent bonds in the structure (list of index pairs).
- /// Uses minimum-image convention, so it catches bonds even between
- /// atomami w different cellch.
- /// </summary>
+        /// <summary>
+        /// Detects covalent bonds in the structure (list of index pairs).
+        /// Uses minimum-image convention, so it catches bonds even between
+        /// atoms in different cells.
+        /// </summary>
         public static List<(int i, int j)> DetectBondsInStructure(
             StructureData structure)
         {
@@ -1700,10 +1708,10 @@ namespace Tal.Saver
 
         #region Molecule detection (BFS over bonds)
 
- /// <summary>
- /// Wykrywa molecule w StructureData przez BFS after bondsch covalent.
- /// Returns an array: [i] = molecule id for each atom (0, 1, 2, ...).
- /// </summary>
+        /// <summary>
+        /// Detects the molecules in StructureData by BFS over covalent bonds.
+        /// Returns an array: [i] = molecule id for each atom (0, 1, 2, ...).
+        /// </summary>
         private static int[] DetectMoleculesSimple(StructureData structure)
         {
             int n = structure.Atoms.Count;
@@ -1777,9 +1785,9 @@ namespace Tal.Saver
             return moleculeIds;
         }
 
- /// <summary>
- /// Distance threshold for a covalent bond between two atoms (Å).
- /// </summary>
+        /// <summary>
+        /// Distance threshold for a covalent bond between two atoms (Å).
+        /// </summary>
         private static double CovalentThreshold(int z1, int z2)
         {
             if ((z1 == 1 && (z2 == 7 || z2 == 8 || z2 == 9)) ||

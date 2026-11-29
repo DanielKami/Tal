@@ -8,7 +8,7 @@
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 using XnaColor = Microsoft.Xna.Framework.Color;
 
 namespace Tal.DrawMethods
@@ -17,9 +17,9 @@ namespace Tal.DrawMethods
     {
         #region DrawCrystalPlanes — main dispatcher
 
- /// <summary>
- /// Draws all visible crystal planes with their edges.
- /// </summary>
+        /// <summary>
+        /// Draws all visible crystal planes with their edges.
+        /// </summary>
         private void DrawCrystalPlanes(Matrix scaleRotate)
         {
             if (_crystalPlanes == null || _crystalPlanes.Count == 0) return;
@@ -52,9 +52,9 @@ namespace Tal.DrawMethods
 
         #region DrawSingleCrystalPlane — quad + edges
 
- /// <summary>
- /// Draws one crystal plane as a filled quad plus its edges.
- /// </summary>
+        /// <summary>
+        /// Draws one crystal plane as a filled quad plus its edges.
+        /// </summary>
         private void DrawSingleCrystalPlane(CrystalPlane plane, Matrix scaleRotate, Vector3 shift)
         {
             Vector4 fillColor = new Vector4(
@@ -84,19 +84,19 @@ namespace Tal.DrawMethods
 
         #region DrawPlaneQuad — 2 triangles (⭐ pre-allocated buffer)
 
- /// <summary>
- /// Draws a filled quad as two triangles.
- ///
- /// ⭐ TIER 1: uses the pre-allocated _planeQuadBuffer (6 vertices)
- /// from Draw.cs. No heap allocation per frame.
- /// </summary>
+        /// <summary>
+        /// Draws a filled quad as two triangles.
+        ///
+        /// ⭐ TIER 1: uses the pre-allocated _planeQuadBuffer (6 vertices)
+        /// from Draw.cs. No heap allocation per frame.
+        /// </summary>
         private void DrawPlaneQuad(
             Vector3 c0, Vector3 c1, Vector3 c2, Vector3 c3,
             Vector4 color, Matrix scaleRotate)
         {
             XnaColor xnaColor = new XnaColor(color.X, color.Y, color.Z, color.W);
 
- // ═══ Reuse pre-allocated buffer (fixed size = 6) ═══
+            // ═══ Reuse pre-allocated buffer (fixed size = 6) ═══
             var vertices = _planeQuadBuffer;
 
             vertices[0] = new VertexPositionColor(c0, xnaColor);
@@ -124,19 +124,19 @@ namespace Tal.DrawMethods
 
         #region DrawPlaneEdges — 4 lines (⭐ pre-allocated buffer)
 
- /// <summary>
- /// Draws the 4 edges of a crystal plane quad.
- ///
- /// ⭐ TIER 1: uses the pre-allocated _planeEdgesBuffer (8 vertices)
- /// from Draw.cs. No heap allocation per frame.
- /// </summary>
+        /// <summary>
+        /// Draws the 4 edges of a crystal plane quad.
+        ///
+        /// ⭐ TIER 1: uses the pre-allocated _planeEdgesBuffer (8 vertices)
+        /// from Draw.cs. No heap allocation per frame.
+        /// </summary>
         private void DrawPlaneEdges(
             Vector3 c0, Vector3 c1, Vector3 c2, Vector3 c3,
             Vector4 color, Matrix scaleRotate)
         {
             XnaColor xnaColor = new XnaColor(color.X, color.Y, color.Z, color.W);
 
- // ═══ Reuse pre-allocated buffer (fixed size = 8) ═══
+            // ═══ Reuse pre-allocated buffer (fixed size = 8) ═══
             var vertices = _planeEdgesBuffer;
 
             vertices[0] = new VertexPositionColor(c0, xnaColor);
@@ -166,10 +166,10 @@ namespace Tal.DrawMethods
 
         #region DrawPlaneIntersections — yellow intersection lines
 
- /// <summary>
- /// Draws yellow intersection lines between pairs of crystal planes.
- /// Not called from DrawScene currently.
- /// </summary>
+        /// <summary>
+        /// Draws yellow intersection lines between pairs of crystal planes.
+        /// Not called from DrawScene currently.
+        /// </summary>
         private void DrawPlaneIntersections(Matrix scaleRotate, Vector3 shift)
         {
             RebuildPlaneIntersections();

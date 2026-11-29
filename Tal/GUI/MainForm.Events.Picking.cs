@@ -14,7 +14,7 @@ namespace Tal
 
         /// <summary>
         /// ⭐ Public method to switch picking mode from outside
-        /// (np. z DisplayOptionsWindow).
+        /// (e.g. from DisplayOptionsWindow).
         ///
         /// Safe: when index == current, do NOTHING (do not call the handler
         /// manually — that leads to recursion).
@@ -68,11 +68,11 @@ namespace Tal
             _selectedMeasurementIndex = -1;
             Lasso.VertexList.Clear();
 
-            // ⭐ ALWAYS ZERUJ FLAGI GLOBALNE
+            // ⭐ ALWAYS CLEAR THE GLOBAL FLAGS
             Flags.Instance.RevealSymmetry = false;
             Flags.Instance.IsMeasurementModeActive = false;
             Flags.Instance.MeasurementType = 0;
-            Flags.Instance.ExpandContactsActive = false;   // ← KLUCZOWE
+            Flags.Instance.ExpandContactsActive = false;   // ← KEY
 
             switch (index)
             {
@@ -241,7 +241,7 @@ namespace Tal
                     break;
             }
 
-            // ⭐⭐⭐ NA KONCU: ZSYNCHRONIZUJ EXPAND Z INDEKSEM COMBOBOX ⭐⭐⭐
+            // ⭐⭐⭐ AT THE END: SYNC EXPAND WITH THE COMBOBOX INDEX ⭐⭐⭐
             Flags.Instance.ExpandContactsActive = (index == 3);
 
             if (leavingLabelMove)
@@ -266,7 +266,7 @@ namespace Tal
             var measure = GetActiveMeasure();
             measure?.ResetPendingSelection();
 
-            System.Diagnostics.Debug.WriteLine($"[PickingMode] KONIEC - tryb: {_pickingModeComboBox.Text}, " +
+            System.Diagnostics.Debug.WriteLine($"[PickingMode] END - mode: {_pickingModeComboBox.Text}, " +
                                                $"ExpandContactsActive={Flags.Instance.ExpandContactsActive}");
         }
 
@@ -276,7 +276,6 @@ namespace Tal
             _measure?.ClearMeasurements();
             SetStatus("Cleared measurements", "Structures: 0", "🧹");
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
         }
 
         private void ShowLabelsComboBox_SelectedIndexChanged(object sender, EventArgs e)
@@ -314,7 +313,7 @@ namespace Tal
 
             if (_isPickActive)
             {
-                // ... (zakomentowane w oryginale)
+                // ... (commented out in the original)
             }
             else
             {
@@ -375,7 +374,7 @@ namespace Tal
 
             if (_isLassoActive)
             {
-                // ... (zakomentowane w oryginale)
+                // ... (commented out in the original)
             }
             else
             {
@@ -422,7 +421,6 @@ namespace Tal
             }
             molecule.NumberSelected = selected;
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             SetStatus($"Selected all {molecule.NumberSelected} atoms", "Structures: 0", "✅");
 
             RefreshActiveDocument();
@@ -478,7 +476,6 @@ namespace Tal
             }
             molecule.NumberSelected = 0;
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
             SetStatus("Cleared selection", "Structures: 0", "🧹");
             camera.MarkChanged();
             var doc = GetActiveDocument();

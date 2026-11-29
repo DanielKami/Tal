@@ -19,7 +19,7 @@ namespace Tal.Forms
     public partial class PackingWindow : DockContent
     {
         // ============================================================
-        // KONSTRUKTOR
+        // CONSTRUCTOR
         // ============================================================
 
         public PackingWindow()
@@ -42,7 +42,7 @@ namespace Tal.Forms
         private void NumMaxZ_ValueChanged(object sender, EventArgs e) => OnValueChanged();
 
         // ============================================================
-        // EVENT HANDLERS - PRZYCISKI OSI X
+        // EVENT HANDLERS — X AXIS BUTTONS
         // ============================================================
 
         private void BtnXPlusHalf_Click(object sender, EventArgs e)
@@ -61,7 +61,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // EVENT HANDLERS - PRZYCISKI OSI Y
+        // EVENT HANDLERS — Y AXIS BUTTONS
         // ============================================================
 
         private void BtnYPlusHalf_Click(object sender, EventArgs e)
@@ -80,7 +80,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // EVENT HANDLERS - PRZYCISKI OSI Z
+        // EVENT HANDLERS — Z AXIS BUTTONS
         // ============================================================
 
         private void BtnZPlusHalf_Click(object sender, EventArgs e)
@@ -99,7 +99,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // EVENT HANDLERS - PRZYCISKI GLOBALNE
+        // EVENT HANDLERS — GLOBAL BUTTONS
         // ============================================================
 
         private void BtnAllPlusHalf_Click(object sender, EventArgs e)
@@ -175,7 +175,7 @@ namespace Tal.Forms
             Flags.Instance.DrawPacking = chkPacking.Checked;
  
 
-            // ⭐ SYCHRONIZACJA Z DOLNYM PANELEM ⭐
+            // ⭐ SYNCHRONISATION WITH THE BOTTOM PANEL ⭐
             var mainForm = Application.OpenForms["MainForm"] as MainForm;
             if (mainForm != null)
             {
@@ -193,7 +193,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // METODY POMOCNICZE
+        // HELPER METHODS
         // ============================================================
 
         private void SetAxisValues(string axis, decimal minVal, decimal maxVal)
@@ -310,7 +310,7 @@ namespace Tal.Forms
                         // Pass the molecule back to the document
                         monoDoc.LoadMolecule(molecule);
 
-                        // ⭐⭐⭐ PRZEBUDUJ JAMY (CAVITIES) ⭐⭐⭐
+                        // ⭐⭐⭐ REBUILD THE CAVITIES ⭐⭐⭐
                         var renderer = monoDoc.GetCavityRenderer();
                         if (renderer != null && renderer.HasCavities)
                         {
@@ -326,7 +326,6 @@ namespace Tal.Forms
                         monoDoc.RefreshView();
                         // ⭐ Reset Progressive AA — new contacts (lines) change the 3D scene
                         Flags.Instance.VisualRevision++;
-                        Flags.Instance.MarkDirty();
                         System.Diagnostics.Debug.WriteLine($"[PackingWindow] Structure refreshed with new packing parameters");
                         System.Diagnostics.Debug.WriteLine($"  X: [{Flags.Instance.ShiftNegativeX:F1}, {Flags.Instance.ShiftPositiveX:F1}]");
                         System.Diagnostics.Debug.WriteLine($"  Y: [{Flags.Instance.ShiftNegativeY:F1}, {Flags.Instance.ShiftPositiveY:F1}]");
@@ -352,7 +351,7 @@ namespace Tal.Forms
         }
 
         /// <summary>
-        /// Updates controls na podstawie values z Flags
+        /// Updates the controls from the values in Flags
         /// </summary>
         public void UpdateFromFlags()
         {
@@ -369,10 +368,10 @@ namespace Tal.Forms
             this.numMinZ.Value = (decimal)Flags.Instance.ShiftNegativeZ;
             this.numMaxZ.Value = (decimal)Flags.Instance.ShiftPositiveZ;
 
-            // ⭐ Zaktualizuj checkbox Packing
+            // ⭐ Update the Packing checkbox
             this.chkPacking.Checked = Flags.Instance.DrawPacking;
 
-            // ⭐ Zasubskrybuj zdarzenia z powrotem
+            // ⭐ Subscribe to the events again
             SubscribeEvents();
 
             System.Diagnostics.Debug.WriteLine($"[PackingWindow] UpdateFromFlags - finished");
@@ -383,7 +382,7 @@ namespace Tal.Forms
         }
 
         // ============================================================
-        // PUBLICZNA METODA DO SYNCHRONIZACJI Z DOLNYM PANELEM
+        // PUBLIC METHOD FOR SYNCHRONISATION WITH THE BOTTOM PANEL
         // ============================================================
 
         public void SetPackingChecked(bool value)

@@ -29,7 +29,7 @@ namespace Tal.Forms
         private System.Windows.Forms.Label _lblAniso;
         private System.Windows.Forms.ComboBox _cmbAniso;
 
-        // Dolny panel
+        // Bottom panel
         private System.Windows.Forms.Button _btnReset;
         private System.Windows.Forms.Label _lblInfo;
 

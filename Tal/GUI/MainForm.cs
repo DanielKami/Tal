@@ -284,7 +284,8 @@ namespace Tal
             this.Load += MainForm_Load;
             this.Shown += MainForm_Shown;
             this.Resize += MainForm_Resize;
-            this.FormClosing += MainForm_FormClosing;
+            // FormClosing is subscribed in InitializeComponent (MainForm.Designer.cs). Until 3.7.6 it
+            // was subscribed here as well, so the whole exit cleanup and settings save ran twice.
             this.AutoScaleMode = AutoScaleMode.None;
         }
 
@@ -304,8 +305,8 @@ namespace Tal
         }
 
         /// <summary>
-        /// ⭐ Opens pliki przekazane w argumentach Main — dopiero when window is already visible
-        /// i GameWindow has zainicjalizowany GraphicsDevice.
+        /// ⭐ Opens the files passed in the Main arguments — only once the window is visible
+        /// and GameWindow has an initialised GraphicsDevice.
         /// </summary>
         private void MainForm_Shown(object sender, EventArgs e)
         {
@@ -369,15 +370,9 @@ namespace Tal
                     {
                         try
                         {
-                            var gameWindow = monoDoc.GetType().GetField("_gameWindow",
-                                System.Reflection.BindingFlags.NonPublic |
-                                System.Reflection.BindingFlags.Instance);
-                            if (gameWindow != null)
-                            {
-                                var gw = gameWindow.GetValue(monoDoc) as GameWindow;
-                                gw?.CleanupBeforeClose();
-                                gw?.Dispose();
-                            }
+                            // release the GameWindow (GPU) first, then close the document;
+                            // DisposeGameWindowOnce is idempotent, so Close() does not repeat it
+                            monoDoc.DisposeGameWindowOnce();
                             monoDoc.Close();
                         }
                         catch (Exception ex)
@@ -428,13 +423,14 @@ namespace Tal
         /// ⭐ Shared file-open logic — used via:
         ///   - OnOpen (menu File → Open)
         ///   - OpenRecentFile (menu Open Recent)
-        ///   - MainForm_Shown (argumenty Main / dwuklik)
-        ///   - Pipe server (drugi proces z plikami)
+        ///   - MainForm_Shown (Main arguments / double-click)
+        ///   - Pipe server (second process with files)
         ///   - Drag & drop
+        ///   - Structure list → Open (askWhenMultiple = false: opens every structure)
         ///
         /// Returns true when the file was loaded (regardless of how many structures).
         /// </summary>
-        public bool OpenFileInternal(string filePath)
+        public bool OpenFileInternal(string filePath, bool askWhenMultiple = true)
         {
             if (string.IsNullOrWhiteSpace(filePath))
                 return false;
@@ -448,7 +444,9 @@ namespace Tal
 
             SetStatus("Loading...", $"Structures: {StructureStorage.Instance.StructureCount}", "⏳");
             SetProgressIndeterminate(true);
-            Application.DoEvents();
+            // repaint only the status bar; Application.DoEvents() also processed user input here,
+            // so a second open / window close could re-enter this method mid-load
+            _statusStrip?.Refresh();
 
             try
             {
@@ -471,7 +469,7 @@ namespace Tal
                 // 1) Structures by full path
                 var structures = storage.GetStructuresFromFile(filePath);
 
-                // 2) Fallback after nazwie file
+                // 2) Fallback by file name
                 if (structures == null || structures.Count == 0)
                 {
                     string fileName = Path.GetFileName(filePath);
@@ -480,7 +478,7 @@ namespace Tal
 
                 if (structures == null || structures.Count == 0)
                 {
-                    SetStatus($"Loaded: {Path.GetFileName(filePath)} (0 struktur)",
+                    SetStatus($"Loaded: {Path.GetFileName(filePath)} (0 structures)",
                               $"Structures: {storage.StructureCount}", "⚠️");
                     return false;
                 }
@@ -494,13 +492,13 @@ namespace Tal
                     return true;
                 }
 
-                // ⭐ Multiple structures — ask the user
-                var choice = MessageBox.Show(
-                    $"Znaleziono {structures.Count} struktur w pliku:\n{Path.GetFileName(filePath)}\n\n" +
+                // ⭐ Multiple structures — ask the user (or open all when not asking)
+                var choice = !askWhenMultiple ? DialogResult.Yes : MessageBox.Show(
+                    $"Found {structures.Count} structures in file:\n{Path.GetFileName(filePath)}\n\n" +
                     $"YES     — open ALL\n" +
                     $"NO      — open only the first\n" +
                     $"CANCEL — open none",
-                    "Wiele struktur w pliku",
+                    "Multiple structures in file",
                     MessageBoxButtons.YesNoCancel,
                     MessageBoxIcon.Question);
 
@@ -522,7 +520,7 @@ namespace Tal
                 }
                 else
                 {
-                    SetStatus($"Loaded: {Path.GetFileName(filePath)} ({structures.Count} struktur w bazie)",
+                    SetStatus($"Loaded: {Path.GetFileName(filePath)} ({structures.Count} structures in storage)",
                               $"Structures: {storage.StructureCount}", "ℹ️");
                     return true;
                 }
@@ -573,37 +571,6 @@ namespace Tal
             var active = _dockPanel?.ActiveDocument as MonoGameDocument;
             if (active == null) return null;
             return active.GetMolecule();
-        }
-
-        // ⭐ Cache — SpriteFont pobierany raz, potem reuse
-        private Microsoft.Xna.Framework.Graphics.SpriteFont _cachedSpriteFont;
-
-        public Microsoft.Xna.Framework.Graphics.SpriteFont GetSpriteFont()
-        {
-            if (_cachedSpriteFont != null) return _cachedSpriteFont;
-
-            var active = _dockPanel?.ActiveDocument as MonoGameDocument;
-            if (active != null)
-            {
-                _cachedSpriteFont = active.GetSpriteFont();
-                if (_cachedSpriteFont != null) return _cachedSpriteFont;
-            }
-
-            if (_dockPanel != null)
-            {
-                foreach (var doc in _dockPanel.Documents)
-                {
-                    if (doc is MonoGameDocument monoDoc)
-                    {
-                        _cachedSpriteFont = monoDoc.GetSpriteFont();
-                        if (_cachedSpriteFont != null) return _cachedSpriteFont;
-                    }
-                }
-            }
-
-            System.Diagnostics.Debug.WriteLine(
-                "[MainForm] ⚠️ GetSpriteFont: no SpriteFont available");
-            return null;
         }
 
         public Camera GetActiveCamera()
@@ -664,7 +631,7 @@ namespace Tal
 
         /// <summary>
         /// Force full 3D scene re-init (reset Progressive AA + refresh).
-        /// Use ONLY when realnej zmianie geometry.
+        /// Use ONLY on a real geometry change.
         /// </summary>
         public void InvalidateScene3D()
         {
@@ -672,7 +639,6 @@ namespace Tal
             if (dockPanel == null) return;
 
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             foreach (var doc in dockPanel.Documents)
             {
@@ -700,18 +666,12 @@ namespace Tal
                 if (molecule.atom[i].selected) selectedCount++;
             }
 
-            if (selectedCount > 0)
-            {
-                Flags.Instance.show_properity = colorMode;
-                RefreshActiveDocument();
-                SetStatus($"Changed colors for {selectedCount} selected atoms", "Structures: 0", "🌈");
-            }
-            else
-            {
-                Flags.Instance.show_properity = colorMode;
-                RefreshActiveDocument();
-                SetStatus($"Changed colors for all atoms", "Structures: 0", "🌈");
-            }
+            Flags.Instance.show_properity = colorMode;
+            RefreshActiveDocument();
+            SetStatus(selectedCount > 0
+                          ? $"Changed colors for {selectedCount} selected atoms"
+                          : "Changed colors for all atoms",
+                      $"Structures: {StructureStorage.Instance.StructureCount}", "🌈");
         }
 
         public void UpdateOverlayColors()
@@ -734,136 +694,52 @@ namespace Tal
 
         #region Public Methods — Thread-safe Wrappers
         //
-        // ⭐ Dwa zestawy metod:
+        // Two families with different timing (both drop the call when the form is
+        // disposed or has no handle yet):
         //
-        //   1. SetStatusSafe / SetProgressSafe / SetProgressIndeterminateSafe
-        //      → conditional marshalling: if InvokeRequired, BeginInvoke;
-        //        otherwise a synchronous call.
-        //      → SAFE only if the caller knows it is on the UI thread
-        //        OR checked InvokeRequired.
-        //      → RISK: race — InvokeRequired may return false when the handle
-        //        does not exist yet, and then SetStatus would run from a worker thread.
+        //   SetStatusSafe / SetProgressSafe / SetProgressIndeterminateSafe
+        //     → on the UI thread the update runs immediately; from another thread it is
+        //       posted with BeginInvoke.
         //
-        //   2. PostStatus / PostProgress / PostProgressIndeterminate  ⭐ NOWE
-        //      → ALWAYS marshal via BeginInvoke (fire-and-forget).
-        //      → SAFE from any thread — never call SetStatus
-        //        synchronously from a worker thread.
-        //      → USE THESE from worker threads (CavityDetector, MarchingCubes,
-        //        VdWAnalysis, SphereFitAnalyzer, itd.).
+        //   PostStatus / PostProgress / PostProgressIndeterminate
+        //     → always posted with BeginInvoke (fire-and-forget), also from the UI thread,
+        //       so the update lands after the code that is running now.
         //
 
-        /// <summary>
-        /// Conditional marshalling — safe only when the caller knows it is
-        /// on the UI thread, or checked InvokeRequired. From worker threads
-        /// use PostStatus (always BeginInvoke).
-        /// </summary>
         public void SetStatusSafe(string left, string center = "", string right = "✅")
-        {
-            if (IsDisposed || !IsHandleCreated) return;
+            => RunOnUiThread(() => SetStatus(left, center, right), alwaysPost: false);
 
-            if (InvokeRequired)
-            {
-                try { BeginInvoke(new Action(() => SetStatus(left, center, right))); }
-                catch (ObjectDisposedException) { }
-                catch (InvalidOperationException) { }
-                return;
-            }
-
-            SetStatus(left, center, right);
-        }
-
-        /// <summary>
-        /// Warunkowe marshallowanie — patrz SetStatusSafe.
-        /// </summary>
         public void SetProgressSafe(int value)
-        {
-            if (IsDisposed || !IsHandleCreated) return;
+            => RunOnUiThread(() => SetProgress(value), alwaysPost: false);
 
-            if (InvokeRequired)
-            {
-                try { BeginInvoke(new Action(() => SetProgress(value))); }
-                catch (ObjectDisposedException) { }
-                catch (InvalidOperationException) { }
-                return;
-            }
-
-            SetProgress(value);
-        }
-
-        /// <summary>
-        /// Warunkowe marshallowanie — patrz SetStatusSafe.
-        /// </summary>
         public void SetProgressIndeterminateSafe(bool active)
+            => RunOnUiThread(() => SetProgressIndeterminate(active), alwaysPost: false);
+
+        public void PostStatus(string left, string center = "", string right = "✅")
+            => RunOnUiThread(() => SetStatus(left, center, right), alwaysPost: true);
+
+        public void PostProgress(int value)
+            => RunOnUiThread(() => SetProgress(value), alwaysPost: true);
+
+        public void PostProgressIndeterminate(bool active)
+            => RunOnUiThread(() => SetProgressIndeterminate(active), alwaysPost: true);
+
+        /// <summary>
+        /// Runs <paramref name="action"/> on the UI thread: directly when already on it and
+        /// <paramref name="alwaysPost"/> is false, otherwise through BeginInvoke. Does nothing when
+        /// the form is disposed or its handle does not exist; races with disposal are ignored.
+        /// </summary>
+        private void RunOnUiThread(Action action, bool alwaysPost)
         {
             if (IsDisposed || !IsHandleCreated) return;
 
-            if (InvokeRequired)
+            if (!alwaysPost && !InvokeRequired)
             {
-                try { BeginInvoke(new Action(() => SetProgressIndeterminate(active))); }
-                catch (ObjectDisposedException) { }
-                catch (InvalidOperationException) { }
+                action();
                 return;
             }
 
-            SetProgressIndeterminate(active);
-        }
-
-        /// <summary>
-        /// ⭐ ALWAYS-ASYNC status update — safe z threads worker.
-        ///
-        /// Difference vs SetStatusSafe:
-        ///   SetStatusSafe:  InvokeRequired ? BeginInvoke : sync
-        ///   PostStatus:     ALWAYS BeginInvoke (fire-and-forget)
-        ///
-        /// Dlaczego PostStatus is potrzebny:
-        ///   On worker threads InvokeRequired may return false when:
-        ///     1. Handle windows still not exists (IsHandleCreated == false)
-        ///     2. Handle exists, but WinForms treats the current thread as the UI thread
-        ///        (np. w specyficznym stanie begin/end invoke)
-        ///   W takich przypadkach SetStatusSafe wykona SetStatus() SYNCHRONICZNIE
-        ///   z thread worker → cross-thread UI access → crash or race.
-        ///
-        ///   PostStatus omija this problem: always BeginInvoke.
-        ///   Fire-and-forget — not czeka na wykonanie.
-        /// </summary>
-        public void PostStatus(string left, string center = "", string right = "✅")
-        {
-            if (IsDisposed || !IsHandleCreated) return;
-
-            try
-            {
-                BeginInvoke(new Action(() => SetStatus(left, center, right)));
-            }
-            catch (ObjectDisposedException) { }
-            catch (InvalidOperationException) { }
-        }
-
-        /// <summary>
-        /// ⭐ ALWAYS-ASYNC progress update — safe z threads worker.
-        /// </summary>
-        public void PostProgress(int value)
-        {
-            if (IsDisposed || !IsHandleCreated) return;
-
-            try
-            {
-                BeginInvoke(new Action(() => SetProgress(value)));
-            }
-            catch (ObjectDisposedException) { }
-            catch (InvalidOperationException) { }
-        }
-
-        /// <summary>
-        /// ⭐ ALWAYS-ASYNC indeterminate progress toggle — safe z threads worker.
-        /// </summary>
-        public void PostProgressIndeterminate(bool active)
-        {
-            if (IsDisposed || !IsHandleCreated) return;
-
-            try
-            {
-                BeginInvoke(new Action(() => SetProgressIndeterminate(active)));
-            }
+            try { BeginInvoke(action); }
             catch (ObjectDisposedException) { }
             catch (InvalidOperationException) { }
         }

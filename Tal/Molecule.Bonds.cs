@@ -16,19 +16,19 @@ namespace Tal
     {
         #region Covalent Bonds
 
- /// <summary>
- /// Calculates covalent bonds between atoms within the same unit cell
- /// (cross-cell bonds are filtered by CellShift check).
- /// Populates Distance/BondOccupancy/BondedAtom/AngleZ/AngleXY per atom.
- /// </summary>
- /// <summary>
- /// Calculates covalent bonds between atoms within the same unit cell
- /// (cross-cell bonds are filtered by CellShift check).
- /// Populates Distance/BondOccupancy/BondedAtom/AngleZ/AngleXY per atom.
- ///
- /// NEW: H⋯(N/O/F) pairs with distance > 1.3 Å are skipped —
- /// these are hydrogen bonds, handled by HBondFinder.
- /// </summary>
+        /// <summary>
+        /// Calculates covalent bonds between atoms within the same unit cell
+        /// (cross-cell bonds are filtered by CellShift check).
+        /// Populates Distance/BondOccupancy/BondedAtom/AngleZ/AngleXY per atom.
+        /// </summary>
+        /// <summary>
+        /// Calculates covalent bonds between atoms within the same unit cell
+        /// (cross-cell bonds are filtered by CellShift check).
+        /// Populates Distance/BondOccupancy/BondedAtom/AngleZ/AngleXY per atom.
+        ///
+        /// NEW: H⋯(N/O/F) pairs with distance > 1.3 Å are skipped —
+        /// these are hydrogen bonds, handled by HBondFinder.
+        /// </summary>
         public void Calculate_Bonds3D()
         {
             for (int i = 0; i < NumberOfAtoms; i++)
@@ -52,7 +52,7 @@ namespace Tal
                 {
                     if (i == j) continue;
 
- // Cross-cell — do not join covalently
+                    // Cross-cell — do not join covalently
                     if (atom[i].CellShiftX != atom[j].CellShiftX ||
                         atom[i].CellShiftY != atom[j].CellShiftY ||
                         atom[i].CellShiftZ != atom[j].CellShiftZ)
@@ -60,17 +60,17 @@ namespace Tal
 
                     float distance = Vector3.Distance(atom[i].Coordinate, atom[j].Coordinate);
 
- // ═══════════════════════════════════════════════════════
- // ⭐ MOSTEK WODOROWY — nie traktuj jako covalent
- //
- // Para H + akceptor (N=7, O=8, F=9):
- // covalent H-O: ~0.96 Å
- // covalent H-N: ~1.01 Å
- // covalent H-F: ~0.92 Å
- // hydrogen bond: 1.5–2.2 Å
- //
- // Threshold 1.3 Å cuts bridges, leaves covalent.
- // ═══════════════════════════════════════════════════════
+                    // ═══════════════════════════════════════════════════════
+                    // ⭐ HYDROGEN BRIDGE — do not treat as covalent
+                    //
+                    // Para H + akceptor (N=7, O=8, F=9):
+                    // covalent H-O: ~0.96 Å
+                    // covalent H-N: ~1.01 Å
+                    // covalent H-F: ~0.92 Å
+                    // hydrogen bond: 1.5–2.2 Å
+                    //
+                    // Threshold 1.3 Å cuts bridges, leaves covalent.
+                    // ═══════════════════════════════════════════════════════
                     bool isHydrogen_i = (atom[i].AtomicNumber == 1);
                     bool isHydrogen_j = (atom[j].AtomicNumber == 1);
 
@@ -81,12 +81,12 @@ namespace Tal
 
                         if (otherIsAcceptor && distance > 1.3f)
                         {
- // Hydrogen bridge — skip (HBondFinder will handle it)
+                            // Hydrogen bridge — skip (HBondFinder will handle it)
                             continue;
                         }
                     }
 
- // ── Normalna logska kowalencyjna ──
+                    // ── Normal covalent logic ──
                     float bond_corr = Flags.Instance.BOND_FACTOR;
                     int nu = atom[i].AtomicNumber;
                     if (IsMetal(nu))
@@ -148,9 +148,9 @@ namespace Tal
 
         #region Metal Detection
 
- /// <summary>
- /// Returns true for elements treated as metals for bond-factor selection.
- /// </summary>
+        /// <summary>
+        /// Returns true for elements treated as metals for bond-factor selection.
+        /// </summary>
         private bool IsMetal(int atomicNumber)
         {
             return atomicNumber >= 3 && atomicNumber <= 4 ||
@@ -165,17 +165,17 @@ namespace Tal
 
         #region Hydrogen Bonds (delegation)
 
- /// <summary>
- /// Calculates hydrogen bonds. Delegates to <see cref="HBondFinder"/>.
- /// </summary>
+        /// <summary>
+        /// Calculates hydrogen bonds. Delegates to <see cref="HBondFinder"/>.
+        /// </summary>
         public void Calculate_Hbonds3D()
         {
             HBondFinder.Calculate(this);
         }
 
- /// <summary>
- /// Clears all H-bond data. Delegates to <see cref="HBondFinder"/>.
- /// </summary>
+        /// <summary>
+        /// Clears all H-bond data. Delegates to <see cref="HBondFinder"/>.
+        /// </summary>
         private void ClearHBonds()
         {
             HBondFinder.Clear(this);
@@ -185,10 +185,10 @@ namespace Tal
 
         #region Expanded Atoms Tracking
 
- /// <summary>
- /// Registers indices of atoms added by Expand/Short Contacts
- /// (for later selective clearing without removing them).
- /// </summary>
+        /// <summary>
+        /// Registers indices of atoms added by Expand/Short Contacts
+        /// (for later selective clearing without removing them).
+        /// </summary>
         private void RegisterExpandedAtoms(int fromIndex, int count)
         {
             for (int i = 0; i < count; i++)
@@ -203,11 +203,11 @@ namespace Tal
 
         #region Expand With Neighbors
 
- /// <summary>
- /// Expands the 3D structure with all atoms from neighboring cells (±1 on each axis).
- /// Used for packing mode. Atoms are added with proper CellShift, and the bond list
- /// is recalculated.
- /// </summary>
+        /// <summary>
+        /// Expands the 3D structure with all atoms from neighboring cells (±1 on each axis).
+        /// Used for packing mode. Atoms are added with proper CellShift, and the bond list
+        /// is recalculated.
+        /// </summary>
         public void ExpandWithNeighbors()
         {
             if (SymetryEquivalents == null || SymetryEquivalents.Count == 0) return;
@@ -330,10 +330,10 @@ namespace Tal
 
         #region Precomputed Matrices
 
- /// <summary>
- /// Precomputes per-bond and per-H-bond matrices for drawing sticks.
- /// Must be called after Calculate_Bonds3D / Calculate_Hbonds3D.
- /// </summary>
+        /// <summary>
+        /// Precomputes per-bond and per-H-bond matrices for drawing sticks.
+        /// Must be called after Calculate_Bonds3D / Calculate_Hbonds3D.
+        /// </summary>
         public void PrecomputeBondMatrices()
         {
             if (atom == null || NumberOfAtoms == 0) return;
@@ -400,9 +400,9 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Clears all precomputed matrices (used when structure changes).
- /// </summary>
+        /// <summary>
+        /// Clears all precomputed matrices (used when structure changes).
+        /// </summary>
         public void ClearPrecomputedMatrices()
         {
             for (int i = 0; i < NumberOfAtoms; i++)

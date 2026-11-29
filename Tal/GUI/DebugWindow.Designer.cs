@@ -12,7 +12,7 @@ namespace Tal.GUI
     {
         private System.ComponentModel.IContainer components = null;
 
-        // ⭐ DEKLARACJE KONTROLEK
+        // ⭐ CONTROL DECLARATIONS
         private System.Windows.Forms.RichTextBox _rtbLog;
         private System.Windows.Forms.Button _btnClear;
         private System.Windows.Forms.Button _btnRefresh;

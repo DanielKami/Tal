@@ -41,7 +41,7 @@ namespace Tal.Forms
         /// Formula: scale = √χ²(3, p).
         ///
         /// Reference values:
-        ///   30% → 1.000   (klasyczny ORTEP)
+        ///   30% → 1.000   (classic ORTEP)
         ///   50% → 1.538   (IUCr standard)
         ///   70% → 2.306
         ///   90% → 3.057
@@ -106,14 +106,14 @@ namespace Tal.Forms
             _trackStickRadius.Scroll += TrackStickRadius_Scroll;
             _trackStickFactor.Scroll += TrackStickFactor_Scroll;
 
-            // ⭐ Parametry elipsoid
+            // ⭐ Ellipsoid parameters
             _chkEllipsoidDisks.CheckedChanged += ChkEllipsoidDisks_CheckedChanged;
             _chkShowHydrogenIsoSpheres.CheckedChanged += ChkShowHydrogenIsoSpheres_CheckedChanged;
             _trackEllipsoidProbability.Scroll += TrackEllipsoidProbability_Scroll;
             _trackEllipsoidDiskThickness.Scroll += TrackEllipsoidDiskThickness_Scroll;
             _trackEllipsoidBaseRadius.Scroll += TrackEllipsoidBaseRadius_Scroll;
 
-            // ⭐ Przyciski
+            // ⭐ Buttons
             _btnDefault.Click += BtnDefault_Click;
             _btnReset.Click += BtnReset_Click;
             _btnApply.Click += BtnApply_Click;
@@ -186,12 +186,12 @@ namespace Tal.Forms
         }
 
         /// <summary>
-        /// ⭐ KLUCZOWE: slider edytuje PROCENT (1-99), not scale factor.
+        /// ⭐ KEY: the slider edits the PERCENT (1-99), not the scale factor.
         ///
-        /// After zmianie:
-        ///   1. Zapisujemy czysty procent do Flags.ATP_ProbabilityPercent
-        ///   2. Przeliczamy √χ²(3, p) → Flags.ATP_Probability
-        ///   3. Inkrementujemy VisualRevision — reset Progressive AA
+        /// After a change:
+        ///   1. Save the plain percent to Flags.ATP_ProbabilityPercent
+        ///   2. Compute √χ²(3, p) → Flags.ATP_Probability
+        ///   3. Increment VisualRevision — reset Progressive AA
         ///   4. Refresh the scene
         /// </summary>
         private void TrackEllipsoidProbability_Scroll(object sender, EventArgs e)
@@ -242,14 +242,14 @@ namespace Tal.Forms
             _trackStickFactor.Value = 127;
 
 
-            // Parametry elipsoid
+            // Ellipsoid parameters
             _chkEllipsoidDisks.Checked = true;
             _chkShowHydrogenIsoSpheres.Checked = true;
             _trackEllipsoidProbability.Value = 50;      // 50% standard
             _trackEllipsoidDiskThickness.Value = 15;    // 0.15
             _trackEllipsoidBaseRadius.Value = 105;      // 1.05
 
-            // ⭐ Set procent + przelicz scale factor
+            // ⭐ Set the percent + recompute the scale factor
             SetAtpProbability(_trackEllipsoidProbability.Value);
 
             UpdateLabels();
@@ -293,11 +293,11 @@ namespace Tal.Forms
             _trackStickRadius.Value = (int)(Flags.Instance.StickRadius * 100);
             _trackStickFactor.Value = (int)(Flags.Instance.StickRadiusFactor * 10000);
 
-            // ── Parametry elipsoid ──
+            // ── Ellipsoid parameters ──
             _chkEllipsoidDisks.Checked = Flags.Instance.EllipsoidDisksEnabled;
             _chkShowHydrogenIsoSpheres.Checked = Flags.Instance.ShowHydrogenIsoSpheres;
 
-            // ⭐ Sanity check + migracja starego formatu
+            // ⭐ Sanity check + migration of the old format
             if (Flags.Instance.ATP_ProbabilityPercent <= 0 ||
                 Flags.Instance.ATP_ProbabilityPercent > 99)
             {
@@ -310,7 +310,7 @@ namespace Tal.Forms
             }
             else
             {
-                // ⭐ ALWAYS przelicz scale factor z procentu —
+                // ⭐ ALWAYS recompute the scale factor from the percent —
                 //    guarantees consistency even if the JSON had an old value
                 Flags.Instance.ATP_Probability = ProbabilityToScaleFactor(
                     Flags.Instance.ATP_ProbabilityPercent);
@@ -338,8 +338,8 @@ namespace Tal.Forms
             _labelStickRadiusValue.Text = (_trackStickRadius.Value / 100f).ToString("F2");
             _labelStickFactorValue.Text = (_trackStickFactor.Value / 10000f).ToString("F4");
 
-            // ── Parametry elipsoid ──
-            // ⭐ Show procent + wyliczony scale factor
+            // ── Ellipsoid parameters ──
+            // ⭐ Show the percent + the computed scale factor
             int percent = _trackEllipsoidProbability.Value;
             float scale = ProbabilityToScaleFactor(percent);
             _labelEllipsoidProbabilityValue.Text = $"{percent}%  (×{scale:F3})";
@@ -360,9 +360,9 @@ namespace Tal.Forms
         /// Shared refresh method after any parameter change
         /// size / geometry / elipsoid.
         ///
-        /// VisualRevision is inkrementowany w setterze ATP_ProbabilityPercent
+        /// VisualRevision is incremented in the ATP_ProbabilityPercent setter
         /// (via SetAtpProbability), so Progressive AA will reset
-        /// automatycznie.
+        /// automatically.
         /// </summary>
         private void RefreshScene()
         {

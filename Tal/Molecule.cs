@@ -8,7 +8,7 @@
 
 using Microsoft.Xna.Framework;
 using Tal.Calculate;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 using static Tal.SymmetryElements;
 
 
@@ -16,16 +16,16 @@ namespace Tal
 {
 
 
- /// <summary>
- /// Represents a molecular structure with atoms, symmetry operations,
- /// and 3D rendering data. Handles atom loading, symmetry generation,
- /// bond detection, and property calculations.
- /// </summary>
+    /// <summary>
+    /// Represents a molecular structure with atoms, symmetry operations,
+    /// and 3D rendering data. Handles atom loading, symmetry generation,
+    /// bond detection, and property calculations.
+    /// </summary>
     public partial class Molecule
     {
         #region Events
 
- /// <summary>Event raised when the molecule shift changes.</summary>
+        /// <summary>Event raised when the molecule shift changes.</summary>
         public event Action<Vector3> MoleculeShiftChanged;
 
         #endregion
@@ -33,65 +33,65 @@ namespace Tal
         #region Basic Metadata
  
 
- // ⭐ NOWE — potrzebne do reportu CavitySingleRunReport
- /// <summary>Chemical formula sum (e.g. "C13 H18 O2").</summary>
+        // ⭐ NEW — needed for the CavitySingleRunReport report
+        /// <summary>Chemical formula sum (e.g. "C13 H18 O2").</summary>
         public string Formula = "";
 
- /// <summary>Formula weight (molecular mass, u).</summary>
+        /// <summary>Formula weight (molecular mass, u).</summary>
         public float FormulaWeight;
 
- /// <summary>Chemical name of the compound.</summary>
+        /// <summary>Chemical name of the compound.</summary>
         public string ChemicalName = "";
 
         #endregion
 
- /// <summary>
- /// Crystallographic planes determined for this structure
- /// (mean planes and hkl planes). Each structure has its own list.
- /// </summary>
+        /// <summary>
+        /// Crystallographic planes determined for this structure
+        /// (mean planes and hkl planes). Each structure has its own list.
+        /// </summary>
         public List<CrystalPlane> Planes = new List<CrystalPlane>();
 
  
 
- /// <summary>
- /// Have hydrogens been normalised to neutron lengths?
- /// Set by HydrogenNormalizer.Normalize() and by Presentation() with the global flag.
- /// Zerowane przez ResetToOriginal() i CleanupBeforeNewLoad().
- /// </summary>
+        /// <summary>
+        /// Have hydrogens been normalised to neutron lengths?
+        /// Set by HydrogenNormalizer.Normalize() and by Presentation() with the global flag.
+        /// Cleared by ResetToOriginal() and CleanupBeforeNewLoad().
+        /// </summary>
         public bool HydrogenNormalizationApplied;
 
- /// <summary>
- /// Has the user manually disabled auto-normalisation for this structure (clicked Reset)?
- /// Blocks auto-normalisation from Presentation() even when the global flag is ON.
- /// Zerowane przez Reset() w GUI (after Apply) i CleanupBeforeNewLoad().
- /// </summary>
+        /// <summary>
+        /// Has the user manually disabled auto-normalisation for this structure (clicked Reset)?
+        /// Blocks auto-normalisation from Presentation() even when the global flag is ON.
+        /// Cleared by Reset() in the GUI (after Apply) and CleanupBeforeNewLoad().
+        /// </summary>
         public bool HydrogenNormalizationDisabledByUser;
 
         #region Enums
 
- /// <summary>Charge calculation method.</summary>
+        /// <summary>Charge calculation method.</summary>
 
 
         #endregion
 
         #region Public Fields
 
- /// <summary>Asymmetric unit atoms (from CIF).</summary>
+        /// <summary>Asymmetric unit atoms (from CIF).</summary>
         public List<AtomSimple> AsymmetricPart = new List<AtomSimple>();
 
- /// <summary>All symmetry equivalent atoms.</summary>
+        /// <summary>All symmetry equivalent atoms.</summary>
         public List<AtomSimple> SymetryEquivalents = new List<AtomSimple>();
 
- /// <summary>Unit cell frame data for rendering.</summary>
+        /// <summary>Unit cell frame data for rendering.</summary>
         public List<object3d> UnitCellFrame = new List<object3d>();
 
- /// <summary>Symmetry operations as parsed transformations.</summary>
+        /// <summary>Symmetry operations as parsed transformations.</summary>
         public List<ReadSymm> SymmetryOperations = new List<ReadSymm>();
 
         /// <summary>Original CIF/RES strings parallel to SymmetryOperations.</summary>
         public List<string> SymmetryOperationStrings = new List<string>();
 
- /// <summary>3D atoms for rendering.</summary>
+        /// <summary>3D atoms for rendering.</summary>
         public Atom[] atom;
 
         /// <summary>Detected aromatic rings (filled by BondOrderAnalyzer).</summary>
@@ -106,48 +106,48 @@ namespace Tal
             public float Radius;
         }
 
- /// <summary>Label offsets for atom labels.</summary>
+        /// <summary>Label offsets for atom labels.</summary>
         public AtomLabelOffset[] LabelOffsets;
         /// <summary>Screen offsets for unit-cell axis labels a,b,c (NDC), independent of atom labels.</summary>
         public AtomLabelOffset[] AxisLabelOffsets;
 
- /// <summary>Error message string.</summary>
+        /// <summary>Error message string.</summary>
         public static string error_message = "";
 
         #region Short Contacts — public API
 
- /// <summary>
- /// Recalculates Short Contacts. Delegates to ShortContactsFinder.
- /// </summary>
+        /// <summary>
+        /// Recalculates Short Contacts. Delegates to ShortContactsFinder.
+        /// </summary>
         public void UpdateShortContacts()
             => ShortContactsFinder.Calculate(this);
 
 
- /// <summary>
- /// NEW: Atoms the user MANUALLY clicked in Expand Contacts mode
- /// (as expansion "seed"). Their descendants must also stay.
- /// Used by RemoveHangingContacts so as not to remove expanded branches.
- /// </summary>
+        /// <summary>
+        /// NEW: Atoms the user MANUALLY clicked in Expand Contacts mode
+        /// (as expansion "seed"). Their descendants must also stay.
+        /// Used by RemoveHangingContacts so as not to remove expanded branches.
+        /// </summary>
         public List<int> ExpandedSeedAtomIndices = new List<int>();
 
 
- /// <summary>
- /// Clears UseForShortContacts flag on expanded atoms.
- /// Delegates to ShortContactsFinder.
- /// </summary>
+        /// <summary>
+        /// Clears UseForShortContacts flag on expanded atoms.
+        /// Delegates to ShortContactsFinder.
+        /// </summary>
         public void RemoveExpandedAtoms()
             => ShortContactsFinder.RemoveExpandedAtoms(this);
 
- /// <summary>
- /// Clears all Contact* data on all atoms. Delegates to ShortContactsFinder.
- /// </summary>
+        /// <summary>
+        /// Clears all Contact* data on all atoms. Delegates to ShortContactsFinder.
+        /// </summary>
         public void ClearAllContacts()
             => ShortContactsFinder.ClearAllContacts(this);
 
- /// <summary>
- /// Finds symmetry-related atoms near a given position.
- /// Delegates to ShortContactsFinder.
- /// </summary>
+        /// <summary>
+        /// Finds symmetry-related atoms near a given position.
+        /// Delegates to ShortContactsFinder.
+        /// </summary>
         public List<AtomSimple> FindNearbyAtomsFromSymmetry(
             Vector3 pos, int atomIndex,
             bool filterIntraInter = true,
@@ -163,44 +163,44 @@ namespace Tal
 
         public string Name { get; set; } = "Unnamed Molecule";
 
- /// <summary>Number of atoms in the 3D structure.</summary>
+        /// <summary>Number of atoms in the 3D structure.</summary>
         public int NumberOfAtoms;
 
- /// <summary>Number of selected atoms.</summary>
+        /// <summary>Number of selected atoms.</summary>
         public int NumberSelected;
 
- /// <summary>Unit cell parameter a.</summary>
+        /// <summary>Unit cell parameter a.</summary>
         public float a, b, c, alpha, beta, gamma;
 
- /// <summary>Unit cell parameter uncertainties.</summary>
+        /// <summary>Unit cell parameter uncertainties.</summary>
         public float a_e, b_e, c_e;
         public float alpha_e, beta_e, gamma_e;
 
- /// <summary>Space group name.</summary>
+        /// <summary>Space group name.</summary>
         public string SpaceGroupName
         {
             get => _spaceGroupName;
             set => _spaceGroupName = value ?? "";
         }
 
- /// <summary>Space group IT number.</summary>
+        /// <summary>Space group IT number.</summary>
         public int SpaceGroupNumber
         {
             get => _spaceGroupNumber;
             set => _spaceGroupNumber = value;
         }
 
- /// <summary>Molecule shift vector after centering.</summary>
+        /// <summary>Molecule shift vector after centering.</summary>
         public Vector3 MoleculeShift;
 
- /// <summary>
- /// Number of atoms before H-bond cell expansion. Donors are only searched
- /// within this range so H-bonds are not duplicated when atoms from neighboring
- /// cells are added.
- /// </summary>
+        /// <summary>
+        /// Number of atoms before H-bond cell expansion. Donors are only searched
+        /// within this range so H-bonds are not duplicated when atoms from neighboring
+        /// cells are added.
+        /// </summary>
         public int OriginalAtomCountBeforeExpansion = 0;
 
- /// <summary>Unit cell volume.</summary>
+        /// <summary>Unit cell volume.</summary>
         public float Volume;
 
         #endregion
@@ -215,19 +215,19 @@ namespace Tal
 
         #region Property Ranges
 
- /// <summary>Minimum charge value in the molecule.</summary>
+        /// <summary>Minimum charge value in the molecule.</summary>
         public float ChargeMin { get; set; } = -0.5f;
 
- /// <summary>Maximum charge value in the molecule.</summary>
+        /// <summary>Maximum charge value in the molecule.</summary>
         public float ChargeMax { get; set; } = 0.5f;
 
- /// <summary>Minimum hydrophobicity value.</summary>
+        /// <summary>Minimum hydrophobicity value.</summary>
         public float HydrophobicityMin { get; set; } = -0.5f;
 
- /// <summary>Maximum hydrophobicity value.</summary>
+        /// <summary>Maximum hydrophobicity value.</summary>
         public float HydrophobicityMax { get; set; } = 0.5f;
 
- /// <summary>Total charge of the molecule.</summary>
+        /// <summary>Total charge of the molecule.</summary>
         public float TotalCharge
         {
             get => totalCharge;
@@ -237,24 +237,24 @@ namespace Tal
         #endregion
 
 
- /// <summary>
- /// Atom indices added by Expand Contacts / Short Contacts.
- /// ⭐ These atoms are NOT removed — we only clear their UseForShortContacts flag.
- /// </summary>
+        /// <summary>
+        /// Atom indices added by Expand Contacts / Short Contacts.
+        /// ⭐ These atoms are NOT removed — we only clear their UseForShortContacts flag.
+        /// </summary>
         public List<int> ExpandedAtomIndices = new List<int>();
 
- /// <summary>
- /// Atom indices added by HBondFinder (acceptors from neighboring cells
- /// that form an H-bond).
- /// ⭐ These atoms are NOT removed — we only clear their UseForHBonds flag.
- /// </summary>
+        /// <summary>
+        /// Atom indices added by HBondFinder (acceptors from neighboring cells
+        /// that form an H-bond).
+        /// ⭐ These atoms are NOT removed — we only clear their UseForHBonds flag.
+        /// </summary>
         public List<int> HBondNeighborAtomIndices = new List<int>();
 
         #region Nested Types
 
- /// <summary>
- /// Atom data for asymmetric unit and symmetry equivalents.
- /// </summary>
+        /// <summary>
+        /// Atom data for asymmetric unit and symmetry equivalents.
+        /// </summary>
         public struct AtomSimple
         {
             public string name;
@@ -283,14 +283,14 @@ namespace Tal
             public int CellShiftZ;
         }
 
- /// <summary>
- /// 3D atom data for rendering with bonds and properties.
- /// </summary>
+        /// <summary>
+        /// 3D atom data for rendering with bonds and properties.
+        /// </summary>
         public struct Atom
         {
- // ═══════════════════════════════════════════════════════════
- // ORIGINAL FIELDS (DO NOT REMOVE)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // ORIGINAL FIELDS (DO NOT REMOVE)
+            // ═══════════════════════════════════════════════════════════
 
             public string name;
             public int style;
@@ -315,7 +315,7 @@ namespace Tal
             /// <summary>True when Force has been computed for this atom.</summary>
             public bool HasForce;
 
- // ── Covalent bonds ──
+            // ── Covalent bonds ──
             public int NrBondedAtoms;
             public float[] Distance;
             public float[] BondOccupancy;
@@ -325,14 +325,14 @@ namespace Tal
             /// <summary>Bond order per bonded partner: 1=single, 2=double, 3=triple, 4=aromatic.</summary>
             public int[] BondOrder;
 
- // ── Hydrogen bonds (original) ──
+            // ── Hydrogen bonds (original) ──
             public int H_NrBondedAtoms;
             public float[] H_Distance;
             public int[] H_BondedAtom;
             public float[] H_AngleZ;
             public float[] H_AngleXY;
 
- // ── ADP / symmetry / matrices ──
+            // ── ADP / symmetry / matrices ──
             public Matrix Ue;
             public Matrix Un;
             public float occupancy;
@@ -345,39 +345,39 @@ namespace Tal
             public Matrix[] PrecomputedHBondMatrix;
             public bool isAnisotropic;
 
- // ── Custom color (overlay) ──
+            // ── Custom color (overlay) ──
             public Vector3 CustomColor;
 
             public bool show_label;
 
- // ═══════════════════════════════════════════════════════════
- // ⭐ Participation flags:
- //
- // Atoms added by finders are NOT removed from atom[] —
- // only disabled via a flag. This keeps indices in arrays
- // (ContactAtom, BondedAtom, H_BondedAtom) stable.
- //
- // - Structure atoms (from Presentation): both = true
- // - Acceptors from HBondFinder: UseForHBonds = true,
- // UseForShortContacts = false
- // - Neighbors from ShortContactsFinder:
- // UseForShortContacts = true,
- // UseForHBonds = false
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // ⭐ Participation flags:
+            //
+            // Atoms added by finders are NOT removed from atom[] —
+            // only disabled via a flag. This keeps indices in arrays
+            // (ContactAtom, BondedAtom, H_BondedAtom) stable.
+            //
+            // - Structure atoms (from Presentation): both = true
+            // - Acceptors from HBondFinder: UseForHBonds = true,
+            // UseForShortContacts = false
+            // - Neighbors from ShortContactsFinder:
+            // UseForShortContacts = true,
+            // UseForHBonds = false
+            // ═══════════════════════════════════════════════════════════
 
- /// <summary>
- /// Whether the atom participates in H-bond calculations.
- /// Atoms added by ShortContactsFinder have this = false.
- /// </summary>
+            /// <summary>
+            /// Whether the atom participates in H-bond calculations.
+            /// Atoms added by ShortContactsFinder have this = false.
+            /// </summary>
             public bool UseForHBonds;
 
- /// <summary>
- /// Whether the atom participates in Short Contacts calculations.
- /// Atoms added by HBondFinder have this = false.
- /// </summary>
+            /// <summary>
+            /// Whether the atom participates in Short Contacts calculations.
+            /// Atoms added by HBondFinder have this = false.
+            /// </summary>
             public bool UseForShortContacts;
 
- // ── Contact data (Expand Contacts) ──
+            // ── Contact data (Expand Contacts) ──
             public int ContactCount;
             public float[] ContactDistance;
             public int[] ContactAtom;
@@ -386,63 +386,63 @@ namespace Tal
             public Matrix[] PrecomputedContactMatrix;
             public bool[] ContactIsNew;
 
- // ═══════════════════════════════════════════════════════════
- // Unit cell translation
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // Unit cell translation
+            // ═══════════════════════════════════════════════════════════
 
- /// <summary>Cell translation X (0 = parent cell, ±1 = neighbors).</summary>
+            /// <summary>Cell translation X (0 = parent cell, ±1 = neighbors).</summary>
             public int CellShiftX;
 
- /// <summary>Cell translation Y.</summary>
+            /// <summary>Cell translation Y.</summary>
             public int CellShiftY;
 
- /// <summary>Cell translation Z.</summary>
+            /// <summary>Cell translation Z.</summary>
             public int CellShiftZ;
 
- // ═══════════════════════════════════════════════════════════
- // Extended H-bond fields
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // Extended H-bond fields
+            // ═══════════════════════════════════════════════════════════
 
- /// <summary>Hydrogen index for each H-bond.</summary>
+            /// <summary>Hydrogen index for each H-bond.</summary>
             public int[] H_HydrogenAtom;
 
- /// <summary>H⋯A distance in Å.</summary>
+            /// <summary>H⋯A distance in Å.</summary>
             public float[] H_HydrogenAcceptorDistance;
 
- /// <summary>D⋯A distance in Å.</summary>
+            /// <summary>D⋯A distance in Å.</summary>
             public float[] H_DonorAcceptorDistance;
 
- /// <summary>D-H⋯A angle in degrees.</summary>
+            /// <summary>D-H⋯A angle in degrees.</summary>
             public float[] H_DHA_Angle;
 
- /// <summary>Acceptor cell translation X.</summary>
+            /// <summary>Acceptor cell translation X.</summary>
             public int[] H_AccCellX;
 
- /// <summary>Acceptor cell translation Y.</summary>
+            /// <summary>Acceptor cell translation Y.</summary>
             public int[] H_AccCellY;
 
- /// <summary>Acceptor cell translation Z.</summary>
+            /// <summary>Acceptor cell translation Z.</summary>
             public int[] H_AccCellZ;
 
- /// <summary>Acceptor symmetry operation index.</summary>
+            /// <summary>Acceptor symmetry operation index.</summary>
             public int[] H_AccSymmOpIndex;
 
- /// <summary>Acceptor name (e.g. "O1").</summary>
+            /// <summary>Acceptor name (e.g. "O1").</summary>
             public string[] H_AccName;
 
- /// <summary>Acceptor Cartesian position (shifted).</summary>
+            /// <summary>Acceptor Cartesian position (shifted).</summary>
             public Vector3[] H_AccCartPos;
 
- /// <summary>Acceptor atomic number.</summary>
+            /// <summary>Acceptor atomic number.</summary>
             public int[] H_AccAtomicNumber;
 
- /// <summary>Acceptor molecule ID.</summary>
+            /// <summary>Acceptor molecule ID.</summary>
             public int[] H_AccMoleculeId;
         }
 
- /// <summary>
- /// Label offset data for atom labels.
- /// </summary>
+        /// <summary>
+        /// Label offset data for atom labels.
+        /// </summary>
         public struct AtomLabelOffset
         {
             public float OffsetX;

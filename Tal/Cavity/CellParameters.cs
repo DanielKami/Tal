@@ -34,17 +34,17 @@ public static class CellParameters
 
     #region Set and Clear
 
- /// <summary>
- /// Sets the cell parameters.
- /// </summary>
- /// <param name="origin">Origin of the cell.</param>
- /// <param name="vecA">Unit cell vector A.</param>
- /// <param name="vecB">Unit cell vector B.</param>
- /// <param name="vecC">Unit cell vector C.</param>
- /// <param name="stepX">Fractional step in X direction.</param>
- /// <param name="stepY">Fractional step in Y direction.</param>
- /// <param name="stepZ">Fractional step in Z direction.</param>
- /// <param name="voxelSize">Voxel size in Angstroms.</param>
+    /// <summary>
+    /// Sets the cell parameters.
+    /// </summary>
+    /// <param name="origin">Origin of the cell.</param>
+    /// <param name="vecA">Unit cell vector A.</param>
+    /// <param name="vecB">Unit cell vector B.</param>
+    /// <param name="vecC">Unit cell vector C.</param>
+    /// <param name="stepX">Fractional step in X direction.</param>
+    /// <param name="stepY">Fractional step in Y direction.</param>
+    /// <param name="stepZ">Fractional step in Z direction.</param>
+    /// <param name="voxelSize">Voxel size in Angstroms.</param>
     public static void Set(
         SysVector3 origin,
         SysVector3 vecA,
@@ -72,9 +72,9 @@ public static class CellParameters
         System.Diagnostics.Debug.WriteLine($"[CellParameters] VoxelSize: {voxelSize:F4} Å");
     }
 
- /// <summary>
- /// Clears all cell parameters.
- /// </summary>
+    /// <summary>
+    /// Clears all cell parameters.
+    /// </summary>
     public static void Clear()
     {
         Origin = SysVector3.Zero;
@@ -94,19 +94,19 @@ public static class CellParameters
 
     #region Step Helpers
 
- /// <summary>
- /// Returns the step size in Angstroms along vector A.
- /// </summary>
+    /// <summary>
+    /// Returns the step size in Angstroms along vector A.
+    /// </summary>
     public static float GetStepX_Angstroms() => StepX * VecA.Length();
 
- /// <summary>
- /// Returns the step size in Angstroms along vector B.
- /// </summary>
+    /// <summary>
+    /// Returns the step size in Angstroms along vector B.
+    /// </summary>
     public static float GetStepY_Angstroms() => StepY * VecB.Length();
 
- /// <summary>
- /// Returns the step size in Angstroms along vector C.
- /// </summary>
+    /// <summary>
+    /// Returns the step size in Angstroms along vector C.
+    /// </summary>
     public static float GetStepZ_Angstroms() => StepZ * VecC.Length();
 
     /// <summary>Number of voxels along A (N = 1 / fractional step).</summary>
@@ -133,11 +133,11 @@ public static class CellParameters
 
     #region Volume Calculation
 
- /// <summary>
- /// Returns the volume of a single voxel in Å³ for TRICLINIC systems.
- /// Calculates: V = |(stepA × stepB) · stepC|
- /// where stepA = StepX * VecA, stepB = StepY * VecB, stepC = StepZ * VecC
- /// </summary>
+    /// <summary>
+    /// Returns the volume of a single voxel in Å³ for TRICLINIC systems.
+    /// Calculates: V = |(stepA × stepB) · stepC|
+    /// where stepA = StepX * VecA, stepB = StepY * VecB, stepC = StepZ * VecC
+    /// </summary>
     public static float GetVoxelVolume()
     {
         if (!IsInitialized) return 0f;
@@ -145,12 +145,12 @@ public static class CellParameters
         if (_voxelVolumeCached)
             return _cachedVoxelVolume;
 
- // Calculate for triclinic system
+        // Calculate for triclinic system
         SysVector3 stepA = StepX * VecA;
         SysVector3 stepB = StepY * VecB;
         SysVector3 stepC = StepZ * VecC;
 
- // V = |(stepA × stepB) · stepC|
+        // V = |(stepA × stepB) · stepC|
         SysVector3 cross = SysVector3.Cross(stepA, stepB);
         float volume = Math.Abs(SysVector3.Dot(cross, stepC));
 
@@ -166,9 +166,9 @@ public static class CellParameters
 
     #region Cell Properties
 
- /// <summary>
- /// Checks if the cell is non-orthogonal (triclinic).
- /// </summary>
+    /// <summary>
+    /// Checks if the cell is non-orthogonal (triclinic).
+    /// </summary>
     public static bool IsNonOrthogonal()
     {
         if (!IsInitialized) return false;
@@ -185,9 +185,9 @@ public static class CellParameters
 
     #region Coordinate Conversion
 
- /// <summary>
- /// Converts fractional coordinates to Cartesian coordinates.
- /// </summary>
+    /// <summary>
+    /// Converts fractional coordinates to Cartesian coordinates.
+    /// </summary>
     public static SysVector3 FracToCartesian(float fx, float fy, float fz)
     {
         if (!IsInitialized) return SysVector3.Zero;

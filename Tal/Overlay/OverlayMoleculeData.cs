@@ -13,120 +13,120 @@ using Tal;
 
 namespace Tal.Overlay
 {
- /// <summary>
- /// Przechowuje dane o pojedynczej molekule dodanej do nakładania.
- /// </summary>
+    /// <summary>
+    /// Holds the data of a single molecule added to the overlay.
+    /// </summary>
     public class OverlayMoleculeData
     {
- /// <summary>
- /// Unikalne ID w obrębie nakładania.
- /// </summary>
+        /// <summary>
+        /// Unique ID within the overlay.
+        /// </summary>
         public int Id { get; set; }
 
- /// <summary>
- /// Nazwa molecule (np. "Molecule 1", "Structure 2").
- /// </summary>
+        /// <summary>
+        /// Molecule name (e.g. "Molecule 1", "Structure 2").
+        /// </summary>
         public string Name { get; set; }
 
- /// <summary>
- /// Nazwa source (np. nazwa okna, z którego pochodzi).
- /// </summary>
+        /// <summary>
+        /// Source name (e.g. the name of the window it comes from).
+        /// </summary>
         public string SourceName { get; set; }
 
- /// <summary>
- /// Numer molecule w źródłowej strukturze (IndividualMoleculeInCell).
- /// </summary>
+        /// <summary>
+        /// Molecule number in the source structure (IndividualMoleculeInCell).
+        /// </summary>
         public int SourceMoleculeNumber { get; set; }
 
- /// <summary>
- /// Numer operacji symmetry w źródłowej strukturze.
- /// </summary>
+        /// <summary>
+        /// Symmetry operation number in the source structure.
+        /// </summary>
         public int SourceSymmetryIndex { get; set; }
 
- // ============================================================
- // ⭐ DANE - ORYGINAŁY I KOPIE ROBOCZE
- // ============================================================
+        // ============================================================
+        // ⭐ DATA — ORIGINALS AND WORKING COPIES
+        // ============================================================
 
- /// <summary>
- /// Oryginalne dane (always niezmienione - source prawdy).
- /// </summary>
+        /// <summary>
+        /// Original data (never modified — the source of truth).
+        /// </summary>
         public List<Molecule.Atom> OriginalAtoms { get; set; } = new List<Molecule.Atom>();
 
- /// <summary>
- /// Bieżące dane robocze (after transformationch i dopasowaniu).
- /// </summary>
+        /// <summary>
+        /// Current working data (after transformations and fitting).
+        /// </summary>
         public List<Molecule.Atom> WorkingAtoms { get; set; } = new List<Molecule.Atom>();
 
- /// <summary>
- /// Oryginalne punkty referencyjne (niezmienione).
- /// </summary>
+        /// <summary>
+        /// Original reference points (unmodified).
+        /// </summary>
         public Vector3[] OriginalReferencePoints { get; set; }
 
- /// <summary>
- /// Bieżące punkty referencyjne (after transformationch i dopasowaniu).
- /// </summary>
+        /// <summary>
+        /// Current reference points (after transformations and fitting).
+        /// </summary>
         public Vector3[] WorkingReferencePoints { get; set; }
 
- /// <summary>
- /// Nazwy atoms referencyjnych.
- /// </summary>
+        /// <summary>
+        /// Names of the reference atoms.
+        /// </summary>
         public string[] ReferencePointNames { get; set; }
 
- /// <summary>
- /// Indeksy atoms referencyjnych w źródłowej molekule.
- /// </summary>
+        /// <summary>
+        /// Indices of the reference atoms in the source molecule.
+        /// </summary>
         public int[] ReferencePointIndices { get; set; }
 
         /// <summary>All ring atoms (5 or 6) used for the averaged pivot.</summary>
         public Vector3[] OriginalRingPoints { get; set; }
         public Vector3[] WorkingRingPoints { get; set; }
 
- /// <summary>
- /// Czy molecule ma setione punkty referencyjne.
- /// </summary>
+        /// <summary>
+        /// Whether the molecule has reference points set.
+        /// </summary>
         public bool HasReferencePoints => OriginalReferencePoints != null && OriginalReferencePoints.Length == 3;
 
- // ============================================================
- // ⭐ METADANE
- // ============================================================
+        // ============================================================
+        // ⭐ METADATA
+        // ============================================================
 
- /// <summary>
- /// Aktualna transformation zastosowana do tej molecule.
- /// </summary>
+        /// <summary>
+        /// Current transformation applied to this molecule.
+        /// </summary>
         public TransformationMode CurrentTransformation { get; set; } = TransformationMode.None;
 
- /// <summary>
- /// Macierz transformation (calculatesna na podstawie CurrentTransformation).
- /// </summary>
+        /// <summary>
+        /// Transformation matrix (computed from CurrentTransformation).
+        /// </summary>
         public Matrix TransformationMatrix { get; set; } = Matrix.Identity;
 
- /// <summary>
- /// Kolor molecule (do wyświetlania).
- /// </summary>
+        /// <summary>
+        /// Molecule colour (for display).
+        /// </summary>
         public Vector3 Color { get; set; } = new Vector3(0.8f, 0.8f, 0.8f);
 
- /// <summary>
- /// Czy molecule jest visible.
- /// </summary>
+        /// <summary>
+        /// Whether the molecule is visible.
+        /// </summary>
         public bool IsVisible { get; set; } = true;
 
- /// <summary>
- /// Czy molecule pochodzi z entire structure (czy only z molecule).
- /// </summary>
+        /// <summary>
+        /// Whether the molecule comes from the whole structure (or only from one molecule).
+        /// </summary>
         public bool IsStructure { get; set; } = false;
 
- /// <summary>
- /// Czy molecule pochodzi z zaznaczenia atoms (a nie z entire molecule).
- /// </summary>
+        /// <summary>
+        /// Whether the molecule comes from an atom selection (rather than a whole molecule).
+        /// </summary>
         public bool IsSelection { get; set; } = false;
 
- // ============================================================
- // ⭐ ORYGINALNE MACIERZE (for ellipsoids)
- // ============================================================
+        // ============================================================
+        // ⭐ ORIGINAL MATRICES (for ellipsoids)
+        // ============================================================
 
- /// <summary>
- /// Przechowuje oryginalne matrixe before transformacją.
- /// </summary>
+        /// <summary>
+        /// Stores the original matrices before the transformation.
+        /// </summary>
         public struct OriginalMatrixData
         {
             public Matrix Un;
@@ -134,18 +134,18 @@ namespace Tal.Overlay
             public Matrix Transformation;
         }
 
- /// <summary>
- /// Lista oryginalnych matrixy for each atom.
- /// </summary>
+        /// <summary>
+        /// List of the original matrices for each atom.
+        /// </summary>
         public List<OriginalMatrixData> OriginalMatrices { get; set; } = new List<OriginalMatrixData>();
 
- // ============================================================
- // ⭐ ZARZĄDZANIE DANYMI
- // ============================================================
+        // ============================================================
+        // ⭐ DATA MANAGEMENT
+        // ============================================================
 
- /// <summary>
- /// Zapisuje oryginalne matrixe (Un, Ue, Transformation).
- /// </summary>
+        /// <summary>
+        /// Saves the original matrices (Un, Ue, Transformation).
+        /// </summary>
         public void StoreOriginalMatrices()
         {
             OriginalMatrices.Clear();
@@ -160,9 +160,9 @@ namespace Tal.Overlay
             }
         }
 
- /// <summary>
- /// Przywraca oryginalne matrixe (Un, Ue, Transformation).
- /// </summary>
+        /// <summary>
+        /// Restores the original matrices (Un, Ue, Transformation).
+        /// </summary>
         public void RestoreOriginalMatrices()
         {
             if (OriginalMatrices.Count != OriginalAtoms.Count) return;
@@ -176,19 +176,19 @@ namespace Tal.Overlay
             }
         }
 
- /// <summary>
- /// Inicjalizuje dane robocze - copye oryginały do roboczych.
- /// </summary>
+        /// <summary>
+        /// Initialises the working data — copies the originals to the working copies.
+        /// </summary>
         public void InitializeWorkingData()
         {
- // ⭐ KOPIUJ ATOMY
+            // ⭐ COPY ATOMS
             WorkingAtoms.Clear();
             foreach (var atom in OriginalAtoms)
             {
                 WorkingAtoms.Add(atom);
             }
 
- // ⭐ KOPIUJ PUNKTY REFERENCYJNE
+            // ⭐ COPY THE REFERENCE POINTS
             if (OriginalReferencePoints != null && OriginalReferencePoints.Length == 3)
             {
                 WorkingReferencePoints = new Vector3[3];
@@ -204,35 +204,35 @@ namespace Tal.Overlay
                     WorkingRingPoints[i] = OriginalRingPoints[i];
             }
 
- // ⭐ KOPIUJ MACIERZE
+            // ⭐ COPY MATRICES
             StoreOriginalMatrices();
         }
 
- /// <summary>
- /// Przywraca dane robocze do stanu oryginalnego.
- /// </summary>
- // OverlayMoleculeData.cs - ResetToOriginal
+        /// <summary>
+        /// Restores the working data to the original state.
+        /// </summary>
+        // OverlayMoleculeData.cs - ResetToOriginal
 
- // OverlayMoleculeData.cs - ResetToOriginal
+        // OverlayMoleculeData.cs - ResetToOriginal
 
         public void ResetToOriginal()
         {
- // ⭐ ZAPISZ AKTUALNY KOLOR I STYL
+            // ⭐ SAVE THE CURRENT COLOUR AND STYLE
             Vector3 currentColor = Color;
             int currentStyle = WorkingAtoms.Count > 0 ? WorkingAtoms[0].style : 2;
 
- // ⭐ PRZYWROC ATOMY
+            // ⭐ RESTORE ATOMS
             WorkingAtoms.Clear();
             foreach (var atom in OriginalAtoms)
             {
                 var newAtom = atom;
- // ⭐ PRZYWRÓĆ KOLOR I STYL
+                // ⭐ RESTORE COLOUR AND STYLE
                 newAtom.CustomColor = currentColor;
                 newAtom.style = currentStyle;
                 WorkingAtoms.Add(newAtom);
             }
 
- // ⭐ PRZYWROC PUNKTY REFERENCYJNE
+            // ⭐ RESTORE THE REFERENCE POINTS
             if (OriginalReferencePoints != null && OriginalReferencePoints.Length == 3)
             {
                 WorkingReferencePoints = new Vector3[3];
@@ -248,16 +248,16 @@ namespace Tal.Overlay
                     WorkingRingPoints[i] = OriginalRingPoints[i];
             }
 
- // ⭐ PRZYWROC MACIERZE
+            // ⭐ RESTORE MATRICES
             RestoreOriginalMatrices();
 
- // ⭐ PRZYWRÓĆ KOLOR W MOLEKULE
+            // ⭐ RESTORE THE COLOUR IN THE MOLECULE
             Color = currentColor;
         }
 
- // ============================================================
- // ⭐ METODY WYŚWIETLANIA
- // ============================================================
+        // ============================================================
+        // ⭐ DISPLAY METHODS
+        // ============================================================
 
         public override string ToString()
         {
@@ -269,9 +269,9 @@ namespace Tal.Overlay
             return $"{visibility} {type} {Name}{atomInfo}{trans}{selectionInfo}";
         }
 
- /// <summary>
- /// Returns krótki opis do display w list.
- /// </summary>
+        /// <summary>
+        /// Returns a short description for display in the list.
+        /// </summary>
         public string GetDisplayString()
         {
             string trans = CurrentTransformation != TransformationMode.None ? $" [{CurrentTransformation}]" : "";

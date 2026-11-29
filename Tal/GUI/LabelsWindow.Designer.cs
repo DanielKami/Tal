@@ -16,7 +16,7 @@ namespace Tal.Forms
     {
         private System.ComponentModel.IContainer components = null;
 
-        // DEKLARACJE KONTROLEK
+        // CONTROL DECLARATIONS
         private Label _lblTitle;
         private CheckBox _chkLabels;
         private GroupBox _grpFont;

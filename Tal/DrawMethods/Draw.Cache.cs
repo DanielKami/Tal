@@ -16,21 +16,21 @@ namespace Tal.DrawMethods
     {
         #region PrepareAtomColors — per-frame color array
 
- /// <summary>
- /// Builds the per-atom color array for the current frame.
- ///
- /// Behavior depends on <see cref="Flags.ColorMode"/>:
- /// 0 — CPK (VdWParameters.color by AtomicNumber) ← fastest path
- /// 1 — symmetry equivalent color
- /// 2 — molecule color
- /// 3 — symmetry × molecule
- /// 4 — custom color (fallback to CPK if unset) ← fast path
- /// 5 — charge (ColorManager)
- /// 6 — hydrophobicity (ColorManager)
- /// other — CPK fallback
- ///
- /// Reuses <c>_atomColorsCache</c> — reallocated only when atom count changes.
- /// </summary>
+        /// <summary>
+        /// Builds the per-atom color array for the current frame.
+        ///
+        /// Behavior depends on <see cref="Flags.ColorMode"/>:
+        /// 0 — CPK (VdWParameters.color by AtomicNumber) ← fastest path
+        /// 1 — symmetry equivalent color
+        /// 2 — molecule color
+        /// 3 — symmetry × molecule
+        /// 4 — custom color (fallback to CPK if unset) ← fast path
+        /// 5 — charge (ColorManager)
+        /// 6 — hydrophobicity (ColorManager)
+        /// other — CPK fallback
+        ///
+        /// Reuses <c>_atomColorsCache</c> — reallocated only when atom count changes.
+        /// </summary>
         private Vector3[] PrepareAtomColors(int atomCount)
         {
             if (_atomColorsCache == null || _atomColorsCache.Length != atomCount)
@@ -38,7 +38,7 @@ namespace Tal.DrawMethods
 
             int mode = Flags.Instance.ColorMode;
 
- // ── Fast path: CPK ──
+            // ── Fast path: CPK ──
             if (mode == 0)
             {
                 for (int i = 0; i < atomCount; i++)
@@ -49,7 +49,7 @@ namespace Tal.DrawMethods
                 return _atomColorsCache;
             }
 
- // ── Fast path: custom color (with CPK fallback) ──
+            // ── Fast path: custom color (with CPK fallback) ──
             if (mode == 4)
             {
                 for (int i = 0; i < atomCount; i++)
@@ -63,7 +63,7 @@ namespace Tal.DrawMethods
                 return _atomColorsCache;
             }
 
- // ── Slow path: per-atom color (symmetry/molecule/property) ──
+            // ── Slow path: per-atom color (symmetry/molecule/property) ──
             for (int i = 0; i < atomCount; i++)
             {
                 _atomColorsCache[i] = GetAtomColor(i);
@@ -75,14 +75,14 @@ namespace Tal.DrawMethods
 
         #region PrepareAtomRenderCache — per-frame snapshot of atom fields
 
- /// <summary>
- /// Copies all atom fields used by the render loop into flat arrays.
- ///
- /// Purpose: avoid repeated <c>_molecule.atom[i].X</c> dereferences
- /// inside the hot per-atom loop (struct copy + cache locality).
- ///
- /// Cache is reallocated ONLY when atom count changes.
- /// </summary>
+        /// <summary>
+        /// Copies all atom fields used by the render loop into flat arrays.
+        ///
+        /// Purpose: avoid repeated <c>_molecule.atom[i].X</c> dereferences
+        /// inside the hot per-atom loop (struct copy + cache locality).
+        ///
+        /// Cache is reallocated ONLY when atom count changes.
+        /// </summary>
         private AtomRenderCache PrepareAtomRenderCache(int atomCount)
         {
             if (_atomRenderCacheCount != atomCount)
@@ -132,17 +132,17 @@ namespace Tal.DrawMethods
 
         #region BuildEllipsoidCache — per-atom ellipsoid matrices
 
- /// <summary>
- /// Builds per-atom ellipsoid matrices for the ATP style (style 3).
- ///
- /// For each atom:
- /// - If style != 3: identity, no ellipsoid matrices.
- /// - If style == 3: store UnOriginal + AtomMatrixBase = Transformation * Un.
- /// - If anisotropic + not hydrogen + disks enabled:
- /// allocate 3 disk matrices (X, Y, Z cross-sections).
- ///
- /// Disk matrices create the classic ORTEP-style ellipsoid slices.
- /// </summary>
+        /// <summary>
+        /// Builds per-atom ellipsoid matrices for the ATP style (style 3).
+        ///
+        /// For each atom:
+        /// - If style != 3: identity, no ellipsoid matrices.
+        /// - If style == 3: store UnOriginal + AtomMatrixBase = Transformation * Un.
+        /// - If anisotropic + not hydrogen + disks enabled:
+        /// allocate 3 disk matrices (X, Y, Z cross-sections).
+        ///
+        /// Disk matrices create the classic ORTEP-style ellipsoid slices.
+        /// </summary>
         private void BuildEllipsoidCache(
             int atomCount,
             int[] styleCache,
@@ -180,8 +180,8 @@ namespace Tal.DrawMethods
                 data.SizeElips = baseRadius;
                 data.SizeLow = diskThickness;
 
- // ⚠️ Disk matrices allocated only when actually drawn — avoids
- // allocation for every non-ellipsoid atom in the scene.
+                // ⚠️ Disk matrices allocated only when actually drawn — avoids
+                // allocation for every non-ellipsoid atom in the scene.
                 if (data.IsEllipsoid && isAnisotropicCache[i] && !data.IsHydrogen && disksEnabled)
                 {
                     if (data.EllipsoidMatrices == null)
@@ -203,12 +203,12 @@ namespace Tal.DrawMethods
 
         #region UpdateSceneCache — snapshot of Flags
 
- /// <summary>
- /// Snapshots all lighting / camera flags into <see cref="_effectCache"/>.
- ///
- /// Called once per frame BEFORE any atom is drawn.
- /// All per-atom draws then read from _effectCache (no Flags.Instance access).
- /// </summary>
+        /// <summary>
+        /// Snapshots all lighting / camera flags into <see cref="_effectCache"/>.
+        ///
+        /// Called once per frame BEFORE any atom is drawn.
+        /// All per-atom draws then read from _effectCache (no Flags.Instance access).
+        /// </summary>
         private void UpdateSceneCache(Matrix view, Matrix projection)
         {
             _effectCache.PreferPerPixelLighting = Flags.Instance.PerPixelLighting;
@@ -224,8 +224,8 @@ namespace Tal.DrawMethods
             _effectCache.Light2Direction = Flags.Instance.Light2Direction;
             _effectCache.Light2SpecularColor = Flags.Instance.Light2SpecularColor;
 
- // Light 2 diffuse combines diffuse intensity + ambient when enabled.
- // This is intentional — matches the original Draw.cs behavior.
+            // Light 2 diffuse combines diffuse intensity + ambient when enabled.
+            // This is intentional — matches the original Draw.cs behavior.
             float light2Diffuse = Flags.Instance.Light2DiffuseIntensity
                 + (Flags.Instance.Light2Enabled ? Flags.Instance.Light2AmbientIntensity : 0f);
             _effectCache.Light2DiffuseColor = new Vector3(light2Diffuse);
@@ -240,15 +240,15 @@ namespace Tal.DrawMethods
 
         #region ApplyGlobalEffectState — apply _effectCache to template effects
 
- /// <summary>
- /// Applies the global scene state to all template effects.
- ///
- /// Template effects are cached in _rodEffect, _bigBallEffect, _smallBallEffect
- /// — they were extracted from the first mesh of each model.
- ///
- /// After this call, per-atom draws only update World, DiffuseColor, Alpha, etc.
- /// View, Projection, lighting and per-pixel settings stay as set here.
- /// </summary>
+        /// <summary>
+        /// Applies the global scene state to all template effects.
+        ///
+        /// Template effects are cached in _rodEffect, _bigBallEffect, _smallBallEffect
+        /// — they were extracted from the first mesh of each model.
+        ///
+        /// After this call, per-atom draws only update World, DiffuseColor, Alpha, etc.
+        /// View, Projection, lighting and per-pixel settings stay as set here.
+        /// </summary>
         private void ApplyGlobalEffectState()
         {
             ApplyGlobalEffectStateTo(_rodEffect);
@@ -281,19 +281,19 @@ namespace Tal.DrawMethods
 
         #region UpdateAtomCache — set per-atom colors in _effectCache
 
- /// <summary>
- /// Updates <see cref="_effectCache"/> with per-atom state:
- /// diffuse, ambient, specular, alpha.
- ///
- /// Called before each atom's draw to set up its material.
- /// The actual BasicEffect application happens in <see cref="ApplyPerAtomEffect"/>
- /// or <see cref="ApplyPerAtomEffectTransparent"/>.
- ///
- /// Handles three cases:
- /// 1. Selected atom — yellow diffuse, normal lighting
- /// 2. Normal atom — diffuse from atomColor, normal lighting
- /// 3. Transparent — brighter ambient, no specular (avoids artifacts)
- /// </summary>
+        /// <summary>
+        /// Updates <see cref="_effectCache"/> with per-atom state:
+        /// diffuse, ambient, specular, alpha.
+        ///
+        /// Called before each atom's draw to set up its material.
+        /// The actual BasicEffect application happens in <see cref="ApplyPerAtomEffect"/>
+        /// or <see cref="ApplyPerAtomEffectTransparent"/>.
+        ///
+        /// Handles three cases:
+        /// 1. Selected atom — yellow diffuse, normal lighting
+        /// 2. Normal atom — diffuse from atomColor, normal lighting
+        /// 3. Transparent — brighter ambient, no specular (avoids artifacts)
+        /// </summary>
         private void UpdateAtomCache(
             bool isSelected,
             Vector3 diffuseColor,
@@ -319,8 +319,8 @@ namespace Tal.DrawMethods
 
             if (isTransparent)
             {
- // Transparent: double ambient to compensate for loss of specular,
- // zero specular to avoid bright artifacts through semi-transparent geometry.
+                // Transparent: double ambient to compensate for loss of specular,
+                // zero specular to avoid bright artifacts through semi-transparent geometry.
                 _effectCache.AmbientLightColor = Vector3.One * Flags.Instance.AmbientIntensity * 2.0f;
                 _effectCache.SpecularColor = Vector3.Zero;
                 _effectCache.LightSpecularColor = Vector3.Zero;
@@ -336,12 +336,12 @@ namespace Tal.DrawMethods
 
         #region ApplyPerAtomEffect — apply per-atom state to BasicEffect
 
- /// <summary>
- /// Applies the per-atom state to a BasicEffect. Hot path — called once
- /// per mesh per atom per frame.
- ///
- /// Reads only from the passed-in <paramref name="cache"/> — no Flags access.
- /// </summary>
+        /// <summary>
+        /// Applies the per-atom state to a BasicEffect. Hot path — called once
+        /// per mesh per atom per frame.
+        ///
+        /// Reads only from the passed-in <paramref name="cache"/> — no Flags access.
+        /// </summary>
         private static void ApplyPerAtomEffect(BasicEffect effect, Matrix world, in EffectCache cache)
         {
             effect.World = world;
@@ -353,10 +353,10 @@ namespace Tal.DrawMethods
             effect.DirectionalLight0.SpecularColor = cache.LightSpecularColor;
         }
 
- /// <summary>
- /// Same as <see cref="ApplyPerAtomEffect"/> but with specular zeroed out.
- /// Used for transparent atoms and bond rendering (avoids highlight artifacts).
- /// </summary>
+        /// <summary>
+        /// Same as <see cref="ApplyPerAtomEffect"/> but with specular zeroed out.
+        /// Used for transparent atoms and bond rendering (avoids highlight artifacts).
+        /// </summary>
         private static void ApplyPerAtomEffectTransparent(BasicEffect effect, Matrix world, in EffectCache cache)
         {
             effect.World = world;

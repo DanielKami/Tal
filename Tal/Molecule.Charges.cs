@@ -16,7 +16,7 @@ namespace Tal
     {
         #region Enum
 
- /// <summary>Charge calculation method.</summary>
+        /// <summary>Charge calculation method.</summary>
         public enum ChargeMethod
         {
             Gasteiger,
@@ -27,76 +27,41 @@ namespace Tal
 
         #region Public API
 
- /// <summary>Charge model selected in Flags (0 = SQE, 1 = Gasteiger).</summary>
+        /// <summary>Charge model selected in Flags (0 = SQE, 1 = Gasteiger).</summary>
         public static ChargeMethod SelectedChargeMethod =>
             Flags.Instance.ChargeModel == 1 ? ChargeMethod.Gasteiger : ChargeMethod.SQE;
 
- /// <summary>
- /// Recalculates charges with the model selected in Flags and copies them to the 3D atoms.
- /// </summary>
+        /// <summary>
+        /// Recalculates charges with the model selected in Flags and copies them to the 3D atoms.
+        /// </summary>
         public void RecalculateCharges()
         {
             CalculateAndAssignCharges(SelectedChargeMethod);
             CopyChargesTo3DAtoms();
         }
 
- /// <summary>
- /// Calculates and assigns charges using the specified method.
- /// </summary>
+        /// <summary>
+        /// Calculates and assigns charges using the specified method.
+        /// </summary>
         public void CalculateAndAssignCharges(ChargeMethod method = ChargeMethod.SQE)
         {
+            string tag = method == ChargeMethod.SQE ? "SQE" : "PEOE";
             try
             {
                 Debug.WriteLine($"[Charges] Calculating charges using {method} method...");
 
                 if (method == ChargeMethod.SQE)
-                {
-                    var calculator = new SqeChargeCalculator(this);
-                    calculator.CalculateSqeChargesForSymmetryEquivalents();
-                    UpdateChargeStatistics();
+                    new SqeChargeCalculator(this).CalculateSqeChargesForSymmetryEquivalents();
+                else
+                    new PEOEChargeCalculator(this).CalculateCharges();
 
-                    if (ChargeMin < ChargeMax)
-                    {
-                        ColorManager.SetDynamicRange(
-                            ColorManager.PropertyType.Charge,
-                            ChargeMin,
-                            ChargeMax
-                        );
-                        Cavity.ColorManager.SetDynamicRange(
-                            Cavity.ColorManager.PropertyType.Charge,
-                            ChargeMin,
-                            ChargeMax
-                        );
-                    }
+                // min / max / total + ColorManager charge range (the range used to be set
+                // two more times here with identical arguments — both names are the same class)
+                UpdateChargeStatistics();
 
-                    Debug.WriteLine($"[SQE] Charges calculated and mapped successfully.");
-                    Debug.WriteLine($"[SQE] Total charge: {TotalCharge:F6}");
-                    Debug.WriteLine($"[SQE] Charge range: {ChargeMin:F4} to {ChargeMax:F4}");
-                }
-                else if (method == ChargeMethod.Gasteiger)
-                {
-                    var calculator = new PEOEChargeCalculator(this);
-                    calculator.CalculateCharges();
-                    UpdateChargeStatistics();
-
-                    if (ChargeMin < ChargeMax)
-                    {
-                        ColorManager.SetDynamicRange(
-                            ColorManager.PropertyType.Charge,
-                            ChargeMin,
-                            ChargeMax
-                        );
-                        Cavity.ColorManager.SetDynamicRange(
-                            Cavity.ColorManager.PropertyType.Charge,
-                            ChargeMin,
-                            ChargeMax
-                        );
-                    }
-
-                    Debug.WriteLine($"[PEOE] Charges calculated and mapped successfully.");
-                    Debug.WriteLine($"[PEOE] Total charge: {TotalCharge:F6}");
-                    Debug.WriteLine($"[PEOE] Charge range: {ChargeMin:F4} to {ChargeMax:F4}");
-                }
+                Debug.WriteLine($"[{tag}] Charges calculated and mapped successfully.");
+                Debug.WriteLine($"[{tag}] Total charge: {TotalCharge:F6}");
+                Debug.WriteLine($"[{tag}] Charge range: {ChargeMin:F4} to {ChargeMax:F4}");
             }
             catch (Exception ex)
             {
@@ -105,85 +70,16 @@ namespace Tal
             }
         }
 
- /// <summary>
- /// Calculates and assigns SQE charges. Falls back to Gasteiger on error.
- /// </summary>
-        public void CalculateAndAssignSqeCharges()
-        {
-            try
-            {
-                var calculator = new SqeChargeCalculator(this);
-                calculator.CalculateSqeChargesForSymmetryEquivalents();
-                UpdateChargeStatistics();
-
-                if (ChargeMin < ChargeMax)
-                {
-                    Cavity.ColorManager.SetDynamicRange(
-                        Cavity.ColorManager.PropertyType.Charge,
-                        ChargeMin,
-                        ChargeMax
-                    );
-                }
-
-                Debug.WriteLine($"[SQE] Charges calculated and mapped successfully.");
-                Debug.WriteLine($"[SQE] Total charge: {TotalCharge:F6}");
-                Debug.WriteLine($"[SQE] Charge range: {ChargeMin:F4} to {ChargeMax:F4}");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[SQE] Error: {ex.Message}");
-                try
-                {
-                    CalculateAndAssignGasteigerCharges();
-                }
-                catch (Exception fallbackEx)
-                {
-                    Debug.WriteLine($"[SQE] Fallback to Gasteiger failed: {fallbackEx.Message}");
-                    SetDefaultCharges();
-                }
-            }
-        }
-
- /// <summary>
- /// Calculates and assigns Gasteiger (PEOE) charges.
- /// </summary>
-        public void CalculateAndAssignGasteigerCharges()
-        {
-            try
-            {
-                var calculator = new PEOEChargeCalculator(this);
-                calculator.CalculateCharges();
-                UpdateChargeStatistics();
-
-                if (ChargeMin < ChargeMax)
-                {
-                    Cavity.ColorManager.SetDynamicRange(
-                        Cavity.ColorManager.PropertyType.Charge,
-                        ChargeMin,
-                        ChargeMax
-                    );
-                }
-
-                CopyChargesTo3DAtoms();
-
-                Debug.WriteLine($"[PEOE] Charges assigned to {SymetryEquivalents.Count + AsymmetricPart.Count} atoms");
-                Debug.WriteLine($"[PEOE] Total charge: {TotalCharge:F6}");
-                Debug.WriteLine($"[PEOE] Charge range: {ChargeMin:F4} to {ChargeMax:F4}");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[PEOE] Error: {ex.Message}");
-                SetDefaultCharges();
-            }
-        }
+        // CalculateAndAssignSqeCharges / CalculateAndAssignGasteigerCharges were removed:
+        // no callers (the SQE → Gasteiger fallback chain was reachable only from itself).
 
         #endregion
 
         #region Statistics Update
 
- /// <summary>
- /// Updates charge statistics (min/max/total) from symmetry equivalents.
- /// </summary>
+        /// <summary>
+        /// Updates charge statistics (min/max/total) from symmetry equivalents.
+        /// </summary>
         private void UpdateChargeStatistics()
         {
             if (SymetryEquivalents == null || SymetryEquivalents.Count == 0)
@@ -221,9 +117,9 @@ namespace Tal
 
         #region Default Fallback
 
- /// <summary>
- /// Sets default (zero) charges for all atoms.
- /// </summary>
+        /// <summary>
+        /// Sets default (zero) charges for all atoms.
+        /// </summary>
         private void SetDefaultCharges()
         {
             for (int i = 0; i < SymetryEquivalents.Count; i++)
@@ -260,13 +156,13 @@ namespace Tal
 
         #region Propagation to 3D atoms
 
- /// <summary>
- /// Copies the charges of the symmetry equivalents / asymmetric unit to the 3D atoms.
- /// A 3D atom is identified by (symmetry operation, asymmetric atom) = (SymmetryEquivalentNumberInCell,
- /// AsymmetricIndexPlusOne), which every 3D atom inherits from the list it was generated from, also for
- /// atoms added by the packing / neighbour expansion. The fractional coordinates of the lists cannot be compared
- /// with the (centred, Cartesian) 3D coordinates, so atoms without such an index fall back to a coordinate match.
- /// </summary>
+        /// <summary>
+        /// Copies the charges of the symmetry equivalents / asymmetric unit to the 3D atoms.
+        /// A 3D atom is identified by (symmetry operation, asymmetric atom) = (SymmetryEquivalentNumberInCell,
+        /// AsymmetricIndexPlusOne), which every 3D atom inherits from the list it was generated from, also for
+        /// atoms added by the packing / neighbour expansion. The fractional coordinates of the lists cannot be compared
+        /// with the (centred, Cartesian) 3D coordinates, so atoms without such an index fall back to a coordinate match.
+        /// </summary>
         private void CopyChargesTo3DAtoms()
         {
             if (atom == null || NumberOfAtoms == 0 || SymetryEquivalents == null || SymetryEquivalents.Count == 0)

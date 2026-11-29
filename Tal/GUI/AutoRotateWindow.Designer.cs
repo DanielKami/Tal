@@ -14,7 +14,7 @@ namespace Tal.Forms
 {
     public partial class AutoRotateWindow : DockContent
     {
-        // DEKLARACJE KONTROLEK
+        // CONTROL DECLARATIONS
         private Label _lblTitle;
         private GroupBox _grpMode;
         private RadioButton _radioRotate;

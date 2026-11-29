@@ -67,8 +67,8 @@ namespace Tal.Hirshfeld.Sto
         public Dictionary<string, (int alpha, int beta)> Occupations =
             new Dictionary<string, (int, int)>();
 
- // ⭐ LUT cache (built lazily on first use)
- // May be null — caller checks.
+        // ⭐ LUT cache (built lazily on first use)
+        // May be null — caller checks.
         public StoDensityLut Lut;
 
         public bool HasS => S != null && S.Terms != null && S.Terms.Count > 0;

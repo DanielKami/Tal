@@ -15,18 +15,18 @@ using SysVector3 = System.Numerics.Vector3;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// Custom Marching Cubes version for the Hirshfeld surface.
- /// Bazowana na MarchingCubesMeshGenerator.GenerateTriangles.
- ///
- /// Principle: pass the W array (flat) and isoLevel to the generator.
- /// Generator compares values > isoLevel (= "inside").
- /// </summary>
+    /// <summary>
+    /// Custom Marching Cubes version for the Hirshfeld surface.
+    /// Based on MarchingCubesMeshGenerator.GenerateTriangles.
+    ///
+    /// Principle: pass the W array (flat) and isoLevel to the generator.
+    /// Generator compares values > isoLevel (= "inside").
+    /// </summary>
     public static class HirshfeldMarchingCubes
     {
- /// <summary>
- /// Ekstrahuje surface z mesh W (flat).
- /// </summary>
+        /// <summary>
+        /// Extracts the surface from the W grid (flat).
+        /// </summary>
         public static HirshfeldSurface Extract(
             HirshfeldGrid grid,
             float isoLevel = 0.5f,
@@ -57,7 +57,7 @@ namespace Tal.Hirshfeld
                 ProgressCallback = progress
             };
 
- // ⭐ Przekazujemy W (flat) + isoLevel — generator sam odejmie inline
+            // ⭐ Pass W (flat) + isoLevel — the generator subtracts inline itself
             var mcMesh = HirshfeldMarchingCubesGenerator.Extract(
                 grid.W,
                 nx, ny, nz,
@@ -73,7 +73,7 @@ namespace Tal.Hirshfeld
 
             progress?.Invoke("Converting mesh...", 0.94f);
 
- // ═══ Konversion SysVector3 → XNA Vector3 ═══
+            // ═══ Konversion SysVector3 → XNA Vector3 ═══
             var surface = new HirshfeldSurface();
             int vc = mcMesh.VertexCount;
 
@@ -113,9 +113,9 @@ namespace Tal.Hirshfeld
             return surface;
         }
 
- /// <summary>
- /// Proste Laplacian smoothing — without changes topologsi.
- /// </summary>
+        /// <summary>
+        /// Simple Laplacian smoothing — without topology changes.
+        /// </summary>
         private static void SmoothMesh(HirshfeldSurface surface, int iterations, float factor)
         {
             if (surface.VertexCount < 3 || surface.Indices.Count < 3) return;

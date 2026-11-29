@@ -50,7 +50,7 @@ namespace Tal
         #region Public API
 
         /// <summary>
-        /// Registers skojarzenia files if still not zarejestrowane.
+        /// Registers the file associations if they are not registered yet.
         /// Safe to call repeatedly — checks for an existing entry.
         /// </summary>
         public static void EnsureFileAssociations()
@@ -101,7 +101,7 @@ namespace Tal
         {
             try
             {
-                string progId = ProgIdPrefix + ext;    // np. "TAL.cif"
+                string progId = ProgIdPrefix + ext;    // e.g. "TAL.cif"
                 bool changed = false;
 
                 // ═══════════════════════════════════════════════════════
@@ -175,7 +175,7 @@ namespace Tal
                     {
                         if (shellKey != null)
                         {
-                            // ⭐ %1 = pierwszy file (typowy dwuklik)
+                            // ⭐ %1 = first file (typical double-click)
                             //    Use %* when the user selects multiple files and chooses "Open With"
                             string cmd = $"\"{exePath}\" \"%1\"";
                             var currentCmd = shellKey.GetValue("") as string;

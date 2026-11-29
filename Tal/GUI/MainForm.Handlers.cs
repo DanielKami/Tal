@@ -8,7 +8,7 @@
 
 using Microsoft.Xna.Framework;
 using Tal.Calculate;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 using Tal.DrawMethods;
 using Tal.GUI;
 using WeifenLuo.WinFormsUI.Docking;
@@ -115,7 +115,7 @@ namespace Tal
                     return;
                 }
 
-                // ⭐ New atoms — oznacz jako "real" (not expand-contacts)
+                // ⭐ New atoms — mark as "real" (not expand-contacts)
                 for (int i = oldCount; i < molecule.NumberOfAtoms; i++)
                 {
                     molecule.atom[i].UseForHBonds = true;
@@ -189,7 +189,6 @@ namespace Tal
                 return;
             }
             Flags.Instance.VisualRevision++;
-            Flags.Instance.MarkDirty();
 
             int measurementType = Flags.Instance.MeasurementType;
 
@@ -289,7 +288,7 @@ namespace Tal
                                                 camera, molecule);
             }
 
-            // 3. React na to co znaleziono
+            // 3. React to what was found
             if (atomIndex >= 0)
             {
                 HandleDistanceAtomClick(atomIndex, molecule, doc, measure);
@@ -307,7 +306,7 @@ namespace Tal
         private void HandleDistanceAtomClick(int atomIndex, Molecule molecule,
                                               MonoGameDocument doc, Measure measure)
         {
-            // Stan: nic not wybrano -> save atom jako pierwszy punkt
+            // State: nothing selected yet -> store the atom as the first point
             if (measure.PendingAtom1 < 0 && measure.PendingPlane1 == null)
             {
                 measure.PendingAtom1 = atomIndex;

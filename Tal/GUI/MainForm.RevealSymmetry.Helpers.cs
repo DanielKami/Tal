@@ -141,7 +141,7 @@ namespace Tal
         int rangeX = 5,
         int rangeY = 5,
         int rangeZ = 10,
-        int pixelTolerance = 60)   // promień w pikselach
+        int pixelTolerance = 60)   // radius in pixels
         {
             if (molecule == null || camera == null || molecule.AsymmetricPart.Count == 0)
                 return (Vector3.Zero, -1, float.MaxValue);
@@ -173,7 +173,7 @@ namespace Tal
             }
             asymPartCenterFrac /= molecule.AsymmetricPart.Count;
 
-            // Macierz full transform (world → screen)
+            // Full transform matrix (world → screen)
             Matrix fullTransform = camera.Scale * camera.Rotate * camera.View
                                   * camera.Translate * camera.Projection;
 
@@ -224,7 +224,7 @@ namespace Tal
 
                             Vector3 candidateRaw = Vector3.Transform(candidateFrac, U);
 
-                            // ⭐ Konwersja raw → shifted (bo scene 3D rysuje shifted)
+                            // ⭐ Conversion raw → shifted (because the 3D scene draws shifted)
                             Vector3 candidateShifted = candidateRaw - molecule.MoleculeShift;
 
                             // ⭐ Projection of molecule centre onto the screen
@@ -333,7 +333,7 @@ namespace Tal
             Matrix U = Matrix.Transpose(molecule.FractionaltoCarttesianMatrix(0, 0, 0));
 
             // ⭐ MoleculeShift — bring everything into NON-shifted Cartesian,
-            //    bo:
+            //    because:
             //      - newAtoms are NON-shifted (fractional → Cartesian without subtracting shift)
             //      - existing molecule.atom[] atoms are SHIFTED (Coordinate = rawCart - MoleculeShift)
             //    Without this we compare different coordinate systems and collisions are false.

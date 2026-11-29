@@ -12,7 +12,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 using Color = System.Drawing.Color;
 
 namespace Tal.Forms
@@ -30,7 +30,7 @@ namespace Tal.Forms
         private bool _inPlaneSelectionMode = false;
         private System.Windows.Forms.Timer _selectionTimer;
 
- // ⭐ Zapobiega ponownemu wejściu do handlerów RadioButton
+        // ⭐ Prevents re-entry into the RadioButton handlers
         private bool _updatingRadioButtons = false;
 
         #endregion
@@ -134,7 +134,7 @@ namespace Tal.Forms
 
         private void LoadPlaneToUI()
         {
- // ⭐ Blokuj reakcje RadioButton-ów podczas ładowania
+            // ⭐ Block RadioButton reactions while loading
             _updatingRadioButtons = true;
 
             tabControl.SelectedIndex = _workingPlane.Type == CrystalPlaneType.HKL ? 1 : 0;
@@ -252,10 +252,10 @@ namespace Tal.Forms
             _inPlaneSelectionMode = false;
         }
 
- /// <summary>
- /// Timer tick – updates the selected atom counter in real time.
- /// Does NOT modify AtomIndices unless the count actually changed.
- /// </summary>
+        /// <summary>
+        /// Timer tick – updates the selected atom counter in real time.
+        /// Does NOT modify AtomIndices unless the count actually changed.
+        /// </summary>
         private void SelectionTimer_Tick(object sender, EventArgs e)
         {
             if (!_inPlaneSelectionMode) return;
@@ -276,11 +276,11 @@ namespace Tal.Forms
 
         #region Public Entry Point (called by MainForm)
 
- /// <summary>
- /// Called by MainForm when an atom is clicked in the 3D view while
- /// this dialog is open in Mean Plane mode. Routes the click through
- /// the current SelectionMode (atom / molecule / ring).
- /// </summary>
+        /// <summary>
+        /// Called by MainForm when an atom is clicked in the 3D view while
+        /// this dialog is open in Mean Plane mode. Routes the click through
+        /// the current SelectionMode (atom / molecule / ring).
+        /// </summary>
         public void HandleAtomPick(int atomIndex)
         {
             if (_molecule == null || _molecule.atom == null) return;
@@ -302,13 +302,13 @@ namespace Tal.Forms
                     break;
             }
 
- // Sync AtomIndices with the molecule's selection state
+            // Sync AtomIndices with the molecule's selection state
             _workingPlane.AtomIndices = MeanPlaneCalculator
                 .CollectSelectedAtomIndices(_molecule);
 
             UpdateSelectionInfo();
  
- // Refresh 3D view
+            // Refresh 3D view
             var doc = MainForm.Instance?.GetActiveDocument();
             doc?.RefreshView();
         }
@@ -317,9 +317,9 @@ namespace Tal.Forms
 
         #region Selection Helpers
 
- /// <summary>
- /// Toggle a single atom's selection (PickedAtom mode).
- /// </summary>
+        /// <summary>
+        /// Toggle a single atom's selection (PickedAtom mode).
+        /// </summary>
         private void ToggleSingleAtom(int atomIndex)
         {
             bool newState = !_molecule.atom[atomIndex].selected;
@@ -338,9 +338,9 @@ namespace Tal.Forms
             _molecule.atom[atomIndex].selected = newState;
         }
 
- /// <summary>
- /// Select all atoms of the same molecule as the clicked atom (PickedMolecule mode).
- /// </summary>
+        /// <summary>
+        /// Select all atoms of the same molecule as the clicked atom (PickedMolecule mode).
+        /// </summary>
         private void SelectWholeMolecule(int atomIndex)
         {
             int molNum = _molecule.atom[atomIndex].IndividualMoleculeInCell;
@@ -355,9 +355,9 @@ namespace Tal.Forms
             _molecule.NumberSelected = order;
         }
 
- /// <summary>
- /// Select the smallest ring containing the clicked atom (Ring mode).
- /// </summary>
+        /// <summary>
+        /// Select the smallest ring containing the clicked atom (Ring mode).
+        /// </summary>
         private void SelectRing(int atomIndex)
         {
             var ring = RingFinder.FindSmallestRing(
@@ -372,7 +372,7 @@ namespace Tal.Forms
 
             if (ring == null || ring.Count < 3)
             {
- // Fallback – select single atom
+                // Fallback – select single atom
                 _molecule.atom[atomIndex].selected = true;
                 _molecule.atom[atomIndex].SelectionOrder = 1;
                 _molecule.NumberSelected = 1;
@@ -410,7 +410,7 @@ namespace Tal.Forms
 
             _workingPlane.SelectionMode = AtomSelectionMode.PickedAtom;
 
- // Clear selekcję przy changesie trybu
+            // Clear the selection when the mode changes
             ClearSelectionInMolecule();
             _workingPlane.AtomIndices.Clear();
             UpdateSelectionInfo();
@@ -456,7 +456,7 @@ namespace Tal.Forms
 
         private void BtnSelectAll_Click(object sender, EventArgs e)
         {
- // Zaznacz all atoms w molekule
+            // Select all atoms in the molecule
             for (int i = 0; i < _molecule.NumberOfAtoms; i++)
             {
                 _molecule.atom[i].selected = true;

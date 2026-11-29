@@ -12,17 +12,17 @@ using GdiColor = System.Drawing.Color;
 
 namespace Tal.Hirshfeld
 {
- /// <summary>
- /// Converte HirshfeldAtomDistanceDiagnostics → list sformatowanych linii.
- /// Each line has its own colour — DebugWindow only displays.
- /// </summary>
+    /// <summary>
+    /// Converts HirshfeldAtomDistanceDiagnostics → list of formatted lines.
+    /// Each line has its own colour — DebugWindow only displays.
+    /// </summary>
     public static class HirshfeldDiagnosticsFormatter
     {
         public const int MAX_BAR_LENGTH = 60;
 
- /// <summary>
- /// Main method — returns lines for display.
- /// </summary>
+        /// <summary>
+        /// Main method — returns lines for display.
+        /// </summary>
         public static List<(string text, GdiColor color)> FormatAsLines(
             HirshfeldAtomDistanceDiagnostics diag)
         {
@@ -34,14 +34,14 @@ namespace Tal.Hirshfeld
                 return lines;
             }
 
- // ═══ Header ═══
+            // ═══ Header ═══
             lines.Add(("", GdiColor.White));
             lines.Add(("════════════════════════════════════════════", GdiColor.Cyan));
             lines.Add(("🔬 HIRSHFELD ATOM DISTANCE DISTRIBUTION", GdiColor.Cyan));
             lines.Add(("════════════════════════════════════════════", GdiColor.Cyan));
             lines.Add(("", GdiColor.White));
 
- // ═══ Grid Info ═══
+            // ═══ Grid Info ═══
             lines.Add(("📦 Grid Info:", GdiColor.Yellow));
             lines.Add(($"  TargetCenter = ({diag.TargetCenter.X:F2}, " +
                        $"{diag.TargetCenter.Y:F2}, {diag.TargetCenter.Z:F2}) Å",
@@ -57,7 +57,7 @@ namespace Tal.Hirshfeld
                        GdiColor.White));
             lines.Add(("", GdiColor.White));
 
- // ═══ Target ═══
+            // ═══ Target ═══
             lines.Add(("🎯 Target Atoms:", GdiColor.Yellow));
             if (diag.TargetCount > 0)
             {
@@ -72,7 +72,7 @@ namespace Tal.Hirshfeld
             }
             lines.Add(("", GdiColor.White));
 
- // ═══ Outer ═══
+            // ═══ Outer ═══
             lines.Add(("🌐 Outer Atoms:", GdiColor.Yellow));
             if (diag.OuterCount > 0)
             {
@@ -87,7 +87,7 @@ namespace Tal.Hirshfeld
             }
             lines.Add(("", GdiColor.White));
 
- // ═══ Histogram ═══
+            // ═══ Histogram ═══
             if (diag.Histogram != null && diag.Histogram.Length > 0)
             {
                 lines.Add(($"📊 Histogram (bin = {diag.HistogramBinSize:F1} Å):",
@@ -114,7 +114,7 @@ namespace Tal.Hirshfeld
                 lines.Add(("", GdiColor.White));
             }
 
- // ═══ Cutoff Analysis ═══
+            // ═══ Cutoff Analysis ═══
             if (diag.CutoffAnalysis != null && diag.CutoffAnalysis.Count > 0)
             {
                 lines.Add(("✂️ Cutoff Analysis (atomy z d > cutoff = odrzucone):",
@@ -139,7 +139,7 @@ namespace Tal.Hirshfeld
                 lines.Add(("", GdiColor.White));
             }
 
- // ═══ Hint ═══
+            // ═══ Hint ═══
             lines.Add(("💡 Interpretation:", GdiColor.LightBlue));
             lines.Add(("  • Atoms outside R_grid + 5σ_max are candidates for rejection.",
                        GdiColor.LightGray));
@@ -153,9 +153,9 @@ namespace Tal.Hirshfeld
             return lines;
         }
 
- /// <summary>
- /// Histogram bar colour — green (near), yellow, orange (far).
- /// </summary>
+        /// <summary>
+        /// Histogram bar colour — green (near), yellow, orange (far).
+        /// </summary>
         private static GdiColor PickHistogramColor(float lo, float rTarget)
         {
             if (lo < rTarget + 4) return GdiColor.LightGreen;

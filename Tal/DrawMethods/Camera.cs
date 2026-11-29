@@ -14,15 +14,15 @@ using Tal;
 
 namespace Tal.DrawMethods
 {
- /// <summary>
- /// Provides 3D camera functionality for the TAL application.
- /// Handles perspective projection, rotation, translation, and zoom operations
- /// for viewing molecular structures and cavities.
- ///
- /// ⭐ v2: Optymalizacja #4 — UpdateQuadRotation uses inline
- /// Matrix.CreateRotationX/Y/Z zamiast Matrix.CreateFromAxisAngle
- /// (CameraRotateAroundX/Y/Z are always UnitX/Y/Z).
- /// </summary>
+    /// <summary>
+    /// Provides 3D camera functionality for the TAL application.
+    /// Handles perspective projection, rotation, translation, and zoom operations
+    /// for viewing molecular structures and cavities.
+    ///
+    /// ⭐ v2: Optimisation #4 — UpdateQuadRotation uses inline
+    /// Matrix.CreateRotationX/Y/Z instead of Matrix.CreateFromAxisAngle
+    /// (CameraRotateAroundX/Y/Z are always UnitX/Y/Z).
+    /// </summary>
     public class Camera
     {
         #region Public Fields
@@ -42,88 +42,88 @@ namespace Tal.DrawMethods
         public const float CAMERA_DISTANCE = 20.0f;
         public const float ZOOM = 1000f;
 
- /// <summary>Indicates whether perspective projection is enabled.</summary>
+        /// <summary>Indicates whether perspective projection is enabled.</summary>
         public bool perspective;
 
- /// <summary>The view matrix for the camera.</summary>
+        /// <summary>The view matrix for the camera.</summary>
         public Matrix View;
 
- /// <summary>The perspective projection matrix.</summary>
+        /// <summary>The perspective projection matrix.</summary>
         public Matrix Projection;
 
- /// <summary>The orthographic projection matrix for 2D overlays.</summary>
+        /// <summary>The orthographic projection matrix for 2D overlays.</summary>
         public Matrix Projection2;
 
- /// <summary>The rotation matrix for the camera.</summary>
+        /// <summary>The rotation matrix for the camera.</summary>
         public Matrix Rotate;
 
- /// <summary>The scale matrix for zoom operations.</summary>
+        /// <summary>The scale matrix for zoom operations.</summary>
         public Matrix Scale;
 
- /// <summary>The translate matrix for shift.</summary>
+        /// <summary>The translate matrix for shift.</summary>
         public Matrix Translate;
 
- /// <summary>The current zoom level.</summary>
+        /// <summary>The current zoom level.</summary>
         public float zoom;
 
- /// <summary>The inverse of the zoom level (1/zoom).</summary>
+        /// <summary>The inverse of the zoom level (1/zoom).</summary>
         public float OneOverZoom;
 
- /// <summary>Flag indicating zoom operation is active.</summary>
+        /// <summary>Flag indicating zoom operation is active.</summary>
         public bool flag_zooming;
 
- /// <summary>Flag indicating movement operation is active.</summary>
+        /// <summary>Flag indicating movement operation is active.</summary>
         public bool flag_moving;
 
- /// <summary>Flag indicating rotation operation is active.</summary>
+        /// <summary>Flag indicating rotation operation is active.</summary>
         public bool flag_rotating = true;
 
- /// <summary>Flag indicating selection mode is active.</summary>
+        /// <summary>Flag indicating selection mode is active.</summary>
         public bool flag_select = true;
 
- /// <summary>Flag indicating lasso selection mode is active.</summary>
+        /// <summary>Flag indicating lasso selection mode is active.</summary>
         public bool flag_lasso;
 
- /// <summary>Flag indicating an item has been selected.</summary>
+        /// <summary>Flag indicating an item has been selected.</summary>
         public bool flag_selected;
 
- /// <summary>Flag indicating a double tap has occurred.</summary>
+        /// <summary>Flag indicating a double tap has occurred.</summary>
         public bool doubleTap;
 
- /// <summary>Flag indicating rotation has ended.</summary>
+        /// <summary>Flag indicating rotation has ended.</summary>
         public bool flag_end_rotation;
 
- /// <summary>Flag indicating mouse release for lasso selection.</summary>
+        /// <summary>Flag indicating mouse release for lasso selection.</summary>
         public bool flag_release;
 
- /// <summary>The camera position in world space.</summary>
+        /// <summary>The camera position in world space.</summary>
         public Vector3 g_cameraPos;
 
- /// <summary>The target position the camera is looking at.</summary>
+        /// <summary>The target position the camera is looking at.</summary>
         public Vector3 g_targetPos;
 
- /// <summary>The system translation offset.</summary>
+        /// <summary>The system translation offset.</summary>
         public Vector3 g_system_translate;
 
- /// <summary>The current mouse position.</summary>
+        /// <summary>The current mouse position.</summary>
         public Vector2 ptMouseCurrent;
 
- /// <summary>The previous mouse position.</summary>
+        /// <summary>The previous mouse position.</summary>
         public Vector2 ptMousePrevious;
 
- /// <summary>The mouse position for double tap detection.</summary>
+        /// <summary>The mouse position for double tap detection.</summary>
         public Vector2 ptMouseDoubleTap;
 
- /// <summary>The current mouse position.</summary>
+        /// <summary>The current mouse position.</summary>
         public Vector2 ptMousePosition;
 
- /// <summary>The mouse position for zoom drag operations.</summary>
+        /// <summary>The mouse position for zoom drag operations.</summary>
         public Vector2 ptMouseZoomDrag;
 
- /// <summary>Temporary mouse position storage.</summary>
+        /// <summary>Temporary mouse position storage.</summary>
         public Vector2 ptTempPosition;
 
- /// <summary>The mouse position for selection operations.</summary>
+        /// <summary>The mouse position for selection operations.</summary>
         public Vector2 ptMouseSelect;
 
         #endregion
@@ -154,53 +154,53 @@ namespace Tal.DrawMethods
 
         #region Public Properties
 
- /// <summary>Pozycja camera w world space (alias g_cameraPos).</summary>
+        /// <summary>Camera position in world space (alias g_cameraPos).</summary>
         public Vector3 Position
         {
             get => g_cameraPos;
             set => g_cameraPos = value;
         }
 
- /// <summary>Gets or sets the graphics device for aspect ratio calculations.</summary>
+        /// <summary>Gets or sets the graphics device for aspect ratio calculations.</summary>
         public GraphicsDevice GraphicsDevice { get; set; }
 
- /// <summary>Gets or sets the perspective angle in degrees.</summary>
+        /// <summary>Gets or sets the perspective angle in degrees.</summary>
         public float PerspectiveAngle = NEAR_PLANE;
 
- /// <summary>
- /// ⭐ Licznik changes stanu camera.
- /// Increments ONLY when the camera actually changed (rotation, translation,
- /// zoom, perspective, reset, set view).
- /// </summary>
+        /// <summary>
+        /// ⭐ Counter of camera state changes.
+        /// Increments ONLY when the camera actually changed (rotation, translation,
+        /// zoom, perspective, reset, set view).
+        /// </summary>
         public int ChangeCounter { get; private set; } = 0;
 
- /// <summary>
- /// ⭐ Registers a camera state change.
- /// </summary>
+        /// <summary>
+        /// ⭐ Registers a camera state change.
+        /// </summary>
         public void MarkChanged()
         {
             ChangeCounter++;
         }
 
- // ⭐ DIAG — inspect private fields for logs
+        // ⭐ DIAG — inspect private fields for logs
         public float Debug_Yow => g_yow;
         public float Debug_Pitch => g_pitch;
         public float Debug_ArcX => g_arcX;
         public float Debug_ArcY => g_arcY;
 
- /// <summary>
- /// ⭐ True when the mouse changed rotation state, but ApplyEffects
- /// has not yet applied that delta to Rotate.
- /// </summary>
+        /// <summary>
+        /// ⭐ True when the mouse changed rotation state, but ApplyEffects
+        /// has not yet applied that delta to Rotate.
+        /// </summary>
         public bool HasPendingRotation =>
             Math.Abs(g_yow) > 1e-6f ||
             Math.Abs(g_pitch) > 1e-6f ||
             Math.Abs(g_arcX) > 1e-6f ||
             Math.Abs(g_arcY) > 1e-6f;
 
- /// <summary>
- /// ⭐ True when camera jest during activego ruchu.
- /// </summary>
+        /// <summary>
+        /// ⭐ True while the camera is actively moving.
+        /// </summary>
         public bool IsActivelyMoving =>
             flag_rotating || flag_moving || flag_zooming;
 
@@ -252,7 +252,7 @@ namespace Tal.DrawMethods
             PerspectiveAngle = Camera.DEFAULT_PERSPECTIVE_ANGLE;
             UpdatePerspective();
 
- // ⭐ Reset camera = change stanu
+            // ⭐ Camera reset = state change
             MarkChanged();
         }
 
@@ -286,8 +286,8 @@ namespace Tal.DrawMethods
             OneOverZoom = 1.0f / zoom;
             Scale = Matrix.CreateScale(OneOverZoom, OneOverZoom, OneOverZoom);
 
- // ⚠️ We do NOT call MarkChanged() here — UpdatePerspective is called
- // in Initialize() and via ApplyEffects() (every frame).
+            // ⚠️ We do NOT call MarkChanged() here — UpdatePerspective is called
+            // in Initialize() and via ApplyEffects() (every frame).
         }
 
         #endregion
@@ -342,7 +342,7 @@ namespace Tal.DrawMethods
             UpdateCameraOrientationPitchYaw();
             UpdateQuadRotation();
 
- // ⚠️ We do NOT call MarkChanged() here — ApplyEffects is called every frame.
+            // ⚠️ We do NOT call MarkChanged() here — ApplyEffects is called every frame.
         }
 
         public Matrix GetScaleRotate()
@@ -521,7 +521,7 @@ namespace Tal.DrawMethods
                     break;
 
                 default:
-                    return;   // nieznany widok — do nothing
+                    return;   // unknown view — do nothing
             }
 
             if (view != "+X" && view != "-X" && view != "+Y" && view != "-Y" && view != "+Z" && view != "-Z")
@@ -754,23 +754,23 @@ namespace Tal.DrawMethods
             CameraRotateAroundZ = Vector3.UnitZ;
         }
 
- /// <summary>
- /// ⭐ Updates rotation based on mouse deltas.
- /// KEY: skip when nic nie zmienia — zapobiega dryfowi Rotate *= Identity.
- ///
- /// This method is called from ApplyEffects() EVERY FRAME — therefore
- /// Must NOT call MarkChanged().
- ///
- /// ⭐ v2: Inline Matrix.CreateRotationX/Y/Z — szybsze than
- /// CreateFromAxisAngle(UnitX/Y/Z, angle).
- /// </summary>
+        /// <summary>
+        /// ⭐ Updates rotation based on mouse deltas.
+        /// KEY: skip when nothing changes — prevents Rotate *= Identity drift.
+        ///
+        /// This method is called from ApplyEffects() EVERY FRAME — therefore
+        /// Must NOT call MarkChanged().
+        ///
+        /// ⭐ v2: Inline Matrix.CreateRotationX/Y/Z — faster than
+        /// CreateFromAxisAngle(UnitX/Y/Z, angle).
+        /// </summary>
         private void UpdateQuadRotation()
         {
             float roll_X = g_pitch * g_arcX;
             float roll_Y = g_yow * g_arcY;
             float roll = ROTATION_STEP_Z * (roll_Y - roll_X);
 
- // ⭐ SKIP: when nothing changes — Rotate stays exactly the same.
+            // ⭐ SKIP: when nothing changes — Rotate stays exactly the same.
             if (Math.Abs(g_yow) < 1e-6f &&
                 Math.Abs(g_pitch) < 1e-6f &&
                 Math.Abs(roll) < 1e-6f &&
@@ -780,9 +780,9 @@ namespace Tal.DrawMethods
                 return;
             }
 
- // ⭐ #4 Inline — CreateFromAxisAngle(UnitY, angle) == CreateRotationY(angle)
- // CameraRotateAroundX/Y/Z are set in UpdateCameraOrientationPitchYaw
- // na Vector3.UnitX/Y/Z (always).
+            // ⭐ #4 Inline — CreateFromAxisAngle(UnitY, angle) == CreateRotationY(angle)
+            // CameraRotateAroundX/Y/Z are set in UpdateCameraOrientationPitchYaw
+            // to Vector3.UnitX/Y/Z (always).
             Matrix xtmp = Matrix.CreateRotationY(-g_yow);
             Matrix ytmp = Matrix.CreateRotationX(-g_pitch);
             Matrix ztmp = Matrix.CreateRotationZ(roll);

@@ -19,52 +19,52 @@ using XnaVector4 = Microsoft.Xna.Framework.Vector4;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Main cavity detection engine using SDF (Signed Distance Function) and flood fill.
- /// Supports all crystal systems including triclinic (skewed cells) with proper fractional coordinate handling.
- /// Optimized for performance with parallel processing and minimal memory allocations.
- /// The SDF is computed directly for the requested VdW multiplier: every atom contributes
- /// d_i - (r_i * multiplier + probe). Changing the multiplier moves each element's surface by a
- /// different amount (r_i * delta), so the grid cannot be obtained from another multiplier by a
- /// constant shift. Any change of multiplier, probe radius, resolution or anisotropic mode
- /// therefore rebuilds the atoms and the SDF from scratch.
- /// </summary>
+    /// <summary>
+    /// Main cavity detection engine using SDF (Signed Distance Function) and flood fill.
+    /// Supports all crystal systems including triclinic (skewed cells) with proper fractional coordinate handling.
+    /// Optimized for performance with parallel processing and minimal memory allocations.
+    /// The SDF is computed directly for the requested VdW multiplier: every atom contributes
+    /// d_i - (r_i * multiplier + probe). Changing the multiplier moves each element's surface by a
+    /// different amount (r_i * delta), so the grid cannot be obtained from another multiplier by a
+    /// constant shift. Any change of multiplier, probe radius, resolution or anisotropic mode
+    /// therefore rebuilds the atoms and the SDF from scratch.
+    /// </summary>
     public class CavityDetector : CavityDetectorBase
     {
         #region Constants
 
- /// <summary>
- /// Default (initial) VdW multiplier, also the contact scale used by VoxelScanner to group atoms
- /// into molecules. The SDF itself is no longer derived from this value.
- /// </summary>
+        /// <summary>
+        /// Default (initial) VdW multiplier, also the contact scale used by VoxelScanner to group atoms
+        /// into molecules. The SDF itself is no longer derived from this value.
+        /// </summary>
         public const float BASE_SDF_RADIUS = 1.0f;
 
- /// <summary>Scan margin in Angstroms - expands supercell and determines neighbor atom range.</summary>
+        /// <summary>Scan margin in Angstroms - expands supercell and determines neighbor atom range.</summary>
         public const float ScanMargin = 2f;
 
         #endregion
 
         #region Control Parameters
 
- /// <summary>Probe radius for surface point detection.</summary>
+        /// <summary>Probe radius for surface point detection.</summary>
         public float ProbeRadius { get; set; } = 0.0f;
 
- /// <summary>Minimum volume for a cavity to be reported (in A³).</summary>
+        /// <summary>Minimum volume for a cavity to be reported (in A³).</summary>
         public static float MinCavityVolume { get; set; } = 0.1f;
 
- /// <summary>Van der Waals radius multiplier for non-hydrogen atoms.</summary>
+        /// <summary>Van der Waals radius multiplier for non-hydrogen atoms.</summary>
         public float RadiusMultiplier { get; set; } = 1.1f;
 
- /// <summary>Whether to use crystallographic symmetry for atom generation.</summary>
+        /// <summary>Whether to use crystallographic symmetry for atom generation.</summary>
         public bool UseSymmetry { get; set; } = true;
 
- /// <summary>Whether to use symmetry for isosurface extraction.</summary>
+        /// <summary>Whether to use symmetry for isosurface extraction.</summary>
         public bool UseSymmetryForIsoSurface { get; set; } = true;
 
- /// <summary>Voxel scanner instance.</summary>
+        /// <summary>Voxel scanner instance.</summary>
         public VoxelScanner Scanner { get; private set; }
 
- /// <summary>Whether to generate isosurface points.</summary>
+        /// <summary>Whether to generate isosurface points.</summary>
         public bool GenerateIsoSurfacePoints { get; set; } = true;
 
         #endregion
@@ -88,22 +88,22 @@ namespace Tal.Cavity
 
         #region Detection Results
 
- /// <summary>List of detected cavities.</summary>
+        /// <summary>List of detected cavities.</summary>
         public List<Cavity> Cavities { get; private set; } = new List<Cavity>();
 
- /// <summary>Current status message for progress reporting.</summary>
+        /// <summary>Current status message for progress reporting.</summary>
         public static string StatusMessage { get; private set; } = "";
 
- /// <summary>Total volume of all detected voids in A³.</summary>
+        /// <summary>Total volume of all detected voids in A³.</summary>
         public static float TotalVoidsVolume { get; private set; } = 0;
 
- /// <summary>Total number of detected voids.</summary>
+        /// <summary>Total number of detected voids.</summary>
         public int TotalVoidsCount { get; private set; } = 0;
 
- /// <summary>Progress callback with message and percentage.</summary>
+        /// <summary>Progress callback with message and percentage.</summary>
         public Action<string, float> ProgressChanged { get; set; }
 
- /// <summary>Gets the molecule instance.</summary>
+        /// <summary>Gets the molecule instance.</summary>
         /// <summary>
         /// Computes the per-voxel descriptors that come from the atoms (charge, hydrophobicity, Z_eff) as the
         /// weighted average over atoms within 3 Å. Uses the charges currently stored in the atoms
@@ -337,27 +337,27 @@ namespace Tal.Cavity
         #endregion
 
         #region Private Logging Methods
- //
- // ⭐ REFACTOR: LogToDebug / LogProgress delegate to SafeDebugLogger.
- // - Worker threads: only ConcurrentQueue.Enqueue (~50-100 ns)
- // - UI thread: Drain() once per second (Timer in MainForm)
- // - ZERO Application.OpenForms w hot path
- // - ZERO cross-thread UI calls z threads roboczych
- //
+        //
+        // ⭐ REFACTOR: LogToDebug / LogProgress delegate to SafeDebugLogger.
+        // - Worker threads: only ConcurrentQueue.Enqueue (~50-100 ns)
+        // - UI thread: Drain() once per second (Timer in MainForm)
+        // - ZERO Application.OpenForms in the hot path
+        // - ZERO cross-thread UI calls from worker threads
+        //
 
- /// <summary>
- /// Logs a message via SafeDebugLogger. Thread-safe, non-blocking.
- /// </summary>
+        /// <summary>
+        /// Logs a message via SafeDebugLogger. Thread-safe, non-blocking.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void LogToDebug(string message, System.Drawing.Color? color = null)
         {
             SafeDebugLogger.LogTagged("[CAVITY]", message, color);
         }
 
- /// <summary>
- /// Logs progress information with percentage.
- /// UpdateProgress() marshalluje na UI thread (BeginInvoke).
- /// </summary>
+        /// <summary>
+        /// Logs progress information with percentage.
+        /// UpdateProgress() marshals to the UI thread (BeginInvoke).
+        /// </summary>
         private void LogProgress(string message, float percent, System.Drawing.Color? color = null)
         {
             SafeDebugLogger.LogTagged(
@@ -430,7 +430,7 @@ namespace Tal.Cavity
             _hasBaseSDF = false;
             _baseVdwRadius = 0.5f;
 
- // ⭐ Reset flag SDF
+            // ⭐ Reset flag SDF
             Flags.Instance.SDFNeedsRebuild = false;
 
             LogToDebug("Base SDF cleared", System.Drawing.Color.Orange);
@@ -477,11 +477,11 @@ namespace Tal.Cavity
             }
             catch { /* ignore */ }
 
- // ⭐ Reset flag SDF
+            // ⭐ Reset flag SDF
             Flags.Instance.SDFNeedsRebuild = false;
             Flags.Instance.ForceSDFRecalculation = false;
 
- // ⭐ Reset state tracking
+            // ⭐ Reset state tracking
             _lastAppliedResolution = 0.10f;
             _lastUseThermalMotion = false;
             _lastAppliedVdw = BASE_SDF_RADIUS;
@@ -543,8 +543,8 @@ namespace Tal.Cavity
                     }
                 }
 
- // Atom radii (r_i * multiplier + probe) are baked into the atoms when they are generated,
- // so the atoms must be regenerated for every new multiplier / probe radius.
+                // Atom radii (r_i * multiplier + probe) are baked into the atoms when they are generated,
+                // so the atoms must be regenerated for every new multiplier / probe radius.
                 LogProgress("Generating atoms...", 8);
                 if (Scanner != null) Scanner.ProbeRadius = ProbeRadius;
                 Scanner.GenerateAsymmetricAtomsWithNeighbors();
@@ -600,10 +600,10 @@ namespace Tal.Cavity
 
             cancellationToken.ThrowIfCancellationRequested();
 
- // Step 1: decide whether atoms + SDF have to be (re)computed.
- // Atom radii (r_i * multiplier + probe) are baked into Scanner.Atoms and into the SDF, and an
- // SDF cannot be converted between multipliers by a constant shift (each element's surface
- // moves by r_i * delta). Any change below therefore forces a rebuild for the requested multiplier.
+            // Step 1: decide whether atoms + SDF have to be (re)computed.
+            // Atom radii (r_i * multiplier + probe) are baked into Scanner.Atoms and into the SDF, and an
+            // SDF cannot be converted between multipliers by a constant shift (each element's surface
+            // moves by r_i * delta). Any change below therefore forces a rebuild for the requested multiplier.
             bool resolutionChanged = Math.Abs(_lastAppliedResolution - Flags.Instance.Resolution) > 0.001f;
             bool anisotropicChanged = _lastUseThermalMotion != Flags.Instance.UseThermalMotion;
             bool vdwChanged = Math.Abs(_lastAppliedVdw - targetVdwRadius) > 0.001f;
@@ -661,7 +661,7 @@ namespace Tal.Cavity
 
             cancellationToken.ThrowIfCancellationRequested();
 
- // Step 2: working density = SDF computed directly for the requested multiplier
+            // Step 2: working density = SDF computed directly for the requested multiplier
             LogProgress("Preparing density grid...", 30);
 
             float[,,] workingDensity = CopyDensityGrid(_baseSDFGrid);
@@ -675,7 +675,7 @@ namespace Tal.Cavity
 
             cancellationToken.ThrowIfCancellationRequested();
 
- // Step 3: Prepare grid
+            // Step 3: Prepare grid
             LogProgress("Preparing grid...", 55);
             if (!PrepareGridForDetection())
             {
@@ -688,7 +688,7 @@ namespace Tal.Cavity
 
             cancellationToken.ThrowIfCancellationRequested();
 
- // Step 4: Copy density to periodic cache
+            // Step 4: Copy density to periodic cache
             LogProgress("Copying density to periodic grid...", 60);
 
             int srcResX = workingDensity.GetLength(0);
@@ -730,7 +730,7 @@ namespace Tal.Cavity
 
             cancellationToken.ThrowIfCancellationRequested();
 
- // Step 5: Compute gradient
+            // Step 5: Compute gradient
             LogProgress("Computing gradient...", 65);
 
             bool isNonOrthogonal = CellParameters.IsNonOrthogonal();
@@ -760,7 +760,7 @@ namespace Tal.Cavity
 
             LogToDebug("Gradient computed", System.Drawing.Color.LightGreen);
 
- // Step 6: Copy gradient to periodic cell
+            // Step 6: Copy gradient to periodic cell
             LogProgress("Copying gradient to periodic cell...", 70);
 
             float[,,] periodicGradX = new float[cellResX, cellResY, cellResZ];
@@ -797,7 +797,7 @@ namespace Tal.Cavity
 
             cancellationToken.ThrowIfCancellationRequested();
 
- // Step 7: Detect cavities with flood fill
+            // Step 7: Detect cavities with flood fill
             LogProgress("Detecting cavities with flood fill...", 75);
 
             float wallThreshold = Math.Min(
@@ -846,7 +846,7 @@ namespace Tal.Cavity
 
             cancellationToken.ThrowIfCancellationRequested();
 
- // Step 8: Create cavity objects
+            // Step 8: Create cavity objects
             LogProgress("Creating cavity objects...", 85);
 
             int totalResX = srcResX;
@@ -967,7 +967,7 @@ namespace Tal.Cavity
                     SupercellGradientZ = _supercellGradientZ
                 };
 
- // Calculate voxel properties with accurate fractional coordinates
+                // Calculate voxel properties with accurate fractional coordinates
                 if (cavity.Voxels != null && cavity.Voxels.Count > 0)
                 {
                     int voxelCount = cavity.Voxels.Count;
@@ -978,7 +978,7 @@ namespace Tal.Cavity
                     // charges / hydrophobicity / Z_eff: current charge model and distance weighting
                     ComputeVoxelAtomProperties(cavity, _molecule);
 
- // Calculate accurate fractional coordinates from PeriodicGrid
+                    // Calculate accurate fractional coordinates from PeriodicGrid
                     if (periodicGrid != null && periodicGrid.FracX != null && region.Voxels != null)
                     {
                         int pgResX = periodicGrid.ResX;
@@ -1152,7 +1152,7 @@ namespace Tal.Cavity
         {
             LogToDebug("========== CLEAR START ==========", System.Drawing.Color.Orange);
 
- // Dispose oldch cavities
+            // Dispose the old cavities
             if (Cavities != null)
             {
                 foreach (var cavity in Cavities)
@@ -1184,18 +1184,18 @@ namespace Tal.Cavity
             _hasBaseSDF = false;
             _baseVdwRadius = 0.5f;
 
- // ⭐ Reset tracking state
+            // ⭐ Reset tracking state
             _lastAppliedResolution = 0.10f;
             _lastUseThermalMotion = false;
             _lastAppliedVdw = BASE_SDF_RADIUS;
             _lastAppliedProbe = 0f;
 
- // ⭐ Reset supercell gradients
+            // ⭐ Reset supercell gradients
             _supercellGradientX = null;
             _supercellGradientY = null;
             _supercellGradientZ = null;
 
- // ⭐ Reset margins and periodic resolution
+            // ⭐ Reset margins and periodic resolution
             _marginX = 0;
             _marginY = 0;
             _marginZ = 0;
@@ -1203,20 +1203,20 @@ namespace Tal.Cavity
             _periodicResY = 0;
             _periodicResZ = 0;
 
- // ⭐ Reset cells
+            // ⭐ Reset cells
             _cellMin = SysVector3.Zero;
             _cellMax = SysVector3.Zero;
             _supercellMin = SysVector3.Zero;
 
- // ⭐ Reset bounding boxes
+            // ⭐ Reset bounding boxes
             _trueCellBox = new BoundingBox();
             _fullCellBox = new BoundingBox();
 
- // ⭐ Reset matrixy
+            // ⭐ Reset the matrices
             _sysFracToCart = SysMatrix4x4.Identity;
             _sysInvFracToCart = SysMatrix4x4.Identity;
 
- // ⭐ Reset metadanych cell
+            // ⭐ Reset the cell metadata
             _cellVolume = 0f;
             _symmetryCount = 0;
             _minCorner = SysVector3.Zero;
@@ -1232,11 +1232,11 @@ namespace Tal.Cavity
 
         #region Private Methods
 
- /// <summary>
- /// Reports progress to UI thread. ALWAYS marshalls via BeginInvoke —
- /// even when InvokeRequired == false, because IsHandleCreated race
- /// would otherwise allow calling handler from worker thread.
- /// </summary>
+        /// <summary>
+        /// Reports progress to UI thread. ALWAYS marshalls via BeginInvoke —
+        /// even when InvokeRequired == false, because IsHandleCreated race
+        /// would otherwise allow calling handler from worker thread.
+        /// </summary>
         private void UpdateProgress(string message, float percent)
         {
             StatusMessage = message;
@@ -1246,10 +1246,10 @@ namespace Tal.Cavity
 
             var mainForm = MainForm.Instance;
 
- // ⭐ ZAWSZE marshalluj na UI thread — nawet if InvokeRequired == false.
- // Without tego there is a race: the handle may disappear between the check
- // InvokeRequired a the call handler() — i handler() will run
- // z worker thread → cross-thread exception albo crash UI.
+            // ⭐ ALWAYS marshal to the UI thread — even if InvokeRequired == false.
+            // Without this there is a race: the handle may disappear between the check
+            // InvokeRequired and the handler() call — and handler() will run
+            // on the worker thread → cross-thread exception or UI crash.
             if (mainForm != null && !mainForm.IsDisposed && mainForm.IsHandleCreated)
             {
                 try
@@ -1261,8 +1261,8 @@ namespace Tal.Cavity
                 catch (InvalidOperationException) { }
             }
 
- // No UI — do nothing (do not call the handler from a worker thread!)
- // Otherwise handler() may try to touch the UI and throw.
+            // No UI — do nothing (do not call the handler from a worker thread!)
+            // Otherwise handler() may try to touch the UI and throw.
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1407,7 +1407,7 @@ namespace Tal.Cavity
             int totalResY = cellResY + 2 * _marginY;
             int totalResZ = cellResZ + 2 * _marginZ;
 
- // ⭐ Sprawdzenie limitu sizeu wymiaru (short max = 32767)
+            // ⭐ Check the dimension size limit (short max = 32767)
             const int SHORT_MAX = 32767;
             if (totalResX > SHORT_MAX || totalResY > SHORT_MAX || totalResZ > SHORT_MAX)
             {
@@ -1420,7 +1420,7 @@ namespace Tal.Cavity
 
             long totalVoxels = (long)totalResX * totalResY * totalResZ;
 
- // ⭐ STATIC limit + info o memory systemowej
+            // ⭐ STATIC limit + info on system memory
             if (totalVoxels > Flags.MAX_VOXELS)
             {
                 string msg = $"Detection grid too large: {totalVoxels:N0} voxels " +
@@ -1432,7 +1432,7 @@ namespace Tal.Cavity
                 return false;
             }
 
- // ⭐ STATIC warning threshold
+            // ⭐ STATIC warning threshold
             if (Flags.ShouldWarnAboutVoxelCount(totalVoxels))
             {
                 string msg = $"Large detection grid: {totalVoxels:N0} voxels. " +
@@ -1929,11 +1929,11 @@ namespace Tal.Cavity
 
                 if (hasAniso)
                 {
- // ── Un * Eigen.main(ref Ue) ma become: Un = -D · Eᵀ
- // gdzie E = eigenvectors (kolumny), D = diag(√|λ|)
- // so WIERSZ i matrixy Un = -√|λ_i| · e_iᵀ
- // → row length i = √|λ_i| = SEMI-AXIS ellipsoids in the direction of e_i
- // → normalised wiersz i = -e_i = EIGENVECTOR (orientation)
+                    // ── Un * Eigen.main(ref Ue) ma become: Un = -D · Eᵀ
+                    // where E = eigenvectors (columns), D = diag(√|λ|)
+                    // so ROW i of the matrix Un = -√|λ_i| · e_iᵀ
+                    // → row length i = √|λ_i| = SEMI-AXIS ellipsoids in the direction of e_i
+                    // → normalised row i = -e_i = EIGENVECTOR (orientation)
 
                     var un = atom.Un;
 
@@ -1941,12 +1941,12 @@ namespace Tal.Cavity
                     Vector3 row1 = new Vector3(un.M21, un.M22, un.M23);
                     Vector3 row2 = new Vector3(un.M31, un.M32, un.M33);
 
- // ⭐ Row lengths BEFORE normalisation = ellipsoid semi-axes
+                    // ⭐ Row lengths BEFORE normalisation = ellipsoid semi-axes
                     float sqrtLam1 = row0.Length();
                     float sqrtLam2 = row1.Length();
                     float sqrtLam3 = row2.Length();
 
- // Ortonormalisation (Grama-Schmidt) → wektory own
+                    // Orthonormalisation (Gram-Schmidt) → eigenvectors
                     row0 = Vector3.Normalize(row0);
                     row1 = Vector3.Normalize(row1 - Vector3.Dot(row1, row0) * row0);
                     row2 = Vector3.Normalize(row2 - Vector3.Dot(row2, row0) * row0 - Vector3.Dot(row2, row1) * row1);

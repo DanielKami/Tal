@@ -13,9 +13,9 @@ using Vector3 = System.Numerics.Vector3;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Multi-channel result containing multiple paths for a direction.
- /// </summary>
+    /// <summary>
+    /// Multi-channel result containing multiple paths for a direction.
+    /// </summary>
     public class MultiChannelResult
     {
         public string Direction { get; set; }
@@ -33,9 +33,9 @@ namespace Tal.Cavity
         }
     }
 
- /// <summary>
- /// Extended channel path result with additional properties.
- /// </summary>
+    /// <summary>
+    /// Extended channel path result with additional properties.
+    /// </summary>
     public class ExtendedChannelPathResult : CavityPathFinder.ChannelPathResult
     {
         public float MinDiameter { get; set; }
@@ -48,10 +48,10 @@ namespace Tal.Cavity
         public bool IsWide => AverageWidth > 1.0f;
     }
 
- /// <summary>
- /// Main class for finding paths through cavities using A* algorithm.
- /// Optimized with flat arrays, minimal allocations, and parallel processing.
- /// </summary>
+    /// <summary>
+    /// Main class for finding paths through cavities using A* algorithm.
+    /// Optimized with flat arrays, minimal allocations, and parallel processing.
+    /// </summary>
     public class CavityPathFinder
     {
         #region Channel Path Result
@@ -203,14 +203,14 @@ namespace Tal.Cavity
             _periodicResY = cavity.PeriodicGrid?.ResY ?? (_ny - 2 * _offsetY);
             _periodicResZ = cavity.PeriodicGrid?.ResZ ?? (_nz - 2 * _offsetZ);
 
- // Flatten density
+            // Flatten density
             _densityFlat = new float[_totalVoxels];
             if (density != null)
             {
                 Buffer.BlockCopy(density, 0, _densityFlat, 0, _totalVoxels * sizeof(float));
             }
 
- // Flatten positions
+            // Flatten positions
             var grid = cavity.Grid;
             _positionsFlat = new SysVector3[_totalVoxels];
             if (grid?.Positions != null)
@@ -228,7 +228,7 @@ namespace Tal.Cavity
                 }
             }
 
- // Flatten fractional coordinates
+            // Flatten fractional coordinates
             _fracXFlat = new float[_totalVoxels];
             _fracYFlat = new float[_totalVoxels];
             _fracZFlat = new float[_totalVoxels];
@@ -250,7 +250,7 @@ namespace Tal.Cavity
                 }
             }
 
- // System.Numerics matrices
+            // System.Numerics matrices
             var invFrac = cavity.InvFracToCart;
             _sysInvFracToCart = new SysMatrix4x4(
                 invFrac.M11, invFrac.M12, invFrac.M13, invFrac.M14,

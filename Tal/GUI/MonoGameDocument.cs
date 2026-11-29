@@ -22,7 +22,7 @@ namespace Tal.GUI
     ///
     /// ⭐ v5: When closing windows disables Progressive AA BEFORE Dispose,
     ///     to avoid NullReference in AccumulateFrame. After closing
-    ///     przywraca poprzednie settings AA (OnFormClosed).
+    ///     restores the previous AA settings (OnFormClosed).
     /// </summary>
     public partial class MonoGameDocument : DockContent
     {
@@ -35,7 +35,7 @@ namespace Tal.GUI
         // ⭐ Structure identification — use FULL PATH as the primary key
         private string _structureName = "";
         private string _sourceFileName = "";
-        private string _sourceFilePath = "";     // ⭐ NOWE — pełna ścieżka pliku
+        private string _sourceFilePath = "";     // ⭐ NEW — full file path
 
         private CavityDetector _cavityDetector;
         private CavityHelpers _cavityHelpers;
@@ -63,7 +63,7 @@ namespace Tal.GUI
         /// <summary>
         /// Initializes a new instance of the MonoGameDocument with default title.
         /// </summary>
-        public MonoGameDocument() : this("Struktura 3D")
+        public MonoGameDocument() : this("3D Structure")
         {
         }
 
@@ -87,7 +87,7 @@ namespace Tal.GUI
             Controls.Add(_gamePanel);
             Disposed += MonoGameDocument_Disposed;
 
-            // ⭐ DIAG — log utworzenia document
+            // ⭐ DIAG — log of the document creation
             System.Diagnostics.Debug.WriteLine(
                 $"[DOC.CTOR] Title='{title}', " +
                 $"DOC.Hash={GetHashCode()}, " +
@@ -115,7 +115,7 @@ namespace Tal.GUI
                 // ⭐ When the document becomes visible (e.g. user switched tab),
                 //    reset the AA accumulation state and refresh the scene.
                 //
-                //    Uwaga: MainForm.OnActiveDocumentChanged i yes to zrobi for
+                //    Note: MainForm.OnActiveDocumentChanged will also do this for
                 //    active document. This handler covers the case when
                 //    the document becomes visible without changing ActiveDocument
                 //    (e.g. restore from hidden state, window restore).
@@ -170,11 +170,11 @@ namespace Tal.GUI
         }
 
         /// <summary>
-        /// ⭐ Safe (idempotentne) zwolnienie GameWindow.
-        /// May be called from both OnFormClosing and Disposed —
-        /// ale faktycznie zwalnia only raz.
+        /// ⭐ Safe (idempotent) release of the GameWindow.
+        /// Called from OnFormClosing, Disposed and MainForm's exit cleanup —
+        /// it actually releases only once.
         /// </summary>
-        private void DisposeGameWindowOnce()
+        public void DisposeGameWindowOnce()
         {
             if (_gameWindowDisposed) return;
             _gameWindowDisposed = true;
@@ -196,7 +196,7 @@ namespace Tal.GUI
         }
 
         /// <summary>
-        /// Performs cleanup of resources (without GPU — dane i eventy).
+        /// Performs cleanup of resources (without the GPU — data and events).
         /// </summary>
         public void Cleanup()
         {
@@ -210,7 +210,7 @@ namespace Tal.GUI
                 catch { /* ignore */ }
             }
 
-            // ⭐ Dispose property mappera
+            // ⭐ Dispose the property mapper
             try
             {
                 _propertyMapper?.Dispose();
@@ -248,14 +248,14 @@ namespace Tal.GUI
 
         /// <summary>
         /// ⭐ v5: When closing windows FIRST disable Progressive AA,
-        ///     wymuszamy jeden render without AA, a DOPIERO POTEM zwalniamy zasoby.
+        ///     we force one render without AA, and ONLY THEN release the resources.
         ///
         /// Reason: when AA is enabled, AccumulateFrame may enter
-        /// NullReference if Dispose zwalnia RenderTargety during
+        /// NullReference if Dispose releases the RenderTargets during
         /// accumulation (race between the timer and Dispose).
         ///
         /// Instead of fighting the race — simply disable accumulation for the duration of
-        /// closing. After OnFormClosed przywracamy poprzednie values.
+        /// closing. After OnFormClosed the previous values are restored.
         /// </summary>
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
@@ -304,7 +304,7 @@ namespace Tal.GUI
             // ⭐ Full data cleanup (without GPU)
             Cleanup();
 
-            // ⭐ Idempotentne zwolnienie GameWindow — zatrzymuje timer + Dispose GPU
+            // ⭐ Idempotent release of the GameWindow — stops the timer + Dispose GPU
              DisposeGameWindowOnce();
 
             base.OnFormClosing(e);
@@ -322,7 +322,6 @@ namespace Tal.GUI
                 {
                     Flags.Instance.ProgressiveAASamples = _savedProgressiveAA;
                     Flags.Instance.SSAASamples = _savedSSAA;
-                    Flags.Instance.MarkDirty();
 
                     System.Diagnostics.Debug.WriteLine(
                         $"[DOC.OnFormClosed] ProgressiveAA restored to {_savedProgressiveAA}");
@@ -356,7 +355,7 @@ namespace Tal.GUI
         }
 
         /// <summary>
-        /// Whether to window startup (z ad) ready do replacement na structure?
+        /// Is this the startup window (with the ad) ready to be replaced by a structure?
         /// </summary>
         public bool IsStartupDocument => _isStartupDocument;
 
@@ -376,7 +375,7 @@ namespace Tal.GUI
         /// ⭐ Returns renderer elements symmetry this document (may be null).
         /// Proxy do GameWindow.GetSymmetryElementsRenderer().
         ///
-        /// Used via MainForm.InvalidateSymmetryRenderers() do wymuszenia
+        /// Used via MainForm.InvalidateSymmetryRenderers() to force
         /// rebuild symmetry-element cache after settings change in the window
         /// Symmetry Elements.
         /// </summary>
@@ -401,20 +400,12 @@ namespace Tal.GUI
             return _gameWindow?.GetGraphicsDevice();
         }
 
-        /// <summary>
-        /// ⭐ Returns the SpriteFont from the internal GameWindow.
-        /// </summary>
-        public SpriteFont GetSpriteFont()
-        {
-            return _gameWindow?.GetSpriteFont();
-        }
-
     
 
         #region Startup Document
 
         /// <summary>
-        /// Marks to window jako startup (z ad).
+        /// Marks the window as the startup window (with the ad).
         /// </summary>
         public void MarkAsStartupDocument()
         {
@@ -434,13 +425,13 @@ namespace Tal.GUI
         #region Accumulation Reset (Progressive AA)
 
         /// <summary>
-        /// ⭐ Resetuje stan accumulation Progressive AA w GameWindow this document.
+        /// ⭐ Resets the Progressive AA accumulation state in this document's GameWindow.
         /// Called when:
         ///   - document becomes visible (tab switch)
         ///   - MainForm.ActiveDocumentChanged
         ///
-        /// Without this GameWindow nowego active document kontynuuje accumulation
-        /// z nieaktualnymi snapshotami (stara camera, stara VisualRevision) i miesza
+        /// Without this the GameWindow of the newly active document continues the accumulation
+        /// with stale snapshots (old camera, old VisualRevision) and mixes
         /// frames from different scene states → blurred image.
         /// </summary>
         public void ResetAccumulationState()

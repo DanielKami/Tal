@@ -17,15 +17,15 @@ using XnaVector4 = Microsoft.Xna.Framework.Vector4;
 
 namespace Tal.Cavity
 {
- /// <summary>
- /// Renders cavities and molecular surfaces.
- ///
- /// ⭐ Wersja 3.0:
- /// - One shared VB/IB for the entire scene (all cavities together)
- /// - Jedno sortowanie back-to-front for entire sceny
- /// - One draw call per scene
- /// - Klasa podzielona na partial: Drawing, Fallback, Data, Batching
- /// </summary>
+    /// <summary>
+    /// Renders cavities and molecular surfaces.
+    ///
+    /// ⭐ Version 3.0:
+    /// - One shared VB/IB for the entire scene (all cavities together)
+    /// - One back-to-front sort for the whole scene
+    /// - One draw call per scene
+    /// - Class split into partials: Drawing, Fallback, Data, Batching
+    /// </summary>
     public partial class CavityRenderer
     {
         #region Lighting Cache
@@ -1238,9 +1238,9 @@ namespace Tal.Cavity
                     || _currentDrawMode == DrawMode.ChannelPathsOverlay);
 
             if (useShader)
-                DrawCavitiesWithShader(scaleRotate);   // ← w CavityRenderer.Drawing.cs
+                DrawCavitiesWithShader(scaleRotate);   // ← in CavityRenderer.Drawing.cs
             else
-                DrawCavitiesFallback(scaleRotate);     // ← w CavityRenderer.Fallback.cs
+                DrawCavitiesFallback(scaleRotate);     // ← in CavityRenderer.Fallback.cs
 
             if (drawChannelsOverlay)
                 DrawChannelPaths(scaleRotate, false);

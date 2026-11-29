@@ -16,10 +16,10 @@ namespace Tal
     {
         #region Clear 3D Atoms Only
 
- /// <summary>
- /// Clears only 3D atoms — does NOT touch AsymmetricPart and SymmetryOperations.
- /// ⭐ Also clears ExpandedAtomIndices and HBondNeighborAtomIndices.
- /// </summary>
+        /// <summary>
+        /// Clears only 3D atoms — does NOT touch AsymmetricPart and SymmetryOperations.
+        /// ⭐ Also clears ExpandedAtomIndices and HBondNeighborAtomIndices.
+        /// </summary>
         public void Clear3DAtomsOnly()
         {
             Debug.WriteLine($"[Molecule] Clear3DAtomsOnly - START (atoms: {NumberOfAtoms})");
@@ -42,7 +42,7 @@ namespace Tal
             SymetryEquivalents?.Clear();
             UnitCellFrame?.Clear();
 
- // ⭐ Reset flag normalisation wodoru
+            // ⭐ Reset the hydrogen normalisation flags
             HydrogenNormalizationApplied = false;
             HydrogenNormalizationDisabledByUser = false;
 
@@ -56,9 +56,9 @@ namespace Tal
 
         #region Cleanup Before New Load
 
- /// <summary>
- /// Performs complete cleanup before loading new data.
- /// </summary>
+        /// <summary>
+        /// Performs complete cleanup before loading new data.
+        /// </summary>
         public void CleanupBeforeNewLoad()
         {
             try
@@ -95,7 +95,7 @@ namespace Tal
                 LabelOffsets = null;
             AxisLabelOffsets = null;
 
- // ⭐ Reset refinement / experiment metadata
+                // ⭐ Reset refinement / experiment metadata
                 ClearMetadata();
             }
             catch (Exception ex)
@@ -103,7 +103,7 @@ namespace Tal
                 Debug.WriteLine($"Cleanup error: {ex.Message}");
             }
 
- // ⭐ Reset flag normalisation wodoru
+            // ⭐ Reset the hydrogen normalisation flags
             HydrogenNormalizationApplied = false;
             HydrogenNormalizationDisabledByUser = false;
             HydrogenNormalizer.ClearCache(this);
@@ -117,13 +117,13 @@ namespace Tal
 
         #region Helpers
 
- /// <summary>
- /// Nulluje all tablice per-atomowe (bondy, H-bondy, contacts).
- /// Called z obu metod czyszczenia.
- /// </summary>
+        /// <summary>
+        /// Nulls all per-atom arrays (bonds, H-bonds, contacts).
+        /// Called from both cleanup methods.
+        /// </summary>
         private static void NullAtomArrays(ref Atom a)
         {
- // ── Bondy ──
+            // ── Bondy ──
             a.Distance = null;
             a.BondOccupancy = null;
             a.BondedAtom = null;
@@ -132,13 +132,13 @@ namespace Tal
             a.PrecomputedBondMatrix = null;
             a.PrecomputedHBondMatrix = null;
 
- // ── H-bondy (bazowe) ──
+            // ── H-bonds (base) ──
             a.H_Distance = null;
             a.H_AngleZ = null;
             a.H_AngleXY = null;
             a.H_BondedAtom = null;
 
- // ── H-bondy (rozszerzone) ──
+            // ── H-bonds (expanded) ──
             a.H_HydrogenAtom = null;
             a.H_DonorAcceptorDistance = null;
             a.H_HydrogenAcceptorDistance = null;
@@ -152,7 +152,7 @@ namespace Tal
             a.H_AccAtomicNumber = null;
             a.H_AccMoleculeId = null;
 
- // ── Kontakty (Expand Contacts) ──
+            // ── Contacts (Expand Contacts) ──
             a.ContactDistance = null;
             a.ContactAtom = null;
             a.ContactAngleZ = null;

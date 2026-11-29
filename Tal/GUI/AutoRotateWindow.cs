@@ -36,7 +36,7 @@ namespace Tal.Forms
         {
 
 
-            // Podpinamy zdarzenia
+            // Subscribe to the events
             _radioRotate.CheckedChanged += RadioMode_CheckedChanged;
             _radioWobble.CheckedChanged += RadioMode_CheckedChanged;
             _trackSpeed.Scroll += TrackSpeed_Scroll;
@@ -52,7 +52,7 @@ namespace Tal.Forms
         }
 
         // ⭐============================================================
-        // ⭐ ZDARZENIA KONTROLEK
+        // ⭐ CONTROL EVENTS
         // ⭐============================================================
 
         private void RadioMode_CheckedChanged(object sender, EventArgs e)
@@ -103,7 +103,7 @@ namespace Tal.Forms
             long deltaMs = nowMs - _lastTickMs;
             _lastTickMs = nowMs;
 
-            if (deltaMs <= 0) deltaMs = 16;   // zabezpieczenie przy pierwszym ticku
+            if (deltaMs <= 0) deltaMs = 16;   // guard for the first tick
 
             var mainForm = Application.OpenForms["MainForm"] as MainForm;
             if (mainForm == null) return;
@@ -120,7 +120,7 @@ namespace Tal.Forms
 
                 // ⭐ deltaAngle proportional to real time (not ticks)
                 //    0.006f * 16.67 = 0.1 per frame at 60 FPS — that was the previous speed.
-                //    Teraz: 0.1 * deltaMs / 16.67
+                //    Now: 0.1 * deltaMs / 16.67
                 deltaAngle = speed * 0.003f * (deltaMs / 16.67f);
             }
             else if (_radioWobble.Checked)
@@ -132,7 +132,7 @@ namespace Tal.Forms
                 float wobbleSpeed = speed * 0.12f;
 
                 // _wobbleTime was previously += wobbleSpeed * 0.05f * (wobble every frame)
-                // Teraz: += wobbleSpeed * 0.05f * (deltaMs / 16.67f)
+                // Now: += wobbleSpeed * 0.05f * (deltaMs / 16.67f)
                 _wobbleTime += wobbleSpeed * 0.05f * (deltaMs / 16.67f);
 
                 float currentAngle = (float)Math.Cos(_wobbleTime) * amplitude;
@@ -165,7 +165,7 @@ namespace Tal.Forms
         }
 
         // ⭐============================================================
-        // ⭐ METODY POMOCNICZE
+        // ⭐ HELPER METHODS
         // ⭐============================================================
 
         private void UpdateControls()
@@ -190,12 +190,12 @@ namespace Tal.Forms
 
         private float GetAmplitude()
         {
-            // ⭐ AMPLITUDA od 0 do 90 stopni (konwersja na radiany)
+            // ⭐ AMPLITUDE from 0 to 90 degrees (converted to radians)
             return _trackAmplitude.Value * (float)(Math.PI / 180.0);
         }
 
         // ⭐============================================================
-        // ⭐ ZWOLNIJ ZASOBY PRZY ZAMYKANIU
+        // ⭐ RELEASE RESOURCES ON CLOSE
         // ⭐============================================================
 
         protected override void Dispose(bool disposing)

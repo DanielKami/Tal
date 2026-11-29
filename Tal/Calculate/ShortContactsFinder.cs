@@ -11,38 +11,38 @@ using System.Diagnostics;
 
 namespace Tal.Calculate
 {
- /// <summary>
- /// Statyczny finder krótkich contacts.
- ///
- /// ⭐ NOWE (2026): Zamiast usuwać atoms, we use flagi UseForShortContacts.
- /// - RemoveExpandedAtoms NIE usuwa atoms — only zeruje flag.
- /// - Calculate filtere after UseForShortContacts (KROK 6).
- /// - Indeksy w atom[] są stabilne → ContactAtom[] always wskazuje
- /// na correct atoms (koniec z długimi czerwonymi liniami).
- ///
- /// Wzorzec analogsczny do HBondFinder.Calculate(molecule).
- /// </summary>
+    /// <summary>
+    /// Static finder of short contacts.
+    ///
+    /// ⭐ NEW (2026): instead of removing atoms, the UseForShortContacts flags are used.
+    /// - RemoveExpandedAtoms does NOT remove atoms — it only clears the flag.
+    /// - Calculate filters by UseForShortContacts (STEP 6).
+    /// - Indices in atom[] are stable → ContactAtom[] always points
+    /// to the correct atoms (no more long red lines).
+    ///
+    /// Same pattern as HBondFinder.Calculate(molecule).
+    /// </summary>
     public static class ShortContactsFinder
     {
         #region Public API
 
- /// <summary>
- /// Main method — recalculates Short Contacts for molecule.
- ///
- /// Kolejność operacji:
- /// 1. ⭐ Zeruje flag UseForShortContacts na atomach rozszerzonych
- /// (NIE usuwa ich z atom[])
- /// 2. Clears stare dane Contact* na all atomach
- /// 3. Zaznacza wszystko if nic nie jest selected
- /// 4. Upewnia że SymetryEquivalents i molecule są wykryte
- /// 5. ⭐ For each atom z UseForShortContacts==true szuka neighbours
- /// 6. Adde znalezione atoms z flagami UseForShortContacts=true,
- /// UseForHBonds=false
- /// 7. Builds PrecomputedContactMatrix for drawing czerwonych kresek
- ///
- /// NIE woła Calculate_Bonds3D ani PrecomputeBondMatrices —
- /// to zostawiamy wywołującemu (MainForm.FindAllShortContacts).
- /// </summary>
+        /// <summary>
+        /// Main method — recalculates Short Contacts for molecule.
+        ///
+        /// Order of operations:
+        /// 1. ⭐ Clears the UseForShortContacts flag on the expanded atoms
+        /// (does NOT remove them from atom[])
+        /// 2. Clears old Contact* data on all atoms
+        /// 3. Selects everything if nothing is selected
+        /// 4. Makes sure SymetryEquivalents and molecules are detected
+        /// 5. ⭐ For each atom with UseForShortContacts==true searches for neighbours
+        /// 6. Adds the atoms found with the flags UseForShortContacts=true,
+        /// UseForHBonds=false
+        /// 7. Builds PrecomputedContactMatrix for drawing the red dashes
+        ///
+        /// Does NOT call Calculate_Bonds3D or PrecomputeBondMatrices —
+        /// that is left to the caller (MainForm.FindAllShortContacts).
+        /// </summary>
         public static void Calculate(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null || molecule.NumberOfAtoms == 0)
@@ -56,13 +56,13 @@ namespace Tal.Calculate
                             $"expanded={molecule.ExpandedAtomIndices.Count}");
             Debug.WriteLine("═══════════════════════════════════════════════════════");
 
- // KROK 1: ⭐ Zeruj flag UseForShortContacts na rozszerzonych atomach
+            // STEP 1: ⭐ Clear the UseForShortContacts flag on the expanded atoms
             RemoveExpandedAtoms(molecule);
 
- // KROK 2: clear stare dane Contact*
+            // STEP 2: clear old Contact* data
             ClearAllContacts(molecule);
 
- // KROK 3: parametery z Flags
+            // STEP 3: parameters from Flags
             float minDistance = Flags.Instance.ShortContactsVdwMinus;
             bool useVdwSum = Flags.Instance.ShortContactsUseVdwSum;
             bool allowInter = Flags.Instance.ShortContactsIntermolecular;
@@ -71,10 +71,10 @@ namespace Tal.Calculate
             Debug.WriteLine($"[ShortContactsFinder] Params: useVdwSum={useVdwSum}, " +
                             $"minDist={minDistance:F2}, inter={allowInter}, intra={allowIntra}");
 
- // KROK 4: zaznacz wszystko if nic nie selected
+            // STEP 4: select everything if nothing is selected
             EnsureSelection(molecule);
 
- // KROK 5: upewnij że mamy SymetryEquivalents
+            // STEP 5: make sure we have SymetryEquivalents
             if (molecule.SymetryEquivalents == null || molecule.SymetryEquivalents.Count == 0)
             {
                 molecule.CalculateSymmetryEquivalents();
@@ -82,22 +82,22 @@ namespace Tal.Calculate
                                 $"{molecule.SymetryEquivalents.Count}");
             }
 
- // KROK 5b: upewnij że molecule są wykryte
+            // STEP 5b: make sure molecules are detected
             EnsureMoleculeDetection(molecule);
 
- // KROK 6: main loop — ⭐ FILTRUJ UseForShortContacts
+            // STEP 6: main loop — ⭐ FILTER by UseForShortContacts
             int currentAtomCount = molecule.NumberOfAtoms;
             int totalContacts = 0;
             int atomsWithContacts = 0;
 
             for (int atomIdx = 0; atomIdx < currentAtomCount; atomIdx++)
             {
- // ⭐ POMIŃ atoms without flagi UseForShortContacts
+                // ⭐ SKIP atoms without the UseForShortContacts flag
                 if (!molecule.atom[atomIdx].UseForShortContacts) continue;
 
                 if (!molecule.atom[atomIdx].selected) continue;
 
- // skip atoms z neighbouring cells (already dodane wcześniej)
+                // skip atoms from neighbouring cells (already added earlier)
                 if (molecule.atom[atomIdx].CellShiftX != 0 ||
                     molecule.atom[atomIdx].CellShiftY != 0 ||
                     molecule.atom[atomIdx].CellShiftZ != 0)
@@ -105,7 +105,7 @@ namespace Tal.Calculate
 
                 Vector3 selectedPos = molecule.atom[atomIdx].Coordinate;
 
- // ⭐ Wspólna funkcja wyszukiwania neighbours
+                // ⭐ Shared neighbour search
                 var nearbyAtoms = FindNearbyAtomsFromSymmetry(
                     molecule, selectedPos, atomIdx,
                     filterIntraInter: true,
@@ -113,16 +113,16 @@ namespace Tal.Calculate
 
                 if (nearbyAtoms.Count == 0) continue;
 
- // deduplikacja after coordinates fractional
+                // deduplication by fractional coordinates
                 var uniqueAtoms = DeduplicateByPosition(nearbyAtoms);
 
- // add atoms do molecule.atom[]
+                // add atoms do molecule.atom[]
                 int oldCount = molecule.NumberOfAtoms;
                 int added = AddNearbyAtomsInternal(molecule, uniqueAtoms);
 
                 if (added == 0) continue;
 
- // save ContactDistance / ContactAtom / matrixe
+                // save ContactDistance / ContactAtom / matrices
                 BuildContactMatrices(molecule, atomIdx, oldCount, selectedPos);
 
                 totalContacts += molecule.atom[atomIdx].ContactCount;
@@ -136,10 +136,10 @@ namespace Tal.Calculate
             Debug.WriteLine("═══════════════════════════════════════════════════════");
         }
 
- /// <summary>
- /// Zeruje WSZYSTKIE pola Contact* na all atomach molecule.
- /// Nie usuwa atoms — only clears dane contacts.
- /// </summary>
+        /// <summary>
+        /// Clears ALL Contact* fields on all atoms of the molecule.
+        /// Does not remove atoms — only clears contact data.
+        /// </summary>
         public static void ClearAllContacts(Molecule molecule)
         {
             if (molecule == null || molecule.atom == null) return;
@@ -152,14 +152,14 @@ namespace Tal.Calculate
             Debug.WriteLine($"[ShortContactsFinder] ClearAllContacts: cleared {molecule.NumberOfAtoms} atoms");
         }
 
- /// <summary>
- /// ⭐ ZMIENIONE: NIE usuwa atoms z atom[].
- /// Tylko zeruje flag UseForShortContacts na atomach zarejestrowanych
- /// w ExpandedAtomIndices. Thanks to this indexy w atom[] pozostają stabilne
- /// i ContactAtom[] always wskazuje na correct atoms.
- ///
- /// Dodatkowo clears dane Contact* na all atomach.
- /// </summary>
+        /// <summary>
+        /// ⭐ CHANGED: does NOT remove atoms from atom[].
+        /// It only clears the UseForShortContacts flag on the atoms registered
+        /// in ExpandedAtomIndices. Thanks to this the indices in atom[] stay stable
+        /// and ContactAtom[] always points to the correct atoms.
+        ///
+        /// Additionally clears Contact* data on all atoms.
+        /// </summary>
         public static void RemoveExpandedAtoms(Molecule molecule)
         {
             if (molecule.ExpandedAtomIndices == null || molecule.ExpandedAtomIndices.Count == 0)
@@ -183,14 +183,14 @@ namespace Tal.Calculate
             Debug.WriteLine($"[ShortContactsFinder] Reset UseForShortContacts on {resetCount} atoms " +
                             $"(total remains: {molecule.NumberOfAtoms})");
 
- // clear dane Contact* na pozostałych
+            // clear Contact* data on the remaining ones
             ClearAllContacts(molecule);
         }
 
- /// <summary>
- /// Rejestruje indexy dodanych atoms w ExpandedAtomIndices.
- /// Called z AddNearbyAtomsInternal.
- /// </summary>
+        /// <summary>
+        /// Registers the indices of the added atoms in ExpandedAtomIndices.
+        /// Called from AddNearbyAtomsInternal.
+        /// </summary>
         public static void RegisterExpandedAtoms(Molecule molecule, int fromIndex, int count)
         {
             for (int i = 0; i < count; i++)
@@ -201,17 +201,17 @@ namespace Tal.Calculate
                             $"(total: {molecule.ExpandedAtomIndices.Count})");
         }
 
- /// <summary>
- /// Adde atoms z list do molecule.atom[] z poprawnym CellShift,
- /// alokacją tablic and rejestracją w ExpandedAtomIndices.
- ///
- /// ⭐ Setia UseForShortContacts = true, UseForHBonds = false.
- ///
- /// NOTE: NIE wywołuje Calculate_Bonds3D ani PrecomputeBondMatrices —
- /// to zostawiamy wywołującemu.
- ///
- /// Returns number dodanych atoms.
- /// </summary>
+        /// <summary>
+        /// Adds atoms from the list to molecule.atom[] with the correct CellShift,
+        /// allocates the arrays and registers them in ExpandedAtomIndices.
+        ///
+        /// ⭐ Sets UseForShortContacts = true, UseForHBonds = false.
+        ///
+        /// NOTE: does NOT call Calculate_Bonds3D or PrecomputeBondMatrices —
+        /// that is left to the caller.
+        ///
+        /// Returns the number of added atoms.
+        /// </summary>
         public static int AddNearbyAtomsInternal(Molecule molecule, List<Molecule.AtomSimple> newAtoms)
         {
             if (molecule == null || newAtoms == null || newAtoms.Count == 0) return 0;
@@ -230,9 +230,9 @@ namespace Tal.Calculate
             {
                 int idx = molecule.NumberOfAtoms;
 
- // ═══════════════════════════════════════════════════════
- // Alokacja tablic for bonds kowalencyjnych
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // Allocate the covalent-bond arrays
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].Distance = new float[Flags.Instance.MAX_BONDED_ATOMS];
                 molecule.atom[idx].BondOccupancy = new float[Flags.Instance.MAX_BONDED_ATOMS];
                 molecule.atom[idx].BondedAtom = new int[Flags.Instance.MAX_BONDED_ATOMS];
@@ -240,24 +240,24 @@ namespace Tal.Calculate
                 molecule.atom[idx].AngleXY = new float[Flags.Instance.MAX_BONDED_ATOMS];
                 molecule.atom[idx].NrBondedAtoms = 0;
 
- // ═══════════════════════════════════════════════════════
- // Alokacja tablic for H-bondów
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // Allocate the H-bond arrays
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].H_Distance = new float[Flags.Instance.MAX_H_BONDED_ATOMS];
                 molecule.atom[idx].H_AngleZ = new float[Flags.Instance.MAX_H_BONDED_ATOMS];
                 molecule.atom[idx].H_AngleXY = new float[Flags.Instance.MAX_H_BONDED_ATOMS];
                 molecule.atom[idx].H_BondedAtom = new int[Flags.Instance.MAX_H_BONDED_ATOMS];
                 molecule.atom[idx].H_NrBondedAtoms = 0;
 
- // ═══════════════════════════════════════════════════════
- // Pozycja kartezjańska (fractional + translation → Cartesian - shift)
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // Cartesian position (fractional + translation → Cartesian − shift)
+                // ═══════════════════════════════════════════════════════
                 Vector3 fracPos = new Vector3(na.x, na.y, na.z);
                 molecule.atom[idx].Coordinate = Vector3.Transform(fracPos, U) - shift;
 
- // ═══════════════════════════════════════════════════════
- // Podstawowe pola atom
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // Basic atom fields
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].AtomicNumber = na.AtomicNumber;
                 molecule.atom[idx].name = na.name;
                 molecule.atom[idx].style = style;
@@ -268,17 +268,17 @@ namespace Tal.Calculate
                 molecule.atom[idx].Coordinate_error = new Vector3(na.x_e, na.y_e, na.z_e);
                 molecule.atom[idx].Coordinate_cov = na.CoordCov;
 
- // ═══════════════════════════════════════════════════════
- // Macierze ADP / transformacje
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // ADP / transformation matrices
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].Ue = na.Ue;
                 molecule.atom[idx].Un = na.Un;
                 molecule.atom[idx].Transformation = na.Transformation;
                 molecule.atom[idx].AsymmetricIndexPlusOne = na.AsymmetricIndexPlusOne;
 
- // ═══════════════════════════════════════════════════════
- // Metadane structurelne
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // Structural metadata
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].disorder_group = na.disorder_group;
                 molecule.atom[idx].charge = na.charge;
                 molecule.atom[idx].Hydrophobicity = na.Hydrophobicity;
@@ -286,21 +286,21 @@ namespace Tal.Calculate
                 molecule.atom[idx].SymmetryEquivalentNumberInCell = na.SymmetryEquivalentNumberInCell;
                 molecule.atom[idx].IndividualMoleculeInCell = na.IndividualMoleculeInCell;
 
- // ═══════════════════════════════════════════════════════
- // Custom color (reset do defaultgo)
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // Custom color (reset to default)
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].CustomColor = new Vector3(-1f, -1f, -1f);
 
- // ═══════════════════════════════════════════════════════
- // CellShift — kluczowe for filtrowania cross-cell w Calculate_Bonds3D
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // CellShift — key for cross-cell filtering in Calculate_Bonds3D
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].CellShiftX = na.CellShiftX;
                 molecule.atom[idx].CellShiftY = na.CellShiftY;
                 molecule.atom[idx].CellShiftZ = na.CellShiftZ;
 
- // ═══════════════════════════════════════════════════════
- // Reset Contact fields (new atom nie ma still contacts)
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // Reset Contact fields (the new atom has no contacts yet)
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].ContactCount = 0;
                 molecule.atom[idx].ContactDistance = null;
                 molecule.atom[idx].ContactAtom = null;
@@ -309,20 +309,20 @@ namespace Tal.Calculate
                 molecule.atom[idx].PrecomputedContactMatrix = null;
                 molecule.atom[idx].ContactIsNew = null;
 
- // ═══════════════════════════════════════════════════════
- // Reset Precomputed matrices
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // Reset Precomputed matrices
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].PrecomputedBondMatrix = null;
                 molecule.atom[idx].PrecomputedHBondMatrix = null;
 
- // ═══════════════════════════════════════════════════════
- // Z-depth
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // Z-depth
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].Z_Depth = 0;
 
- // ═══════════════════════════════════════════════════════
- // ⭐ FLAGI: only Short Contacts, NIE H-bonds
- // ═══════════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════════
+                // ⭐ FLAGS: Short Contacts only, NOT H-bonds
+                // ═══════════════════════════════════════════════════════
                 molecule.atom[idx].UseForShortContacts = true;
                 molecule.atom[idx].UseForHBonds = false;
 
@@ -330,7 +330,7 @@ namespace Tal.Calculate
                 added++;
             }
 
- // ⭐ ZAREJESTRUJ new atoms jako "expanded"
+            // ⭐ REGISTER the new atoms as "expanded"
             if (added > 0)
             {
                 RegisterExpandedAtoms(molecule, oldCount, added);
@@ -343,11 +343,11 @@ namespace Tal.Calculate
             return added;
         }
 
- /// <summary>
- /// Finds atoms z symmetry around podanej positions.
- /// Used zarówno przez Short Contacts (z filtrem intra/inter)
- /// jak i przez Expand Contacts (without filtra - pokaż all neighbours).
- /// </summary>
+        /// <summary>
+        /// Finds symmetry atoms around the given position.
+        /// Used both by Short Contacts (with the intra/inter filter)
+        /// and by Expand Contacts (without the filter — show all neighbours).
+        /// </summary>
         public static List<Molecule.AtomSimple> FindNearbyAtomsFromSymmetry(
             Molecule molecule,
             Vector3 selectedPos,
@@ -369,7 +369,7 @@ namespace Tal.Calculate
             Matrix U = Matrix.Transpose(molecule.FractionaltoCarttesianMatrix(0, 0, 0));
             Vector3 shift = molecule.MoleculeShift;
 
- // Dane atom referencyjnego
+            // Reference atom data
             float selectedVdw = 1.7f;
             int selectedMol = -1;
 
@@ -388,7 +388,7 @@ namespace Tal.Calculate
                         {
                             if (tx == 0 && ty == 0 && tz == 0) continue;
 
- // optional pominięcie cell matrixystej
+                            // optional skipping of the home cell
                             if (skipCellZero && tx == 0 && ty == 0 && tz == 0) continue;
 
                             float translatedX = srcAtom.x + tx;
@@ -400,9 +400,9 @@ namespace Tal.Calculate
 
                             float distance = Vector3.Distance(cartPos, selectedPos);
 
- // ═══════════════════════════════════════════
- // Filtr distance
- // ═══════════════════════════════════════════
+                            // ═══════════════════════════════════════════
+                            // Distance filter
+                            // ═══════════════════════════════════════════
                             bool isContact = false;
                             if (useVdwSum)
                             {
@@ -417,9 +417,9 @@ namespace Tal.Calculate
                             }
                             if (!isContact) continue;
 
- // ═══════════════════════════════════════════
- // Opcjonalny filtr intra/inter
- // ═══════════════════════════════════════════
+                            // ═══════════════════════════════════════════
+                            // Optional intra/inter filter
+                            // ═══════════════════════════════════════════
                             if (filterIntraInter)
                             {
                                 bool sameMolecule = srcAtom.IndividualMoleculeInCell == selectedMol;
@@ -430,11 +430,11 @@ namespace Tal.Calculate
                                 if (!isIntramolecular && !allowInter) continue;
                             }
 
- // ═══════════════════════════════════════════
- // Check czy nie ma already takiego atom AKTYWNEGO w atom[]
- // ⭐ Filtr after UseForShortContacts — atom z flagą false
- // nie blokuje dodania newgo
- // ═══════════════════════════════════════════
+                            // ═══════════════════════════════════════════
+                            // Check whether such an ACTIVE atom already exists in atom[]
+                            // ⭐ Filter by UseForShortContacts — an atom with flag false
+                            // does not block adding a new one
+                            // ═══════════════════════════════════════════
                             bool exists = false;
                             for (int i = 0; i < molecule.NumberOfAtoms; i++)
                             {
@@ -449,9 +449,9 @@ namespace Tal.Calculate
                             }
                             if (exists) continue;
 
- // ═══════════════════════════════════════════
- // Nowy sąsiad — przygotuj AtomSimple
- // ═══════════════════════════════════════════
+                            // ═══════════════════════════════════════════
+                            // New neighbour — prepare AtomSimple
+                            // ═══════════════════════════════════════════
                             var newAtom = srcAtom;
                             newAtom.x = translatedX;
                             newAtom.y = translatedY;
@@ -467,11 +467,11 @@ namespace Tal.Calculate
             return result;
         }
 
- /// <summary>
- /// Builds matrixe drawing contacts for pojedynczego atom.
- /// Used wewnętrznie przez Calculate and przez MainForm
- /// w HandleExpandContactsClick (for pojedynczego kliknięcia).
- /// </summary>
+        /// <summary>
+        /// Builds the contact drawing matrices for a single atom.
+        /// Used internally by Calculate and by MainForm
+        /// in HandleExpandContactsClick (for a single click).
+        /// </summary>
         public static void BuildContactMatrices(
             Molecule molecule,
             int atomIdx,
@@ -500,11 +500,11 @@ namespace Tal.Calculate
                 molecule.atom[atomIdx].ContactAtom[contactCount] = i;
                 molecule.atom[atomIdx].ContactIsNew[contactCount] = true;
 
- // Kąt Z (odchylenie w pionie)
+                // Angle Z (vertical tilt)
                 molecule.atom[atomIdx].ContactAngleZ[contactCount] = (float)Math.Asin(
                     Math.Clamp((selectedPos.Z - newPos.Z) / distance, -1f, 1f));
 
- // Kąt XY (obrót w plane)
+                // Angle XY (rotation in the plane)
                 if (Math.Abs(selectedPos.X - newPos.X) < 1e-6f)
                 {
                     molecule.atom[atomIdx].ContactAngleXY[contactCount] = 0f;
@@ -517,9 +517,9 @@ namespace Tal.Calculate
                                             selectedPos.X - newPos.X));
                 }
 
- // ═══════════════════════════════════════════════════
- // Macierz drawing (scaling + rotation)
- // ═══════════════════════════════════════════════════
+                // ═══════════════════════════════════════════════════
+                // Drawing matrix (scaling + rotation)
+                // ═══════════════════════════════════════════════════
                 float scaleX = 0.0127f * distance;
                 float scaleY = Flags.Instance.ExpandContactsLineThickness;
                 float scaleZ = Flags.Instance.ExpandContactsLineThickness;
@@ -539,9 +539,9 @@ namespace Tal.Calculate
 
         #region Private Helpers
 
- /// <summary>
- /// Zeruje pola Contact* na pojedynczym atomie (przez ref — Atom to struct).
- /// </summary>
+        /// <summary>
+        /// Clears the Contact* fields of a single atom (by ref — Atom is a struct).
+        /// </summary>
         private static void ClearContactDataOnAtom(ref Molecule.Atom atom)
         {
             atom.ContactCount = 0;
@@ -553,9 +553,9 @@ namespace Tal.Calculate
             atom.ContactIsNew = null;
         }
 
- /// <summary>
- /// Zaznacza all atoms if nic nie jest selected.
- /// </summary>
+        /// <summary>
+        /// Selects all atoms if nothing is selected.
+        /// </summary>
         private static void EnsureSelection(Molecule molecule)
         {
             bool hasSelection = false;
@@ -574,10 +574,10 @@ namespace Tal.Calculate
             }
         }
 
- /// <summary>
- /// Upewnia że each atom ma IndividualMoleculeInCell >= 0.
- /// If nie — wykrywa molecule i przepisuje dane z SymetryEquivalents.
- /// </summary>
+        /// <summary>
+        /// Makes sure every atom has IndividualMoleculeInCell >= 0.
+        /// If not — detects molecules and copies the data from SymetryEquivalents.
+        /// </summary>
         private static void EnsureMoleculeDetection(Molecule molecule)
         {
             bool needsDetection = false;
@@ -595,7 +595,7 @@ namespace Tal.Calculate
             Debug.WriteLine("[ShortContactsFinder] Detecting molecules...");
             molecule.DetectMolecules(molecule.SymetryEquivalents, true);
 
- // Przepisz IndividualMoleculeInCell z SymetryEquivalents do atom[]
+            // Copy IndividualMoleculeInCell from SymetryEquivalents to atom[]
             for (int i = 0; i < molecule.NumberOfAtoms; i++)
             {
                 for (int j = 0; j < molecule.SymetryEquivalents.Count; j++)
@@ -617,9 +617,9 @@ namespace Tal.Calculate
             }
         }
 
- /// <summary>
- /// Deduplikacja atoms after coordinates fractional.
- /// </summary>
+        /// <summary>
+        /// Deduplicates atoms by fractional coordinates.
+        /// </summary>
         private static List<Molecule.AtomSimple> DeduplicateByPosition(
             List<Molecule.AtomSimple> atoms)
         {

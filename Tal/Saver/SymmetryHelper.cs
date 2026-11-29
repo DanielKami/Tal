@@ -10,16 +10,16 @@ namespace Tal.Saver
 {
     public static class SymmetryHelper
     {
- /// <summary>
- /// Returns a clean list of symmetry operation strings ("x,y,z", "-x,y+1/2,-z", …).
- /// Priority:
- /// 1. explicit ops already stored in StructureData
- /// 2. SymmetryElements database by IT number + name
- /// 3. fallback → identity only
- /// </summary>
+        /// <summary>
+        /// Returns a clean list of symmetry operation strings ("x,y,z", "-x,y+1/2,-z", …).
+        /// Priority:
+        /// 1. explicit ops already stored in StructureData
+        /// 2. SymmetryElements database by IT number + name
+        /// 3. fallback → identity only
+        /// </summary>
         public static List<string> GetOperationStrings(StructureData s)
         {
- // 1) Already present in the structure
+            // 1) Already present in the structure
             if (s.SymmetryOperations != null && s.SymmetryOperations.Count > 0)
             {
                 var cleaned = s.SymmetryOperations
@@ -32,7 +32,7 @@ namespace Tal.Saver
                     return cleaned;
             }
 
- // 2) From the big database
+            // 2) From the big database
             int group = s.SpaceGroup;
             string name = s.SpaceGroupName ?? "";
 
@@ -50,14 +50,14 @@ namespace Tal.Saver
                     return strings;
             }
 
- // 3) Fallback
+            // 3) Fallback
             return new List<string> { "x,y,z" };
         }
 
- /// <summary>
- /// Reads the raw operation strings straight from SymmetryElements.SymmetryOperations.
- /// ⭐ Szuka by NORMALISED NAZWIE (nie after orientation).
- /// </summary>
+        /// <summary>
+        /// Reads the raw operation strings straight from SymmetryElements.SymmetryOperations.
+        /// ⭐ Searches by the NORMALISED NAME (not by orientation).
+        /// </summary>
         public static List<string> GetOperationStringsFromTable(int groupNumber, string groupName)
         {
             var result = new List<string>();
@@ -65,7 +65,7 @@ namespace Tal.Saver
 
             string targetNorm = SymmetryElements.NormalizeSpaceGroupName(groupName ?? "");
 
- // Exact match by normalized name
+            // Exact match by normalized name
             if (!string.IsNullOrEmpty(targetNorm))
             {
                 foreach (var entry in SymmetryElements.SymmetryOperations)
@@ -86,7 +86,7 @@ namespace Tal.Saver
                 }
             }
 
- // Fallback — pierwszy wpis grupy z orientation = 0
+            // Fallback — first entry of the group with orientation = 0
             foreach (var entry in SymmetryElements.SymmetryOperations)
             {
                 if (entry.Length < 5) continue;
@@ -104,31 +104,10 @@ namespace Tal.Saver
             return result;
         }
 
- /// <summary>
- /// True when the list of operations contains an inversion centre
- /// (i.e. the operation "-x,-y,-z" or an equivalent).
- /// Used to decide LATT sign in SHELX.
- /// </summary>
-        public static bool ContainsInversion(IList<string> ops)
-        {
-            foreach (var op in ops)
-            {
-                string n = NormalizeOp(op);
-                if (n == "-x,-y,-z" || n == "-x -y -z")
-                    return true;
-            }
-            return false;
-        }
-
-        private static string NormalizeOp(string op)
-        {
-            return op.Replace(" ", "").ToLowerInvariant();
-        }
-
- /// <summary>
- /// Returns symmetry operations for the exact setting name (e.g. "P21/n").
- /// Szuka after nazwie — nie polega na orientation.
- /// </summary>
+        /// <summary>
+        /// Returns symmetry operations for the exact setting name (e.g. "P21/n").
+        /// Searches by name — does not rely on the orientation.
+        /// </summary>
         public static List<string> GetOperationStringsByName(int group, string settingName)
         {
             var result = new List<string>();

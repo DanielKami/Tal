@@ -17,7 +17,7 @@ namespace Tal.GUI
         #region Constants
 
         /// <summary>
-        /// Maksymalny size pojedynczego wymiaru (ochrona before limitami GPU / VRAM).
+        /// Maximum size of a single dimension (protection against GPU / VRAM limits).
         /// </summary>
         private const int MAX_SCREENSHOT_DIMENSION = 8192;
 
@@ -28,14 +28,14 @@ namespace Tal.GUI
         #region Public API
 
         /// <summary>
-        /// Saves screenshot w N-krotnym magnification.
+        /// Saves a screenshot at N× magnification.
         /// Everything (3D geometry, labels, colour scale) scales proportionally,
-        /// bo viewport render targetu = viewport * N, a camera uses aspect z viewportu.
+        /// because the render-target viewport = viewport * N, and the camera uses the viewport aspect.
         /// </summary>
         /// <param name="filePath">Destination PNG path.</param>
         /// <param name="scale">Multiplier (1.0 = original, 2.0 = 2×, 3.0 = 3×, etc.).</param>
         /// <param name="fullFrame">
-        /// true  = scene 3D + labels + skala colours,
+        /// true  = 3D scene + labels + colour scale,
         /// false = 3D scene only (without sprites).
         /// </param>
         /// <returns>true if the save succeeded.</returns>
@@ -69,7 +69,7 @@ namespace Tal.GUI
         }
 
         /// <summary>
-        /// Saves screenshot w exact rozmiarze (without multiplier).
+        /// Saves a screenshot at an exact size (without multiplier).
         /// </summary>
         public bool SaveScreenshotAtSize(string filePath, int width, int height, bool fullFrame = true)
         {
@@ -77,7 +77,7 @@ namespace Tal.GUI
         }
 
         /// <summary>
-        /// Saves screenshot w aktualnym rozmiarze viewportu (1×).
+        /// Saves a screenshot at the current viewport size (1×).
         /// </summary>
         public bool SaveScreenshot(string filePath, bool fullFrame = true)
         {
@@ -91,14 +91,14 @@ namespace Tal.GUI
         /// <summary>
         /// Shared screenshot save implementation.
         ///
-        /// 1. Render scene do HDR (HalfVector4) — consistent z cavity / additive.
-        /// 2. Kompozycja na solidne background do Color RT.
-        /// 3. Boost kontrastu / nasycenia (cavity not wychodzi blade).
-        /// 4. Wymuszenie alpha = 255 i zapis PNG.
+        /// 1. Render the scene to HDR (HalfVector4) — consistent with cavity / additive.
+        /// 2. Composite onto a solid background into the Color RT.
+        /// 3. Contrast / saturation boost (so the cavity does not come out pale).
+        /// 4. Force alpha = 255 and save the PNG.
         /// </summary>
         /// <summary>
         /// ⭐ Shared screenshot save implementation with the FULL AA pipeline:
-        ///     1. RT scene 3D — SSAA (if supersample) LUB MSAA (if MSAAOnSceneRT > 0)
+        ///     1. 3D scene RT — SSAA (if supersample) OR MSAA (if MSAAOnSceneRT > 0)
         ///     2. Downsample → finalSceneRT (if SSAA > 1)
         ///     3. Sprite layer (labels + colour scale) at native resolution
         ///     4. Zapis PNG (Opaque, alpha=255)
@@ -112,7 +112,7 @@ namespace Tal.GUI
         {
             GraphicsDevice device = null;
             RenderTarget2D sceneRT = null;         // RT sceny 3D — SSAA × MSAA
-            RenderTarget2D finalSceneRT = null;    // finalny — po downsample
+            RenderTarget2D finalSceneRT = null;    // final — after downsampling
             RenderTarget2D pngTarget = null;       // color buffer for PNG
             RenderTargetBinding[] previousTargets = null;
             Viewport previousViewport = default;
@@ -135,7 +135,7 @@ namespace Tal.GUI
                     return false;
                 }
 
-                // ⭐ Skala warstwy 2D — proporcjonalnie do size RT
+                // ⭐ 2D layer scale — proportional to the RT size
                 float scaleW = baseW > 0 ? (float)width / baseW : 1.0f;
                 float scaleH = baseH > 0 ? (float)height / baseH : 1.0f;
                 Flags.Instance.RenderTargetScale = Math.Max(scaleW, scaleH);
@@ -143,9 +143,9 @@ namespace Tal.GUI
                 // ⭐ SSAA inside RT — 2× when supersample, otherwise 1×
                 int internalSSAA = supersample ? 2 : 1;
 
-                // ⭐ MSAA — z flags TAL (identycznie jak RenderFrame)
+                // ⭐ MSAA — from the TAL flags (same as RenderFrame)
                 int requestedMSAA = GetSceneMSAA();
-                if (internalSSAA > 1) requestedMSAA = 0;    // SSAA i MSAA razem = bez sensu
+                if (internalSSAA > 1) requestedMSAA = 0;    // SSAA and MSAA together = pointless
 
                 // ⭐ Disable SSAA in TAL during render (avoid double SSAA)
                 Flags.Instance.SSAASamples = 1;
@@ -160,7 +160,7 @@ namespace Tal.GUI
                 // 1. RT scene 3D — SSAA × MSAA
                 // ═══════════════════════════════════════════════════════════════
                 SurfaceFormat sceneFmt = requestedMSAA > 0
-                    ? SurfaceFormat.Color            // MSAA nie wspiera HalfVector4
+                    ? SurfaceFormat.Color            // MSAA does not support HalfVector4
                     : SurfaceFormat.HalfVector4;
 
                 sceneRT = new RenderTarget2D(
@@ -236,7 +236,7 @@ namespace Tal.GUI
                 }
                 else
                 {
-                    // Without SSAA — sceneRT is finalny
+                    // Without SSAA — sceneRT is final
                     finalSceneRT = sceneRT;
                 }
 
@@ -365,7 +365,7 @@ namespace Tal.GUI
         }
 
         /// <summary>
-        /// ⭐ Odczytuje MSAA scene 3D z flags TAL (identycznie jak GameWindow).
+        /// ⭐ Reads the 3D-scene MSAA from the TAL flags (same as GameWindow).
         /// </summary>
         private static int GetSceneMSAA()
         {
@@ -379,7 +379,7 @@ namespace Tal.GUI
         /// Boosts contrast, brightness and saturation of Colour RT pixels (CPU).
         /// contrast: 1.0 = no change, 1.3–1.5 = sharper capture.
         /// brightness: RGB offset after contrast (e.g. 0.03–0.06).
-        /// saturation: 1.0 = without zmian, 1.1–1.3 = mniej „szare” colours.
+        /// saturation: 1.0 = unchanged, 1.1–1.3 = less "grey" colours.
         /// </summary>
         private static void ApplyContrastBoost(
             RenderTarget2D rt,
@@ -426,7 +426,7 @@ namespace Tal.GUI
         }
 
         /// <summary>
-        /// Sets alpha all pikseli na 255 — PNG without transparency.
+        /// Sets the alpha of all pixels to 255 — PNG without transparency.
         /// </summary>
         private static void ForceOpaqueAlpha(RenderTarget2D rt)
         {

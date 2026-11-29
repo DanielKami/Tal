@@ -17,7 +17,7 @@ namespace Tal.Forms
     ///   - MSAA 3D scene (Off/2/4/8) — samples per pixel in the 3D scene RT
     ///   - Anizotropia tekstur
     ///
-    /// ⭐ v3: SSAA ograniczone do {1, 2, 4} — radio buttons zamiast suwaka.
+    /// ⭐ v3: SSAA limited to {1, 2, 4} — radio buttons instead of a slider.
     ///        Value 3× removed (odd; no ideal mipmap/box
     ///        filtering; downsample produced visible aliasing).
     /// </summary>
@@ -75,7 +75,7 @@ namespace Tal.Forms
             {
                 var f = Flags.Instance;
 
-                // ⭐ SSAA — walidacja do {1, 2, 4}
+                // ⭐ SSAA — validation to {1, 2, 4}
                 int ssaa = NormalizeSSAA(f.SSAASamples);
                 _rbSSAA1.Checked = ssaa == 1;
                 _rbSSAA2.Checked = ssaa == 2;
@@ -121,7 +121,6 @@ namespace Tal.Forms
 
             f.AnisotropyLevel = AnisoMap[Math.Clamp(_cmbAniso.SelectedIndex, 0, 4)];
 
-            f.MarkDirty();
 
             UpdateInfoLabel();
 
@@ -186,7 +185,7 @@ namespace Tal.Forms
         #region Helpers
 
         /// <summary>
-        /// ⭐ Normalizuje SSAA do dozwolonych values {1, 2, 4}.
+        /// ⭐ Normalises SSAA to the allowed values {1, 2, 4}.
         /// Anything else → nearest allowed value.
         /// </summary>
         private static int NormalizeSSAA(int value)
@@ -205,7 +204,7 @@ namespace Tal.Forms
             if (msaa != 0 && msaa != 2 && msaa != 4 && msaa != 8)
                 msaa = 4;
 
-            // Rozmiar windows — bierzemy z active document
+            // Window size — taken from the active document
             int w = 1920, h = 1080;
             var doc = MainForm.Instance?.GetActiveDocument();
             var gd = doc?.GetGraphicsDevice();

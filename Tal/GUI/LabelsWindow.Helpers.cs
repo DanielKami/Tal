@@ -11,11 +11,11 @@ using Tal.GUI;
 namespace Tal.Forms
 {
     /// <summary>
-    /// Logic pomocnicza for LabelsWindow:
+    /// Helper logic for LabelsWindow:
     ///   - loading system fonts
-    ///   - synchronizacja z Flags
+    ///   - synchronisation with Flags
     ///   - label preview refresh
-    ///   - propagacja zmian do views 3D
+    ///   - propagation of changes to the 3D views
     /// </summary>
     public partial class LabelsWindow
     {
@@ -23,7 +23,7 @@ namespace Tal.Forms
 
         /// <summary>
         /// Fills the combobox with available fonts.
-        /// ⭐ Pokazujemy ONLY te, which we have w SpriteFont cache (MonoGame).
+        /// ⭐ We show ONLY those that are in the SpriteFont cache (MonoGame).
         /// </summary>
         private void LoadFonts()
         {
@@ -32,7 +32,7 @@ namespace Tal.Forms
             {
                 _cmbFontName.Items.Clear();
 
-                // ⭐ Only fonts, which we have w .xnb (Content/Fonts/)
+                // ⭐ Only fonts that we have as .xnb (Content/Fonts/)
                 _cmbFontName.Items.Add("Segoe UI");
                 _cmbFontName.Items.Add("Arial");
                 _cmbFontName.Items.Add("Times New Roman");
@@ -57,8 +57,8 @@ namespace Tal.Forms
         #region Load from Flags
 
         /// <summary>
-        /// Wczytuje current settings labels z Flags do kontrolek UI.
-        /// ⭐ Offset: NDC (-0.2..+0.2) → suwak (-100..+100 px).
+        /// Loads the current label settings from Flags into the UI controls.
+        /// ⭐ Offset: NDC (-0.2..+0.2) → slider (-100..+100 px).
         /// </summary>
         private void LoadFromFlags()
         {
@@ -77,7 +77,7 @@ namespace Tal.Forms
             _chkItalic.Checked = Flags.Instance.LabelFontItalic;
             _chkUnderline.Checked = Flags.Instance.LabelFontUnderline;
 
-            // ⭐ SKALA - przelicz na value trackbara
+            // ⭐ SCALE — convert to the trackbar value
             float scale = Flags.Instance.LabelScale;
             int trackValue = (int)((scale - 0.1f) * 20);
             _trackFontSize.Value = Math.Clamp(trackValue, 0, 38);
@@ -102,7 +102,7 @@ namespace Tal.Forms
             );
             _panelShadowPreview.BackColor = shadowColor;
 
-            // ⭐ Offset: NDC (-0.2..+0.2) → suwak (-100..+100 px)
+            // ⭐ Offset: NDC (-0.2..+0.2) → slider (-100..+100 px)
             int sliderX = (int)Math.Clamp(
                 Flags.Instance.LabelOffsetX * OffsetNdcToSlider, -100, 100);
             int sliderY = (int)Math.Clamp(
@@ -123,7 +123,7 @@ namespace Tal.Forms
 
         /// <summary>
         /// Refreshes the label preview ("Aa") in the Preview panel.
-        /// ⭐ Uses aktualnego fontu z Flags (LabelFontName + style).
+        /// ⭐ Uses the current font from Flags (LabelFontName + style).
         /// </summary>
         private void UpdatePreview()
         {
@@ -132,7 +132,7 @@ namespace Tal.Forms
             string previewText = "Aa";
             float scale = Flags.Instance.LabelScale;
 
-            // ⭐ Font + style z Flags
+            // ⭐ Font + style from Flags
             string fontName = Flags.Instance.LabelFontName ?? "Segoe UI";
 
             FontStyle style = FontStyle.Regular;
@@ -198,7 +198,6 @@ namespace Tal.Forms
         /// </summary>
         private void ApplyChanges()
         {
-            Flags.Instance.MarkDirty();
 
             var mainForm = Application.OpenForms["MainForm"] as MainForm;
             if (mainForm != null)

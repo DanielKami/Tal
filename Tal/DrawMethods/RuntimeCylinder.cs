@@ -15,31 +15,31 @@ namespace Tal.DrawMethods
     {
         #region Constants
 
- /// <summary>
- /// ⭐ Length bazowa — odpowiada oryginalnemu rod.X (39.370080 = 1 metr w calach).
- /// DO NOT CHANGE — Draw.cs assumes this value via stickFactor.
- /// </summary>
+        /// <summary>
+        /// ⭐ Base length — matches the original rod.X (39.370080 = 1 metre in inches).
+        /// DO NOT CHANGE — Draw.cs assumes this value via stickFactor.
+        /// </summary>
         public const float BASE_LENGTH = -39.370080f;
 
- /// <summary>
- /// ⭐ Base radius — consistent with RuntimeIcosphere.BASE_RADIUS.
- /// </summary>
+        /// <summary>
+        /// ⭐ Base radius — consistent with RuntimeIcosphere.BASE_RADIUS.
+        /// </summary>
         public const float BASE_RADIUS = RuntimeIcosphere.BASE_RADIUS;
 
- /// <summary>Default number of segments around the axis.</summary>
+        /// <summary>Default number of segments around the axis.</summary>
         public const int DEFAULT_SEGMENTS = 24;
 
         #endregion
 
         #region Public API
 
- /// <summary>
- /// ⭐ Creates a Model (MonoGame 3.8) representing a cylinder (stick).
- /// Identyczny interfejs jak RuntimeIcosphere.Create.
- /// </summary>
- /// <param name="device">GraphicsDevice.</param>
- /// <param name="segments">Number of segments around the axis (min 3).</param>
- /// <param name="capped">Whether to close the ends with caps.</param>
+        /// <summary>
+        /// ⭐ Creates a Model (MonoGame 3.8) representing a cylinder (stick).
+        /// Same interface as RuntimeIcosphere.Create.
+        /// </summary>
+        /// <param name="device">GraphicsDevice.</param>
+        /// <param name="segments">Number of segments around the axis (min 3).</param>
+        /// <param name="capped">Whether to close the ends with caps.</param>
         public static Model Create(GraphicsDevice device, int segments = DEFAULT_SEGMENTS, bool capped = true)
         {
             if (device == null) throw new ArgumentNullException(nameof(device));
@@ -47,9 +47,9 @@ namespace Tal.DrawMethods
 
             var (positions, normals, indices) = BuildCylinder(segments, capped);
 
- // ═══════════════════════════════════════════════════════════
- // 1. VertexBuffer
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 1. VertexBuffer
+            // ═══════════════════════════════════════════════════════════
             var vertexBuffer = new VertexBuffer(
                 device,
                 VertexPositionNormalTexture.VertexDeclaration,
@@ -66,9 +66,9 @@ namespace Tal.DrawMethods
             }
             vertexBuffer.SetData(vertexData);
 
- // ═══════════════════════════════════════════════════════════
- // 2. IndexBuffer (16-bit or 32-bit)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 2. IndexBuffer (16-bit or 32-bit)
+            // ═══════════════════════════════════════════════════════════
             bool use32Bit = positions.Length > 65535;
 
             var indexBuffer = new IndexBuffer(
@@ -89,9 +89,9 @@ namespace Tal.DrawMethods
                 indexBuffer.SetData(shortIndices);
             }
 
- // ═══════════════════════════════════════════════════════════
- // 3. BasicEffect (default efekt)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 3. BasicEffect (default effect)
+            // ═══════════════════════════════════════════════════════════
             var effect = new BasicEffect(device)
             {
                 VertexColorEnabled = false,
@@ -101,9 +101,9 @@ namespace Tal.DrawMethods
             };
             effect.EnableDefaultLighting();
 
- // ═══════════════════════════════════════════════════════════
- // 4. ModelMeshPart — BEZ Effect (parent jest still null)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 4. ModelMeshPart — WITHOUT Effect (parent is still null)
+            // ═══════════════════════════════════════════════════════════
             var part = new ModelMeshPart
             {
                 VertexBuffer = vertexBuffer,
@@ -114,9 +114,9 @@ namespace Tal.DrawMethods
                 VertexOffset = 0,
             };
 
- // ═══════════════════════════════════════════════════════════
- // 5. ModelBone (root)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 5. ModelBone (root)
+            // ═══════════════════════════════════════════════════════════
             var rootBone = new ModelBone
             {
                 Name = "Root",
@@ -124,23 +124,23 @@ namespace Tal.DrawMethods
                 Transform = Matrix.Identity,
             };
 
- // ═══════════════════════════════════════════════════════════
- // 6. ModelMesh — konstruktor setia part.parent = this
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 6. ModelMesh — the constructor sets part.parent = this
+            // ═══════════════════════════════════════════════════════════
             var mesh = new ModelMesh(device, new List<ModelMeshPart> { part })
             {
                 Name = "Rod",
                 ParentBone = rootBone,
             };
 
- // ═══════════════════════════════════════════════════════════
- // 7. Dopiero TERAZ setiamy Effect (parent already exists)
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 7. Only NOW is Effect set (the parent already exists)
+            // ═══════════════════════════════════════════════════════════
             part.Effect = effect;
 
- // ═══════════════════════════════════════════════════════════
- // 8. Model — MonoGame 3.8 ma public konstruktor
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // 8. Model — MonoGame 3.8 has a public constructor
+            // ═══════════════════════════════════════════════════════════
             var model = new Model(
                 device,
                 new List<ModelBone> { rootBone },
@@ -148,7 +148,7 @@ namespace Tal.DrawMethods
 
             model.Root = rootBone;
 
- // Pobond mesha z bone
+            // Bind the mesh to the bone
             rootBone.AddMesh(mesh);
 
             return model;
@@ -161,13 +161,13 @@ namespace Tal.DrawMethods
         private static (Vector3[] positions, Vector3[] normals, int[] indices)
             BuildCylinder(int segments, bool capped)
         {
- // ═══════════════════════════════════════════════════════════
- // Geometria:
- // - 2 rings of `segments` vertices (side faces)
- // - 2 centres (caps) if capped
- //
- // Konwencja -X: cylinder idzie od X = 0 do X = -BASE_LENGTH
- // ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
+            // Geometry:
+            // - 2 rings of `segments` vertices (side faces)
+            // - 2 centres (caps) if capped
+            //
+            // -X convention: the cylinder runs from X = 0 to X = -BASE_LENGTH
+            // ═══════════════════════════════════════════════════════════
 
             int ringVerts = segments * 2;
             int capVerts = capped ? 2 : 0;
@@ -181,7 +181,7 @@ namespace Tal.DrawMethods
             float x1 = 0f;
             float x2 = -BASE_LENGTH;
 
- // ═══ Rings ═══
+            // ═══ Rings ═══
             for (int i = 0; i < segments; i++)
             {
                 float theta = MathHelper.TwoPi * i / segments;
@@ -190,69 +190,69 @@ namespace Tal.DrawMethods
 
                 Vector3 normal = new Vector3(0f, cosT, sinT);
 
- // Ring 1 (X = 0)
+                // Ring 1 (X = 0)
                 positions[vi] = new Vector3(x1, cosT * BASE_RADIUS, sinT * BASE_RADIUS);
                 normals[vi] = normal;
                 vi++;
 
- // Ring 2 (X = -BASE_LENGTH)
+                // Ring 2 (X = -BASE_LENGTH)
                 positions[vi] = new Vector3(x2, cosT * BASE_RADIUS, sinT * BASE_RADIUS);
                 normals[vi] = normal;
                 vi++;
             }
 
- // ═══ Kapelusze ═══
+            // ═══ Kapelusze ═══
             int capStartIndex = vi;
             if (capped)
             {
- // Centre kapelusza 1 (X = 0), normalna +X
+                // Centre of cap 1 (X = 0), normal +X
                 positions[vi] = new Vector3(x1, 0f, 0f);
                 normals[vi] = new Vector3(1f, 0f, 0f);
                 vi++;
 
- // Centre kapelusza 2 (X = -BASE_LENGTH), normalna -X
+                // Centre of cap 2 (X = -BASE_LENGTH), normal -X
                 positions[vi] = new Vector3(x2, 0f, 0f);
                 normals[vi] = new Vector3(-1f, 0f, 0f);
                 vi++;
             }
 
- // ═══ Indeksy ═══
+            // ═══ Indeksy ═══
             int sideIndices = segments * 6;
             int capIndices = capped ? segments * 6 : 0;
             var indices = new int[sideIndices + capIndices];
             int ii = 0;
 
- // ─── Side faces ───
- // Each segment connects 2 vertices of ring 1 (i, i+1)
- // with 2 vertices of ring 2 (i, i+1).
- //
- // ⚠️ Winding: CCW when viewed from outside the cylinder
- // (MonoGame by default CullCounterClockwiseFace)
+            // ─── Side faces ───
+            // Each segment connects 2 vertices of ring 1 (i, i+1)
+            // with 2 vertices of ring 2 (i, i+1).
+            //
+            // ⚠️ Winding: CCW when viewed from outside the cylinder
+            // (MonoGame by default CullCounterClockwiseFace)
             for (int i = 0; i < segments; i++)
             {
                 int next = (i + 1) % segments;
 
-                int v1a = i * 2;            // pierścień 1, kąt i
-                int v1b = next * 2;         // pierścień 1, kąt i+1
-                int v2a = i * 2 + 1;        // pierścień 2, kąt i
-                int v2b = next * 2 + 1;     // pierścień 2, kąt i+1
+                int v1a = i * 2;            // ring 1, angle i
+                int v1b = next * 2;         // ring 1, angle i+1
+                int v2a = i * 2 + 1;        // ring 2, angle i
+                int v2b = next * 2 + 1;     // ring 2, angle i+1
 
- // Triangle 1
+                // Triangle 1
                 indices[ii++] = v1a;
                 indices[ii++] = v2a;
                 indices[ii++] = v1b;
 
- // Triangle 2
+                // Triangle 2
                 indices[ii++] = v1b;
                 indices[ii++] = v2a;
                 indices[ii++] = v2b;
             }
 
- // ─── Kapelusze ───
+            // ─── Kapelusze ───
             if (capped)
             {
-                int center1 = capStartIndex;         // środek pierścienia 1 (X=0)
-                int center2 = capStartIndex + 1;     // środek pierścienia 2 (X=-L)
+                int center1 = capStartIndex;         // centre of ring 1 (X=0)
+                int center2 = capStartIndex + 1;     // centre of ring 2 (X=-L)
 
                 for (int i = 0; i < segments; i++)
                 {
@@ -263,12 +263,12 @@ namespace Tal.DrawMethods
                     int v2a = i * 2 + 1;
                     int v2b = next * 2 + 1;
 
- // Cap 1 (X = 0), viewed from +X — CCW
+                    // Cap 1 (X = 0), viewed from +X — CCW
                     indices[ii++] = center1;
                     indices[ii++] = v1b;
                     indices[ii++] = v1a;
 
- // Cap 2 (X = -L), viewed from -X — CCW
+                    // Cap 2 (X = -L), viewed from -X — CCW
                     indices[ii++] = center2;
                     indices[ii++] = v2a;
                     indices[ii++] = v2b;

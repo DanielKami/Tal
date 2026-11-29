@@ -7,7 +7,7 @@
 // MainForm partial — helper methods: atom picking under mouse, measurement label positions, mouse ray, shared utilities.
 
 using Microsoft.Xna.Framework;
-using Tal.Core.PowderDiffraction;
+using Tal.Planes;
 using Tal.DrawMethods;
 
 namespace Tal

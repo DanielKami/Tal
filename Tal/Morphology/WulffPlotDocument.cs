@@ -38,8 +38,9 @@ namespace Tal.Morphology
         private bool _disposed = false;
 
         private System.Windows.Forms.Timer _timer;
+        private readonly FrameGate _frameGate = new FrameGate();
 
- // ⭐ Bufory
+        // ⭐ Bufory
         private VertexBuffer _circleVB;
         private VertexBuffer _gridVB;
         private VertexBuffer _pointsVB;
@@ -49,12 +50,12 @@ namespace Tal.Morphology
         private int _screenW = 800;
         private int _screenH = 600;
 
- // ⭐ Cache points
+        // ⭐ Cache points
         private Dictionary<string, Vector2> _plotPositions = new Dictionary<string, Vector2>();
         private Dictionary<string, Color> _plotColors = new Dictionary<string, Color>();
         private Dictionary<string, bool> _plotIsUpper = new Dictionary<string, bool>();
 
- // ⭐ Kontrolki
+        // ⭐ Controls
         private CheckBox _chkLabels;
         private CheckBox _chkLabelsAll;
         private CheckBox _chkGrid;
@@ -62,7 +63,7 @@ namespace Tal.Morphology
         private CheckBox _chkColorByD;
         private CheckBox _chkFollow3D;
 
- // ⭐ Radio — półkula
+        // ⭐ Radio — hemisphere
         private RadioButton _rbUpperOnly;
         private RadioButton _rbLowerOnly;
         private RadioButton _rbBothHemispheres;
@@ -72,7 +73,7 @@ namespace Tal.Morphology
         private Label _lblPointSizeValue;
         private float _pointSize = 10f;
 
- // ⭐ Zoom — TYLKO with mouse (without suwaka)
+        // ⭐ Zoom — ONLY with the mouse (no slider)
         private float _zoomFactor = 1.0f;
         private Label _lblZoomInfo;
 
@@ -91,9 +92,9 @@ namespace Tal.Morphology
 
         #region Helper — XNA → GDI
 
- /// <summary>
- /// ⭐ Konversion XNA Color na GDI Color (for WinForms BackColor).
- /// </summary>
+        /// <summary>
+        /// ⭐ Converts an XNA Color to a GDI Color (for WinForms BackColor).
+        /// </summary>
         private static GdiColor XnaToGdi(Color c)
         {
             return GdiColor.FromArgb(c.A, c.R, c.G, c.B);
@@ -107,13 +108,13 @@ namespace Tal.Morphology
         {
             Text = title;
             DockAreas = DockAreas.Document | DockAreas.Float;
-            BackColor = XnaToGdi(Flags.Instance.color1);   // ⭐ tło z Flagi
+            BackColor = XnaToGdi(Flags.Instance.color1);   // ⭐ background from Flags
 
             _controlsHost = new Panel
             {
                 Dock = DockStyle.Right,
                 Width = 280,
-                BackColor = GdiColor.FromArgb(245, 245, 250)   // panel kontrolek — jasny
+                BackColor = GdiColor.FromArgb(245, 245, 250)   // controls panel — light
             };
             BuildControlsPanel();
 
@@ -129,14 +130,20 @@ namespace Tal.Morphology
                     InitializeGraphics();
             };
 
- // ⭐ Zoom with mouse
+            // ⭐ Zoom with mouse
             _panel.MouseWheel += Panel_MouseWheel;
 
             Controls.Add(_panel);
             Controls.Add(_controlsHost);
 
             _timer = new System.Windows.Forms.Timer { Interval = 33 };
-            _timer.Tick += (s, e) => RenderFrame();
+            _timer.Tick += (s, e) =>
+            {
+                // idle frame skipping (see FrameGate): no full redraw every 33 ms when nothing changed
+                if (!_frameGate.NeedsFrame(_panel, null)) return;
+                RenderFrame();
+                _frameGate.FrameDone(_panel, null);
+            };
             _timer.Start();
 
             Disposed += (s, e) => CleanupAll();
@@ -217,7 +224,7 @@ namespace Tal.Morphology
                 }
             }
 
- // ⭐ Rotacja — BEZ Gram-Schmidt, prosta transformation
+            // ⭐ Rotation — WITHOUT Gram-Schmidt, a simple transformation
             Matrix rotationMatrix = Matrix.Identity;
             bool follow3D = _chkFollow3D != null && _chkFollow3D.Checked;
             if (follow3D && _doc3D != null)
@@ -226,18 +233,18 @@ namespace Tal.Morphology
                 {
                     Matrix raw = _doc3D.GetRotationMatrix();
 
- // Wyciągnij samą rotację 3×3 (without translation)
+                    // Extract the pure 3×3 rotation (without translation)
                     Matrix clean = Matrix.Identity;
                     clean.M11 = raw.M11; clean.M12 = raw.M12; clean.M13 = raw.M13;
                     clean.M21 = raw.M21; clean.M22 = raw.M22; clean.M23 = raw.M23;
                     clean.M31 = raw.M31; clean.M32 = raw.M32; clean.M33 = raw.M33;
 
- // ⭐ KEY: dołóż view — dokładnie ten sam, co w MorphologyDocument.RenderFrame()
+                    // ⭐ KEY: add the view — exactly the same as in MorphologyDocument.RenderFrame()
                     Matrix view = Matrix.CreateLookAt(new Vector3(0, 0, 100), Vector3.Zero, Vector3.Up);
 
- // Normalna ma przejść: kryształ → world → view (without projection!)
- // Note: TransformNormal ignoruje translację, so translation z view (0,0,-100)
- // i tak nie wpłynie na kierunek — ale rotation z view already tak.
+                    // The normal has to go: crystal → world → view (without projection!)
+                    // Note: TransformNormal ignores the translation, so the view translation (0,0,-100)
+                    // does not affect the direction anyway — but the view rotation does.
                     rotationMatrix = clean * view;
                 }
                 catch
@@ -307,7 +314,7 @@ namespace Tal.Morphology
                 }
                 else
                 {
- // ⭐ Use tego samego colouru co w 3D (hash FNV-1a z nazwy)
+                    // ⭐ Use the same colour as in 3D (FNV-1a hash of the name)
                     pointColor = MorphologyCrystal.NameToColor(key);
                 }
 
@@ -321,7 +328,7 @@ namespace Tal.Morphology
 
         private void Panel_MouseWheel(object sender, MouseEventArgs e)
         {
- // ⭐ Zoom with mouse
+            // ⭐ Zoom with mouse
             float delta = e.Delta / 120f;
 
             if (delta > 0)
@@ -534,7 +541,7 @@ namespace Tal.Morphology
             };
             _controls.Controls.Add(_trackPointSize);
 
- // ⭐ Info o zoomie with mouse
+            // ⭐ Info about zooming with the mouse
             _lblZoomInfo = new Label
             {
                 Text = "Zoom: 1.00× (mouse wheel)",
@@ -765,9 +772,9 @@ namespace Tal.Morphology
                 rPlot * (float)Math.Sin(phi));
         }
 
- /// <summary>
- /// ⭐ Konversion plot → pixele. Kwadratowy obszar, so that angley były wierne!
- /// </summary>
+        /// <summary>
+        /// ⭐ Plot → pixel conversion. Square area, so the angles are faithful!
+        /// </summary>
         private Vector2 PlotToScreen(Vector2 plotCoords, float panelRadius)
         {
             float cx = _screenW / 2f;
@@ -780,9 +787,9 @@ namespace Tal.Morphology
                 cy - plotCoords.Y * effectiveRadius);
         }
 
- /// <summary>
- /// ⭐ Panel radius — always MIN(width, height) so that zachować proporcje angleowe.
- /// </summary>
+        /// <summary>
+        /// ⭐ Panel radius — always MIN(width, height) to keep the angular proportions.
+        /// </summary>
         private float GetPanelRadius()
         {
             return Math.Min(_screenW, _screenH) / 2f * 0.85f;
@@ -798,7 +805,7 @@ namespace Tal.Morphology
 
             float panelRadius = GetPanelRadius();
 
- // ═══ 1. Okrąg external ═══
+            // ═══ 1. Outer circle ═══
             var circleVerts = new List<VertexPositionColor>();
             const int CIRCLE_SEGMENTS = 128;
             Color circleColor = new Color(180, 180, 200, 255);
@@ -824,7 +831,7 @@ namespace Tal.Morphology
             }
             _circleVertCount = circleVerts.Count;
 
- // ═══ 2. Siatka ═══
+            // ═══ 2. Grid ═══
             var gridVerts = new List<VertexPositionColor>();
             Color gridColor = new Color(60, 60, 90, 200);
 
@@ -863,7 +870,7 @@ namespace Tal.Morphology
                 }
             }
 
- // ═══ 3. Równik ═══
+            // ═══ 3. Equator ═══
             if (_chkSphereCircle != null && _chkSphereCircle.Checked)
             {
                 Color equatorColor = new Color(100, 200, 255, 255);
@@ -891,7 +898,7 @@ namespace Tal.Morphology
             }
             _gridVertCount = gridVerts.Count;
 
- // ═══ 4. Punkty ścian ═══
+            // ═══ 4. Face points ═══
             var pointsVerts = new List<VertexPositionColor>();
             const int CIRCLE_POINT_SEGMENTS = 20;
 
@@ -1015,7 +1022,7 @@ namespace Tal.Morphology
                     }
                 }
 
- // ⭐ Tło z Flagi
+                // ⭐ Background from Flags
                 _device.Clear(Flags.Instance.color1);
 
                 _device.RasterizerState = RasterizerState.CullNone;
