@@ -18,11 +18,33 @@ powder diffraction, crystal morphology (BFDH) and MACE energies and forces. The 
 - **Hirshfeld surfaces:** choice of d_norm definition (smooth soft-min or nearest atoms as in CrystalExplorer), density parameters under *Advanced settings*, molecule drawn as in the main window.
 - **Fixes:** Cavity smoothing kept after the VdW report, About window and startup screen, all interface texts in English.
 
+## Download and installation
+
+TAL is installed with a Windows installer, available in two editions:
+
+| Edition | Contents | Download |
+|---|---|---|
+| **Full** (with MACE), about 4.2 GB | TAL + MACE worker `evaluate_energy.exe` + all five MACE models | Zenodo: [doi.org/10.5281/zenodo.24648018](https://doi.org/10.5281/zenodo.24648018) |
+| **Standard** (without MACE) | TAL without *Crystal Calculations* (MACE) — everything else works | [Dropbox](https://www.dropbox.com/scl/fo/2r3fplb8p72xr5dxe4yfc/AGp1jdmk6BRaP8CTFl6QrrI?rlkey=n53xvje8wt747aoo2kw9dpv6z&st=ubrbn1et&dl=0) |
+| Microsoft Store | older version 3.7.3 (update to 3.7.6 in preparation) | Microsoft Store |
+
+**Full edition from Zenodo:** the installer is split into four files — `TAL_Setup.exe`, `TAL_Setup-1.bin`,
+`TAL_Setup-2.bin` and `TAL_Setup-3.bin`. Download **all four into the same folder** and run `TAL_Setup.exe`.
+
+Both installers put TAL into `C:\Program Files\TAL` (administrator rights required) and add a Start-menu entry and a
+desktop shortcut. Uninstalling also removes `tal_settings.json` and the `Content` folder (and, in the full edition,
+the MACE files).
+
+**Adding MACE later:** copy `evaluate_energy.exe` and the `.pt` model files from the full edition (see
+[MACE](#mace-separate-add-on-about-4-gb)) into the TAL installation folder.
+
 ## Requirements
 
 - Windows 10 or 11, 64-bit, graphics card with DirectX 11.
-- To run a built program: [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0).
-- To build: Visual Studio 2022 (Community is enough).
+- If TAL does not start and Windows reports that .NET is missing: install the
+  [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0).
+- MACE: runs on the CPU; an NVIDIA graphics card (CUDA) makes it faster.
+- To build from source: Visual Studio 2022 (Community is enough).
 
 ## Building with Visual Studio 2022
 
@@ -69,13 +91,14 @@ or the folder where you install the program):
 
 Settings are stored in `tal_settings.json`, created next to `Tal.exe` on first use.
 
-## MACE (separate download, about 4 GB)
+## MACE (separate add-on, about 4 GB)
 
 MACE (a machine-learning interatomic potential: energies and forces in the crystal) is a large add-on — the
-worker with its PyTorch runtime and the model files take about **4 GB** — so it is **not part of this repository**
-and is distributed separately (see the TAL home page). TAL runs without it; only *Advanced → Crystal Calculations* needs it.
+worker with its PyTorch runtime and the model files take about **4 GB** — so it is **not part of this repository**.
+It is included in the **full edition** of the installer ([Zenodo](https://doi.org/10.5281/zenodo.24648018)).
+TAL runs without it; only *Advanced → Crystal Calculations* needs it.
 
-Unpack it into the folder with `Tal.exe`:
+For the standard edition or a build from source, put these files into the folder with `Tal.exe`:
 
 | File | Role |
 |---|---|
