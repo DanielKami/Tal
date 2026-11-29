@@ -26,7 +26,7 @@ TAL is installed with a Windows installer, available in two editions:
 |---|---|---|
 | **Full** (with MACE), about 4.2 GB | TAL + MACE worker `evaluate_energy.exe` + all five MACE models | Zenodo: [doi.org/10.5281/zenodo.24648018](https://doi.org/10.5281/zenodo.24648018) |
 | **Standard** (without MACE) | TAL without *Crystal Calculations* (MACE) — everything else works | [Dropbox](https://www.dropbox.com/scl/fo/2r3fplb8p72xr5dxe4yfc/AGp1jdmk6BRaP8CTFl6QrrI?rlkey=n53xvje8wt747aoo2kw9dpv6z&st=ubrbn1et&dl=0) |
-| Microsoft Store | older version 3.7.3 (update to 3.7.6 in preparation) | Microsoft Store |
+| **Microsoft Store** | standard edition (without MACE), installed and updated through the Store | [TAL for crystallography](https://apps.microsoft.com/detail/9p5s7xtx025v) |
 
 **Full edition from Zenodo:** the installer is split into four files — `TAL_Setup.exe`, `TAL_Setup-1.bin`,
 `TAL_Setup-2.bin` and `TAL_Setup-3.bin`. Download **all four into the same folder** and run `TAL_Setup.exe`.
