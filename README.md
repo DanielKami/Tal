@@ -1,2 +1,107 @@
-# Tal
-New version 3.7.4 with better error estimation. Improved cavity and powder diffraction. Details in help file. See also https://zenodo.org/records/24380586 for more details and https://dkami.umcs.pl/tal/
+# TAL — Crystallographic Application
+
+**Version 3.7.6** · Home page: https://dkami.umcs.pl/tal/ · More details: https://zenodo.org/records/24380586
+
+TAL is a Windows program for viewing and analysing crystal structures (CIF, SHELX RES/INS, PDB, MOL/MOL2, XYZ, Gaussian):
+3D structure view, symmetry and packing, hydrogen bonds and contacts, Hirshfeld surfaces and fingerprint plots, cavities,
+powder diffraction, crystal morphology (BFDH) and MACE energies and forces. The full documentation is in
+[`Tal/help.html`](Tal/help.html) (in the program: Help → Contents, F1).
+
+## What's new in 3.7.6
+
+- **No more freezing:** Hirshfeld surfaces, cavity detection, the VdW cavity report and MACE calculations run in the background; the Hirshfeld view can be rotated while a surface is being calculated.
+- **Lower CPU/GPU load:** the 3D views are redrawn only when something changes.
+- **Faster display switching:** charges, hydrophobicity and molecule detection are reused; Structure Info builds its sections on demand.
+- **Space-group settings corrected:** P2/n, P2/a, P2₁/b, Pnam and all six settings of Pnma; new C2/n and the Cc settings A1n1 / A1a1; setting transformations no longer invert non-centrosymmetric structures.
+- **SHELX .res/.ins:** LATT/SYMM read and written as SHELX does; exported files have the correct Z, UNIT, occupancies on special positions and SHELXL-compatible atom names. CIF export writes Z.
+- **Crystal morphology:** BFDH with Donnay–Harker extinction rules (optional), habit classification from the crystal shape, the predicted crystal keeps its symmetry.
+- **Hirshfeld surfaces:** choice of d_norm definition (smooth soft-min or nearest atoms as in CrystalExplorer), density parameters under *Advanced settings*, molecule drawn as in the main window.
+- **Fixes:** Cavity smoothing kept after the VdW report, About window and startup screen, all interface texts in English.
+
+## Requirements
+
+- Windows 10 or 11, 64-bit, graphics card with DirectX 11.
+- To run a built program: [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0).
+- To build: Visual Studio 2022 (Community is enough).
+
+## Building with Visual Studio 2022
+
+1. **Install Visual Studio 2022** with the workload **.NET desktop development** (it includes the .NET 8 SDK).
+   Keep Visual Studio up to date: the project targets `net8.0-windows10.0.26100.0`, which an old .NET 8 SDK does not know.
+2. **Get the sources:**
+   ```
+   git clone https://github.com/DanielKami/Tal.git
+   ```
+3. **Open `Tal.sln`.** The solution also lists the project `BenchmarkSuite1`, which is not in this repository —
+   Visual Studio shows it as unavailable. Ignore it, or right-click it → *Remove*.
+4. **NuGet packages** are downloaded automatically on the first build (*Tools → Options → NuGet Package Manager*:
+   "Allow NuGet to download missing packages" must be on). Nothing has to be installed by hand:
+
+   | Package | Version | Used for |
+   |---|---|---|
+   | `DockPanelSuite` | 3.1.1 | dockable windows |
+   | `DockPanelSuite.ThemeVS2015` | 3.1.1 | window theme |
+   | `MonoGame.Framework.WindowsDX` | 3.8.5.1 | 3D graphics (DirectX) |
+   | `MonoGame.Content.Builder.Task` | 3.8.4.1 | builds `Tal/Content/Content.mgcb` (models, fonts, shaders) |
+
+   The MonoGame content builder uses the local .NET tool `dotnet-mgcb` 3.8.5.1 listed in `.config/dotnet-tools.json`.
+   It is restored automatically; if the build reports that `mgcb` cannot be found, run once in the repository folder:
+   ```
+   dotnet tool restore
+   ```
+5. **Build:** startup project **Tal**, configuration **Release**, *Build → Build Solution*. The project always builds a
+   64-bit program (`PlatformTarget x64`), also with the solution platform *Any CPU*.
+6. The program is created in `Tal\bin\Release\net8.0-windows10.0.26100.0\Tal.exe` (Debug: `Tal\bin\Debug\...`).
+
+Unit tests (optional, xUnit): `dotnet test Tal\Tal.Tests\Tal.Tests.csproj`.
+
+## Files to add next to Tal.exe
+
+These files are **not** created by the build. Copy them into the folder with `Tal.exe` (the output folder above,
+or the folder where you install the program):
+
+| File | Needed for | Without it |
+|---|---|---|
+| `help.html` (copy of `Tal/help.html`) | Help → Contents (F1) | "Help file not found" |
+| `sto_atoms_neutral.json`, `sto_atoms_cation.json`, `sto_atoms_anion.json` | Hirshfeld surfaces with the STO (Slater-type orbital) electron density; may also be in a subfolder `Data\` or `STO\` | Hirshfeld uses the simpler Gaussian density |
+| `splash.png` | picture on the startup screen and in the About window | dark background only |
+| MACE package (below) | *Advanced → Crystal Calculations* | the window reports that the model or `evaluate_energy.exe` is missing |
+
+Settings are stored in `tal_settings.json`, created next to `Tal.exe` on first use.
+
+## MACE (separate download, about 4 GB)
+
+MACE (a machine-learning interatomic potential: energies and forces in the crystal) is a large add-on — the
+worker with its PyTorch runtime and the model files take about **4 GB** — so it is **not part of this repository**
+and is distributed separately (see the TAL home page). TAL runs without it; only *Advanced → Crystal Calculations* needs it.
+
+Unpack it into the folder with `Tal.exe`:
+
+| File | Role |
+|---|---|
+| `evaluate_energy.exe` | worker started by TAL (PyInstaller build of [`Tal/Python/evaluate_energy.py`](Tal/Python/evaluate_energy.py)) |
+| `mace_off23_medium.pt` | default model (MACE-OFF23 medium, organic molecules) |
+| `mace_off23_small.pt`, `mace_off23_large.pt` | optional MACE-OFF23 models |
+| `mace_mp0_medium.pt`, `mace_mp0_large.pt` | optional MACE-MP-0 models (materials) |
+
+Only the models you select in the window are needed. The worker uses an NVIDIA GPU (CUDA) when available, otherwise
+the CPU; the Debug window shows which one. Building the worker yourself: [`Tal/Python/README_MACE.md`](Tal/Python/README_MACE.md).
+
+MACE: I. Batatia, D. P. Kovács, G. N. C. Simm, C. Ortner, G. Csányi, arXiv:2206.07697, https://github.com/ACEsuit/mace
+
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| `Tal/Core` | symmetry operations and settings, SHELX LATT/SYMM, math helpers |
+| `Tal/Parsers`, `Tal/Saver` | file reading and writing (CIF, RES/INS, PDB, MOL, XYZ, …) |
+| `Tal/Calculate`, `Tal/Cavity`, `Tal/Hirshfeld`, `Tal/Morphology`, `Tal/Powder diffraction` | calculations |
+| `Tal/GUI`, `Tal/Info`, `Tal/DrawMethods` | windows and 3D drawing |
+| `Tal/Content` | MonoGame content (models, fonts, shaders) |
+| `Tal/Python` | source of the MACE worker |
+| `Tal/Tal.Tests` | unit tests |
+
+## License
+
+Academic / non-commercial license — see [LICENSE.txt](LICENSE.txt).
+© 2026 Daniel M. Kamiński, Lublin, Poland · daniel.kaminski@umcs.pl
