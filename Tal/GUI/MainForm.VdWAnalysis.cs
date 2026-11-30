@@ -21,6 +21,8 @@ namespace Tal
         private async Task RunVdWAnalysisAsync(Molecule molecule, CavityDetector detector, DebugWindow debugWin)
         {
             VdWAnalysisResults results = null;
+            float userResolution = Flags.Instance.Resolution;
+            bool resolutionOverridden = false;
 
             // Worker-thread messages (VdWScaleAnalyzer, CavityDetector, Marching Cubes …) go through
             // SafeDebugLogger; without an attached window they only reach Debug.WriteLine and the Debug
@@ -48,6 +50,40 @@ namespace Tal
                         return;
                     }
                     debugWin.Log("✅ Base SDF computed successfully", System.Drawing.Color.LightGreen);
+                }
+
+                // The analysis rebuilds the SDF for 21 scales on the current grid. A fine grid
+                // (e.g. h = 0.07 Å left from the setting-invariance test) gives ~16 M voxels per scale
+                // and the run takes very long without looking busy. Ask before such a run.
+                long voxels = (long)detector.SupercellResX * detector.SupercellResY * detector.SupercellResZ;
+                var baseSdf = detector.GetBaseSDF();
+                if (voxels == 0 && baseSdf != null)
+                    voxels = baseSdf.LongLength;
+                const float SuggestedH = 0.10f;
+                const long LargeGrid = 6_000_000;
+                if (voxels > LargeGrid && userResolution < SuggestedH)
+                {
+                    double ratio = Math.Pow(userResolution / SuggestedH, 3);
+                    var answer = MessageBox.Show(this,
+                        string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                            "The current voxel size h = {0:F3} Å gives about {1:F1} M voxels per scale.\n" +
+                            "The VdW analysis rebuilds the SDF for 21 scales, so this run can take a long time.\n\n" +
+                            "Yes – run this analysis with h = {2:F2} Å (≈ {3:F1} M voxels, the setting is restored afterwards)\n" +
+                            "No – keep h = {0:F3} Å\n" +
+                            "Cancel – do not start",
+                            userResolution, voxels / 1e6, SuggestedH, voxels * ratio / 1e6),
+                        "VdW Analysis – grid size", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                    if (answer == DialogResult.Cancel)
+                    {
+                        debugWin.Log("VdW analysis not started (grid size).", System.Drawing.Color.Orange);
+                        SetStatus("VdW analysis not started", $"Structures: {StructureStorage.Instance.StructureCount}", "ℹ️");
+                        return;
+                    }
+                    if (answer == DialogResult.Yes)
+                    {
+                        Flags.Instance.Resolution = SuggestedH;
+                        resolutionOverridden = true;
+                    }
                 }
 
                 detector.RadiusMultiplier = CavityDetector.BASE_SDF_RADIUS;
@@ -151,6 +187,15 @@ namespace Tal
             finally
             {
                 SetProgressIndeterminate(false);
+
+                if (resolutionOverridden)
+                {
+                    Flags.Instance.Resolution = userResolution;
+                    detector?.UpdateRes(userResolution);
+                    if (detector?.Scanner != null)
+                        detector.Scanner.VoxelSize = userResolution;
+                    debugWin.Log($"Voxel size restored to {userResolution:F3} Å", System.Drawing.Color.LightGray);
+                }
 
                 if (detector != null)
                 {

@@ -823,10 +823,13 @@ namespace Tal.Cavity
                     progress?.Report(_progress);
 
                     LogToDebug($"Processing scale: {scale:F2}", System.Drawing.Color.LightGray);
+                    var scaleClock = Stopwatch.StartNew();
 
                     try
                     {
                         await PerformCavityDetectionAsync(scale);
+                        LogToDebug(string.Format(CultureInfo.InvariantCulture, "Scale {0:F2}: SDF + voids + mesh in {1:F1} s",
+                            scale, scaleClock.Elapsed.TotalSeconds), System.Drawing.Color.LightGray);
                     }
                     catch (OperationCanceledException)
                     {

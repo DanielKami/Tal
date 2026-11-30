@@ -1867,7 +1867,9 @@ namespace Tal.Cavity
             float marginFracY = Math.Min(marginAngstroms / cellSizeY, 0.50f);
             float marginFracZ = Math.Min(marginAngstroms / cellSizeZ, 0.50f);
 
-            int maxParallel = Math.Max(1, Environment.ProcessorCount / 2);
+            // All cores but one (was half): the SDF is the dominant cost of every detection and of
+            // each of the 21 scales of the VdW analysis; one core stays free for the UI.
+            int maxParallel = Math.Max(1, Environment.ProcessorCount - 1);
             var options = new ParallelOptions { MaxDegreeOfParallelism = maxParallel };
             var positions = grid.Positions;
 
