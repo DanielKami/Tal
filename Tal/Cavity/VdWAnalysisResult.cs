@@ -918,6 +918,8 @@ namespace Tal.Cavity
                     LogToDebug($"Error restoring VdW: {ex.Message}", System.Drawing.Color.Red);
                 }
 
+                SetStatus("VdW analysis: channels, sphere packing, descriptors and report…", "⏳");
+
                 // Save crystal channel data
                 LogToDebug("Saving crystal channel data to results...", System.Drawing.Color.LightGray);
                 int cavitiesWithChannels = 0;
@@ -1829,6 +1831,7 @@ namespace Tal.Cavity
             var py = new List<double>();
             var pz = new List<double>();
             var points = new List<SysVector3>();
+            var seen = new HashSet<(float, float, float)>();
             double smoothed = 0;
             bool anySmoothed = false;
 
@@ -1851,8 +1854,12 @@ namespace Tal.Cavity
 
                 var verts = c.RawVertices != null && c.RawVertices.Count > 0 ? c.RawVertices : c.Vertices;
                 if (verts == null) continue;
+                // Marching Cubes emits shared vertices once per triangle: keep each surface point once
+                // (positions rounded to 1e-4 Å), otherwise every point would be counted ~6 times.
                 foreach (var v in verts)
                 {
+                    var key = (MathF.Round(v.X * 1e4f), MathF.Round(v.Y * 1e4f), MathF.Round(v.Z * 1e4f));
+                    if (!seen.Add(key)) continue;
                     points.Add(v);
                     px.Add(v.X); py.Add(v.Y); pz.Add(v.Z);
                 }
@@ -1862,6 +1869,9 @@ namespace Tal.Cavity
             if (points.Count == 0 || detector?.Scanner == null || molecule == null)
                 return sample;
 
+            var sw = Stopwatch.StartNew();
+            LogToDebug(string.Format(CultureInfo.InvariantCulture, "Scale {0:F2}: mapping q, H, Z_eff on {1} surface points…", scale, points.Count),
+                System.Drawing.Color.LightGray);
             var q = new float[points.Count];
             var h = new float[points.Count];
             var z = new float[points.Count];
@@ -1871,6 +1881,8 @@ namespace Tal.Cavity
                 mapper.SampleSurfaceProperties(detector.Scanner, points, q, h, z, valid);
             }
 
+            LogToDebug(string.Format(CultureInfo.InvariantCulture, "Scale {0:F2}: surface mapping done in {1:F1} s", scale, sw.Elapsed.TotalSeconds),
+                System.Drawing.Color.LightGray);
             MultiScaleDescriptors.FillSurfaceStatistics(
                 sample, px, py, pz,
                 Array.ConvertAll(q, x => (double)x),

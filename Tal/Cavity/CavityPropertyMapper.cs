@@ -1258,24 +1258,71 @@ namespace Tal.Cavity
 
             float radius = _searchRadius;
             float radiusSq = radius * radius;
-            var buffer = new List<NearbyAtom>(64);
-            int ok = 0;
+            var mode = PropertyWeighting.CurrentMode;
 
-            for (int i = 0; i < points.Count; i++)
+            // Uniform cell list (cell edge = search radius): every point checks the 27 neighbouring cells.
+            // Same neighbour set as the property map (all scanner atoms with MIN_DISTANCE_SQ < d² ≤ r²),
+            // but O(N_points · ~100) instead of a slab scan over a third of the supercell per point.
+            float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue;
+            float maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
+            for (int i = 0; i < atomCount; i++)
             {
-                FindNearbyAtomsFastSpatial(points[i], radius, radiusSq, scanner, positions, atomCount, buffer);
-                if (buffer.Count == 0)
-                {
-                    valid[i] = false;
-                    q[i] = h[i] = zEff[i] = 0f;
-                    continue;
-                }
-                valid[i] = true;
-                q[i] = GetWeightedAveragePropertyFast(buffer, qa, 0f);
-                h[i] = GetWeightedAveragePropertyFast(buffer, ha, 0f);
-                zEff[i] = GetWeightedAveragePropertyFast(buffer, za, 0f);
-                ok++;
+                var p = positions[i];
+                if (p.X < minX) minX = p.X; if (p.Y < minY) minY = p.Y; if (p.Z < minZ) minZ = p.Z;
+                if (p.X > maxX) maxX = p.X; if (p.Y > maxY) maxY = p.Y; if (p.Z > maxZ) maxZ = p.Z;
             }
+            float cell = Math.Max(radius, 0.5f);
+            int nx = (int)((maxX - minX) / cell) + 1, ny = (int)((maxY - minY) / cell) + 1, nz = (int)((maxZ - minZ) / cell) + 1;
+            var head = new int[nx * ny * nz];
+            var next = new int[atomCount];
+            Array.Fill(head, -1);
+            for (int i = 0; i < atomCount; i++)
+            {
+                int cx = (int)((positions[i].X - minX) / cell), cy = (int)((positions[i].Y - minY) / cell), cz = (int)((positions[i].Z - minZ) / cell);
+                int id = (cx * ny + cy) * nz + cz;
+                next[i] = head[id];
+                head[id] = i;
+            }
+
+            int ok = 0;
+            Parallel.For(0, points.Count, () => 0, (i, _, local) =>
+            {
+                var pt = points[i];
+                int cx = (int)MathF.Floor((pt.X - minX) / cell), cy = (int)MathF.Floor((pt.Y - minY) / cell), cz = (int)MathF.Floor((pt.Z - minZ) / cell);
+                float sw = 0, sq = 0, sh = 0, sz = 0;
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int x = cx + dx;
+                    if (x < 0 || x >= nx) continue;
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        int y = cy + dy;
+                        if (y < 0 || y >= ny) continue;
+                        for (int dz = -1; dz <= 1; dz++)
+                        {
+                            int z = cz + dz;
+                            if (z < 0 || z >= nz) continue;
+                            for (int a = head[(x * ny + y) * nz + z]; a >= 0; a = next[a])
+                            {
+                                float ddx = pt.X - positions[a].X, ddy = pt.Y - positions[a].Y, ddz = pt.Z - positions[a].Z;
+                                float d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+                                if (d2 > radiusSq || d2 < MIN_DISTANCE_SQ) continue;
+                                float w = PropertyWeighting.Weight(MathF.Sqrt(d2), mode);
+                                sw += w; sq += w * qa[a]; sh += w * ha[a]; sz += w * za[a];
+                            }
+                        }
+                    }
+                }
+                if (sw > 0)
+                {
+                    valid[i] = true;
+                    q[i] = sq / sw; h[i] = sh / sw; zEff[i] = sz / sw;
+                    return local + 1;
+                }
+                valid[i] = false;
+                q[i] = h[i] = zEff[i] = 0f;
+                return local;
+            }, local => Interlocked.Add(ref ok, local));
             return ok;
         }
 
