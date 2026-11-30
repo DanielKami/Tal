@@ -113,40 +113,14 @@ namespace Tal
                     debugWin.Log($"Total processing time: {results.TotalProcessingTimeMs / 1000:F2} s", System.Drawing.Color.LightGreen);
                     debugWin.Log($"Channels found: {totalChannels} channels in {cavitiesWithChannels} cavities", System.Drawing.Color.LightGreen);
 
-                    // ⭐ Reports are always written to disk (TXT + HTML), no dialog needed.
-                    var saved = AutoSaveVdWReports(molecule, report, html, debugWin);
                     debugWin.Log("═══════════════════════════════════════════════════════════════", System.Drawing.Color.Cyan);
-
                     SetProgress(100);
-                    if (saved.Count > 0)
-                    {
-                        SetStatus($"Report saved: {Path.GetFileName(saved[0])}", $"Structures: {StructureStorage.Instance.StructureCount}", "💾");
-                        var answer = MessageBox.Show(
-                            $"Analysis complete: {results.CavityResults.Count} cavities analyzed.\n\n" +
-                            "Reports saved:\n" + string.Join("\n", saved) +
-                            "\n\nOpen the folder?\n(No = keep; Cancel = also save a copy elsewhere…)",
-                            "VdW Analysis Complete",
-                            MessageBoxButtons.YesNoCancel,
-                            MessageBoxIcon.Information);
-                        if (answer == DialogResult.Yes)
-                        {
-                            try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{saved[0]}\"") { UseShellExecute = true }); }
-                            catch (Exception ex) { debugWin.Log($"Cannot open folder: {ex.Message}", System.Drawing.Color.Orange); }
-                        }
-                        else if (answer == DialogResult.Cancel)
-                        {
-                            SaveReportDialog(results);
-                        }
-                    }
-                    else
-                    {
-                        SetStatus("Report could not be saved — see the Debug window", $"Structures: {StructureStorage.Instance.StructureCount}", "❌");
-                        var answer = MessageBox.Show(
-                            "Analysis complete, but the reports could not be written automatically (see the Debug window).\n\nSave the report manually?",
-                            "VdW Analysis Complete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-                        if (answer == DialogResult.Yes)
-                            SaveReportDialog(results);
-                    }
+                    SetStatus($"Report generated - {results.CavityResults.Count} cavities analyzed",
+                              $"Structures: {StructureStorage.Instance.StructureCount}", "📊");
+
+                    // As before: when the analysis ends the user chooses where and in which format
+                    // the report is saved (TXT, HTML or both). Owner = this, so the dialog is on top.
+                    SaveReportDialog(results, report, html, molecule);
                 }
                 else
                 {
@@ -207,61 +181,6 @@ namespace Tal
             }
         }
 
-        /// <summary>
-        /// Writes the TXT and HTML reports next to the structure file (folder "TAL_reports"), or to
-        /// Documents\TAL\Reports when the structure has no file or the folder is not writable.
-        /// Returns the paths that were written.
-        /// </summary>
-        private List<string> AutoSaveVdWReports(Molecule molecule, string txt, string html, DebugWindow debugWin)
-        {
-            var written = new List<string>();
-            if (txt == null && html == null) return written;
-
-            string name = SafeFileName(molecule?.Name);
-            string stamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture);
-            string baseName = $"{name}_VdW_{stamp}";
-
-            var folders = new List<string>();
-            try
-            {
-                string src = GetActiveStructureData()?.FilePath;
-                if (!string.IsNullOrWhiteSpace(src) && File.Exists(src))
-                    folders.Add(Path.Combine(Path.GetDirectoryName(src)!, "TAL_reports"));
-            }
-            catch { /* no source folder */ }
-            folders.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TAL", "Reports"));
-
-            foreach (var folder in folders)
-            {
-                written.Clear();
-                try
-                {
-                    Directory.CreateDirectory(folder);
-                    if (txt != null)
-                    {
-                        string p = Path.Combine(folder, baseName + ".txt");
-                        File.WriteAllText(p, txt, new UTF8Encoding(true));
-                        written.Add(p);
-                    }
-                    if (html != null)
-                    {
-                        string p = Path.Combine(folder, baseName + ".html");
-                        File.WriteAllText(p, html, new UTF8Encoding(true));
-                        written.Add(p);
-                    }
-                    foreach (var p in written)
-                        debugWin?.Log($"✅ Report saved: {p}", System.Drawing.Color.LightGreen);
-                    return written;
-                }
-                catch (Exception ex)
-                {
-                    debugWin?.Log($"⚠️ Cannot write reports to {folder}: {ex.Message}", System.Drawing.Color.Orange);
-                }
-            }
-            written.Clear();
-            return written;
-        }
-
         private static string SafeFileName(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return "structure";
@@ -275,57 +194,90 @@ namespace Tal
             debugWin?.Log(ex.StackTrace ?? "", System.Drawing.Color.Red);
         }
 
-        private void SaveReportDialog(VdWAnalysisResults results)
+        /// <summary>
+        /// Save dialog shown when the analysis ends: folder of the structure file by default,
+        /// file name &lt;structure&gt;_VdW_&lt;date&gt;, format TXT, HTML or both.
+        /// Reports already generated are reused; a report that failed is generated again here.
+        /// </summary>
+        private void SaveReportDialog(VdWAnalysisResults results, string txt = null, string html = null, Molecule molecule = null)
         {
+            var debugWin = GetDebugWindow();
             try
             {
-                using var dialog = new SaveFileDialog();
-                dialog.Title = "Save VdW Analysis Report";
-                dialog.FileName = $"VdW_Analysis_{DateTime.Now:yyyy-MM-dd_HH-mm}";
-                dialog.Filter = "Text files (*.txt)|*.txt|HTML files (*.html)|*.html|All files (*.*)|*.*";
-                dialog.DefaultExt = "txt";
-                dialog.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-
-                if (dialog.ShowDialog() == DialogResult.OK)
+                using var dialog = new SaveFileDialog
                 {
-                    string filePath = dialog.FileName;
-                    string extension = Path.GetExtension(filePath).ToLower();
+                    Title = "Save VdW Analysis Report",
+                    FileName = $"{SafeFileName(molecule?.Name)}_VdW_{DateTime.Now.ToString("yyyy-MM-dd_HH-mm", System.Globalization.CultureInfo.InvariantCulture)}",
+                    Filter = "Text report (*.txt)|*.txt|HTML report (*.html)|*.html|Both: TXT + HTML (same name)|*.txt",
+                    FilterIndex = 3,
+                    DefaultExt = "txt",
+                    AddExtension = true,
+                    OverwritePrompt = true,
+                    InitialDirectory = ReportFolder()
+                };
 
-                    bool saved = false;
-
-                    if (extension == ".html")
-                    {
-                        string htmlReport = VdWAnalysisReport.GenerateHtmlReport(results);
-                        File.WriteAllText(filePath, htmlReport, Encoding.UTF8);
-                        saved = true;
-                    }
-                    else
-                    {
-                        string txtReport = VdWAnalysisReport.GenerateTxtReport(results);
-                        File.WriteAllText(filePath, txtReport, Encoding.UTF8);
-                        saved = true;
-                    }
-
-                    if (saved)
-                    {
-                        SetStatus($"Report saved: {Path.GetFileName(filePath)}",
-                                  $"Structures: {StructureStorage.Instance.StructureCount}", "💾");
-
-                        // Docked windows are not in Application.OpenForms — use the getter
-                        GetDebugWindow()?.Log($"✅ Report saved to: {filePath}", System.Drawing.Color.LightGreen);
-                    }
-                    else
-                    {
-                        SetStatus("Failed to save report", "Structures: 0", "❌");
-                    }
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    debugWin?.Log("Report not saved (dialog cancelled).", System.Drawing.Color.Orange);
+                    SetStatus("Report not saved", $"Structures: {StructureStorage.Instance.StructureCount}", "ℹ️");
+                    return;
                 }
+
+                string path = dialog.FileName;
+                string stem = Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path));
+                bool wantTxt, wantHtml;
+                switch (dialog.FilterIndex)
+                {
+                    case 2: wantTxt = false; wantHtml = true; break;
+                    case 3: wantTxt = true; wantHtml = true; break;
+                    default:
+                        wantHtml = Path.GetExtension(path).Equals(".html", StringComparison.OrdinalIgnoreCase)
+                                || Path.GetExtension(path).Equals(".htm", StringComparison.OrdinalIgnoreCase);
+                        wantTxt = !wantHtml;
+                        break;
+                }
+
+                var saved = new List<string>();
+                if (wantTxt)
+                {
+                    txt ??= VdWAnalysisReport.GenerateTxtReport(results);
+                    string p = stem + ".txt";
+                    File.WriteAllText(p, txt, new UTF8Encoding(true));
+                    saved.Add(p);
+                }
+                if (wantHtml)
+                {
+                    html ??= VdWAnalysisReport.GenerateHtmlReport(results);
+                    string p = stem + ".html";
+                    File.WriteAllText(p, html, new UTF8Encoding(true));
+                    saved.Add(p);
+                }
+
+                foreach (var p in saved)
+                    debugWin?.Log($"✅ Report saved to: {p}", System.Drawing.Color.LightGreen);
+                SetStatus($"Report saved: {string.Join(", ", saved.Select(x => Path.GetFileName(x)))}",
+                          $"Structures: {StructureStorage.Instance.StructureCount}", "💾");
             }
             catch (Exception ex)
             {
+                LogReportError(debugWin, "Saving the report", ex);
                 SetStatus($"Save error: {ex.Message}", "Structures: 0", "❌");
-                MessageBox.Show($"Error saving report: {ex.Message}", "Save Error",
+                MessageBox.Show(this, $"Error saving report: {ex.Message}", "Save Error",
                                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        /// <summary>Folder of the structure file, otherwise Documents.</summary>
+        private string ReportFolder()
+        {
+            try
+            {
+                string src = GetActiveStructureData()?.FilePath;
+                if (!string.IsNullOrWhiteSpace(src) && File.Exists(src))
+                    return Path.GetDirectoryName(src)!;
+            }
+            catch { /* fall back */ }
+            return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         }
 
         private void OnVdWProgressChanged(float progress, string message)

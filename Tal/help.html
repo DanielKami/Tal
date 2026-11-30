@@ -5819,7 +5819,7 @@ s = sinθ / λ</code></pre>
                 <li>
                     When the loop finishes, the analyzer restores the original VdW multiplier and SDF flag
                     state, and stores the <code>VdWAnalysisResults</code> object in
-                    <code>VdWScaleAnalyzer.CurrentResults</code>. Both reports (TXT and HTML) are written automatically to the folder <code>TAL_reports</code> next to the structure file (or to <code>Documents\TAL\Reports</code> when the structure has no file or the folder is not writable), as <code>&lt;name&gt;_VdW_&lt;date&gt;.txt/.html</code>; the paths are printed in the Debug window, and the final dialog can open the folder or save an extra copy elsewhere. Progress of every scale (detection, meshing, channels, N_void, V, S, surface points) is shown in the Debug window while the analysis runs.
+                    <code>VdWScaleAnalyzer.CurrentResults</code>. When the analysis ends a save dialog opens in the folder of the structure file, with the name <code>&lt;name&gt;_VdW_&lt;date&gt;</code>; choose TXT, HTML or both (same name, two files). The saved paths are printed in the Debug window. Progress of every scale (detection, meshing, channels, N_void, V, S, surface points) is shown in the Debug window while the analysis runs.
                     The analyzer meshes the cavities it shows with smoothing level 1 (fixed, so the report does not
                     depend on the display setting); afterwards the displayed cavities are re-meshed with the
                     Smoothing value from Cavity Settings. Before 3.7.6 that setting was overwritten with 1 instead.
