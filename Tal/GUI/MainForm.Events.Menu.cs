@@ -1041,6 +1041,20 @@ namespace Tal
             SetStatus("Crystal Calculations", $"Structures: {StructureStorage.Instance.StructureCount}", "⚡");
         }
 
+        private void OnAromaticity(object sender, EventArgs e)
+        {
+            var molecule = GetActiveMolecule();
+            if (molecule == null || molecule.NumberOfAtoms == 0)
+            {
+                SetStatus("No molecule loaded — open a structure first", "Structures: 0", "⚠️");
+                return;
+            }
+            var win = GetAromaticityWindow();
+            ShowToolWindow(win, "⬡ Aromaticity (HOMA)");
+            SetStatus("Aromaticity (HOMA) — press Calculate",
+                      $"Structures: {StructureStorage.Instance.StructureCount}", "⬡");
+        }
+
         private void OnHirshfeldAnalysis(object sender, EventArgs e)
         {
             var molecule = GetActiveMolecule();

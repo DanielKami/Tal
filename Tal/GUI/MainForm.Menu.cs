@@ -136,6 +136,7 @@ namespace Tal
             advancedMenu.DropDownItems.Add(new ToolStripSeparator());
             advancedMenu.DropDownItems.Add(new ToolStripMenuItem("🔬 Structure Overlay...", null, OnStructureOverlay));
             advancedMenu.DropDownItems.Add(new ToolStripMenuItem("⚡ Crystal Calculations...", null, OnCrystalCalculations));
+            advancedMenu.DropDownItems.Add(new ToolStripMenuItem("⬡ Aromaticity (HOMA)...", null, OnAromaticity));
             _menuStrip.Items.Add(advancedMenu);
 
             // View menu

@@ -328,6 +328,16 @@ namespace Tal
             return _crystalCalculationsWindow;
         }
 
+        public AromaticityWindow GetAromaticityWindow()
+        {
+            if (_aromaticityWindow == null || _aromaticityWindow.IsDisposed)
+            {
+                _aromaticityWindow = new AromaticityWindow();
+                _aromaticityWindow.FormClosed += (s, e) => _aromaticityWindow = null;
+            }
+            return _aromaticityWindow;
+        }
+
         public void ShowToolWindow(DockContent window, string title = null)
         {
             if (window == null || window.IsDisposed) return;

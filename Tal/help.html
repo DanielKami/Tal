@@ -266,6 +266,7 @@
                 <li><a href="#morphology">10. Morphology</a></li>
                 <li><a href="#overlay">11. Structure Overlay</a></li>
                 <li><a href="#mace">11b. Crystal Calculations (MACE)</a></li>
+                <li><a href="#aromaticity">11c. Aromaticity (HOMA)</a></li>
                 <li><a href="#advanced">12. Advanced Tools</a></li>
                 <li><a href="#export">13. Export &amp; Format Integration</a></li>
                 <li><a href="#appendix">14. Appendix: Technical Details</a></li>
@@ -4930,6 +4931,194 @@ p_new = P0_target + a · xt + b · yt + c · zt</code></pre>
             </ul>
         </section>
 
+        <!-- 11c. AROMATICITY (HOMA) -->
+        <section id="aromaticity">
+            <h2>11c. Aromaticity (HOMA)</h2>
+            <p>
+                Opened from <code>Advanced → ⬡ Aromaticity (HOMA)...</code>. The window computes the
+                geometry-based aromaticity index HOMA for every symmetry-independent ring of the displayed
+                structure, optionally after a TLS libration correction of the bond lengths, and for fused ring
+                systems also the HOMA of the perimeter and of the whole system.
+            </p>
+            <p>
+                Diffraction gives reliable geometry, not a wave function, so a geometric index is the natural
+                aromaticity measure for a crystal structure. Magnetic and electronic indices (NICS, MCI, FLU, PDI)
+                need a separate quantum-chemical calculation and are not computed here. The promolecular STO density
+                used for Hirshfeld surfaces (section 7.4) is a sum of spherical atoms. It carries no information on
+                π-delocalization, so it is deliberately not used for aromaticity.
+            </p>
+
+            <h3>11c.1. Workflow</h3>
+            <ol>
+                <li>Load a structure (CIF or RES). Atoms with anisotropic ADPs are needed only for the libration correction.</li>
+                <li>Open <code>Advanced → ⬡ Aromaticity (HOMA)...</code>, set the options and press <strong>Calculate</strong>.</li>
+                <li>Click a row. Its atoms are selected in the 3D view, and the panel below lists every bond
+                    (R, σ, libration-corrected R, rigid-bond Δ) together with the TLS fit.</li>
+                <li>Use <strong>Copy table</strong> (tab-separated, for spreadsheets) or <strong>Save CSV…</strong>.</li>
+            </ol>
+            <p>
+                Rings are searched on the <em>displayed</em> structure (<code>molecule.atom[]</code>, bond graph from
+                <code>BondedAtom</code>). A ring must be complete in the current view. If a molecule is cut at the cell
+                edge, use packing or the molecule presentation mode so that whole molecules are shown.
+            </p>
+
+            <h3>11c.2. Options</h3>
+            <table class="param-table">
+                <tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+                <tr><td>Max ring size</td><td>8</td><td>Largest ring (atoms) that is enumerated, 3–24. Large values slow the search in big expanded cells.</td></tr>
+                <tr><td>Skip rings with sp³ C/N</td><td>on</td><td>A ring is skipped when one of its C or N atoms has four bonded neighbours. The test counts bonded atoms, so it works only when H atoms are present in the model.</td></tr>
+                <tr><td>Libration correction</td><td>on</td><td>Fits a TLS rigid-body model per ring system and adds the column HOMA(lib) (11c.5).</td></tr>
+                <tr><td>Fused systems</td><td>on</td><td>For systems of two or more rings that share bonds, also reports the perimeter and the whole-system HOMA.</td></tr>
+            </table>
+
+            <h3>11c.3. HOMA and its EN / GEO split</h3>
+            <pre><code>HOMA = 1 − (1/n) Σ<sub>i</sub> α<sub>i</sub> (R<sub>opt,i</sub> − R<sub>i</sub>)²</code></pre>
+            <p>
+                Here n is the number of bonds in the ring (or perimeter, or system), R<sub>i</sub> are the bond
+                lengths, and R<sub>opt</sub> and α are the reference parameters of the bond type. HOMA = 1 for an ideal
+                aromatic ring (benzene with all bonds at R<sub>opt</sub>) and ≈ 0 for the hypothetical Kekulé structure.
+                Negative values mean an anti-aromatic or strongly localised system.
+            </p>
+            <table class="param-table">
+                <tr><th>Bond</th><th>R<sub>opt</sub> (Å)</th><th>α (Å⁻²)</th></tr>
+                <tr><td>C–C</td><td>1.388</td><td>257.70</td></tr>
+                <tr><td>C–N</td><td>1.334</td><td>93.52</td></tr>
+                <tr><td>C–O</td><td>1.265</td><td>157.38</td></tr>
+                <tr><td>C–P</td><td>1.698</td><td>118.91</td></tr>
+                <tr><td>C–S</td><td>1.677</td><td>94.09</td></tr>
+                <tr><td>N–N</td><td>1.309</td><td>130.33</td></tr>
+                <tr><td>N–O</td><td>1.248</td><td>57.21</td></tr>
+            </table>
+            <p>
+                Rings that contain other bond types (B, Se, metals, …) get no HOMA. They are listed with the note
+                <em>no HOMA parameters</em>.
+            </p>
+            <p>
+                The decomposition HOMA = 1 − EN − GEO (Krygowski &amp; Cyrański) separates bond elongation
+                (EN) from bond-length alternation (GEO). For rings with several bond types TAL splits per bond
+                type t. This is exact, because Σ<sub>i∈t</sub>(R<sub>opt</sub> − R<sub>i</sub>)² =
+                n<sub>t</sub>(R<sub>opt</sub> − R̄<sub>t</sub>)² + Σ<sub>i∈t</sub>(R̄<sub>t</sub> − R<sub>i</sub>)²:
+            </p>
+            <pre><code>EN  = Σ<sub>t</sub> (n<sub>t</sub>/n) α<sub>t</sub> (R<sub>opt,t</sub> − R̄<sub>t</sub>)²
+GEO = Σ<sub>t</sub> (α<sub>t</sub>/n) Σ<sub>i∈t</sub> (R̄<sub>t</sub> − R<sub>i</sub>)²</code></pre>
+            <p>For a carbocycle this reduces to the usual definitions.</p>
+
+            <h3>11c.4. Ring perception and symmetry</h3>
+            <ul>
+                <li><strong>Graph.</strong> Only C, N, O, P and S atoms take part. Bonds between different non-zero
+                    disorder groups (PART) are removed, and rings mixing two disorder groups are skipped, so each
+                    disorder component is analysed separately.</li>
+                <li><strong>Rings.</strong> All <em>chordless</em> simple cycles up to the maximum size are enumerated
+                    (atoms that cannot lie on a cycle are pruned first). A chordless cycle has no bond between two
+                    non-adjacent members. This gives the individual rings of a fused system: the 10-membered outline of
+                    naphthalene has a chord (the fusion bond) and is not listed as a ring.</li>
+                <li><strong>Symmetry copies.</strong> The expanded cell contains many copies of every ring. Two
+                    rings are the same when they consist of the same asymmetric-unit atoms
+                    (<code>AsymmetricIndexPlusOne</code>). Only one copy is listed, and the <em>Copies</em> column
+                    says how many were found. With Z′ &gt; 1 the independent molecules appear as separate rows,
+                    which is often the interesting result (effect of the packing).</li>
+                <li><strong>Ring systems.</strong> Rings sharing a bond form a system. The representative copy is
+                    chosen per whole system (the copy with the smallest cell translation), so all rings of one
+                    system, and its TLS group, come from the same molecule.</li>
+                <li><strong>Perimeter.</strong> Bonds that belong to exactly one ring of the system, if they form one
+                    closed cycle (naphthalene, anthracene, phenalene, pyrene). <strong>System</strong>: all bonds
+                    of the system, each counted once.</li>
+            </ul>
+
+            <h3>11c.5. Libration correction (TLS)</h3>
+            <p>
+                Thermal libration makes the refined (mean) positions lie slightly closer to the libration axes than
+                the true atoms. The resulting bonds are typically 0.005–0.02&nbsp;Å too short at room temperature.
+                With α = 257.7 this changes HOMA noticeably, especially for peripheral rings.
+            </p>
+            <p>
+                <strong>Rigid group.</strong> For every ring system TAL takes the ring atoms plus their first-shell
+                non-H substituents. All atoms must be anisotropic, otherwise the correction is skipped. The
+                Cartesian U tensors are rebuilt exactly from the refined U<sub>ij</sub>
+                (U<sub>cart</sub> = A·N·U·Nᵀ·Aᵀ) and rotated into the frame of each symmetry copy.
+            </p>
+            <p><strong>TLS model</strong> (Schomaker &amp; Trueblood, 1968), least squares with unit weights, tr(S) = 0:</p>
+            <pre><code>U<sub>i</sub> = T + A<sub>i</sub> L A<sub>i</sub>ᵀ + A<sub>i</sub> S + Sᵀ A<sub>i</sub>ᵀ,     A<sub>i</sub> = [[0, z, −y], [−z, 0, x], [y, −x, 0]]</code></pre>
+            <p>
+                The fit is rejected when the normal matrix is ill-conditioned (smallest/largest eigenvalue
+                &lt; 10⁻³). The typical case is a bare ring with no non-H substituents, for example benzene itself: all its
+                atoms lie on one circle, so U<sub>33</sub> cannot tell a translation along the normal (T<sub>33</sub>)
+                from a libration about in-plane axes (L<sub>11</sub> + L<sub>22</sub>). Substituted rings and bare fused
+                systems (naphthalene) give values around 5·10⁻³–2·10⁻² and are accepted.
+            </p>
+            <p><strong>Bond correction</strong> (Cruickshank; Schomaker &amp; Trueblood):</p>
+            <pre><code>b<sub>corr</sub> = b + ½ (tr L · 𝟙 − L) b,       b = r<sub>A</sub> − r<sub>B</sub></code></pre>
+            <p>
+                The correction is linear in the position, so for a bond vector it does not depend on the libration
+                origin. HOMA(lib) is HOMA computed from |b<sub>corr</sub>|. The details panel lists the number of
+                atoms in the group, wR(U) = [Σ(U<sub>o</sub> − U<sub>c</sub>)² / ΣU<sub>o</sub>²]<sup>½</sup>, rms ΔU and the
+                three rms librations in degrees.
+            </p>
+            <p>
+                <strong>Rigid-bond test</strong> (Hirshfeld, 1976). For every bond Δ = uᵀU<sub>A</sub>u − uᵀU<sub>B</sub>u,
+                u = unit bond vector. For atoms at least as heavy as C, |Δ| should be ≲ 0.001&nbsp;Å². Larger values are
+                flagged in orange. In that case the ADPs, and therefore the rigid-body model and the corrected HOMA,
+                are doubtful for this ring.
+            </p>
+            <div class="note">
+                <strong>Limits of the correction:</strong> the model treats the ring system as one rigid body. It does
+                not model internal (non-rigid) motions, segmented rigid bodies or the correlated translation–libration
+                corrections beyond the formula above. The esd of HOMA(lib) does not include the uncertainty of L.
+                Compare HOMA and HOMA(lib): a large difference with a poor wR or a failed rigid-bond test means the
+                correction should not be trusted. A low-temperature data set is always better than any correction.
+            </div>
+
+            <h3>11c.6. Uncertainties</h3>
+            <p>
+                Bond-length esds come from <code>Measure.DistanceError</code>: the full Cartesian position
+                covariance of both atoms plus the unit-cell esd contribution, as in the Structure Info window. HOMA
+                esds are propagated with the bond lengths treated as uncorrelated:
+            </p>
+            <pre><code>σ²(HOMA) = Σ<sub>i</sub> [ 2 α<sub>i</sub> (R<sub>opt,i</sub> − R<sub>i</sub>) / n ]² σ²(R<sub>i</sub>)</code></pre>
+            <p>
+                CIF files do not contain the full variance–covariance matrix, so this is an approximation. Even so,
+                differences between rings smaller than about 2–3σ should not be interpreted.
+            </p>
+
+            <h3>11c.7. Table columns</h3>
+            <table class="param-table">
+                <tr><th>Column</th><th>Meaning</th></tr>
+                <tr><td>Sys</td><td>Ring-system number (rings sharing bonds).</td></tr>
+                <tr><td>Kind</td><td><em>ring</em>, <em>perimeter</em> or <em>system</em> (the last two have a blue background).</td></tr>
+                <tr><td>n</td><td>Number of bonds.</td></tr>
+                <tr><td>HOMA, σ</td><td>HOMA from the refined geometry and its esd.</td></tr>
+                <tr><td>EN, GEO</td><td>Decomposition terms, HOMA = 1 − EN − GEO.</td></tr>
+                <tr><td>HOMA(lib)</td><td>HOMA from libration-corrected bond lengths (— if TLS was not possible).</td></tr>
+                <tr><td>max|Δ|</td><td>Largest rigid-bond difference among the bonds of the entry, Å².</td></tr>
+                <tr><td>max dev</td><td>Largest deviation of the atoms from their least-squares plane, Å.</td></tr>
+                <tr><td>Copies</td><td>Number of symmetry copies found in the displayed structure.</td></tr>
+                <tr><td>Atoms</td><td>Atom labels in ring order.</td></tr>
+            </table>
+            <p>Rows with a note (missing parameters, TLS rejected, rigid-bond test failed) are shown in orange. The note is printed at the end of the details panel.</p>
+
+            <h3>11c.8. Implementation</h3>
+            <ul>
+                <li><code>Calculate/AromaticityMath.cs</code>: HOMA, EN/GEO, σ, TLS fit (20 unknowns, Jacobi
+                    diagonalisation of the normal matrix), libration correction, rigid-bond test. It has no
+                    WinForms/MonoGame dependency and is linked into <code>Tal.Tests</code>
+                    (<code>AromaticityMathTests.cs</code>).</li>
+                <li><code>Calculate/AromaticityAnalyzer.cs</code>: ring perception, symmetry de-duplication, fused
+                    systems, Cartesian U tensors, esds.</li>
+                <li><code>GUI/AromaticityWindow.cs</code>: the dock window.</li>
+            </ul>
+
+            <h3>11c.9. References</h3>
+            <ul>
+                <li>J. Kruszewski, T. M. Krygowski, <em>Tetrahedron Lett.</em> 13 (1972) 3839 — HOMA.</li>
+                <li>T. M. Krygowski, <em>J. Chem. Inf. Comput. Sci.</em> 33 (1993) 70 — heteroatom parameters.</li>
+                <li>T. M. Krygowski, M. K. Cyrański, <em>Tetrahedron</em> 52 (1996) 1713 — EN/GEO decomposition.</li>
+                <li>T. M. Krygowski, M. K. Cyrański, <em>Chem. Rev.</em> 101 (2001) 1385 — review, C–P parameters.</li>
+                <li>V. Schomaker, K. N. Trueblood, <em>Acta Cryst.</em> B24 (1968) 63 — TLS.</li>
+                <li>D. W. J. Cruickshank, <em>Acta Cryst.</em> 9 (1956) 757 — libration correction.</li>
+                <li>F. L. Hirshfeld, <em>Acta Cryst.</em> A32 (1976) 239 — rigid-bond test.</li>
+            </ul>
+        </section>
+
         <!-- 12. ADVANCED TOOLS -->
         <section id="advanced">
             <h2>12. Advanced Tools</h2>
@@ -6217,6 +6406,8 @@ s = sinθ / λ</code></pre>
                 <li>Morphology...</li>
                 <li>Molecule Property Mapping...</li>
                 <li>Structure Overlay...</li>
+                <li>Crystal Calculations...</li>
+                <li>Aromaticity (HOMA)...</li>
             </ul>
 
             <h3>View</h3>
