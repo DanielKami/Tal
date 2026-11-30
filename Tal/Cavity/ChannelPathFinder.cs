@@ -625,7 +625,7 @@ namespace Tal.Cavity
             {
                 iterations++;
 
-                if (!openSet.TryDequeue(out int current))
+                if (!openSet.TryDequeue(out int current, out _))
                     break;
 
                 if (visited.Contains(current)) continue;
