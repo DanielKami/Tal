@@ -661,6 +661,7 @@ namespace Tal.Cavity
             foreach (var direction in directions)
             {
                 System.Diagnostics.Debug.WriteLine($"[CAVITY] Analyzing crystal channel {direction} for cavity {Id}...");
+                var channelClock = System.Diagnostics.Stopwatch.StartNew();
                 try
                 {
                     var result = pathFinder.AnalyzeChannel(direction);
@@ -673,12 +674,12 @@ namespace Tal.Cavity
                         CrystalChannelPaths[direction] = result.WorldPathXna;
                         connected++;
 
-                        System.Diagnostics.Debug.WriteLine($"[CAVITY] Cavity {Id}, Crystal Channel {direction}: CONNECTED - " +
-                            $"len={result.TotalLength:F2} Å, bend={result.Helicity:F2}°");
+                        Tal.Diagnostics.SafeDebugLogger.Log($"[CAVITY] Cavity {Id}, channel {direction}: CONNECTED - " +
+                            $"len={result.TotalLength:F2} Å, bend={result.Helicity:F2}° ({channelClock.Elapsed.TotalSeconds:F1} s)", System.Drawing.Color.LightGray);
                     }
                     else
                     {
-                        System.Diagnostics.Debug.WriteLine($"[CAVITY] Cavity {Id}, Crystal Channel {direction}: NOT CONNECTED");
+                        Tal.Diagnostics.SafeDebugLogger.Log($"[CAVITY] Cavity {Id}, channel {direction}: not connected ({channelClock.Elapsed.TotalSeconds:F1} s)", System.Drawing.Color.LightGray);
                     }
                 }
                 catch (System.Exception ex)

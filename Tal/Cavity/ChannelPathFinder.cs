@@ -612,7 +612,7 @@ namespace Tal.Cavity
             var gScore = new Dictionary<int, float>(estimatedSize);
             var fScore = new Dictionary<int, float>(estimatedSize);
 
-            var openSet = new PriorityQueue<int, float>();
+            var openSet = new System.Collections.Generic.PriorityQueue<int, float>();
 
             gScore[startIdx] = 0;
             fScore[startIdx] = HeuristicToWall(startIdx, wallCoord, direction);
@@ -661,8 +661,10 @@ namespace Tal.Cavity
                         gScore[neighbor.idx] = tentativeG;
                         float heuristic = HeuristicToWall(neighbor.idx, wallCoord, direction);
                         fScore[neighbor.idx] = tentativeG + heuristic;
-                        if (!openSet.Contains(neighbor.idx))
-                            openSet.Enqueue(neighbor.idx, fScore[neighbor.idx]);
+                        // Lazy deletion: an improved node is queued again; the stale entry is skipped
+                        // by the visited check when it is dequeued. (The former queue scanned all its
+                        // entries for Contains — O(queue) per neighbour, which stalled large cavities.)
+                        openSet.Enqueue(neighbor.idx, fScore[neighbor.idx]);
                     }
                 }
             }
@@ -729,14 +731,18 @@ namespace Tal.Cavity
             int z = idx % _nz;
 
             // Euclidean distance (Å) from the voxel to the wall plane: |Δindex| × spacing of the lattice
-            // planes along that axis. Every move costs at least its Euclidean length (the SDF weight is
-            // only added to g(n), see ComputeMoveCost), so h(n) never overestimates — A* stays admissible.
+            // planes along that axis, a lower bound of the remaining path length. It is weighted by
+            // ε = 1 + SDFWeight (weighted A*): a move costs between 1 and 1 + SDFWeight times its length
+            // (ComputeMoveCost), so the path found is at most ε times the cheapest one, while the search
+            // stays directed towards the wall. With ε = 1 the search spreads over the whole cross-section
+            // of a wide void and runs into MaxPathLength before reaching the wall.
+            float eps = UseSDFWeight ? 1f + SDFWeight : 1f;
             if (direction == "XX")
-                return Math.Abs(wallCoord - x) * _planeSpacingX;
+                return eps * Math.Abs(wallCoord - x) * _planeSpacingX;
             else if (direction == "YY")
-                return Math.Abs(wallCoord - y) * _planeSpacingY;
+                return eps * Math.Abs(wallCoord - y) * _planeSpacingY;
             else
-                return Math.Abs(wallCoord - z) * _planeSpacingZ;
+                return eps * Math.Abs(wallCoord - z) * _planeSpacingZ;
         }
 
         /// <summary>
@@ -1326,64 +1332,6 @@ namespace Tal.Cavity
 
         #endregion
 
-        #region Priority Queue
-
-        private class PriorityQueue<TElement, TPriority> where TPriority : IComparable<TPriority>
-        {
-            private readonly SortedDictionary<TPriority, Queue<TElement>> _dict =
-                new SortedDictionary<TPriority, Queue<TElement>>();
-
-            public int Count { get; private set; }
-
-            public void Enqueue(TElement element, TPriority priority)
-            {
-                if (!_dict.TryGetValue(priority, out var queue))
-                {
-                    queue = new Queue<TElement>();
-                    _dict[priority] = queue;
-                }
-                queue.Enqueue(element);
-                Count++;
-            }
-
-            public TElement Dequeue()
-            {
-                if (Count == 0)
-                    throw new InvalidOperationException("Queue is empty");
-
-                var first = _dict.First();
-                var element = first.Value.Dequeue();
-                if (first.Value.Count == 0)
-                    _dict.Remove(first.Key);
-                Count--;
-                return element;
-            }
-
-            public bool TryDequeue(out TElement element)
-            {
-                if (Count == 0)
-                {
-                    element = default;
-                    return false;
-                }
-
-                var first = _dict.First();
-                element = first.Value.Dequeue();
-                if (first.Value.Count == 0)
-                    _dict.Remove(first.Key);
-                Count--;
-                return true;
-            }
-
-            public bool Contains(TElement element)
-            {
-                foreach (var queue in _dict.Values)
-                    if (queue.Contains(element)) return true;
-                return false;
-            }
-        }
-
-        #endregion
     }
 
     #region Path Point
