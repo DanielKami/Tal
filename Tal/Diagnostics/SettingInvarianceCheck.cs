@@ -165,8 +165,16 @@ namespace Tal.Diagnostics
             });
 
             // voids
-            var e0 = Expand(s0);
-            var e1 = Expand(s1);
+            var e0 = Expand(s0, out string n0);
+            var e1 = Expand(s1, out string n1);
+            if (n0.Length > 0 || n1.Length > 0)
+                rep.Rows.Add(new InvarianceRow
+                {
+                    Quantity = "Symmetry operations",
+                    Original = s0.SymmetryOperations.Count.ToString(Inv),
+                    Transformed = s1.SymmetryOperations.Count.ToString(Inv),
+                    Note = string.Join(" | ", new[] { n0, n1 }.Where(x => x.Length > 0))
+                });
             rep.Rows.Add(new InvarianceRow
             {
                 Quantity = "Atoms in the cell",
@@ -395,10 +403,41 @@ namespace Tal.Diagnostics
             public double[] Frac = new double[3];
         }
 
-        internal static List<Image> Expand(StructureData s)
+        internal static List<Image> Expand(StructureData s) => Expand(s, out _);
+
+        /// <summary>
+        /// Expands the asymmetric unit with the structure's operation strings, parsed with TAL's own
+        /// parser (SymmetryElements.CreateTransformationFromFile — the same one used when a CIF is read,
+        /// so quotes, upper case, "1/2-x", "0.5+y", "x-y" are handled exactly as in the program).
+        /// If any string cannot be read, the operations of the setting from the symmetry table are used
+        /// instead and <paramref name="note"/> says so.
+        /// </summary>
+        internal static List<Image> Expand(StructureData s, out string note)
         {
-            var ops = s.SymmetryOperations.Where(o => !string.IsNullOrWhiteSpace(o)).Select(ParseOp).ToList();
-            if (ops.Count == 0) ops.Add(ParseOp("x,y,z"));
+            note = "";
+            var ops = new List<(double[,] r, double[] t)>();
+            bool ok = true;
+            foreach (var o in s.SymmetryOperations)
+            {
+                if (string.IsNullOrWhiteSpace(o)) continue;
+                if (TryParseOp(o, out var op)) ops.Add(op);
+                else { ok = false; note = "could not read operation '" + o.Trim() + "'"; break; }
+            }
+            if (!ok || ops.Count == 0)
+            {
+                int g = GroupOf(s);
+                var table = g > 0 ? SpaceGroupTransformer.GetOperationStringsForSetting(g, s.SpaceGroupName) : new List<string>();
+                var tops = new List<(double[,] r, double[] t)>();
+                foreach (var o in table)
+                    if (TryParseOp(o, out var op)) tops.Add(op);
+                if (tops.Count > 0)
+                {
+                    ops = tops;
+                    note = (note.Length > 0 ? note + "; " : "") + "operations of " + s.SpaceGroupName + " taken from the symmetry table";
+                }
+                if (ops.Count == 0) ops.Add((Identity(), new double[3]));
+            }
+
             var list = new List<Image>();
             foreach (var at in s.Atoms)
             {
@@ -620,33 +659,35 @@ namespace Tal.Diagnostics
             return c;
         }
 
-        internal static (double[,] r, double[] t) ParseOp(string op)
+        /// <summary>Operation string → (R, t) with TAL's parser; false if a row has no x, y or z term.</summary>
+        internal static bool TryParseOp(string op, out (double[,] r, double[] t) result)
         {
-            var r = new double[3, 3];
-            var t = new double[3];
-            var parts = op.Replace(" ", "").ToLowerInvariant().Split(',');
-            for (int row = 0; row < 3 && row < parts.Length; row++)
+            result = (Identity(), new double[3]);
+            try
             {
-                string p = parts[row].Replace("-", "+-");
-                foreach (var raw in p.Split('+', StringSplitOptions.RemoveEmptyEntries))
+                var rs = SymmetryElements.CreateTransformationFromFile(op);
+                if (rs.pos1 == null || rs.sign1 == null || rs.shift == null) return false;
+                var r = new double[3, 3];
+                var t = new double[3];
+                for (int i = 0; i < 3; i++)
                 {
-                    string tok = raw;
-                    double sign = 1;
-                    if (tok.StartsWith("-")) { sign = -1; tok = tok.Substring(1); }
-                    int axis = "xyz".IndexOf(tok, StringComparison.Ordinal);
-                    if (tok.Length == 1 && axis >= 0)
-                        r[row, axis] = sign;
-                    else if (tok.Contains('/'))
-                    {
-                        var fr = tok.Split('/');
-                        t[row] += sign * double.Parse(fr[0], Inv) / double.Parse(fr[1], Inv);
-                    }
-                    else if (tok.Length > 0)
-                        t[row] += sign * double.Parse(tok, Inv);
+                    if (rs.pos1[i] < 0 || rs.pos1[i] > 2 || rs.sign1[i] == 0) return false;
+                    r[i, rs.pos1[i]] += rs.sign1[i];
+                    if (rs.pos2 != null && rs.sign2 != null && rs.pos2[i] >= 0 && rs.pos2[i] <= 2 && rs.sign2[i] != 0)
+                        r[i, rs.pos2[i]] += rs.sign2[i];
+                    t[i] = rs.shift[i];
                 }
+                if (Math.Abs(Det(r)) < 0.5) return false;
+                result = (r, t);
+                return true;
             }
-            return (r, t);
+            catch
+            {
+                return false;
+            }
         }
+
+        private static double[,] Identity() => new double[,] { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
 
         private static bool FracClose(double[] a, double[] b)
         {
