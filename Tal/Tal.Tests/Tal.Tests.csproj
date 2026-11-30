@@ -3,7 +3,8 @@
   <!--
     Unit tests for the numerical core that does not need a running application.
     The tested files are linked, not referenced, so the tests do not pull in WinForms / Molecule:
-      Cov3.cs, CromerMannTable.cs, ReflectionGeometry.cs, AromaticityMath.cs, MultiScaleDescriptors.cs
+      Cov3.cs, CromerMannTable.cs, ReflectionGeometry.cs, AromaticityMath.cs, MultiScaleDescriptors.cs,
+      SpaceGroupTransformer.cs (+ HardcodedTransformations, SymmetryElements, StructureData, VdwParameters)
     Run:  dotnet test Tal.Tests\Tal.Tests.csproj
   -->
 
@@ -29,6 +30,12 @@
     <Compile Include="..\Powder diffraction\ReflectionGeometry.cs" Link="Linked\ReflectionGeometry.cs" />
     <Compile Include="..\Calculate\AromaticityMath.cs" Link="Linked\AromaticityMath.cs" />
     <Compile Include="..\Cavity\MultiScaleDescriptors.cs" Link="Linked\MultiScaleDescriptors.cs" />
+    <!-- setting-change test: TAL's transformer with its symmetry tables -->
+    <Compile Include="..\Saver\SpaceGroupTransformer.cs" Link="Linked\SpaceGroupTransformer.cs" />
+    <Compile Include="..\Core\HardcodedTransformations.cs" Link="Linked\HardcodedTransformations.cs" />
+    <Compile Include="..\Core\SymmetryElements.cs" Link="Linked\SymmetryElements.cs" />
+    <Compile Include="..\StructureData.cs" Link="Linked\StructureData.cs" />
+    <Compile Include="..\Cavity\VdwParameters.cs" Link="Linked\VdwParameters.cs" />
   </ItemGroup>
 
 </Project>

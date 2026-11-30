@@ -1,11 +1,19 @@
 # TAL — Crystallographic Application
 
-**Version 3.7.6** · Home page: https://dkami.umcs.pl/tal/ · More details: https://zenodo.org/records/24380586
+**Version 3.7.7** · Home page: https://dkami.umcs.pl/tal/ · More details: https://zenodo.org/records/24380586
 
 TAL is a Windows program for viewing and analysing crystal structures (CIF, SHELX RES/INS, PDB, MOL/MOL2, XYZ, Gaussian):
 3D structure view, symmetry and packing, hydrogen bonds and contacts, Hirshfeld surfaces and fingerprint plots, cavities,
 powder diffraction, crystal morphology (BFDH) and MACE energies and forces. The full documentation is in
 [`Tal/help.html`](Tal/help.html) (in the program: Help → Contents, F1).
+
+## What's new in 3.7.7
+
+- **Cavity analysis aligned with the article (pl5058, Acta Cryst. A):** multi-scale descriptors f_collapse, I_frag, Ω_Q, Ψ_H, α_polar and Z̄_eff computed exactly as Eq. 17–22, from the surface points of the voids; one MinVoidVolume (1 Å³) everywhere, reports give N_void and V for V ≥ 1 Å³ and for all components.
+- **New report header:** TAL version, CCDC number from the CIF, space group and Hall symbol, all parameters of Table 1, grid N and actual steps, S_raw / S_smoothed; equation numbers next to every descriptor; no unsupported interpretations.
+- **Fixes:** sphere packing fraction and usable volume ≤ void volume, channel diameters from the same SDF as the largest sphere, cell crossings of channels, bend angle (formerly "helicity"), admissible A* heuristic.
+- **Same numbers on every Windows locale:** reports, logs and exports always use the decimal point.
+- **Aromaticity (HOMA):** Advanced → Aromaticity, with TLS libration correction and fused ring systems.
 
 ## What's new in 3.7.6
 
