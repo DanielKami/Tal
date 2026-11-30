@@ -5801,14 +5801,22 @@ s = sinθ / λ</code></pre>
                     scale, but it needs a fully initialised scanner and a valid cell.
                 </li>
                 <li>
-                    Invoke the analysis programmatically via <code>VdWScaleAnalyzer.RunAnalysisAsync(molecule, detector, scales)</code>
-                    (wired from <code>MainForm.RunVdWAnalysisAsync</code>). In the current UI the entry is not a separate top-level
-                    <code>Calculate</code> menu item; single-run cavity reports still refer to it as
-                    “Calculate → VdW Scaling Analysis…”. Prefer launching it from the cavity workflow after a successful detection,
-                    or from a debug/status path that calls <code>RunVdWAnalysisAsync</code>.
+                    Click <strong>Cavity Report</strong> on the toolbar. A settings dialog opens before anything is computed:
+                    <ul>
+                        <li><strong>Voxel size h (Å)</strong> — grid used for this analysis only; the Cavity Settings value is restored afterwards.
+                            The dialog shows the estimated number of voxels per scale and in total (highlighted below 0.08 Å).
+                            Every scale rebuilds the SDF, so the time grows as 1/h³ × number of scales.</li>
+                        <li><strong>Atom model</strong> — <em>VdW spheres only</em>, <em>Thermal ellipsoids (ADP) only</em>, or
+                            <em>Both</em>: the VdW run first, then the ADP run, with two separate reports. The Thermal motion setting is restored afterwards.</li>
+                        <li><strong>f<sub>max</sub>, f<sub>min</sub>, Δf</strong> — the scale range, scanned from f<sub>max</sub> down to f<sub>min</sub>.
+                            f = 1.00 is always added (the analysis ends at f = 1.00 and the report refers to it).
+                            <em>Article defaults</em> sets 1.00–2.00, Δf = 0.05 (21 scales), h = 0.10 Å.</li>
+                    </ul>
+                    The dialog remembers the last choice until TAL is closed. Programmatically:
+                    <code>VdWScaleAnalyzer.RunAnalysisAsync(molecule, detector, scales)</code>.
                 </li>
                 <li>
-                    Optionally provide a custom scale list. If none is given, the default list is used:
+                    With the article defaults the list is:
                     <pre><code>2.00, 1.95, 1.90, 1.85, 1.80, 1.75, 1.70, 1.65, 1.60, 1.55,
 1.50, 1.45, 1.40, 1.35, 1.30, 1.25, 1.20, 1.15, 1.10, 1.05, 1.00</code></pre>
                     The order of the list does not matter for the descriptors: they are computed from the
@@ -5819,7 +5827,7 @@ s = sinθ / λ</code></pre>
                 <li>
                     When the loop finishes, the analyzer restores the original VdW multiplier and SDF flag
                     state, and stores the <code>VdWAnalysisResults</code> object in
-                    <code>VdWScaleAnalyzer.CurrentResults</code>. When the analysis ends a save dialog opens in the folder of the structure file, with the name <code>&lt;name&gt;_VdW_&lt;date&gt;</code>; choose TXT, HTML or both (same name, two files). The saved paths are printed in the Debug window. Progress of every scale (detection, meshing, channels, N_void, V, S, surface points) is shown in the Debug window while the analysis runs.
+                    <code>VdWScaleAnalyzer.CurrentResults</code>. When the analysis ends a save dialog opens in the folder of the structure file, with the name <code>&lt;name&gt;_VdW_&lt;date&gt;</code> (<code>_ADP_</code> for the thermal-ellipsoid run); choose TXT, HTML or both (same name, two files). With <em>Both</em> two save dialogs follow, one per report. Each scale also logs its time ("SDF + voids + mesh in … s", "surface mapping done in … s"). The saved paths are printed in the Debug window. Progress of every scale (detection, meshing, channels, N_void, V, S, surface points) is shown in the Debug window while the analysis runs.
                     The analyzer meshes the cavities it shows with smoothing level 1 (fixed, so the report does not
                     depend on the display setting); afterwards the displayed cavities are re-meshed with the
                     Smoothing value from Cavity Settings. Before 3.7.6 that setting was overwritten with 1 instead.
