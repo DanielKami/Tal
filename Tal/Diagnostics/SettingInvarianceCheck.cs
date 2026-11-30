@@ -47,6 +47,9 @@ namespace Tal.Diagnostics
         public string Transform = "";
         public int GridA, GridB, GridC;
         public double Tolerance;
+        /// <summary>Requested grid step h (Å).</summary>
+        public double GridStep;
+        public double[] Scales = Array.Empty<double>();
         public List<InvarianceRow> Rows = new List<InvarianceRow>();
         public bool AllPass => Success && Rows.Where(r => r.Pass.HasValue).All(r => r.Pass!.Value);
         public double Seconds;
@@ -116,8 +119,8 @@ namespace Tal.Diagnostics
             IProgress<string> progress = null, CancellationToken ct = default)
         {
             var t0 = DateTime.UtcNow;
-            var rep = new InvarianceReport { Tolerance = tolerance };
             scales ??= DefaultScales;
+            var rep = new InvarianceReport { Tolerance = tolerance, GridStep = gridStep, Scales = scales };
             if (original == null || original.Atoms == null || original.Atoms.Count == 0)
             {
                 rep.Message = "No structure (or no atoms).";
@@ -148,9 +151,16 @@ namespace Tal.Diagnostics
             rep.Rows.Add(Rel("Cell volume (Å³)", c0.Volume, c1.Volume, "F3", 1e-4));
             rep.Rows.Add(new InvarianceRow
             {
-                Quantity = "Cell a, b, c (Å), β (°)",
-                Original = F("{0:F4}, {1:F4}, {2:F4}, {3:F3}", s0.a, s0.b, s0.c, s0.beta),
-                Transformed = F("{0:F4}, {1:F4}, {2:F4}, {3:F3}", s1.a, s1.b, s1.c, s1.beta),
+                Quantity = "Cell a, b, c (Å)",
+                Original = F("{0:F3} {1:F3} {2:F3}", s0.a, s0.b, s0.c),
+                Transformed = F("{0:F3} {1:F3} {2:F3}", s1.a, s1.b, s1.c),
+                Note = "setting-dependent (information)"
+            });
+            rep.Rows.Add(new InvarianceRow
+            {
+                Quantity = "Cell α, β, γ (°)",
+                Original = F("{0:F2} {1:F2} {2:F2}", s0.alpha, s0.beta, s0.gamma),
+                Transformed = F("{0:F2} {1:F2} {2:F2}", s1.alpha, s1.beta, s1.gamma),
                 Note = "setting-dependent (information)"
             });
 
@@ -183,7 +193,7 @@ namespace Tal.Diagnostics
                     Transformed = big1.Count.ToString(Inv),
                     Deviation = (big1.Count - big0.Count).ToString("+0;-0;0", Inv),
                     Pass = big0.Count == big1.Count,
-                    Note = F("grids {0}×{1}×{2} / {3}×{4}×{5}", na0, nb0, nc0, na1, nb1, nc1)
+                    Note = F("grids {0}×{1}×{2} / {3}×{4}×{5}, h {6:F3} / {7:F3} Å", na0, nb0, nc0, na1, nb1, nc1, MeanStep(c0, na0, nb0, nc0), MeanStep(c1, na1, nb1, nc1))
                 });
                 if (big0.Count > 0)
                     rep.Rows.Add(Rel(F("V_total (V ≥ {0:F0} Å³), f = {1:F2} (Å³)", MinVoidVolume, f), big0.Sum(), big1.Sum(), "F3", tolerance));
@@ -244,14 +254,14 @@ namespace Tal.Diagnostics
                     Quantity = F("σ_k (1σ), {0} anisotropic atoms, max rel. Δ", adpAtoms),
                     Deviation = F("{0:P3}", maxSig),
                     Pass = maxSig < tolerance,
-                    Note = maxSig > 0 ? "worst: " + worstSig : ""
+                    Note = maxSig >= 5e-6 ? "worst: " + worstSig : ""
                 });
                 rep.Rows.Add(new InvarianceRow
                 {
                     Quantity = "⟨u²⟩ along nearest-neighbour vector, max rel. Δ",
                     Deviation = F("{0:P3}", maxMsd),
                     Pass = maxMsd < tolerance,
-                    Note = (maxMsd > 0 ? "worst: " + worstMsd + "; " : "") + "checks the ellipsoid orientation"
+                    Note = (maxMsd >= 5e-6 ? "worst: " + worstMsd + "; " : "") + "checks the ellipsoid orientation"
                 });
             }
             else
@@ -287,7 +297,7 @@ namespace Tal.Diagnostics
                     Quantity = "Round trip → " + s0.SpaceGroupName + ": max position Δ (Å)",
                     Deviation = F("{0:E2}", maxPos),
                     Pass = maxPos < 1e-3 && Math.Abs(c2.Volume - c0.Volume) < 1e-3 * c0.Volume,
-                    Note = F("cell back: {0:F4}, {1:F4}, {2:F4}, β {3:F3}", s2.a, s2.b, s2.c, s2.beta)
+                    Note = F("cell back: {0:F3} {1:F3} {2:F3}, β {3:F2}", s2.a, s2.b, s2.c, s2.beta)
                 });
             }
             else
@@ -305,20 +315,28 @@ namespace Tal.Diagnostics
         public static string ToText(InvarianceReport r)
         {
             var sb = new System.Text.StringBuilder();
+            const string row = "{0,-46} {1,-22} {2,-22} {3,10} {4,-5} {5}";
             sb.AppendLine(F("TAL {0} — setting invariance test", typeof(SettingInvarianceCheck).Assembly.GetName().Version?.ToString(3) ?? ""));
-            sb.AppendLine(F("Structure: {0}", r.StructureName));
-            sb.AppendLine(F("Setting:   {0} → {1}   transform {2}", r.SourceSetting, r.TargetSetting, r.Transform));
-            sb.AppendLine(F("Tolerance: {0:P2}; static spheres f·r_vdW, periodic flood fill, voids ≥ {1:F0} Å³", r.Tolerance, MinVoidVolume));
+            sb.AppendLine(F("Structure:  {0}", r.StructureName));
+            sb.AppendLine(F("Setting:    {0} → {1}, transform {2}", r.SourceSetting, r.TargetSetting, r.Transform));
+            sb.AppendLine(F("Model:      static spheres f·r_vdW, periodic flood fill (6-connected), voids ≥ {0:F0} Å³", MinVoidVolume));
+            sb.AppendLine(F("Grid step:  h = {0:F3} Å requested (N_i = round(edge_i / h); actual steps in the Note column)", r.GridStep));
+            sb.AppendLine(F("Scales f:   {0}", string.Join(", ", r.Scales.Select(x => x.ToString("F2", Inv)))));
+            sb.AppendLine(F("Tolerance:  {0:P2} (relative)", r.Tolerance));
             sb.AppendLine();
-            sb.AppendLine(F("{0,-52} {1,16} {2,16} {3,12} {4,6}  {5}", "Quantity", "Original", "Transformed", "Δ", "", "Note"));
-            sb.AppendLine(new string('-', 120));
-            foreach (var row in r.Rows)
-                sb.AppendLine(F("{0,-52} {1,16} {2,16} {3,12} {4,6}  {5}", row.Quantity, row.Original, row.Transformed, row.Deviation,
-                    row.Pass.HasValue ? (row.Pass.Value ? "PASS" : "FAIL") : "info", row.Note));
+            sb.AppendLine(F(row, "Quantity", "Original", "Transformed", "Δ", "", "Note"));
+            sb.AppendLine(new string('-', 130));
+            foreach (var x in r.Rows)
+                sb.AppendLine(F(row, x.Quantity, x.Original, x.Transformed, x.Deviation,
+                    x.Pass.HasValue ? (x.Pass.Value ? "PASS" : "FAIL") : "info", x.Note).TrimEnd());
             sb.AppendLine();
             sb.AppendLine(r.Message + F(" ({0:F1} s)", r.Seconds));
             return sb.ToString();
         }
+
+        /// <summary>Mean grid step (Å) along the cell edges.</summary>
+        private static double MeanStep(Cell c, int na, int nb, int nc)
+            => (c.La / na + c.Lb / nb + c.Lc / nc) / 3.0;
 
         #endregion
 

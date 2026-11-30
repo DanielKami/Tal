@@ -237,7 +237,7 @@ namespace Tal.Forms
             }
             _lblSummary.Text = r.Success ? r.Message : "Not run: " + r.Message;
             _lblSummary.ForeColor = r.AllPass ? System.Drawing.Color.DarkGreen : System.Drawing.Color.Firebrick;
-            _lblStatus.Text = string.Format(Inv, "{0} → {1}, transform {2}, {3:F1} s", r.SourceSetting, r.TargetSetting, r.Transform, r.Seconds);
+            _lblStatus.Text = string.Format(Inv, "{0} → {1}, transform {2}, h = {3:F3} Å, {4:F1} s", r.SourceSetting, r.TargetSetting, r.Transform, r.GridStep, r.Seconds);
             _btnCopy.Enabled = r.Success;
         }
 
