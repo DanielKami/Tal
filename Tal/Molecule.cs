@@ -43,6 +43,12 @@ namespace Tal
         /// <summary>Chemical name of the compound.</summary>
         public string ChemicalName = "";
 
+        /// <summary>CCDC deposition number from the CIF ("" if not given).</summary>
+        public string CcdcCode = "";
+
+        /// <summary>Hall symbol of the space-group setting from the CIF ("" if not given).</summary>
+        public string SpaceGroupHall = "";
+
         #endregion
 
         /// <summary>

@@ -174,6 +174,10 @@ namespace Tal
         {
             if (structure == null) return;
 
+            // Identifier and setting (cavity reports)
+            CcdcCode = structure.CcdcCode ?? "";
+            SpaceGroupHall = structure.SpaceGroupHall ?? "";
+
             // Refinement
             R1_Observed = structure.R1_Observed;
             R1_All = structure.R1_All;
@@ -303,6 +307,8 @@ namespace Tal
             Formula = "";
             FormulaWeight = 0f;
             ChemicalName = "";
+            CcdcCode = "";
+            SpaceGroupHall = "";
 
 
         }

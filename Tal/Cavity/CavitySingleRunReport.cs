@@ -28,16 +28,25 @@ namespace Tal.Cavity
         {
             if (detector == null) return "No detector available.";
 
+            return CavityReportContext.Invariant(() => GenerateCore(molecule, detector, cavities, helpers));
+        }
+
+        private static string GenerateCore(
+            Molecule molecule,
+            CavityDetector detector,
+            List<Cavity> cavities,
+            CavityHelpers helpers)
+        {
             var sb = new StringBuilder(64 * 1024);
 
-            AppendHeader(sb, molecule, detector);
+            AppendHeader(sb, molecule, detector, cavities);
             AppendCrystalData(sb, molecule);
             AppendGridData(sb, detector, molecule);
             AppendCavitySummary(sb, cavities, molecule, helpers);
             AppendPerCavityTable(sb, cavities);
             AppendChannelSection(sb, cavities);
             AppendSphereFitSection(sb, cavities);
-            AppendSingleRunQSPR(sb, cavities, molecule);
+            AppendSingleRunQSPR(sb, cavities, molecule, detector);
             AppendRefinementMetadata(sb, molecule);
             AppendFooter(sb);
 
@@ -48,27 +57,17 @@ namespace Tal.Cavity
         // 1. HEADER
         // ═══════════════════════════════════════════════════════════════
 
-        private static void AppendHeader(StringBuilder sb, Molecule molecule, CavityDetector detector)
+        private static void AppendHeader(StringBuilder sb, Molecule molecule, CavityDetector detector, List<Cavity> cavities)
         {
             var flags = Flags.Instance;
+            var ctx = CavityReportContext.Capture(molecule, detector, flags.VdWValue);
+            int level = flags.smuth;
+            ctx.SetSmoothing(CavityDetectorBase.GetMeshParametersForSmoothingLevel(level), level);
+            ctx.AppendTxt(sb, "TAL — CAVITY DETECTION REPORT (single run)", null);
 
-            sb.AppendLine(new string('=', 80));
-            sb.AppendLine("CAVITY DETECTION REPORT — SINGLE RUN");
-            sb.AppendLine(new string('=', 80));
-            sb.AppendLine();
-            sb.AppendLine($"Generated:                 {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-            sb.AppendLine($"Structure:                 {molecule?.Name ?? "(unnamed)"}");
-            sb.AppendLine($"Space group:               {molecule?.SpaceGroupName ?? "?"} (#{molecule?.SpaceGroupNumber ?? 0})");
-            sb.AppendLine();
-            sb.AppendLine("DETECTION PARAMETERS:");
-            sb.AppendLine($"  Resolution:              {flags.Resolution:F3} Å");
-            sb.AppendLine($"  VdW multiplier:          {flags.VdWValue:F3}");
-            sb.AppendLine($"  Probe radius:            {detector.ProbeRadius:F3} Å");
-            sb.AppendLine($"  Thermal motion (ADP):    {(flags.UseThermalMotion ? "YES (ellipsoids)" : "NO (spheres)")}");
-            sb.AppendLine($"  Min cavity volume:       {CavityDetector.MinCavityVolume:F3} Å³");
-            sb.AppendLine($"  Scan margin:             {CavityDetector.ScanMargin:F2} Å");
-            sb.AppendLine($"  SDF base radius:         {CavityDetector.BASE_SDF_RADIUS:F2}");
-            sb.AppendLine($"  Smoothing level:         {flags.smuth}");
+            sb.AppendLine("OTHER DETECTION SETTINGS:");
+            sb.AppendLine(string.Format(Inv, "  Scan margin              {0:F2} Å", CavityDetector.ScanMargin));
+            sb.AppendLine(string.Format(Inv, "  SDF base radius          {0:F2}", CavityDetector.BASE_SDF_RADIUS));
             sb.AppendLine();
         }
 
@@ -289,7 +288,7 @@ namespace Tal.Cavity
                 sb.AppendLine("  Statistics (primary cavities only):");
                 sb.AppendLine($"    Volume:                min={minVol:F4}  avg={avgVol:F4}  max={maxVol:F4}  Å³");
                 sb.AppendLine($"    Avg sphericity:        {avgSph:F4}");
-                sb.AppendLine($"    Largest sphere radius: {maxSphR:F4} Å  (D = {2 * maxSphR:F4} Å)");
+                sb.AppendLine($"    Largest inscribed sphere: radius R_max = {maxSphR:F4} Å, diameter D_max = {2 * maxSphR:F4} Å");
                 sb.AppendLine();
             }
         }
@@ -359,9 +358,13 @@ namespace Tal.Cavity
                 return;
             }
 
+            sb.AppendLine("  Diameters = 2 × SDF along the path (same SDF as R_max, so D ≤ D_max).");
+            sb.AppendLine($"  EffD = {CavityPathFinder.EFFECTIVE_DIAMETER_FACTOR:F1} × mean diameter. Bend = unsigned angle between the entry chord");
+            sb.AppendLine("  (start → middle point) and the exit chord (middle point → end). Cross = |n_a| + |n_b| + |n_c|");
+            sb.AppendLine("  of the lattice translation of one channel period.");
             sb.AppendLine("  " +
-                $"{"Cav",4} {"Dir",4} {"Len(Å)",9} {"AvgW(Å)",9} {"MinW(Å)",9} " +
-                $"{"MaxW(Å)",9} {"EffD(Å)",9} {"Hel(°)",8} {"Cross",6}");
+                $"{"Cav",4} {"Dir",4} {"Len(Å)",9} {"MeanD(Å)",9} {"MinD(Å)",9} " +
+                $"{"MaxD(Å)",9} {"EffD(Å)",9} {"Bend(°)",8} {"Cross",6}");
             sb.AppendLine("  " + new string('-', 80));
 
             var dirStats = new Dictionary<string, int>();
@@ -426,38 +429,55 @@ namespace Tal.Cavity
                 return;
             }
 
+            sb.AppendLine("  R_max = largest inscribed sphere radius (maximum SDF, Å); D_max = 2·R_max.");
+            sb.AppendLine("  φ_sphere = (4/3)π R_max³ / V_cavity. Usable = void voxels inside the union of the spheres (≤ V_cavity).");
             sb.AppendLine("  " +
-                $"{"Cav",4} {"N",4} {"MaxR(Å)",9} {"EffD(Å)",9} " +
-                $"{"Packing",9} {"UsableV(Å³)",12} {"OnWall",7}");
-            sb.AppendLine("  " + new string('-', 60));
+                $"{"Cav",4} {"N",4} {"R_max(Å)",9} {"D_max(Å)",9} {"V(Å³)",10} " +
+                $"{"φ_sphere",9} {"Usable(Å³)",11} {"Usable/V",9} {"OnWall",7}");
+            sb.AppendLine("  " + new string('-', 80));
+
+            float voxelVolume = CellParameters.IsInitialized ? CellParameters.GetVoxelVolume() : 0f;
 
             foreach (var c in withSph.OrderBy(c => c.Id))
             {
-                float usableVolume = 0f;
                 int onWall = 0;
-
                 foreach (var s in c.SphereFits)
                 {
-                    float r = s.MaxSphereRadius;
-                    usableVolume += (4f / 3f) * MathF.PI * r * r * r;
-
                     bool isOnWall = s.FracX < 0.01f || s.FracX > 0.99f
                                  || s.FracY < 0.01f || s.FracY > 0.99f
                                  || s.FracZ < 0.01f || s.FracZ > 0.99f;
                     if (isOnWall) onWall++;
                 }
 
-                float packing = c.Volume > 0 ? usableVolume / c.Volume : 0f;
                 float maxR = c.SphereFits.Max(s => s.MaxSphereRadius);
                 float effD = 2 * maxR;
+                float phi = c.Volume > 0 ? Math.Clamp((4f / 3f) * MathF.PI * maxR * maxR * maxR / c.Volume, 0f, 1f) : 0f;
+
+                // union of the spheres, counted on the void voxels (never larger than V)
+                float usableVolume;
+                if (c.Voxels != null && c.Voxels.Count > 0 && voxelVolume > 0)
+                {
+                    int inside = 0;
+                    foreach (var v in c.Voxels)
+                        foreach (var s in c.SphereFits)
+                            if (System.Numerics.Vector3.DistanceSquared(v, s.SphereCenter) <= s.MaxSphereRadius * s.MaxSphereRadius) { inside++; break; }
+                    usableVolume = Math.Min(c.Volume, inside * voxelVolume);
+                }
+                else
+                {
+                    usableVolume = Math.Min(c.Volume, (4f / 3f) * MathF.PI * maxR * maxR * maxR);
+                }
+                float usableFraction = c.Volume > 0 ? usableVolume / c.Volume : 0f;
 
                 sb.AppendLine("  " +
                     $"{c.Id,4} " +
                     $"{c.SphereFits.Count,4} " +
                     $"{maxR,9:F3} " +
                     $"{effD,9:F3} " +
-                    $"{packing,9:F3} " +
-                    $"{usableVolume,12:F3} " +
+                    $"{c.Volume,10:F3} " +
+                    $"{phi,9:F3} " +
+                    $"{usableVolume,11:F3} " +
+                    $"{usableFraction,9:F3} " +
                     $"{onWall,7}");
             }
             sb.AppendLine();
@@ -467,60 +487,60 @@ namespace Tal.Cavity
         // 8. SINGLE-RUN QSPR
         // ═══════════════════════════════════════════════════════════════
 
-        private static void AppendSingleRunQSPR(StringBuilder sb, List<Cavity> cavities, Molecule molecule)
+        private static void AppendSingleRunQSPR(StringBuilder sb, List<Cavity> cavities, Molecule molecule, CavityDetector detector)
         {
             sb.AppendLine(new string('-', 80));
-            sb.AppendLine("SINGLE-RUN QSPR DESCRIPTORS");
+            sb.AppendLine("SINGLE-RUN SURFACE DATA (current f)");
             sb.AppendLine(new string('-', 80));
             sb.AppendLine();
 
             var primary = cavities?.Where(c => !c.IsPeriodicDuplicate && c.Volume > 0).ToList();
             if (primary == null || primary.Count == 0)
             {
-                sb.AppendLine("  No primary cavities — QSPR descriptors not available.");
+                sb.AppendLine("  No voids.");
                 sb.AppendLine();
                 return;
             }
 
-            int atomCount = molecule?.NumberOfAtoms ?? 0;
+            float f = Flags.Instance.VdWValue;
+            float minVoid = VdWScaleAnalyzer.MinVoidVolume;
+            ScaleSample s = null;
+            try { s = VdWScaleAnalyzer.BuildScaleSample(f, primary, molecule, detector); }
+            catch (Exception ex) { sb.AppendLine("  Surface sampling failed: " + ex.Message); }
+
             float cellVolume = molecule?.Volume ?? 0f;
-            float totalVolume = primary.Sum(c => c.Volume);
-            float totalSurface = primary.Sum(c => c.SurfaceArea);
+            int atomCount = molecule?.SymetryEquivalents?.Count ?? molecule?.NumberOfAtoms ?? 0;
 
-            float I_frag = atomCount > 0 ? (float)primary.Count / atomCount : 0f;
-            float porosity = cellVolume > 0 ? totalVolume / cellVolume : 0f;
-            float vsRatio = totalSurface > 0 ? totalVolume / totalSurface : 0f;
-
-            float meanQVar = 0f, meanHVar = 0f, meanZ = 0f;
-            int counted = 0;
-            foreach (var c in primary)
+            if (s != null)
             {
-                if (!c.HasVoxelPropertyData) continue;
-                meanQVar += ComputeVariance(c.VoxelCharges);
-                meanHVar += ComputeVariance(c.VoxelHydrophobicity);
-                meanZ += c.VoxelZEffective?.Average() ?? 0f;
-                counted++;
-            }
-            if (counted > 0)
-            {
-                meanQVar /= counted;
-                meanHVar /= counted;
-                meanZ /= counted;
+                sb.AppendLine($"  N_void (V ≥ {minVoid:F0} Å³):        {s.NVoid}");
+                sb.AppendLine($"  N_void (all components):    {s.NVoidAll}");
+                sb.AppendLine($"  V_total (V ≥ {minVoid:F0} Å³):       {s.Volume:F3} Å³");
+                sb.AppendLine($"  V_total (all components):   {s.VolumeAll:F3} Å³");
+                if (cellVolume > 0)
+                    sb.AppendLine($"  V_total / V_cell:           {s.Volume / cellVolume:F5} (voids ≥ {minVoid:F0} Å³)");
+                sb.AppendLine($"  S_raw:                      {s.Surface:F3} Å²");
+                sb.AppendLine($"  S_smoothed:                 {(double.IsNaN(s.SurfaceSmoothed) ? "not computed" : s.SurfaceSmoothed.ToString("F3", Inv) + " Å²")}");
+                sb.AppendLine($"  N_void / N_atoms(cell):     {(atomCount > 0 ? ((double)s.NVoid / atomCount).ToString("F5", Inv) : "n/a")}");
+                sb.AppendLine("    (plain ratio; I_frag of Eq. 19 needs the scale scan)");
+                sb.AppendLine();
+                if (s.HasSurfaceData)
+                {
+                    sb.AppendLine($"  Surface points:             {s.SurfacePoints} (no neighbour within the search radius: {s.SurfacePointsNoNeighbour})");
+                    sb.AppendLine($"  σ_Q(f):                     {Math.Sqrt(s.SigmaQ2):F5} e");
+                    sb.AppendLine($"  σ_H(f):                     {Math.Sqrt(s.SigmaH2):F5}");
+                    sb.AppendLine($"  Z̄_eff (Eq. 17):             {s.MeanZEff:F3}  (dimensionless)");
+                    sb.AppendLine($"  ‖μ(f)‖:                     {s.MuNorm:F4} e·Å");
+                }
+                else
+                {
+                    sb.AppendLine("  No surface points (no mesh or no atoms within the search radius).");
+                }
+                sb.AppendLine();
             }
 
-            sb.AppendLine($"  I_frag (cavities/atom):       {I_frag:F6}");
-            sb.AppendLine($"    → {primary.Count} cavities / {atomCount} atoms in cell");
-            sb.AppendLine();
-            sb.AppendLine($"  Porosity V_voids/V_cell:      {porosity:F6}");
-            sb.AppendLine($"    → {totalVolume:F4} Å³ voids / {cellVolume:F4} Å³ cell");
-            sb.AppendLine();
-            sb.AppendLine($"  Volume-to-surface ratio:      {vsRatio:F4} Å");
-            sb.AppendLine($"  Mean charge variance:         {meanQVar:F6}");
-            sb.AppendLine($"  Mean hydrophobicity variance: {meanHVar:F6}");
-            sb.AppendLine($"  Mean Z-effective:             {meanZ:F4}");
-            sb.AppendLine();
-            sb.AppendLine("  Note: for a full QSPR profile across VdW scales, use");
-            sb.AppendLine("        Calculate → VdW Scaling Analysis...");
+            sb.AppendLine("  The multi-scale descriptors f_collapse, I_frag, Ω_Q, Ψ_H and α_polar (Eq. 18–22)");
+            sb.AppendLine("  need the scale scan: Calculate → VdW Scaling Analysis...");
             sb.AppendLine();
         }
 
@@ -641,7 +661,7 @@ namespace Tal.Cavity
         private static void AppendFooter(StringBuilder sb)
         {
             sb.AppendLine(new string('=', 80));
-            sb.AppendLine($"Generated: {DateTime.Now}");
+            sb.AppendLine($"End of report — TAL {CavityReportContext.VersionString()}, {DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", Inv)}");
             sb.AppendLine(new string('=', 80));
         }
     }

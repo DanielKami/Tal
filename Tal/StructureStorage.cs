@@ -546,6 +546,8 @@ namespace Tal
                 Volume = cifData.cell_volume,
                 SpaceGroup = cifData.space_group_IT_number,
                 SpaceGroupName = cifData.space_group_name_HM ?? "",
+                SpaceGroupHall = cifData.space_group_name_hall ?? "",
+                CcdcCode = cifData.database_code_ccdc ?? "",
                 ChemicalName = cifData.chemical_name_common ?? "",
                 Formula = cifData.formula_sum ?? "",
                 FormulaWeight = cifData.formula_weight,

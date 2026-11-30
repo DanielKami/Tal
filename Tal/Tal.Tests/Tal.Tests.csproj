@@ -3,7 +3,7 @@
   <!--
     Unit tests for the numerical core that does not need a running application.
     The tested files are linked, not referenced, so the tests do not pull in WinForms / Molecule:
-      Cov3.cs, CromerMannTable.cs, ReflectionGeometry.cs, AromaticityMath.cs
+      Cov3.cs, CromerMannTable.cs, ReflectionGeometry.cs, AromaticityMath.cs, MultiScaleDescriptors.cs
     Run:  dotnet test Tal.Tests\Tal.Tests.csproj
   -->
 
@@ -28,6 +28,7 @@
     <Compile Include="..\Powder diffraction\CromerMannTable.cs" Link="Linked\CromerMannTable.cs" />
     <Compile Include="..\Powder diffraction\ReflectionGeometry.cs" Link="Linked\ReflectionGeometry.cs" />
     <Compile Include="..\Calculate\AromaticityMath.cs" Link="Linked\AromaticityMath.cs" />
+    <Compile Include="..\Cavity\MultiScaleDescriptors.cs" Link="Linked\MultiScaleDescriptors.cs" />
   </ItemGroup>
 
 </Project>

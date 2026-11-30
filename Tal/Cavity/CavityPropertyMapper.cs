@@ -1213,6 +1213,104 @@ namespace Tal.Cavity
 
         #endregion
 
+        #region Surface sampling for the multi-scale descriptors
+
+        /// <summary>
+        /// Shepard-weighted charge q(p), hydrophobicity H(p) and Z_eff(p) at arbitrary points (normally the
+        /// Marching-Cubes vertices of a void). Uses exactly the neighbour set of the surface property map:
+        /// the scanner atoms (periodic images included), the same search radius (<see cref="SearchRadius"/>,
+        /// default 3 Å), the same exclusion of d² &lt; 1e-4 Å² and the same weights
+        /// (<see cref="PropertyWeighting"/>, default Eq. 15: w = 1/(d² + ε)). The weighted average is always
+        /// used here (the "nearest atom" display option does not apply to the descriptors).
+        /// </summary>
+        /// <returns>Number of points with at least one neighbouring atom; valid[i] = false otherwise.</returns>
+        public int SampleSurfaceProperties(
+            VoxelScanner scanner,
+            IReadOnlyList<SysVector3> points,
+            float[] q, float[] h, float[] zEff, bool[] valid)
+        {
+            if (points == null || points.Count == 0) return 0;
+            var atoms = scanner?.Atoms;
+            if (atoms == null || atoms.Length == 0)
+            {
+                for (int i = 0; i < points.Count; i++) valid[i] = false;
+                return 0;
+            }
+
+            int atomCount = atoms.Length;
+            var positions = new SysVector3[atomCount];
+            var qa = new float[atomCount];
+            var ha = new float[atomCount];
+            var za = new float[atomCount];
+
+            var mapQ = BuildPropertyMap(PropertyType.Charge);
+            var mapH = BuildPropertyMap(PropertyType.Hydrophobicity);
+            var mapZ = BuildPropertyMap(PropertyType.AtomicNumber);
+
+            for (int i = 0; i < atomCount; i++)
+            {
+                var a = atoms[i];
+                positions[i] = new SysVector3(a.X, a.Y, a.Z);
+                qa[i] = LookupByFractional(mapQ, a.FracX, a.FracY, a.FracZ, 0f);
+                ha[i] = LookupByFractional(mapH, a.FracX, a.FracY, a.FracZ, 0f);
+                za[i] = LookupByFractional(mapZ, a.FracX, a.FracY, a.FracZ, 0f);
+            }
+
+            float radius = _searchRadius;
+            float radiusSq = radius * radius;
+            var buffer = new List<NearbyAtom>(64);
+            int ok = 0;
+
+            for (int i = 0; i < points.Count; i++)
+            {
+                FindNearbyAtomsFastSpatial(points[i], radius, radiusSq, scanner, positions, atomCount, buffer);
+                if (buffer.Count == 0)
+                {
+                    valid[i] = false;
+                    q[i] = h[i] = zEff[i] = 0f;
+                    continue;
+                }
+                valid[i] = true;
+                q[i] = GetWeightedAveragePropertyFast(buffer, qa, 0f);
+                h[i] = GetWeightedAveragePropertyFast(buffer, ha, 0f);
+                zEff[i] = GetWeightedAveragePropertyFast(buffer, za, 0f);
+                ok++;
+            }
+            return ok;
+        }
+
+        /// <summary>Same fractional-coordinate lookup as <see cref="BuildCacheFromScanner"/>.</summary>
+        private static float LookupByFractional(Dictionary<(int x, int y, int z), float> map,
+                                                float fracX, float fracY, float fracZ, float fallback)
+        {
+            float fx = fracX - (float)Math.Floor(fracX);
+            float fy = fracY - (float)Math.Floor(fracY);
+            float fz = fracZ - (float)Math.Floor(fracZ);
+            int keyX = (int)Math.Round(fx * 100000f);
+            int keyY = (int)Math.Round(fy * 100000f);
+            int keyZ = (int)Math.Round(fz * 100000f);
+
+            float bestDist = float.MaxValue;
+            float bestValue = fallback;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        if (map.TryGetValue((keyX + dx, keyY + dy, keyZ + dz), out float value))
+                        {
+                            float dist = Math.Abs(dx) + Math.Abs(dy) + Math.Abs(dz);
+                            if (dist < bestDist)
+                            {
+                                bestDist = dist;
+                                bestValue = value;
+                            }
+                        }
+                    }
+            return bestValue;
+        }
+
+        #endregion
+
         #region Utility Methods
 
         /// <summary>

@@ -39,7 +39,7 @@ namespace Tal
             _dockPanel.DocumentStyle = DocumentStyle.DockingWindow;
             _dockPanel.AllowEndUserDocking = true;
             _dockContainer.Controls.Add(_dockPanel);
-            this.Text = "Tal - Crystallographic Application";
+            this.Text = "TAL - Crystallographic Application";
             this.WindowState = FormWindowState.Maximized;
 
             // ⭐ React to active document change (tab switch)

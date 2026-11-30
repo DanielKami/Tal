@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tal - Help & Documentation</title>
+    <title>TAL - Help & Documentation</title>
     <style>
         /* VS2022-like Light Theme */
         :root {
@@ -231,7 +231,7 @@
 
     <div class="container">
 
-        <h1>Tal — Crystallographic Application</h1>
+        <h1>TAL — Crystallographic Application</h1>
         <p class="editorial">
             Author: <strong>Daniel M. Kaminski</strong> · Lublin, Poland
         </p>
@@ -288,7 +288,7 @@
         <section id="intro">
             <h2>1. Introduction</h2>
             <p>
-                Tal is a sophisticated desktop application for crystallographic visualization and analysis. Built with .NET 8 and MonoGame, it offers a high-performance 3D rendering environment for exploring molecular structures, analyzing intermolecular interactions, and performing advanced computational tasks like cavity detection and Hirshfeld surface analysis.
+                TAL is a sophisticated desktop application for crystallographic visualization and analysis. Built with .NET 8 and MonoGame, it offers a high-performance 3D rendering environment for exploring molecular structures, analyzing intermolecular interactions, and performing advanced computational tasks like cavity detection and Hirshfeld surface analysis.
             </p>
             <p>
                 The application uses a flexible docking interface, allowing you to customize the layout of various tool windows around the central 3D viewport.
@@ -313,7 +313,7 @@
             <p>Operations related to opening, saving, and exporting data are found in the <code>File</code> menu (<code>MainForm.Menu.cs</code> / <code>MainForm.Events.Menu.cs</code>).</p>
 
             <h3>2.1. Open... (Ctrl+O)</h3>
-            <p>Opens a structure file. Tal supports:</p>
+            <p>Opens a structure file. TAL supports:</p>
             <ul>
                 <li><strong>CIF</strong> (<code>*.cif</code>) — multi-block via <code>CifDivider</code> / <code>CifParser.ParseMultiBlock</code></li>
                 <li><strong>SHELX</strong> (<code>*.res</code>, <code>*.ins</code>)</li>
@@ -324,7 +324,7 @@
                 <li><strong>Gaussian</strong> (<code>*.gjf</code>, <code>*.com</code>, <code>*.gau</code>)</li>
             </ul>
             <p>
-                If a file contains multiple structures (e.g. multi-record CIF), Tal prompts to open all, only the first, or none.
+                If a file contains multiple structures (e.g. multi-record CIF), TAL prompts to open all, only the first, or none.
                 Loaded structures are added to <code>StructureStorage</code> / Structure List.
             </p>
 
@@ -357,7 +357,7 @@
 
             <h4>CRYSTAL17 export and standard setting</h4>
             <p>
-                Before writing <code>.d12</code>, Tal calls <code>SpaceGroupTransformer.GetTransformToStandard()</code>.
+                Before writing <code>.d12</code>, TAL calls <code>SpaceGroupTransformer.GetTransformToStandard()</code>.
                 If the structure is non-standard, a dialog is shown:
             </p>
             <ul>
@@ -726,7 +726,7 @@
                 subscripts (<code>3₁</code> vs <code>3₂</code>, <code>6₃</code> vs <code>6₁</code>) are
                 <em>different</em> symmetry operations — they represent different translation components
                 along the same rotation axis. Mercury-style tools color them separately so that a
-                complex packing with several screw families is readable at a glance. Tal follows this
+                complex packing with several screw families is readable at a glance. TAL follows this
                 convention and gives each subscript its own checkbox and swatch.
             </div>
 
@@ -1120,7 +1120,7 @@
         <section id="cavity">
             <h2>6. Cavity Analysis</h2>
             <p>
-                Tal includes a powerful and robust engine for the detection and analysis of voids and
+                TAL includes a powerful and robust engine for the detection and analysis of voids and
                 cavities in crystal structures. This is a key feature for studying porosity, host–guest
                 chemistry, and gas storage potential.
             </p>
@@ -1222,7 +1222,7 @@
                 <li>
                     <strong>Export Report:</strong> Saves a text file containing a complete single-run
                     report — crystal data, grid info, per-cavity table, channels, sphere fits, gas/solvent
-                    compatibility, single-run QSPR descriptors, and refinement metadata. See
+                    compatibility, single-run surface data (σ<sub>Q</sub>, σ<sub>H</sub>, Z̄<sub>eff</sub>, μ), and refinement metadata. See
                     <a href="#cavity-report">section 6.7</a>.
                 </li>
             </ul>
@@ -1276,7 +1276,7 @@
 
             <h3>6.2. The Cavity Detection Algorithm</h3>
             <p>
-                Tal's cavity detector is a sophisticated implementation designed for speed and accuracy,
+                TAL's cavity detector is a sophisticated implementation designed for speed and accuracy,
                 even for large and complex structures.
             </p>
             <ol>
@@ -1391,7 +1391,7 @@ R_cart = A · R_frac · A⁻¹</code></pre>
                 <code>Un = −D · Eᵀ</code> (the overall sign is an implementation convention and does not affect the row lengths), where <code>E</code> is the matrix of eigenvectors (as columns)
                 and <code>D = diag(√|λ₁|, √|λ₂|, √|λ₃|)</code>. Therefore the <em>row</em>
                 <code>i</code> of <code>Un</code> has length <code>√|λ_i|</code>, which is the physical
-                half-axis of the thermal ellipsoid in the direction of eigenvector <code>e_i</code>. Tal
+                half-axis of the thermal ellipsoid in the direction of eigenvector <code>e_i</code>. TAL
                 reads those row lengths once per atom, stores them as
                 <code>atomRx, atomRy, atomRz</code> together with the orthonormalized eigenvectors, and
                 uses the ellipsoid quadratic form
@@ -1597,7 +1597,7 @@ R_cart = A · R_frac · A⁻¹</code></pre>
             </ul>
             <h4>From atoms to a vertex</h4>
             <p>
-                For every vertex Tal collects the atoms within the <em>search radius</em> (default 3.0 Å). The vertex value is the
+                For every vertex TAL collects the atoms within the <em>search radius</em> (default 3.0 Å). The vertex value is the
                 normalized inverse-distance-squared (Shepard) weighted mean, Eq. (15) of the article. The weight law can be changed with
                 <em>Distance weight</em> in the Cavity Settings window (<code>Flags.CavityPropertyWeighting</code>):
             </p>
@@ -1607,7 +1607,7 @@ R_cart = A · R_frac · A⁻¹</code></pre>
             <p>
                 where <code>d<sub>i</sub></code> is the distance from the vertex to atom <em>i</em> and ε only prevents the singularity at d = 0.
                 The 1/d² law is local and follows the nearest atoms; 1/d blends more neighbours. The same switch
-                applies to the per-voxel charge, hydrophobicity and Z<sub>eff</sub> values stored at detection (used by the QSPR descriptors and the reports);
+                applies to the surface-point values used by the descriptors of Eq. 17–22 (section 15.5) and to the per-voxel charge, hydrophobicity and Z<sub>eff</sub> values stored at detection;
                 the property map is recomputed immediately when the switch is changed, whereas the per-voxel values are refreshed by running the detection again.
                 The setting is written to the single-run and VdW reports. Because the weights are
                 normalised, <code>P(v)</code> always lies between the smallest and the largest <code>P<sub>i</sub></code> of the
@@ -1629,7 +1629,7 @@ R_cart = A · R_frac · A⁻¹</code></pre>
             </p>
             <pre><code>N_voxels ≈ (cell_size / resolution)³ · (1 + 2 · margin_fraction)³</code></pre>
             <p>
-                Tal enforces a hard limit <code>Flags.MAX_VOXELS</code> on the total voxel count. If the
+                TAL enforces a hard limit <code>Flags.MAX_VOXELS</code> on the total voxel count. If the
                 grid exceeds this limit, detection is aborted with an error message and a suggested coarser
                 resolution. Two additional thresholds trigger warnings:
             </p>
@@ -1736,7 +1736,7 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                     much larger than the relative growth
                     of the atoms
                 </strong>, and the number of cavities usually changes as well. This section gives
-                a simple model that predicts the size of the effect from two numbers that Tal already reports
+                a simple model that predicts the size of the effect from two numbers that TAL already reports
                 (void volume <em>V</em> and void surface <em>S</em>), and explains when a void splits
                 or disappears. Throughout, <code>κ<sub>ADP</sub> = V(ADP = YES) / V(ADP = NO)</code>;
                 this ratio is not the same quantity as the <code>κ = V(1.5)/V(1.0)</code> of the VdW sweep
@@ -1940,8 +1940,8 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 The packing coefficient of Kitaigorodskii, <code>k = V<sub>molecules</sub> / V<sub>cell</sub></code>
                 (for hard spheres at most 0.74), is a static measure: it counts the cell volume occupied by the
                 VdW envelopes of the molecules. Since <code>1 − k</code> is the whole space not covered by the VdW
-                envelopes, including the narrow interstices that Tal does not report as cavities, the
-                <em>void fill fraction</em> of Tal (probe 0, VdW multiplier 1.0) is at most
+                envelopes, including the narrow interstices that TAL does not report as cavities, the
+                <em>void fill fraction</em> of TAL (probe 0, VdW multiplier 1.0) is at most
                 <code>1 − k</code>. The two numbers are not expected to be equal.
             </p>
             <p>
@@ -1977,7 +1977,6 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <code>Use Anisotropic VdW</code> flag.
             </p>
             <!-- TODO(author): these numbers were computed before the correction of the ADP rotation of symmetry equivalents (Molecule.Symmetry.cs / VoxelScanner.cs). Re-run both detections and update the table, ℓ, κ_ADP and the text under "Reading the result with the erosion model". Confirm that Min cavity volume was the default 0.1 Å³. -->
-            <!-- TODO(author): verify the I_frag normalisation. 1/0.018 = 6/0.107 = 56 = 224/Z (Z = 4), not N_atoms(cell) = 224. -->
             <table class="param-table">
                 <tr>
                     <th>Quantity</th>
@@ -1990,7 +1989,7 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <tr><td>Total void surface (Å²)</td><td>1390.64</td><td>372.95</td><td>−73%</td></tr>
                 <tr><td>Characteristic length ℓ = V/S (Å)</td><td>0.232</td><td>0.181</td><td>−22%</td></tr>
                 <tr><td>Void fill fraction</td><td>13.94%</td><td>2.92%</td><td>−79%</td></tr>
-                <tr><td>I_frag (cavities per 56 atoms)</td><td>0.018</td><td>0.107</td><td>×6</td></tr>
+                <tr><td>N_void per 56 atoms (old single-run ratio, not I<sub>frag</sub> of Eq. 19)</td><td>0.018</td><td>0.107</td><td>×6</td></tr>
                 <tr><td>Mean sphericity</td><td>0.164</td><td>0.399</td><td>+143%</td></tr>
                 <tr><td>κ<sub>ADP</sub> = V(YES)/V(NO)</td><td>—</td><td>—</td><td>0.209</td></tr>
             </table>
@@ -2080,7 +2079,7 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                         so for low-temperature data the hydrogen atoms may be inflated slightly.
                     </li>
                     <li>
-                        <strong>Non-positive-definite tensors.</strong> Tal uses <code>√|λ<sub>i</sub>|</code>.
+                        <strong>Non-positive-definite tensors.</strong> TAL uses <code>√|λ<sub>i</sub>|</code>.
                         An atom with a negative eigenvalue (a non-positive-definite ADP, typically a sign of a
                         poor refinement) is therefore silently given a positive amplitude. Check the ADPs
                         of the atoms that line a cavity.
@@ -2113,14 +2112,14 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 the numbers is in the file. Sections:
             </p>
             <ul>
-                <li><strong>Header:</strong> timestamp, structure name, space group, and the full set of detection parameters (resolution, VdW multiplier, probe radius, thermal-motion flag, min cavity volume, scan margin, base SDF radius, smoothing level).</li>
+                <li><strong>Header:</strong> the same header as the multi-scale report (section 15.5): TAL version, date, structure, CCDC number, space group and Hall symbol, parameters, exclusion model, grid and surface definitions; then scan margin and base SDF radius.</li>
                 <li><strong>Crystal data:</strong> unit cell (a, b, c, α, β, γ, volume), crystal system, symmetry count, atom count in asymmetric unit and in the cell, molecule count, density, formula, formula weight, F(000), and the charge/hydrophobicity ranges used for property mapping.</li>
                 <li><strong>Grid / SDF data:</strong> periodic cell resolution (ResX × ResY × ResZ), total voxels, margins, supercell resolution (with margin), total supercell voxels, estimated memory, nominal voxel size, actual voxel edges a, b, c with the number of voxels N per axis, micro-tuning state and range, voxel volume, max SDF distance, and non-orthogonal flag. The VdW analysis reports list the same edges next to the voxel volume.</li>
                 <li><strong>Cavity summary:</strong> total count, primary/duplicate/periodic/closed splits, count with channels, with mesh, with sphere fits; total void volume and error; total void surface and error; volume-to-surface ratio; cell volume; void fill fraction; min/avg/max void volume; average sphericity; largest sphere radius and diameter.</li>
                 <li><strong>Per-cavity table:</strong> ID, volume, surface, sphericity, V/S ratio, wall count, voxel count, max sphere radius, effective diameter, channel directions.</li>
-                <li><strong>Crystal channels:</strong> per-cavity per-direction table (length, avg/min/max width, effective diameter, helicity, cell crossings), direction summary, network type (1D / 2D / 3D / isolated).</li>
-                <li><strong>Sphere fits:</strong> per-cavity count, max radius, effective diameter, packing efficiency, usable volume, number of spheres on the cell wall.</li>
-                <li><strong>Single-run QSPR descriptors:</strong> I_frag, porosity, V/S ratio, mean charge variance, mean hydrophobicity variance, mean Z-effective.</li>
+                <li><strong>Crystal channels:</strong> per-cavity per-direction table (length, mean/min/max diameter = 2·SDF, effective diameter = 0.8 × mean, bend angle, crossings per period), direction summary, network type (1D / 2D / 3D / isolated). See 15.10.</li>
+                <li><strong>Sphere fits:</strong> per-cavity count, R<sub>max</sub> (radius) and D<sub>max</sub> (diameter) of the largest inscribed sphere, V, φ<sub>sphere</sub> = (4/3)πR<sub>max</sub>³/V, usable volume (union of the spheres, ≤ V) and its fraction, number of spheres on the cell wall.</li>
+                <li><strong>Single-run surface data:</strong> N<sub>void</sub> and V<sub>total</sub> (V ≥ 1 Å³ and all components), S<sub>raw</sub>/S<sub>smoothed</sub>, the plain ratio N<sub>void</sub>/N<sub>atoms</sub> (not I<sub>frag</sub>, which needs the scan), and σ<sub>Q</sub>, σ<sub>H</sub>, Z̄<sub>eff</sub> (Eq. 17), ‖μ‖ on the surface points at the current f.</li>
                 <li><strong>Refinement / experiment / publication metadata:</strong> R1 (observed / all), wR2 (all / observed), GooF, reflections, parameters, restraints, shift/su, Δρ max/min/RMS, weighting scheme; reflection statistics; temperature, wavelength, radiation type, crystal colour/shape/size, absorption coefficient.</li>
             </ul>
 
@@ -2194,7 +2193,7 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 same space group — for example, P2<sub>1</sub>/n and P2<sub>1</sub>/c are the two
                 standard monoclinic settings of space group #14. They describe the same crystal, with
                 the same unit-cell volume and the same number of atoms per cell, but with different
-                cell parameters and different symmetry-operation strings. Because Tal can transform
+                cell parameters and different symmetry-operation strings. Because TAL can transform
                 between settings in place (<code>Calculate → Transform space group...</code>), a
                 natural question is: <em>
                     does the cavity detector give the same answer for both
@@ -2523,7 +2522,7 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 position. Using X-ray H positions in a Hirshfeld analysis introduces a bias of
                 typically 0.10–0.20 Å on every X–H bond, which distorts both the surface and the
                 fingerprint decomposition. <strong>
-                    Tal therefore always normalizes H before
+                    TAL therefore always normalizes H before
                     generating a Hirshfeld surface — silently, without a dialog.
                 </strong>
             </p>
@@ -2738,7 +2737,7 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
 
             <h4>Dataset — Koga Roothaan–Hartree–Fock</h4>
             <p>
-                Tal ships with three JSON files that contain the complete STO basis for every
+                TAL ships with three JSON files that contain the complete STO basis for every
                 element that appears in the neutral, cation and anion datasets. The files are
                 located next to the executable (or in one of the search paths listed in
                 <code>StoDatabase.EnsureLoaded</code>):
@@ -3342,7 +3341,7 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
             <p>
                 The Hirshfeld surface is produced by a self-contained pipeline that does
                 <strong>not</strong> depend on the main document's presentation state. It is
-                built on top of the same <code>Molecule</code> data used by the rest of Tal, but
+                built on top of the same <code>Molecule</code> data used by the rest of TAL, but
                 with its own cell reconstruction step.
             </p>
 
@@ -3498,7 +3497,7 @@ float[] RhoProm_Outer;    // surrounding atoms</code></pre>
 
             <h4>HirshfeldMarchingCubes &amp; HirshfeldMarchingCubesGenerator</h4>
             <p>
-                A dedicated copy of Tal's standard Marching Cubes generator, adapted for flat
+                A dedicated copy of TAL's standard Marching Cubes generator, adapted for flat
                 density arrays and Hirshfeld iso conventions. It never modifies the input array;
                 the iso offset is subtracted inline. Duplicate vertices are merged with a
                 27-neighbour spatial hash with tolerance <code>0.0001</code>.
@@ -4125,7 +4124,7 @@ H···H         412.5    30.9     16840
         <section id="planes">
             <h2>9. Crystal Planes &amp; Mean Planes</h2>
             <p>
-                Tal can define, edit and visualize two kinds of crystallographic planes:
+                TAL can define, edit and visualize two kinds of crystallographic planes:
             </p>
             <ul>
                 <li><strong>Mean plane</strong> — the least-squares best-fit plane through a set of selected atoms.</li>
@@ -5705,7 +5704,7 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
             <h2>14. Appendix: Technical Details</h2>
 
             <h3>14.1. Rendering Pipeline</h3>
-            <p>Tal uses a modern rendering pipeline with the following key stages:</p>
+            <p>TAL uses a modern rendering pipeline with the following key stages:</p>
             <ul>
                 <li><strong>Geometry Pass:</strong> The scene is rendered to a high-resolution off-screen render target (RT). This is where Supersampling Anti-Aliasing (SSAA) takes place. The size of this RT is determined by the <code>Scene Quality</code> settings (e.g., 2x means the RT is twice the width and height of the window).</li>
                 <li><strong>Progressive AA Pass:</strong> If enabled, the previous frame is blended with the current frame when the camera is stationary. This accumulation of frames acts as a temporal anti-aliasing filter, producing a very clean and smooth final image.</li>
@@ -5714,7 +5713,7 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
             </ul>
 
             <h3>14.2. Supersampling (SSAA)</h3>
-            <p>Supersampling is the primary method of anti-aliasing in Tal. By rendering the scene at a higher resolution (e.g., 2x, 4x) and then scaling it down, the jagged edges of polygons are smoothed. The <code>SSAASamples</code> flag determines the multiplier. A value of 2 means the scene is rendered at 2x resolution, a value of 4 at 4x, etc. This technique provides excellent image quality, especially for thin features like bonds and ellipsoid disks.</p>
+            <p>Supersampling is the primary method of anti-aliasing in TAL. By rendering the scene at a higher resolution (e.g., 2x, 4x) and then scaling it down, the jagged edges of polygons are smoothed. The <code>SSAASamples</code> flag determines the multiplier. A value of 2 means the scene is rendered at 2x resolution, a value of 4 at 4x, etc. This technique provides excellent image quality, especially for thin features like bonds and ellipsoid disks.</p>
 
             <h3>14.3. Progressive Accumulation AA</h3>
             <p>This technique builds upon SSAA. When the user is not interacting with the scene (i.e., the camera is not moving), the application renders the scene multiple times with a sub-pixel jitter on the camera's projection matrix. The results of these jittered frames are accumulated (averaged) into a single buffer. This effectively multiplies the number of samples per pixel, producing an extremely smooth, high-quality final image. The number of accumulated frames is controlled by the <code>ProgressiveAASamples</code> flag (e.g., 16 frames). This method is perfect for producing publication-quality screenshots.</p>
@@ -5769,7 +5768,7 @@ s = sinθ / λ</code></pre>
             <p>Main folders of the project (the SDK-style project compiles every <code>*.cs</code> below the project folder, except <code>Tal.Tests</code>):</p>
             <ul>
                 <li><strong>root</strong> — <code>Molecule.*</code> partials (including <code>Molecule.HydrogenCheck.cs</code>), <code>Measure</code>, <code>Flags</code>, <code>GameWindow</code>, <code>StructureData</code> / <code>StructureStorage</code>, <code>Program</code>.</li>
-                <li><strong>Core/</strong> — crystallographic core without UI: <code>SymmetryElements</code> (space-group table), <code>HardcodedTransformations</code>, <code>ShelxSymmetry</code> (LATT/SYMM), <code>ElementTable</code>, <code>MathHelperTal</code>, <code>Cov3</code> (esd covariance; linked into <code>Tal.Tests</code>). Namespaces unchanged (<code>Tal</code>, <code>Tal.Saver</code> for the hard-coded transformations).</li>
+                <li><strong>Core/</strong> — crystallographic core without UI: <code>SymmetryElements</code> (space-group table), <code>HardcodedTransformations</code>, <code>ShelxSymmetry</code> (LATT/SYMM), <code>ElementTable</code>, <code>MathHelperTal</code>, <code>Cov3</code> (esd covariance; linked into <code>Tal.Tests</code>). Namespaces unchanged (<code>TAL</code>, <code>Tal.Saver</code> for the hard-coded transformations).</li>
                 <li><strong>Diagnostics/</strong> — <code>SafeDebugLogger</code> (<code>Tal.Diagnostics</code>) and <code>ProgressReporter</code> (<code>Tal.Utils</code>).</li>
                 <li><strong>Plane/</strong> — crystal planes; core classes in namespace <code>Tal.Planes</code>, windows in <code>Tal.Forms</code>.</li>
                 <li><strong>Powder diffraction/</strong> — <code>Tal.Core.PowderDiffraction</code> (engine, form factors, geometry) and the window in <code>Tal.Forms</code>.</li>
@@ -5786,8 +5785,7 @@ s = sinθ / λ</code></pre>
             <p>
                 The VdW Scaling analyzer performs a systematic sweep of cavity detection at multiple van der
                 Waals radii. For each scale it collects geometric, electrostatic and channel information,
-                and then derives a set of QSPR descriptors that summarize the structural stability of the
-                framework, its porosity and its potential for host-guest chemistry. This is the tool to
+                and then derives the multi-scale descriptors of the article (Eq. 17–22, section 15.5). This is the tool to
                 reach for when you want to move beyond a single "static" cavity picture and characterize a
                 porous material.
             </p>
@@ -5812,10 +5810,9 @@ s = sinθ / λ</code></pre>
                     Optionally provide a custom scale list. If none is given, the default list is used:
                     <pre><code>2.00, 1.95, 1.90, 1.85, 1.80, 1.75, 1.70, 1.65, 1.60, 1.55,
 1.50, 1.45, 1.40, 1.35, 1.30, 1.25, 1.20, 1.15, 1.10, 1.05, 1.00</code></pre>
-                    Larger scales first (aggressive shrinking of the pores), then down to 1.00. This ordering
-                    is important for the "collapse scale" descriptor — the analyzer walks from the most
-                    aggressive scale down to the physical one, and records the first scale at which total
-                    cavity volume drops below the collapse threshold.
+                    The order of the list does not matter for the descriptors: they are computed from the
+                    per-step samples sorted by f (f<sub>collapse</sub> is the smallest f with
+                    V(f)/V(1.0) ≤ τ<sub>V</sub>, Eq. 18).
                 </li>
                 <li>Watch the progress events (<code>ProgressChanged</code>, <code>StatusChanged</code>) or the status bar. Each scale reports its cavity count and (when available) the largest fitted sphere.</li>
                 <li>
@@ -5852,12 +5849,10 @@ s = sinθ / λ</code></pre>
                 <tr><td><code>SpherePacking</code></td><td><code>Dictionary&lt;int cavityId, SpherePackingResult&gt;</code> — the multi-sphere packing summary of every cavity.</td></tr>
                 <tr><td><code>CellVolume</code>, <code>VoxelVolume</code>, <code>AtomCount</code>, <code>CellMass</code></td><td>Cell parameters captured before the run.</td></tr>
                 <tr><td><code>StartTime</code>, <code>EndTime</code>, <code>TotalProcessingTimeMs</code></td><td>Timing information.</td></tr>
-                <tr><td><code>FragmentationIndex</code></td><td>QSPR <code>I_frag</code> — see section 15.5.</td></tr>
-                <tr><td><code>CollapseScale</code></td><td>QSPR <code>f_collapse</code> — the VdW scale at which the total cavity volume drops below 0.1% of the cell volume.</td></tr>
-                <tr><td><code>ElectrostaticFrustration</code></td><td>QSPR <code>Ω_Q</code> — see section 15.5.</td></tr>
-                <tr><td><code>HydrophobicFrustration</code></td><td>QSPR <code>Ψ_H</code> — see section 15.5.</td></tr>
-                <tr><td><code>MeanPolarizability</code></td><td>QSPR <code>⟨Z_cav⟩</code> — mean Z-effective of all cavity voxels.</td></tr>
-                <tr><td><code>MaxDipoleSensitivity</code></td><td>QSPR <code>α_polar</code> — maximum d|dipole|/d(scale).</td></tr>
+                <tr><td><code>ScaleSamples</code></td><td>One <code>ScaleSample</code> per step f: V, S and N<sub>void</sub> (≥ MinVoidVolume and all components), S<sub>smoothed</sub>, σ<sub>Q</sub>², σ<sub>H</sub>², Z̄<sub>eff</sub>, μ and the number of surface points.</td></tr>
+                <tr><td><code>Descriptors</code></td><td><code>MultiScaleDescriptorSet</code> — Eq. 17–22 computed by <code>MultiScaleDescriptors.Compute</code> (section 15.5).</td></tr>
+                <tr><td><code>Context</code></td><td><code>CavityReportContext</code> — header data (version, CCDC number, space group, parameters, grid).</td></tr>
+                <tr><td><code>CollapseScale</code>, <code>FragmentationIndex</code>, <code>ElectrostaticFrustration</code>, <code>HydrophobicFrustration</code>, <code>MaxDipoleSensitivity</code>, <code>MeanZEff</code></td><td>Copies of f<sub>collapse</sub>, I<sub>frag</sub>, Ω<sub>Q</sub>, Ψ<sub>H</sub>, α<sub>polar</sub> and Z̄<sub>eff</sub> from <code>Descriptors</code>.</td></tr>
             </table>
 
             <h3>15.3. Per-cavity snapshot (VdWAnalysisResult)</h3>
@@ -5867,7 +5862,7 @@ s = sinθ / λ</code></pre>
             </p>
             <ul>
                 <li><strong>Geometric:</strong> <code>Volume</code>, <code>VolumeError</code>, <code>SurfaceArea</code>, <code>SurfaceAreaError</code>, <code>Sphericity</code>, <code>VolumeToSurfaceRatio</code>, <code>RatioError</code>, <code>TriangleCount</code>, <code>VoxelCount</code>, <code>WallConnections</code>.</li>
-                <li><strong>Electrostatic:</strong> <code>MeanCharge</code>, <code>ChargeVariance</code>, <code>MeanHydrophobicity</code>, <code>HydrophobicityVariance</code>, <code>MeanZEffective</code>, <code>DipoleMomentX/Y/Z</code>, <code>DipoleMomentMagnitude</code>. The dipole is computed as the charge-weighted first moment of the cavity voxels.</li>
+                <li><strong>Voxel statistics (per void, not used by Eq. 17–22):</strong> <code>MeanCharge</code>, <code>ChargeVariance</code>, <code>MeanHydrophobicity</code>, <code>HydrophobicityVariance</code>, <code>MeanZEffective</code>, <code>DipoleMomentX/Y/Z</code>, <code>DipoleMomentMagnitude</code>, from a sample of at most 1000 void voxels. The descriptors of section 15.5 use the surface points instead.</li>
                 <li><strong>Channel information:</strong> <code>HasChannelsAtThisScale</code>, <code>ChannelDirections</code>. This reflects the channel state at VdW = 1.0 (channels are only analyzed at that scale to keep the runtime manageable).</li>
             </ul>
             <p>
@@ -5891,17 +5886,90 @@ s = sinθ / λ</code></pre>
                 <li><strong>Merge / Split / TopologyChange:</strong> reserved for future use.</li>
             </ul>
 
-            <h3>15.5. QSPR descriptors</h3>
-            <p>Six descriptors summarize the whole sweep:</p>
+            <h3 id="multiscale-descriptors">15.5. Multi-scale descriptors (Eq. 17–22 of the article)</h3>
+            <p>
+                The definitions below are those of the article (pl5058, <em>Acta Cryst. A</em>); the program, the
+                report and this help use the same symbols and equation numbers. The report prints for every
+                descriptor its name, symbol, value, unit and equation number, and one neutral sentence of
+                definition. It prints no interpretation thresholds.
+            </p>
+
+            <h4>Parameters (Table 1 of the article)</h4>
             <table class="param-table">
-                <tr><th>Descriptor</th><th>Formula (informal)</th><th>Interpretation</th></tr>
-                <tr><td><code>I_frag</code></td><td><code>N_cavities_max / N_atoms</code></td><td>Structural fragmentation. Large values (&gt; 0.5) suggest a highly porous, "beads-on-a-string" framework.</td></tr>
-                <tr><td><code>f_collapse</code></td><td>First scale <em>s</em> at which the total volume fraction drops below 0.1%.</td><td>Structural stability. Larger values imply the cavities survive at more aggressive VdW radii.</td></tr>
-                <tr><td><code>Ω_Q</code></td><td><code>Σ Δs · ⟨Var_Q(s)⟩ · ⟨V(s)⟩</code></td><td>Electrostatic frustration: how heterogeneous the charge distribution is across the whole porous network.</td></tr>
-                <tr><td><code>Ψ_H</code></td><td><code>Σ Δs · ⟨Var_H(s)⟩ · ⟨S(s)⟩</code></td><td>Hydrophobic frustration: how heterogeneous the hydrophobicity is on the cavity surface.</td></tr>
-                <tr><td><code>⟨Z_cav⟩</code></td><td>Mean of <code>MeanZEffective</code> over all cavity snapshots (non-duplicates).</td><td>Polarizability capacity. Larger values correlate with stronger dispersion interactions with guests.</td></tr>
-                <tr><td><code>α_polar</code></td><td>max over scales of <code>(dipole(s<sub>i+1</sub>) − dipole(s<sub>i</sub>)) / Δs</code></td><td>Responsiveness to an external electric field.</td></tr>
+                <tr><th>Symbol</th><th>Default</th><th>Meaning</th></tr>
+                <tr><td>f<sub>vdw</sub></td><td>1.0</td><td>Multiplier of the vdW radii (the scan variable f of the multi-scale analysis).</td></tr>
+                <tr><td>h<sub>target</sub></td><td>0.10 Å</td><td>Target grid step; the actual steps h<sub>a</sub>, h<sub>b</sub>, h<sub>c</sub> = edge/N are printed in the report.</td></tr>
+                <tr><td>r<sub>probe</sub></td><td>0 Å (setting)</td><td>Probe radius added to every exclusion radius.</td></tr>
+                <tr><td>d<sub>max</sub></td><td>5.00 Å</td><td>Largest distance stored in the SDF.</td></tr>
+                <tr><td>ε<sub>wall</sub></td><td>0.02</td><td>Wall threshold of the flood fill, min(0.02, 0.5/N<sub>a</sub>, 0.5/N<sub>b</sub>, 0.5/N<sub>c</sub>).</td></tr>
+                <tr><td>τ<sub>V</sub></td><td>0.05</td><td>Volume ratio threshold of f<sub>collapse</sub> (Eq. 18).</td></tr>
+                <tr><td>V<sub>ref</sub></td><td>100 Å³</td><td>Reference volume of I<sub>frag</sub> (Eq. 19).</td></tr>
+                <tr><td>MinVoidVolume</td><td>1 Å³</td><td>Voids below it are not counted in N<sub>void</sub>, V(f), S(f) and I<sub>frag</sub>; one threshold everywhere.</td></tr>
+                <tr><td>Scan</td><td>f ∈ [1.00, 2.00], Δf = 0.05</td><td>21 steps; V(f), S(f), N<sub>void</sub>(f), μ(f), σ<sub>Q</sub>²(f), σ<sub>H</sub>²(f) are stored for every f.</td></tr>
+                <tr><td>ε (Eq. 15)</td><td>10<sup>−6</sup> Å²</td><td>Regularisation of the Shepard weights.</td></tr>
             </table>
+
+            <h4>Exclusion model</h4>
+            <p>
+                Static model: R = f<sub>vdw</sub>·r<sub>vdw</sub> + r<sub>probe</sub>. ADP model: the exclusion body of
+                atom i is an ellipsoid with semi-axes
+            </p>
+            <pre><code>R_k = f_vdw · r_vdw + σ_k + r_probe,     k = 1, 2, 3</code></pre>
+            <p>
+                where σ<sub>k</sub> = √λ<sub>k</sub> is the r.m.s. displacement (1σ) along the eigenvector k of the
+                Cartesian U tensor. The 1σ level is used regardless of the probability level chosen for drawing
+                ORTEP ellipsoids.
+            </p>
+
+            <h4>Surface points and mapped properties</h4>
+            <p>
+                The surface points p<sub>m</sub> are the vertices of the raw Marching-Cubes mesh of every void with
+                V ≥ MinVoidVolume. At each point the charge q, the hydrophobicity H and Z<sub>eff</sub> are the
+                Shepard averages of Eq. 15 over the atoms within the search radius of the property map (3 Å),
+                with the same atom set (periodic images included):
+            </p>
+            <pre><code>P(p) = Σ_i w_i P_i / Σ_i w_i,     w_i = 1 / (‖p − r_i‖² + ε)</code></pre>
+            <p>
+                Points without any atom inside the search radius are excluded and counted in the report.
+                σ<sub>Q</sub>²(f) and σ<sub>H</sub>²(f) are population variances (1/N) over the surface points of all
+                voids at scale f.
+            </p>
+
+            <h4>Descriptors</h4>
+            <table class="param-table">
+                <tr><th>Symbol</th><th>Eq.</th><th>Definition</th><th>Unit</th></tr>
+                <tr><td>Z̄<sub>eff</sub></td><td>17</td><td>Mean over the surface points (f = 1.0) of Z<sub>eff</sub>(p) = Σ w<sub>i</sub> Z<sub>i</sub> / Σ w<sub>i</sub>, weights of Eq. 15. A weighted mean atomic number of the void wall, typically 1–10. It is not a polarizability.</td><td>—</td></tr>
+                <tr><td>f<sub>collapse</sub></td><td>18</td><td>Smallest f with V(f)/V(1.0) ≤ τ<sub>V</sub>. If the threshold is not reached within the scan, f<sub>max</sub> is returned and the report says “threshold not reached”.</td><td>—</td></tr>
+                <tr><td>I<sub>frag</sub></td><td>19</td><td>(max<sub>f</sub> N<sub>void</sub>(f) − N<sub>void</sub>(1.0)) / (V(1.0)/V<sub>ref</sub>), with N<sub>void</sub> and V counting voids ≥ MinVoidVolume. The report also gives the value for all components.</td><td>—</td></tr>
+                <tr><td>Ω<sub>Q</sub></td><td>20</td><td>(1/M) Σ<sub>s</sub> σ<sub>Q</sub>(f<sub>s</sub>), σ<sub>Q</sub> = √σ<sub>Q</sub>²; M is the number of scale steps with V(f) &gt; 0 (printed).</td><td>e</td></tr>
+                <tr><td>Ψ<sub>H</sub></td><td>21</td><td>(1/M) Σ<sub>s</sub> σ<sub>H</sub>(f<sub>s</sub>) over the same steps.</td><td>hydrophobicity units</td></tr>
+                <tr><td>α<sub>polar</sub></td><td>22</td><td>max<sub>f</sub> |d‖μ(f)‖/df|, finite differences between consecutive steps that both have V(f) &gt; 0; μ(f) = Σ<sub>m</sub> q<sub>m</sub> (p<sub>m</sub> − r<sub>centroid</sub>), r<sub>centroid</sub> = mean of the surface points.</td><td>e·Å</td></tr>
+            </table>
+
+            <h4>Counting voids</h4>
+            <p>
+                The detector keeps every connected component above its own floor (<code>CavityDetector.MinCavityVolume</code>,
+                0.1 Å³). N<sub>void</sub>, V(f), S(f) and I<sub>frag</sub> use MinVoidVolume = 1 Å³. The report gives
+                both “N<sub>void</sub> (V ≥ 1 Å³)” and “N<sub>void</sub> (all components)”, and the same for V<sub>total</sub>
+                and I<sub>frag</sub>.
+            </p>
+
+            <h4>Surface area and the grid</h4>
+            <p>
+                The report prints S<sub>raw</sub> (Marching Cubes on the unsmoothed SDF) and, when the mesh is smoothed,
+                S<sub>smoothed</sub> with the method and the number of iterations. S depends on the orientation of the
+                grid relative to the void (a staircase surface is not rotation invariant); V does not.
+            </p>
+
+            <h4>Report header and number format</h4>
+            <p>
+                The header lists the TAL version, the date, the structure, the CCDC deposition number from the CIF
+                (<code>_database_code_depnum_ccdc_archive</code>, if present), the space group with its Hall symbol
+                (setting), all parameters of the table above, the exclusion model (static/ADP), the grid
+                N<sub>a</sub> × N<sub>b</sub> × N<sub>c</sub>, the actual steps h<sub>a</sub>, h<sub>b</sub>, h<sub>c</sub> and V<sub>voxel</sub>.
+                Every number in reports, logs and exports uses the invariant culture (decimal point, lists separated
+                by “, ”), so a report generated on a Polish Windows is identical to one generated on an English Windows.
+            </p>
 
             <h3>15.6. Interpreting the shape of the V(mult) curve</h3>
             <p>
@@ -5910,30 +5978,30 @@ s = sinθ / λ</code></pre>
                 qualitatively different kinds of cavities:
             </p>
             <table class="param-table">
-                <tr><th>Type of cavity</th><th>κ = V(1.5) / V(1.0)</th><th>Shape of V(mult)</th><th>Physical interpretation</th></tr>
+                <tr><th>Type of cavity</th><th>κ = V(1.5) / V(1.0)</th><th>Shape of V(mult)</th><th>Geometric meaning</th></tr>
                 <tr>
                     <td>Large oval cavity</td>
                     <td>&gt; 0.5</td>
                     <td>Smooth, close to <code>(R_0 − δ·mult)³</code></td>
-                    <td>Well-packed framework, cavity survives even at aggressive VdW radii. Stable, good host candidate.</td>
+                    <td>Compact void whose inscribed radius is large compared with the radius shift δ.</td>
                 </tr>
                 <tr>
                     <td>Medium cavity</td>
                     <td>0.2 – 0.5</td>
                     <td>Moderate cubic decline</td>
-                    <td>Real cavity, limited selectivity, likely stable.</td>
+                    <td>Compact void, inscribed radius comparable with δ.</td>
                 </tr>
                 <tr>
                     <td>Narrow slit</td>
                     <td>0.05 – 0.2</td>
                     <td>Steep, almost linear in the last part</td>
-                    <td>Thin gap between molecules, weak contacts, structure may be fragile with respect to T or P.</td>
+                    <td>Flat void (slit) whose thickness is comparable with δ.</td>
                 </tr>
                 <tr>
                     <td>Sub-VdW slit</td>
                     <td>&lt; 0.05</td>
                     <td>Vertical drop, cavity disappears before mult = 1.05</td>
-                    <td>Numerical artefact or extremely weak contact. Structure likely has non-optimal packing.</td>
+                    <td>Void thinner than the radius shift of the first step; at this size it may also be a grid artefact.</td>
                 </tr>
             </table>
             <p>
@@ -5943,7 +6011,9 @@ s = sinθ / λ</code></pre>
                 cubic polynomial in <code>mult</code>. Deviations from that cubic — in particular a
                 sharp drop followed by a long tail — indicate that the cavity is not a compact
                 object but a network of narrow necks. This is exactly the kind of qualitative
-                distinction that the VdW sweep is designed to make visible.
+                distinction that the VdW sweep is designed to make visible. The κ ranges in the table are a
+                qualitative guide to the geometry, not validated thresholds, and say nothing about the
+                stability of the structure.
             </p>
             <div class="note">
                 <strong>Relationship to packing theory.</strong>
@@ -5953,7 +6023,7 @@ s = sinθ / λ</code></pre>
                 analysis of molecular coordination numbers by Peresypkina and Blatov
                 (<em>Acta Cryst.</em> B56, 501–511 and 1035–1045, 2000), who showed that organic
                 molecules pack with an average molecular coordination number of 14 rather than the
-                12 predicted by the hard-sphere model. The VdW sweep in Tal is a dynamic extension
+                12 predicted by the hard-sphere model. The VdW sweep in TAL is a dynamic extension
                 of that idea: instead of a single packing coefficient, it measures how quickly the
                 free volume collapses when the atomic radii are inflated.
             </div>
@@ -5993,8 +6063,10 @@ s = sinθ / λ</code></pre>
                 <tr><td><code>MaxSphereRadius</code>, <code>EffectiveDiameter</code></td><td>Radius and diameter of the largest fitted sphere.</td></tr>
                 <tr><td><code>SphereCount</code></td><td>Number of non-overlapping spheres.</td></tr>
                 <tr><td><code>Spheres</code></td><td>List of <code>PackedSphere</code> — one per fitted sphere, with radius, center, fractional coords, wall flag and distance to the cavity center.</td></tr>
-                <tr><td><code>UsableVolume</code></td><td>Sum of the volumes of all fitted spheres.</td></tr>
-                <tr><td><code>PackingEfficiency</code></td><td><code>UsableVolume / CavityVolume</code> (values around 0.74 indicate a close-packed cavity).</td></tr>
+                <tr><td><code>MaxSphereRadius</code></td><td>R<sub>max</sub> = maximum of the SDF inside the void: the radius of the largest inscribed sphere. The report always writes it as “radius”, and D<sub>max</sub> = 2·R<sub>max</sub> as “diameter”.</td></tr>
+                <tr><td><code>UsableVolume</code></td><td>Volume of the void voxels that lie inside the union of the fitted spheres (count × V<sub>voxel</sub>). Overlapping spheres are counted once, so UsableVolume ≤ V<sub>cavity</sub>. (In earlier versions the sum of the sphere volumes was used, which could exceed V<sub>cavity</sub>.)</td></tr>
+                <tr><td><code>UsableVolumeFraction</code></td><td>UsableVolume / V<sub>cavity</sub>, in [0, 1].</td></tr>
+                <tr><td><code>PackingEfficiency</code></td><td>φ<sub>sphere</sub> = (4/3)π R<sub>max</sub>³ / V<sub>cavity</sub>: the volume fraction of the void taken by its largest inscribed sphere, in [0, 1]. (In earlier versions: sum of all sphere volumes / V, which could be &gt; 1.)</td></tr>
                 <tr><td><code>HasChannels</code>, <code>ChannelInfo</code></td><td>Channel state at VdW = 1.0.</td></tr>
             </table>
 
@@ -6050,10 +6122,10 @@ s = sinθ / λ</code></pre>
                 <tr><td><code>IsConnected</code></td><td>Whether a path through the periodic image was found.</td></tr>
                 <tr><td><code>TotalLength</code>, <code>OriginalLength</code>, <code>SmoothedLength</code></td><td>Path lengths in Å.</td></tr>
                 <tr><td><code>SmoothingError</code>, <code>SmoothingErrorPercent</code></td><td>RMS of the smoothing displacement.</td></tr>
-                <tr><td><code>AverageWidth</code>, <code>MinWidth</code>, <code>MaxWidth</code></td><td>Local diameter, sampled along the path.</td></tr>
-                <tr><td><code>EffectiveDiameter</code></td><td><code>AverageWidth · 0.8</code> — a conservative estimate of the "clear" diameter.</td></tr>
-                <tr><td><code>Helicity</code></td><td>Signed angle change of the path direction. Small values (≈ 0°) indicate a straight channel; large values indicate a helical channel.</td></tr>
-                <tr><td><code>CellCrossings</code></td><td>Number of times the path crosses a cell boundary.</td></tr>
+                <tr><td><code>AverageWidth</code>, <code>MinWidth</code>, <code>MaxWidth</code></td><td>Mean, minimum and maximum local <strong>diameter</strong> D = 2·SDF over every voxel of the path (Å). The SDF is the same one that gives R<sub>max</sub> of the largest inscribed sphere, so every channel diameter is ≤ D<sub>max</sub> = 2·R<sub>max</sub>.</td></tr>
+                <tr><td><code>EffectiveDiameter</code></td><td>0.8 × mean diameter (<code>CavityPathFinder.EFFECTIVE_DIAMETER_FACTOR</code>): an empirical allowance for a non-circular cross-section. Printed with this definition in the report.</td></tr>
+                <tr><td><code>Helicity</code> (reported as “bend angle”)</td><td>Angle (0–180°) between the entry chord (start → middle point of the path) and the exit chord (middle point → end); 0° = straight. It measures the bend of the channel, not a helix, and has no sign: a handedness would need a reference axis, which a single path does not define.</td></tr>
+                <tr><td><code>CellCrossings</code>, <code>PeriodicShiftX/Y/Z</code></td><td>Lattice translation n = (n<sub>a</sub>, n<sub>b</sub>, n<sub>c</sub>) that maps the start of the channel onto its periodic image at the end (Δindex/N per axis, closing step included). Crossings = |n<sub>a</sub>| + |n<sub>b</sub>| + |n<sub>c</sub>| per period, 1 for a straight channel along one axis. (In earlier versions a jump test on a continuous path was used and always gave 0.)</td></tr>
                 <tr><td><code>WorldPath</code>, <code>WorldPathXna</code></td><td>Path vertices in Å (System.Numerics and XNA variants).</td></tr>
             </table>
 
@@ -6061,11 +6133,11 @@ s = sinθ / λ</code></pre>
             <ol>
                 <li><strong>Setup:</strong> the density grid, the periodic grid and the inverse fractional-to-Cartesian matrix are flattened into contiguous arrays. The maximum SDF value inside the cavity volume is recorded for the heuristic.</li>
                 <li><strong>Start points:</strong> up to <code>MaxStartPoints = 20</code> candidates are enumerated in expanding shells around the center of the periodic cell. A candidate is accepted only if the local voxel is not a wall and has at least 2 units of free space in the 6 axis directions.</li>
-                <li><strong>A* search:</strong> for each start point, two separate A* searches are run — one toward the <em>minimum</em> wall and one toward the <em>maximum</em> wall. Each search uses a 26-neighbour stencil and a cost function <code>distance + distance · (1 − SDF / SDF_max) · SDFWeight</code> so that the path prefers to stay near the center of the cavity.</li>
+                <li><strong>A* search:</strong> for each start point, two separate A* searches are run — one toward the <em>minimum</em> wall and one toward the <em>maximum</em> wall. Each search uses a 26-neighbour stencil. The SDF preference is in the step cost g(n): <code>distance + distance · (1 − SDF / SDF_max) · SDFWeight</code>, so the path stays near the centre of the channel. The heuristic h(n) is the Euclidean distance (Å) to the target wall plane, |Δindex| × plane spacing. Because every step costs at least its length, h never overestimates and A* is admissible. (In earlier versions h was |Δindex| in voxel units, about 10× too large at h = 0.1 Å.)</li>
                 <li><strong>Path assembly:</strong> the two half-paths are concatenated. Paths with fewer than 3 points are discarded.</li>
-                <li><strong>Measurement:</strong> total length, helicity (angle between the first and second half), cell crossings, and the diameter at each of up to 20 sample points.</li>
+                <li><strong>Measurement:</strong> total length, bend angle (entry/exit chords), lattice translation and crossings, and the diameter 2·SDF at every path voxel.</li>
                 <li><strong>Smoothing (optional):</strong> a Laplacian smoothing pass (iterations controlled by <code>SmoothingIterations</code>, default 3). The RMS displacement is reported as <code>SmoothingError</code>.</li>
-                <li><strong>Statistics:</strong> the analyzer aggregates the results of all start points into a <code>ChannelPathStatistics</code> object (min/max/avg length, diameter, helicity).</li>
+                <li><strong>Statistics:</strong> the analyzer aggregates the results of all start points into a <code>ChannelPathStatistics</code> object (min/max/avg length, diameter, bend angle).</li>
                 <li><strong>XNA conversion:</strong> <code>WorldPathXna</code> is filled from <code>WorldPath</code> so the renderer can consume it directly.</li>
             </ol>
 
@@ -6077,14 +6149,12 @@ s = sinθ / λ</code></pre>
                 reports are composed of the same sections:
             </p>
             <ul>
-                <li>Header (cell parameters, analysis parameters, summary).</li>
-                <li>QSPR descriptors.</li>
-                <li>Scale summary (cavity count, total volume/surface, V/S, Vol/Voxels, Vol/Atom, channels per scale).</li>
-                <li>Scale dependence (dV/dscale, dS/dscale, ΔV%, ΔS%, V/S).</li>
+                <li>Header (TAL version, date, structure, CCDC number, space group and Hall symbol, parameters of Table 1, exclusion model, grid N<sub>a</sub> × N<sub>b</sub> × N<sub>c</sub>, h<sub>a</sub>, h<sub>b</sub>, h<sub>c</sub>, V<sub>voxel</sub>, S<sub>raw</sub>/S<sub>smoothed</sub>), cell, and voids at f = 1.0 (N<sub>void</sub> and V<sub>total</sub> for V ≥ 1 Å³ and for all components).</li>
+                <li>Multi-scale descriptors, Eq. 17–22 (section 15.5).</li>
+                <li>Per-step data: f, N<sub>void</sub>, N<sub>all</sub>, V, V<sub>all</sub>, S<sub>raw</sub>, S<sub>smoothed</sub>, σ<sub>Q</sub>, σ<sub>H</sub>, Z̄<sub>eff</sub>, ‖μ‖, number of surface points.</li>
                 <li>Sphere packing (per-cavity table + a detailed sphere list for the largest packing).</li>
                 <li>Gas compatibility (the top 5 gases).</li>
                 <li>Solvent compatibility (the top 8 solvents, with all four match metrics).</li>
-                <li>Electrostatic &amp; hydrophobic summary (mean/variance of charge and hydrophobicity, dipole, surface area, per scale).</li>
                 <li>Critical events (disappearance, channel open/close).</li>
                 <li>Cavity survival tracking (Volume and Surface at 1.0, 1.1, 1.2, 1.3, 1.4, 1.5).</li>
                 <li>Channel analysis (channel summary, statistics per direction, network type: 1D / 2D / 3D).</li>
@@ -6115,7 +6185,7 @@ s = sinθ / λ</code></pre>
 
             <h3>16.2. Hanging contacts cleanup</h3>
             <p>
-                Contacts in Tal are stored <em>twice</em> — once on each of the two atoms that participate in the contact. If one end is later hidden or removed, the other end is left with a dangling reference to an atom that is no longer visible. <code>RemoveHangingContacts(molecule)</code> walks every atom, filters its <code>Contact*</code> arrays, and drops every entry whose target atom is out of range or has <code>show == false</code>. The filtered arrays are:
+                Contacts in TAL are stored <em>twice</em> — once on each of the two atoms that participate in the contact. If one end is later hidden or removed, the other end is left with a dangling reference to an atom that is no longer visible. <code>RemoveHangingContacts(molecule)</code> walks every atom, filters its <code>Contact*</code> arrays, and drops every entry whose target atom is out of range or has <code>show == false</code>. The filtered arrays are:
             </p>
             <ul>
                 <li><code>ContactDistance</code></li>

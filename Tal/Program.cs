@@ -25,6 +25,11 @@ namespace Tal
         [STAThread]
         static void Main(string[] args)
         {
+            // TAL writes reports, logs, exports and parses CIF/RES with '.' as decimal separator on every
+            // Windows locale (a report generated on a Polish system must be identical to an English one).
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+
             ApplicationConfiguration.Initialize();
 
             // File association registration — idempotent, once per session

@@ -674,7 +674,7 @@ namespace Tal.Cavity
                         connected++;
 
                         System.Diagnostics.Debug.WriteLine($"[CAVITY] Cavity {Id}, Crystal Channel {direction}: CONNECTED - " +
-                            $"len={result.TotalLength:F2} Å, helicity={result.Helicity:F2}°");
+                            $"len={result.TotalLength:F2} Å, bend={result.Helicity:F2}°");
                     }
                     else
                     {

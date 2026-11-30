@@ -195,12 +195,28 @@ namespace Tal.Cavity
         public float TotalProcessingTimeMs { get; set; }
         public int TotalCavitiesAnalyzed { get; set; }
 
+        // Multi-scale descriptors of the article (copied from Descriptors for older callers)
+        /// <summary>I_frag, Eq. 19 (voids ≥ MinVoidVolume).</summary>
         public float FragmentationIndex { get; set; }
+        /// <summary>f_collapse, Eq. 18.</summary>
         public float CollapseScale { get; set; }
+        /// <summary>Ω_Q, Eq. 20.</summary>
         public float ElectrostaticFrustration { get; set; }
+        /// <summary>Ψ_H, Eq. 21.</summary>
         public float HydrophobicFrustration { get; set; }
-        public float MeanPolarizability { get; set; }
+        /// <summary>Z̄_eff, Eq. 17 (dimensionless, surface points at f = 1.0). Not a polarizability.</summary>
+        public float MeanZEff { get; set; }
+        /// <summary>α_polar, Eq. 22 (e·Å per unit f).</summary>
         public float MaxDipoleSensitivity { get; set; }
+
+        /// <summary>One entry per scan step f: V, S, N_void, σ_Q², σ_H², Z̄_eff, μ.</summary>
+        public List<ScaleSample> ScaleSamples { get; set; } = new List<ScaleSample>();
+
+        /// <summary>Descriptors of Eq. 17–22 computed from <see cref="ScaleSamples"/>.</summary>
+        public MultiScaleDescriptorSet Descriptors { get; set; }
+
+        /// <summary>Header data (version, structure, parameters, grid).</summary>
+        public CavityReportContext Context { get; set; }
 
         public float CellVolume { get; set; }
 
@@ -591,12 +607,12 @@ namespace Tal.Cavity
                     }
 
                     sb.AppendLine($"  {dir}:");
-                    sb.AppendLine($"    Length: {result.TotalLength:F2} Å");
-                    sb.AppendLine($"    Width: {result.AverageWidth:F2} Å (min: {result.MinWidth:F2}, max: {result.MaxWidth:F2})");
-                    sb.AppendLine($"    Effective diameter: {result.EffectiveDiameter:F2} Å");
-                    sb.AppendLine($"    Helicity: {result.Helicity:F2}°");
+                    sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "    Length: {0:F2} Å", result.TotalLength));
+                    sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "    Diameter (2·SDF): mean {0:F2} Å (min {1:F2} Å, max {2:F2} Å)", result.AverageWidth, result.MinWidth, result.MaxWidth));
+                    sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "    Effective diameter: {0:F2} Å (0.8 × mean diameter)", result.EffectiveDiameter));
+                    sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "    Bend angle (entry/exit chords): {0:F2}°", result.Helicity));
                     sb.AppendLine($"    Path points: {result.PathPoints}");
-                    sb.AppendLine($"    Cell crossings: {result.CellCrossings}");
+                    sb.AppendLine($"    Cell crossings per period: {result.CellCrossings}");
                 }
                 sb.AppendLine();
             }
@@ -859,6 +875,21 @@ namespace Tal.Cavity
 
                         LogToDebug($"Scale {scale:F2}: found {cavities.Count(c => !c.IsPeriodicDuplicate)} cavities",
                             System.Drawing.Color.LightGray);
+
+                        // per-step data of Eq. 17–22 (V, S, N_void, σ², Z_eff, μ on the surface points)
+                        try
+                        {
+                            var sample = BuildScaleSample(scale, cavities);
+                            results.ScaleSamples.Add(sample);
+                            LogToDebug(string.Format(CultureInfo.InvariantCulture,
+                                "Scale {0:F2}: N_void = {1} (all {2}), V = {3:F2} Å³, S_raw = {4:F2} Å², surface points = {5}",
+                                scale, sample.NVoid, sample.NVoidAll, sample.Volume, sample.Surface, sample.SurfacePoints),
+                                System.Drawing.Color.LightGray);
+                        }
+                        catch (Exception ex)
+                        {
+                            LogToDebug($"Error building scale sample for {scale:F2}: {ex.Message}", System.Drawing.Color.Red);
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -946,6 +977,16 @@ namespace Tal.Cavity
                 results.EndTime = DateTime.Now;
                 results.TotalProcessingTimeMs = (float)(results.EndTime - results.StartTime).TotalMilliseconds;
                 results.TotalCavitiesAnalyzed = results.CavityResults.Count;
+
+                try
+                {
+                    results.Context = CavityReportContext.Capture(_molecule, _detector, 1.0f);
+                    results.Context.SetSmoothing(CavityDetectorBase.GetMeshParametersForSmoothingLevel(ANALYSIS_SMOOTHING_LEVEL), ANALYSIS_SMOOTHING_LEVEL);
+                }
+                catch (Exception ex)
+                {
+                    LogToDebug($"Error capturing report context: {ex.Message}", System.Drawing.Color.Red);
+                }
 
                 try
                 {
@@ -1115,14 +1156,14 @@ namespace Tal.Cavity
                     LogToDebug($"Sphere fit error: {ex.Message}", System.Drawing.Color.Red);
                 }
 
-                int smoothingLevel = 1;
+                int smoothingLevel = ANALYSIS_SMOOTHING_LEVEL;
                 var mcParams = CavityDetectorBase.GetMeshParametersForSmoothingLevel(smoothingLevel);
 
                 try
                 {
                     // ⭐ USE MARCHING CUBES DIRECTLY ⭐
-                    // Filter cavities with volume > 1 Å³
-                    var cavitiesToMesh = cavities.Where(c => c.Volume > 1.0f).ToList();
+                    // Mesh the voids that enter the descriptors (V ≥ MinVoidVolume, same threshold everywhere)
+                    var cavitiesToMesh = cavities.Where(c => c.Volume >= MinVoidVolume).ToList();
 
                     if (cavitiesToMesh.Count > 0)
                     {
@@ -1310,9 +1351,11 @@ namespace Tal.Cavity
                 var charges = new List<float>(sampleCount);
                 var hydro = new List<float>(sampleCount);
                 var zEff = new List<float>(sampleCount);
+                var sampledVoxels = new List<SysVector3>(sampleCount);
 
                 for (int i = 0; i < voxelCount; i += step)
                 {
+                    sampledVoxels.Add(cavity.Voxels[i]);
                     charges.Add(cavity.VoxelCharges[i]);
                     hydro.Add(cavity.VoxelHydrophobicity[i]);
                     zEff.Add(cavity.VoxelZEffective[i]);
@@ -1332,7 +1375,8 @@ namespace Tal.Cavity
                 {
                     try
                     {
-                        int count = Math.Min(cavity.Voxels.Count, charges.Count);
+                        // charges[i] belongs to sampledVoxels[i] (every step-th voxel), not to Voxels[i]
+                        int count = Math.Min(sampledVoxels.Count, charges.Count);
                         float totalCharge = charges.Sum();
                         float centerX = 0f, centerY = 0f, centerZ = 0f;
 
@@ -1340,7 +1384,7 @@ namespace Tal.Cavity
                         {
                             for (int i = 0; i < count; i++)
                             {
-                                var voxel = cavity.Voxels[i];
+                                var voxel = sampledVoxels[i];
                                 float q = charges[i];
                                 centerX += q * voxel.X;
                                 centerY += q * voxel.Y;
@@ -1354,7 +1398,7 @@ namespace Tal.Cavity
                         float dipoleX = 0f, dipoleY = 0f, dipoleZ = 0f;
                         for (int i = 0; i < count; i++)
                         {
-                            var voxel = cavity.Voxels[i];
+                            var voxel = sampledVoxels[i];
                             float q = charges[i];
                             dipoleX += q * (voxel.X - centerX);
                             dipoleY += q * (voxel.Y - centerY);
@@ -1443,14 +1487,47 @@ namespace Tal.Cavity
                 });
             }
 
-            result.UsableVolume = totalSphereVolume;
-            result.PackingEfficiency = cavity.Volume > 0 ? totalSphereVolume / cavity.Volume : 0f;
-            result.UsableVolumeFraction = Math.Min(result.PackingEfficiency, 1.0f);
+            // The fitted spheres overlap, so the sum of their volumes (old "usable volume") could exceed
+            // the void volume. Usable volume = volume of the void voxels inside the UNION of the spheres
+            // (≤ V_cavity by construction); the fraction is therefore in [0, 1].
+            result.UsableVolume = UnionOfSpheresVolume(cavity, sortedSpheres);
+            result.UsableVolumeFraction = cavity.Volume > 0 ? Math.Clamp(result.UsableVolume / cavity.Volume, 0f, 1f) : 0f;
+            // Largest-inscribed-sphere volume fraction: (4/3)π R_max³ / V_cavity
+            float rMax = result.MaxSphereRadius;
+            float largestSphereVolume = (4.0f / 3.0f) * MathF.PI * rMax * rMax * rMax;
+            result.PackingEfficiency = cavity.Volume > 0 ? Math.Clamp(largestSphereVolume / cavity.Volume, 0f, 1f) : 0f;
 
             AnalyzeGasCompatibility(result, cavity);
             AnalyzeSolventCompatibility(result, cavity);
 
             return result;
+        }
+
+        /// <summary>
+        /// Volume (Å³) of the void voxels that lie inside at least one fitted sphere
+        /// (count × V_voxel). Without voxel data the volume of the largest sphere, capped at V, is returned.
+        /// </summary>
+        private static float UnionOfSpheresVolume(Cavity cavity, List<SphereFitAnalyzer.SphereFitResult> spheres)
+        {
+            if (spheres == null || spheres.Count == 0 || cavity == null) return 0f;
+            float voxelVolume = CellParameters.IsInitialized ? CellParameters.GetVoxelVolume() : 0f;
+            var voxels = cavity.Voxels;
+            if (voxels == null || voxels.Count == 0 || voxelVolume <= 0)
+            {
+                float r = spheres.Max(s => s.MaxSphereRadius);
+                return Math.Min(cavity.Volume, (4.0f / 3.0f) * MathF.PI * r * r * r);
+            }
+
+            int inside = 0;
+            foreach (var v in voxels)
+            {
+                foreach (var s in spheres)
+                {
+                    float r2 = s.MaxSphereRadius * s.MaxSphereRadius;
+                    if (SysVector3.DistanceSquared(v, s.SphereCenter) <= r2) { inside++; break; }
+                }
+            }
+            return Math.Min(cavity.Volume, inside * voxelVolume);
         }
 
         #endregion
@@ -1698,153 +1775,108 @@ namespace Tal.Cavity
 
         #region Private Methods - QSPR
 
+        /// <summary>
+        /// Multi-scale descriptors, Eq. 17–22 of the article, from the per-step samples collected in the scan.
+        /// </summary>
         private static void CalculateQSPRDescriptors(VdWAnalysisResults results)
         {
-            if (results == null || results.CavityResults == null || results.CavityResults.Count == 0)
+            if (results == null || results.ScaleSamples == null || results.ScaleSamples.Count == 0)
             {
-                LogToDebug("No results for QSPR", System.Drawing.Color.Orange);
+                LogToDebug("No scale samples for the multi-scale descriptors", System.Drawing.Color.Orange);
                 return;
             }
 
-            LogToDebug("Calculating QSPR descriptors...", System.Drawing.Color.LightGray);
-
             try
             {
-                // Integrals below need increasing scales (delta > 0); the report order is descending.
-                var scalesAscending = results.VdWScales.OrderBy(sc => sc).ToList();
+                var d = MultiScaleDescriptors.Compute(results.ScaleSamples, TauV, VRef, MinVoidVolume);
+                results.Descriptors = d;
 
-                // I_frag: cavities >= MIN_CAVITY_VOLUME_FOR_DESCRIPTORS counted at the reference scale
-                // (the one closest to VdW = 1.0), not the maximum over all scales (which is dominated
-                // by sub-A^3 numerical pockets at large scales).
-                float referenceScale = scalesAscending.OrderBy(sc => Math.Abs(sc - 1.0f)).First();
-                int cavitiesAtReference = 0;
-                foreach (var kvp in results.CavityResults)
-                {
-                    if (kvp.Value == null) continue;
-                    var result = kvp.Value.FirstOrDefault(r => r != null && Math.Abs(r.VdWScale - referenceScale) < 0.001f);
-                    if (result != null && result.Volume >= MIN_CAVITY_VOLUME_FOR_DESCRIPTORS && !result.IsPeriodicDuplicate)
-                        cavitiesAtReference++;
-                }
-                results.FragmentationIndex = results.AtomCount > 0 ? (float)cavitiesAtReference / results.AtomCount : 0f;
+                results.CollapseScale = (float)d.FCollapse;
+                results.FragmentationIndex = double.IsNaN(d.IFrag) ? 0f : (float)d.IFrag;
+                results.ElectrostaticFrustration = double.IsNaN(d.OmegaQ) ? 0f : (float)d.OmegaQ;
+                results.HydrophobicFrustration = double.IsNaN(d.PsiH) ? 0f : (float)d.PsiH;
+                results.MeanZEff = double.IsNaN(d.ZEffMean) ? 0f : (float)d.ZEffMean;
+                results.MaxDipoleSensitivity = double.IsNaN(d.AlphaPolar) ? 0f : (float)d.AlphaPolar;
 
-                results.CollapseScale = 2.0f;
-                foreach (var scale in results.VdWScales.OrderBy(s => s))
-                {
-                    float totalVolume = 0f;
-                    foreach (var kvp in results.CavityResults)
-                    {
-                        if (kvp.Value == null) continue;
-                        var result = kvp.Value.FirstOrDefault(r => r != null && Math.Abs(r.VdWScale - scale) < 0.001f);
-                        if (result != null && result.Volume > 0 && !result.IsPeriodicDuplicate)
-                            totalVolume += result.Volume;
-                    }
-                    if (results.CellVolume > 0 && totalVolume / results.CellVolume < COLLAPSE_VOLUME_FRACTION)
-                    {
-                        results.CollapseScale = scale;
-                        break;
-                    }
-                }
-
-                results.ElectrostaticFrustration = 0f;
-                for (int i = 0; i < scalesAscending.Count - 1; i++)
-                {
-                    try
-                    {
-                        float s1 = scalesAscending[i];
-                        float s2 = scalesAscending[i + 1];
-                        float delta = s2 - s1;
-
-                        float v1 = GetTotalVolumeAtScale(results, s1);
-                        float v2 = GetTotalVolumeAtScale(results, s2);
-                        float avgVolume = (v1 + v2) / 2f;
-
-                        float var1 = GetAverageChargeVarianceAtScale(results, s1);
-                        float var2 = GetAverageChargeVarianceAtScale(results, s2);
-                        float avgVariance = (var1 + var2) / 2f;
-
-                        results.ElectrostaticFrustration += avgVariance * avgVolume * delta;
-                    }
-                    catch (Exception ex)
-                    {
-                        LogToDebug($"Error calculating ElectrostaticFrustration at scale {i}: {ex.Message}", System.Drawing.Color.Red);
-                    }
-                }
-
-                results.HydrophobicFrustration = 0f;
-                for (int i = 0; i < scalesAscending.Count - 1; i++)
-                {
-                    try
-                    {
-                        float s1 = scalesAscending[i];
-                        float s2 = scalesAscending[i + 1];
-                        float delta = s2 - s1;
-
-                        float surf1 = GetTotalSurfaceAtScale(results, s1);
-                        float surf2 = GetTotalSurfaceAtScale(results, s2);
-                        float avgSurface = (surf1 + surf2) / 2f;
-
-                        float var1 = GetAverageHydroVarianceAtScale(results, s1);
-                        float var2 = GetAverageHydroVarianceAtScale(results, s2);
-                        float avgVariance = (var1 + var2) / 2f;
-
-                        results.HydrophobicFrustration += avgVariance * avgSurface * delta;
-                    }
-                    catch (Exception ex)
-                    {
-                        LogToDebug($"Error calculating HydrophobicFrustration at scale {i}: {ex.Message}", System.Drawing.Color.Red);
-                    }
-                }
-
-                float totalZ = 0f;
-                int totalVoxels = 0;
-                foreach (var kvp in results.CavityResults)
-                {
-                    if (kvp.Value == null) continue;
-                    foreach (var r in kvp.Value)
-                    {
-                        if (r == null) continue;
-                        if (!r.IsPeriodicDuplicate && r.Volume > 0)
-                        {
-                            totalZ += r.MeanZEffective;
-                            totalVoxels++;
-                        }
-                    }
-                }
-                results.MeanPolarizability = totalVoxels > 0 ? totalZ / totalVoxels : 0f;
-
-                results.MaxDipoleSensitivity = 0f;
-                for (int i = 0; i < scalesAscending.Count - 1; i++)
-                {
-                    try
-                    {
-                        float s1 = scalesAscending[i];
-                        float s2 = scalesAscending[i + 1];
-                        float delta = s2 - s1;
-
-                        if (delta > 0)
-                        {
-                            float dip1 = GetTotalDipoleAtScale(results, s1);
-                            float dip2 = GetTotalDipoleAtScale(results, s2);
-                            float sensitivity = Math.Abs(dip2 - dip1) / delta;
-                            if (sensitivity > results.MaxDipoleSensitivity)
-                                results.MaxDipoleSensitivity = sensitivity;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        LogToDebug($"Error calculating MaxDipoleSensitivity at scale {i}: {ex.Message}", System.Drawing.Color.Red);
-                    }
-                }
-
-                LogToDebug($"QSPR: I_frag={results.FragmentationIndex:F6}, f_collapse={results.CollapseScale:F2}", System.Drawing.Color.LightGray);
-                LogToDebug($"QSPR: Ω_Q={results.ElectrostaticFrustration:F6}, Ψ_H={results.HydrophobicFrustration:F6}", System.Drawing.Color.LightGray);
-                LogToDebug($"QSPR: ⟨Z_cav⟩={results.MeanPolarizability:F4}, α_polar={results.MaxDipoleSensitivity:F6}", System.Drawing.Color.LightGray);
+                var inv = CultureInfo.InvariantCulture;
+                LogToDebug(string.Format(inv, "f_collapse = {0:F2} (Eq. 18){1}", d.FCollapse, d.FCollapseReached ? "" : " — threshold not reached"), System.Drawing.Color.LightGray);
+                LogToDebug(string.Format(inv, "I_frag = {0:F3} (Eq. 19, V ≥ {1:F1} Å³); all components: {2:F3}", d.IFrag, MinVoidVolume, d.IFragAll), System.Drawing.Color.LightGray);
+                LogToDebug(string.Format(inv, "Ω_Q = {0:F5} e (Eq. 20, M = {1}); Ψ_H = {2:F5} (Eq. 21, M = {3})", d.OmegaQ, d.MOmega, d.PsiH, d.MPsi), System.Drawing.Color.LightGray);
+                LogToDebug(string.Format(inv, "α_polar = {0:F4} e·Å (Eq. 22); Z̄_eff = {1:F3} (Eq. 17)", d.AlphaPolar, d.ZEffMean), System.Drawing.Color.LightGray);
             }
             catch (Exception ex)
             {
-                LogToDebug($"Error calculating QSPR descriptors: {ex.Message}", System.Drawing.Color.Red);
+                LogToDebug($"Error calculating multi-scale descriptors: {ex.Message}", System.Drawing.Color.Red);
                 LogToDebug($"StackTrace: {ex.StackTrace}", System.Drawing.Color.Red);
             }
+        }
+
+        /// <summary>
+        /// One step of the scan: V, S and N_void with and without the MinVoidVolume threshold,
+        /// and the surface-point statistics (σ_Q², σ_H², Z̄_eff, μ) of the voids with V ≥ MinVoidVolume.
+        /// Surface points are the vertices of the raw Marching-Cubes mesh; the properties are mapped
+        /// with the neighbour set and weights of the surface property map (Eq. 15).
+        /// </summary>
+        private static ScaleSample BuildScaleSample(float scale, IEnumerable<Cavity> cavities)
+            => BuildScaleSample(scale, cavities, _molecule, _detector);
+
+        /// <summary>Public form used by the single-run report (current cavities, current f).</summary>
+        public static ScaleSample BuildScaleSample(float scale, IEnumerable<Cavity> cavities, Molecule molecule, CavityDetector detector)
+        {
+            var sample = new ScaleSample { F = Math.Round((double)scale, 4) };
+            var px = new List<double>();
+            var py = new List<double>();
+            var pz = new List<double>();
+            var points = new List<SysVector3>();
+            double smoothed = 0;
+            bool anySmoothed = false;
+
+            foreach (var c in cavities)
+            {
+                if (c == null || c.IsPeriodicDuplicate || !(c.Volume > 0)) continue;
+                sample.NVoidAll++;
+                sample.VolumeAll += c.Volume;
+                if (c.Volume < MinVoidVolume) continue;
+
+                sample.NVoid++;
+                sample.Volume += c.Volume;
+                sample.Surface += c.SurfaceArea;
+
+                if (c.Vertices != null && c.Indices != null && c.Indices.Count >= 3)
+                {
+                    smoothed += CavityReportContext.MeshArea(c.Vertices, c.Indices);
+                    anySmoothed = true;
+                }
+
+                var verts = c.RawVertices != null && c.RawVertices.Count > 0 ? c.RawVertices : c.Vertices;
+                if (verts == null) continue;
+                foreach (var v in verts)
+                {
+                    points.Add(v);
+                    px.Add(v.X); py.Add(v.Y); pz.Add(v.Z);
+                }
+            }
+            if (anySmoothed) sample.SurfaceSmoothed = smoothed;
+
+            if (points.Count == 0 || detector?.Scanner == null || molecule == null)
+                return sample;
+
+            var q = new float[points.Count];
+            var h = new float[points.Count];
+            var z = new float[points.Count];
+            var valid = new bool[points.Count];
+            using (var mapper = new CavityPropertyMapper(molecule, null))
+            {
+                mapper.SampleSurfaceProperties(detector.Scanner, points, q, h, z, valid);
+            }
+
+            MultiScaleDescriptors.FillSurfaceStatistics(
+                sample, px, py, pz,
+                Array.ConvertAll(q, x => (double)x),
+                Array.ConvertAll(h, x => (double)x),
+                Array.ConvertAll(z, x => (double)x),
+                valid);
+            return sample;
         }
 
         #endregion
@@ -2074,11 +2106,17 @@ namespace Tal.Cavity
             return values.Sum(v => (v - mean) * (v - mean)) / values.Count;
         }
 
-        /// <summary>Cavities smaller than this (A^3) are treated as numerical pockets in QSPR descriptors.</summary>
-        private const float MIN_CAVITY_VOLUME_FOR_DESCRIPTORS = 1.0f;
+        /// <summary>MinVoidVolume (Å³): voids below it are not counted in N_void, V(f), S(f), I_frag (one threshold everywhere).</summary>
+        public static float MinVoidVolume { get; set; } = (float)MultiScaleDescriptors.DefaultMinVoidVolume;
 
-        /// <summary>f_collapse: total cavity volume below this fraction of the cell volume counts as collapsed.</summary>
-        private const float COLLAPSE_VOLUME_FRACTION = 0.001f;
+        /// <summary>τ_V of Eq. 18.</summary>
+        public static double TauV { get; set; } = MultiScaleDescriptors.DefaultTauV;
+
+        /// <summary>V_ref of Eq. 19 (Å³).</summary>
+        public static double VRef { get; set; } = MultiScaleDescriptors.DefaultVRef;
+
+        /// <summary>Mesh smoothing level used inside the scan (fixed so that the report does not depend on the display setting).</summary>
+        public const int ANALYSIS_SMOOTHING_LEVEL = 1;
 
         /// <summary>Standard atomic weights (u) indexed by atomic number, Z = 1..96 (index 0 unused).</summary>
         private static readonly float[] AtomicWeights =
@@ -2186,197 +2224,8 @@ namespace Tal.Cavity
 
         #region Public Methods - Report Generation
 
-        /// <summary>
-        /// Generates a full text report of the analysis results.
-        /// </summary>
-        public static string GenerateFullReport(VdWAnalysisResults results)
-        {
-            if (results == null || results.CavityResults.Count == 0)
-                return "No results to report.";
-
-            var sb = new StringBuilder();
-            var culture = CultureInfo.InvariantCulture;
-
-            // ============================================================
-            // HEADER
-            // ============================================================
-            sb.AppendLine("=".PadRight(80, '='));
-            sb.AppendLine($"VDW SCALING ANALYSIS");
-            sb.AppendLine("=".PadRight(80, '='));
-            sb.AppendLine();
-            sb.AppendLine($"Cell volume:    {results.CellVolume:F4} Å³");
-            sb.AppendLine($"Atoms in cell:  {results.AtomCount}");
-            sb.AppendLine($"Cell mass:      {results.CellMass:F2} u");
-            sb.AppendLine();
-            sb.AppendLine($"Analysis time:  {results.TotalProcessingTimeMs / 1000:F2} s");
-            sb.AppendLine($"Scales tested:  {string.Join(", ", results.VdWScales)}");
-            sb.AppendLine($"Anisotropic:    {Flags.Instance.UseThermalMotion}");
-            sb.AppendLine();
-
-            // ============================================================
-            // QSPR DESCRIPTORS
-            // ============================================================
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine("QSPR DESCRIPTORS SUMMARY");
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine();
-            sb.AppendLine($"I_frag (Fragmentation Index):        {results.FragmentationIndex:F6}");
-            sb.AppendLine($"  → Cavities (>= 1 Å³, at the reference scale VdW≈1.0) per atom in the cell");
-            sb.AppendLine();
-            sb.AppendLine($"f_collapse (Critical Collapse):      {results.CollapseScale:F2}");
-            sb.AppendLine($"  → Smallest VdW scale at which total cavity volume falls below 0.1% of the cell volume (2.00 = not reached)");
-            sb.AppendLine();
-            sb.AppendLine($"Ω_Q (Electrostatic Frustration):     {results.ElectrostaticFrustration:F6}");
-            sb.AppendLine($"  → Total charge distribution inhomogeneity on cavity surfaces");
-            sb.AppendLine();
-            sb.AppendLine($"Ψ_H (Hydrophobic Frustration):       {results.HydrophobicFrustration:F6}");
-            sb.AppendLine($"  → Total hydrophobicity inhomogeneity on cavity surfaces");
-            sb.AppendLine();
-            sb.AppendLine($"⟨Z_cav⟩ (Mean Polarizability):       {results.MeanPolarizability:F4}");
-            sb.AppendLine($"  → Average polarizability of cavities; measure of polarizability capacity");
-            sb.AppendLine();
-            sb.AppendLine($"α_polar (Max Dipole Sensitivity):    {results.MaxDipoleSensitivity:F6}");
-            sb.AppendLine($"  → Maximum dipole sensitivity; response to external electric field");
-            sb.AppendLine();
-
-            // ============================================================
-            // SCALE SUMMARY
-            // ============================================================
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine("SCALE SUMMARY");
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine();
-
-            sb.AppendLine($"{"Scale",6} {"Cav",5} {"Vol(Å³)",12} {"Surf(Å²)",12} {"V/S",10} {"Vol/Vcell",12} {"Channels",10}");
-            sb.AppendLine(new string('-', 80));
-
-            var scaleData = new List<(float scale, int cav, float vol, float surf, float volPerCell)>();
-
-            foreach (var scale in results.VdWScales)
-            {
-                int count = 0;
-                float totalV = 0f;
-                float totalS = 0f;
-                int channels = 0;
-
-                foreach (var kvp in results.CavityResults)
-                {
-                    var r = kvp.Value.FirstOrDefault(x => Math.Abs(x.VdWScale - scale) < 0.001f);
-                    if (r != null && r.Volume > 0 && !r.IsPeriodicDuplicate)
-                    {
-                        count++;
-                        totalV += r.Volume;
-                        totalS += r.SurfaceArea;
-
-                        if (results.CrystalChannelData.ContainsKey(r.CavityId) &&
-                            results.CrystalChannelData[r.CavityId].Count > 0)
-                            channels++;
-                    }
-                }
-
-                float volPerCell = results.CellVolume > 0 ? totalV / results.CellVolume : 0f;
-                float vOverS = totalS > 0 ? totalV / totalS : 0f;
-
-                scaleData.Add((scale, count, totalV, totalS, volPerCell));
-
-                sb.AppendLine($"{scale,6:F2} {count,5} {totalV,12:F4} {totalS,12:F4} {vOverS,10:F3} {volPerCell,12:F6} {channels,10}");
-            }
-            sb.AppendLine();
-
-            // ============================================================
-            // CHANNEL ANALYSIS
-            // ============================================================
-            if (results.CrystalChannelData != null && results.CrystalChannelData.Count > 0)
-            {
-                sb.AppendLine("-".PadRight(80, '-'));
-                sb.AppendLine("CRYSTAL CHANNELS");
-                sb.AppendLine("-".PadRight(80, '-'));
-                sb.AppendLine();
-
-                var stats = results.GetChannelStatistics();
-                sb.AppendLine($"Total channels: {results.GetTotalChannelCount()}");
-                sb.AppendLine($"Cavities with channels: {results.GetCavitiesWithChannelsCount()}");
-                sb.AppendLine();
-                sb.AppendLine($"Network type: {results.GetChannelNetworkDescription()}");
-                sb.AppendLine();
-
-                sb.AppendLine($"{"Cav",4} {"Dir",4} {"Length(Å)",8} {"AvgW(Å)",8} {"MinW(Å)",8} {"MaxW(Å)",8} {"EffW(Å)",8} {"Hel(°)",8}");
-                sb.AppendLine(new string('-', 70));
-
-                foreach (var kvp in results.CrystalChannelData.OrderBy(k => k.Key))
-                {
-                    int cavityId = kvp.Key;
-                    var channels = kvp.Value;
-
-                    foreach (var ch in channels.OrderBy(k => k.Key))
-                    {
-                        string channel = ch.Key;
-                        var result = ch.Value;
-
-                        if (!result.IsConnected) continue;
-
-                        sb.AppendLine($"{cavityId,4} {channel,4} " +
-                            $"{result.TotalLength,8:F2} " +
-                            $"{result.AverageWidth,8:F2} " +
-                            $"{result.MinWidth,8:F2} " +
-                            $"{result.MaxWidth,8:F2} " +
-                            $"{result.EffectiveDiameter,8:F2} " +
-                            $"{result.Helicity,8:F2}");
-                    }
-                }
-                sb.AppendLine();
-            }
-
-            // ============================================================
-            // SPHERE PACKING
-            // ============================================================
-            if (results.SpherePacking.Count > 0)
-            {
-                sb.AppendLine("-".PadRight(80, '-'));
-                sb.AppendLine("SPHERE PACKING");
-                sb.AppendLine("-".PadRight(80, '-'));
-                sb.AppendLine();
-
-                sb.AppendLine($"{"Cav",4} {"Spheres",8} {"Max R(Å)",12} {"Diameter(Å)",12} {"Packing",12} {"Vol(Å³)",12}");
-                sb.AppendLine(new string('-', 65));
-
-                foreach (var kvp in results.SpherePacking.OrderBy(k => k.Key))
-                {
-                    var packing = kvp.Value;
-                    sb.AppendLine($"{kvp.Key,4} {packing.SphereCount,8} {packing.MaxSphereRadius,12:F3} " +
-                        $"{packing.EffectiveDiameter,12:F3} {packing.PackingEfficiency,12:F3} " +
-                        $"{packing.UsableVolume,12:F2}");
-                }
-                sb.AppendLine();
-            }
-
-            // ============================================================
-            // CRITICAL EVENTS
-            // ============================================================
-            if (results.CriticalEvents.Count > 0)
-            {
-                sb.AppendLine("-".PadRight(80, '-'));
-                sb.AppendLine("CRITICAL EVENTS");
-                sb.AppendLine("-".PadRight(80, '-'));
-                sb.AppendLine();
-
-                foreach (var evt in results.CriticalEvents.OrderBy(e => e.Scale))
-                {
-                    sb.AppendLine($"Scale {evt.Scale:F2}: {evt.Description}");
-                }
-                sb.AppendLine();
-            }
-
-            // ============================================================
-            // FOOTER
-            // ============================================================
-            sb.AppendLine();
-            sb.AppendLine("=".PadRight(80, '='));
-            sb.AppendLine($"Generated: {DateTime.Now}");
-            sb.AppendLine("=".PadRight(80, '='));
-
-            return sb.ToString();
-        }
+        /// <summary>Full text report — kept for older callers; the single implementation is <see cref="VdWAnalysisReport"/>.</summary>
+        public static string GenerateFullReport(VdWAnalysisResults results) => VdWAnalysisReport.GenerateTxtReport(results);
 
         #endregion
 

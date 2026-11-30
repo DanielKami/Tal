@@ -429,7 +429,7 @@ namespace Tal.Cavity
                 var result = kvp.Value;
                 if (result != null && result.IsConnected)
                 {
-                    parts.Add($"{kvp.Key}(L={result.TotalLength:F1} A, H={result.Helicity:F1}°)");
+                    parts.Add($"{kvp.Key}(L={result.TotalLength:F1} Å, bend={result.Helicity:F1}°)");
                 }
                 else
                 {
@@ -514,7 +514,7 @@ namespace Tal.Cavity
             float totalLen = GetTotalChannelLength(cavity);
             float avgHel = GetAverageChannelHelicity(cavity);
 
-            return $"{count} channels, total length: {totalLen:F2} A, avg helicity: {avgHel:F2}°";
+            return $"{count} channels, total length: {totalLen:F2} Å, avg bend angle: {avgHel:F2}°";
         }
 
         /// <summary>
@@ -1059,7 +1059,7 @@ namespace Tal.Cavity
                 return "No cavities";
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("Id,Volume,SurfaceArea,Sphericity,WallConnections,IsPeriodicDuplicate,ChannelCount,ChannelDirections,TotalChannelLength,AvgHelicity");
+            sb.AppendLine("Id,Volume,SurfaceArea,Sphericity,WallConnections,IsPeriodicDuplicate,ChannelCount,ChannelDirections,TotalChannelLength_A,AvgBendAngle_deg");
 
             foreach (var c in cavities)
             {
@@ -1083,7 +1083,7 @@ namespace Tal.Cavity
                 return "No cavities";
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("CavityId,Direction,IsConnected,Length,AvgWidth,MinWidth,MaxWidth,EffectiveDiameter,Helicity,PathPoints,CellCrossings");
+            sb.AppendLine("CavityId,Direction,IsConnected,Length_A,MeanDiameter_A,MinDiameter_A,MaxDiameter_A,EffectiveDiameter_A,BendAngle_deg,PathPoints,CellCrossings");
 
             foreach (var c in cavities)
             {
@@ -1152,7 +1152,7 @@ namespace Tal.Cavity
             sb.AppendLine($"Cavities with channels: {cavitiesWithChannels}/{cavities.Count}");
             sb.AppendLine($"Total channels: {totalChannels}");
             sb.AppendLine($"Total channel length: {totalLength:F2} A");
-            sb.AppendLine($"Average helicity: {avgHelicity:F2}°");
+            sb.AppendLine($"Average bend angle: {avgHelicity:F2}°");
             sb.AppendLine();
 
             sb.AppendLine("Channel direction distribution:");

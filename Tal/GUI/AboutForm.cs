@@ -28,7 +28,7 @@ namespace Tal
 
         public AboutForm()
         {
-            Text = "About Tal";
+            Text = "About TAL";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;

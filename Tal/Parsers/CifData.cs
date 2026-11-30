@@ -109,6 +109,9 @@ namespace Tal.Parsers
         /// <summary>Common chemical name of the compound.</summary>
         public string chemical_name_common = "";
 
+        /// <summary>CCDC deposition number (_database_code_depnum_ccdc_archive, e.g. "CCDC 2537554").</summary>
+        public string database_code_ccdc = "";
+
         /// <summary>⭐ NEW: Systematic (IUPAC) chemical name.</summary>
         public string chemical_name_systematic = "";
 
@@ -324,6 +327,7 @@ namespace Tal.Parsers
 
             // Chemical metadata
             chemical_name_common = "";
+            database_code_ccdc = "";
             chemical_name_systematic = "";
             formula_weight = 0;
             formula_sum = "";

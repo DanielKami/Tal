@@ -178,6 +178,12 @@ namespace Tal
         /// <summary>Hermann-Mauguin space group name.</summary>
         public string SpaceGroupName { get; set; } = "";
 
+        /// <summary>Hall symbol (setting), if given in the file.</summary>
+        public string SpaceGroupHall { get; set; } = "";
+
+        /// <summary>CCDC deposition number from the CIF, if given.</summary>
+        public string CcdcCode { get; set; } = "";
+
         /// <summary>List of symmetry operation strings.</summary>
         public List<string> SymmetryOperations { get; set; } = new List<string>();
 

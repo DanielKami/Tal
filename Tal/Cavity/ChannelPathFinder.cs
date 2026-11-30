@@ -173,6 +173,7 @@ namespace Tal.Cavity
         private int _totalWallChecks = 0;
         private int _totalNeighborChecks = 0;
         private float _maxSDFInCavity = 1.0f;
+        private float _planeSpacingX, _planeSpacingY, _planeSpacingZ;
 
         private static readonly ThreadLocal<Random> _random = new ThreadLocal<Random>(() => new Random());
 
@@ -270,6 +271,7 @@ namespace Tal.Cavity
             _minCornerVec = new Vector3(cavity.MinCorner.X, cavity.MinCorner.Y, cavity.MinCorner.Z);
 
             PrecomputeAngles(20);
+            ComputePlaneSpacing();
             FindMaxSDF();
         }
 
@@ -726,12 +728,37 @@ namespace Tal.Cavity
             int y = (idx / _nz) % _ny;
             int z = idx % _nz;
 
+            // Euclidean distance (Å) from the voxel to the wall plane: |Δindex| × spacing of the lattice
+            // planes along that axis. Every move costs at least its Euclidean length (the SDF weight is
+            // only added to g(n), see ComputeMoveCost), so h(n) never overestimates — A* stays admissible.
             if (direction == "XX")
-                return Math.Abs(wallCoord - x);
+                return Math.Abs(wallCoord - x) * _planeSpacingX;
             else if (direction == "YY")
-                return Math.Abs(wallCoord - y);
+                return Math.Abs(wallCoord - y) * _planeSpacingY;
             else
-                return Math.Abs(wallCoord - z);
+                return Math.Abs(wallCoord - z) * _planeSpacingZ;
+        }
+
+        /// <summary>
+        /// Perpendicular distance (Å) between consecutive grid planes x = const, y = const, z = const,
+        /// from the voxel step vectors e_a, e_b, e_c: d_a = |e_a · (e_b × e_c)| / |e_b × e_c|, etc.
+        /// </summary>
+        private void ComputePlaneSpacing()
+        {
+            _planeSpacingX = _planeSpacingY = _planeSpacingZ = 0f;
+            if (_nx < 2 || _ny < 2 || _nz < 2 || _positionsFlat == null) return;
+            var p0 = _positionsFlat[GetIndex(0, 0, 0)];
+            var ea = _positionsFlat[GetIndex(1, 0, 0)] - p0;
+            var eb = _positionsFlat[GetIndex(0, 1, 0)] - p0;
+            var ec = _positionsFlat[GetIndex(0, 0, 1)] - p0;
+            float vol = MathF.Abs(SysVector3.Dot(ea, SysVector3.Cross(eb, ec)));
+            float bc = SysVector3.Cross(eb, ec).Length();
+            float ca = SysVector3.Cross(ec, ea).Length();
+            float ab = SysVector3.Cross(ea, eb).Length();
+            if (vol <= 0 || bc <= 0 || ca <= 0 || ab <= 0) return;
+            _planeSpacingX = vol / bc;
+            _planeSpacingY = vol / ca;
+            _planeSpacingZ = vol / ab;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -923,7 +950,7 @@ namespace Tal.Cavity
             result.TotalLength = CalculatePathLength(fullPath);
             result.OriginalLength = result.TotalLength;
             result.Helicity = CalculateHelicity(fullPath, direction);
-            result.CellCrossings = CalculateCellCrossings(fullPath);
+            SetPeriodicShift(result, fullPath, direction);
 
             float avgDiam = EstimateAverageDiameter(fullPath);
             float minDiam = EstimateMinDiameter(fullPath);
@@ -935,7 +962,9 @@ namespace Tal.Cavity
             result.MaxDiameter = maxDiam;
             result.MaxWidth = maxDiam;
             result.AvgDiameter = avgDiam;
-            result.EffectiveDiameter = avgDiam * 0.8f;
+            // Effective diameter: 0.8 × mean diameter along the path (empirical allowance for the
+            // non-circular cross-section; described in the report and in the help).
+            result.EffectiveDiameter = avgDiam * EFFECTIVE_DIAMETER_FACTOR;
 
             if (SmoothingIterations > 0 && result.WorldPath.Count > 3)
             {
@@ -971,6 +1000,14 @@ namespace Tal.Cavity
             return length;
         }
 
+        /// <summary>Factor of the effective diameter (× mean diameter).</summary>
+        public const float EFFECTIVE_DIAMETER_FACTOR = 0.8f;
+
+        /// <summary>
+        /// Bend angle (degrees, 0–180) between the entry chord (start → middle point) and the exit chord
+        /// (middle point → end). 0° = straight channel. No sign: a handedness would need a reference
+        /// axis, which is not defined for a single path. Kept in the property "Helicity" for compatibility.
+        /// </summary>
         private float CalculateHelicity(List<PathPoint> path, string direction)
         {
             if (path.Count < 3) return 0;
@@ -983,41 +1020,37 @@ namespace Tal.Cavity
             var v1 = p2 - p1;
             var v2 = p3 - p2;
 
-            float dot = Vector3.Dot(v1, v2);
             float len1 = v1.Length();
             float len2 = v2.Length();
-
             if (len1 < 0.001f || len2 < 0.001f) return 0;
 
-            float cosAngle = dot / (len1 * len2);
-            cosAngle = Math.Clamp(cosAngle, -1f, 1f);
-            float angle = MathF.Acos(cosAngle) * 180f / MathF.PI;
-
-            var cross = Vector3.Cross(v1, v2);
-            float sign = 1;
-            if (direction == "XX" && cross.X < 0) sign = -1;
-            else if (direction == "YY" && cross.Y < 0) sign = -1;
-            else if (direction == "ZZ" && cross.Z < 0) sign = -1;
-
-            return angle * sign;
+            float cosAngle = Math.Clamp(Vector3.Dot(v1, v2) / (len1 * len2), -1f, 1f);
+            return MathF.Acos(cosAngle) * 180f / MathF.PI;
         }
 
-        private int CalculateCellCrossings(List<PathPoint> path)
+        /// <summary>
+        /// Lattice translation n = (n_a, n_b, n_c) that maps the start of the channel onto its periodic
+        /// image at the other end: Δindex / N per axis, with the closing step (wall_max → wall_min of the next
+        /// cell) added along the channel axis. Cell crossings = |n_a| + |n_b| + |n_c| per period
+        /// (1 for a straight channel along one axis).
+        /// </summary>
+        private void SetPeriodicShift(ChannelPathResult result, List<PathPoint> path, string direction)
         {
-            if (path.Count < 2) return 0;
+            var a = path[0];
+            var b = path[path.Count - 1];
+            double dx = b.X - a.X, dy = b.Y - a.Y, dz = b.Z - a.Z;
+            if (direction == "XX") dx += 1;
+            else if (direction == "YY") dy += 1;
+            else if (direction == "ZZ") dz += 1;
 
-            int crossings = 0;
-            var prevFrac = WorldToFrac(new Vector3(path[0].Position.X, path[0].Position.Y, path[0].Position.Z));
+            int nx = _periodicResX > 0 ? (int)Math.Round(dx / _periodicResX) : 0;
+            int ny = _periodicResY > 0 ? (int)Math.Round(dy / _periodicResY) : 0;
+            int nz = _periodicResZ > 0 ? (int)Math.Round(dz / _periodicResZ) : 0;
 
-            for (int i = 1; i < path.Count; i++)
-            {
-                var currFrac = WorldToFrac(new Vector3(path[i].Position.X, path[i].Position.Y, path[i].Position.Z));
-                if (Math.Abs(currFrac.X - prevFrac.X) > 0.5f) crossings++;
-                if (Math.Abs(currFrac.Y - prevFrac.Y) > 0.5f) crossings++;
-                if (Math.Abs(currFrac.Z - prevFrac.Z) > 0.5f) crossings++;
-                prevFrac = currFrac;
-            }
-            return crossings;
+            result.PeriodicShiftX = nx;
+            result.PeriodicShiftY = ny;
+            result.PeriodicShiftZ = nz;
+            result.CellCrossings = Math.Abs(nx) + Math.Abs(ny) + Math.Abs(nz);
         }
 
         private Vector3 WorldToFrac(Vector3 pos)
@@ -1037,7 +1070,7 @@ namespace Tal.Cavity
         {
             if (path.Count < 2) return 0;
 
-            int samples = Math.Min(path.Count, 20);
+            int samples = path.Count; // every path voxel (min width must not be missed)
             int step = Math.Max(1, path.Count / samples);
             float total = 0;
             int count = 0;
@@ -1056,7 +1089,7 @@ namespace Tal.Cavity
         {
             if (path.Count < 2) return 0;
 
-            int samples = Math.Min(path.Count, 20);
+            int samples = path.Count; // every path voxel (min width must not be missed)
             int step = Math.Max(1, path.Count / samples);
             float min = float.MaxValue;
             int count = 0;
@@ -1075,7 +1108,7 @@ namespace Tal.Cavity
         {
             if (path.Count < 2) return 0;
 
-            int samples = Math.Min(path.Count, 20);
+            int samples = path.Count; // every path voxel (min width must not be missed)
             int step = Math.Max(1, path.Count / samples);
             float max = 0;
             int count = 0;
@@ -1090,9 +1123,14 @@ namespace Tal.Cavity
             return max;
         }
 
+        /// <summary>
+        /// Local channel radius (Å) = SDF value at the path voxel, i.e. the radius of the largest sphere
+        /// centred there that does not intersect the exclusion surface. The same SDF gives the largest
+        /// inscribed sphere of the void (SphereFitAnalyzer), so 2·R_max ≥ every channel diameter.
+        /// </summary>
         private float EstimateLocalRadius(int idx)
         {
-            return EstimateLocalWidth(idx) / 2;
+            return Math.Max(0f, GetSDFValue(idx));
         }
 
         private float EstimateLocalWidth(int idx)

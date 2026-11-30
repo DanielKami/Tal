@@ -15,7 +15,7 @@ namespace Tal.Cavity
     /// Generates reports from VdW analysis results.
     /// Supports TXT and HTML formats.
     /// </summary>
-    public static class VdWAnalysisReport
+    public static partial class VdWAnalysisReport
     {
         #region Public Methods
 
@@ -24,20 +24,22 @@ namespace Tal.Cavity
             if (results == null || results.CavityResults.Count == 0)
                 return "No results to report.";
 
-            var sb = new StringBuilder();
-            AppendHeader(sb, results);
-            AppendQSPR(sb, results);
-            AppendScaleSummary(sb, results);
-            AppendScaleDependence(sb, results);
-            AppendSpherePacking(sb, results);
-            AppendGasCompatibility(sb, results);
-            AppendSolventCompatibility(sb, results);
-            AppendElectrostaticSummary(sb, results);
-            AppendCriticalEvents(sb, results);
-            AppendCavityTracking(sb, results);
-            AppendChannelAnalysis(sb, results);
-            AppendFooter(sb);
-            return sb.ToString();
+            // Invariant culture for every number: the report is byte-identical on any Windows locale.
+            return CavityReportContext.Invariant(() =>
+            {
+                var sb = new StringBuilder();
+                AppendHeader(sb, results);
+                AppendDescriptors(sb, results);
+                AppendScaleTable(sb, results);
+                AppendSpherePacking(sb, results);
+                AppendGasCompatibility(sb, results);
+                AppendSolventCompatibility(sb, results);
+                AppendCriticalEvents(sb, results);
+                AppendCavityTracking(sb, results);
+                AppendChannelAnalysis(sb, results);
+                AppendFooter(sb, results);
+                return sb.ToString();
+            });
         }
 
         public static string GenerateHtmlReport(VdWAnalysisResults results)
@@ -45,40 +47,41 @@ namespace Tal.Cavity
             if (results == null || results.CavityResults.Count == 0)
                 return GetEmptyHtmlReport();
 
-            var sb = new StringBuilder();
+            return CavityReportContext.Invariant(() =>
+            {
+                var sb = new StringBuilder();
+                string generated = (results.Context?.Generated ?? DateTime.Now).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
 
-            sb.AppendLine("<!DOCTYPE html>");
-            sb.AppendLine("<html>");
-            sb.AppendLine("<head>");
-            sb.AppendLine("<meta charset='UTF-8'>");
-            sb.AppendLine($"<title>VDW Analysis Report - {DateTime.Now:yyyy-MM-dd}</title>");
-            sb.AppendLine("<style>");
-            sb.AppendLine(GetHtmlStyles());
-            sb.AppendLine("</style>");
-            sb.AppendLine("</head>");
-            sb.AppendLine("<body>");
-            sb.AppendLine($"<h1>VDW SCALING ANALYSIS</h1>");
-            sb.AppendLine($"<p class='timestamp'>Generated: {DateTime.Now}</p>");
-            sb.AppendLine("<hr>");
+                sb.AppendLine("<!DOCTYPE html>");
+                sb.AppendLine("<html>");
+                sb.AppendLine("<head>");
+                sb.AppendLine("<meta charset='UTF-8'>");
+                sb.AppendLine($"<title>TAL multi-scale cavity report - {generated}</title>");
+                sb.AppendLine("<style>");
+                sb.AppendLine(GetHtmlStyles());
+                sb.AppendLine("</style>");
+                sb.AppendLine("</head>");
+                sb.AppendLine("<body>");
+                sb.AppendLine("<h1>TAL — MULTI-SCALE CAVITY ANALYSIS</h1>");
+                sb.AppendLine($"<p class='timestamp'>Generated: {generated}</p>");
+                sb.AppendLine("<hr>");
 
-            AppendHtmlHeader(sb, results);
-            AppendHtmlQSPR(sb, results);
-            AppendHtmlScaleSummary(sb, results);
-            AppendHtmlScaleDependence(sb, results);
-            AppendHtmlSpherePacking(sb, results);
-            AppendHtmlGasCompatibility(sb, results);
-            AppendHtmlSolventCompatibility(sb, results);
-            AppendHtmlElectrostatic(sb, results);
-            AppendHtmlCriticalEvents(sb, results);
-            AppendHtmlCavityTracking(sb, results);
-            AppendHtmlChannels(sb, results);
+                AppendHtmlHeader(sb, results);
+                AppendHtmlDescriptors(sb, results);
+                AppendHtmlScaleTable(sb, results);
+                AppendHtmlSpherePacking(sb, results);
+                AppendHtmlGasCompatibility(sb, results);
+                AppendHtmlSolventCompatibility(sb, results);
+                AppendHtmlCriticalEvents(sb, results);
+                AppendHtmlCavityTracking(sb, results);
+                AppendHtmlChannels(sb, results);
 
-            sb.AppendLine("<hr>");
-            sb.AppendLine($"<p class='timestamp'>Generated: {DateTime.Now}</p>");
-            sb.AppendLine("</body>");
-            sb.AppendLine("</html>");
-
-            return sb.ToString();
+                sb.AppendLine("<hr>");
+                sb.AppendLine($"<p class='timestamp'>TAL {CavityReportContext.VersionString()} — generated {generated}</p>");
+                sb.AppendLine("</body>");
+                sb.AppendLine("</html>");
+                return sb.ToString();
+            });
         }
 
         public static bool SaveReport(VdWAnalysisResults results, string filePath)
@@ -97,277 +100,6 @@ namespace Tal.Cavity
 
         #region TXT Sections
 
-        private static void AppendHeader(StringBuilder sb, VdWAnalysisResults results)
-        {
-            sb.AppendLine("=".PadRight(80, '='));
-            sb.AppendLine($"VDW SCALING ANALYSIS");
-            sb.AppendLine("=".PadRight(80, '='));
-            sb.AppendLine();
-
-            // ⭐ CELL PARAMETERS
-            sb.AppendLine("CELL PARAMETERS:");
-            sb.AppendLine($"  Volume:         {results.CellVolume:F4} Å³");
-            sb.AppendLine($"  Voxel volume:   {CellParameters.GetVoxelVolume():F6} Å³");
-            sb.AppendLine($"  Voxel edges:    {CellParameters.GetVoxelEdgeSummary()}");
-            sb.AppendLine($"  Micro-tuning:   {(Flags.Instance.MicroTuneVoxelSize ? "ON" : "OFF")}");
-            sb.AppendLine($"  Property weight:{PropertyWeighting.Describe(PropertyWeighting.CurrentMode)}");
-            sb.AppendLine($"  Charge model:   {(Flags.Instance.ChargeModel == 1 ? "Gasteiger (PEOE)" : "SQE")}");
-            sb.AppendLine($"  Atoms in cell:  {results.AtomCount}");
-            sb.AppendLine($"  Cell mass:      {results.CellMass:F2} u");
-            sb.AppendLine();
-
-            // ⭐ ANALYSIS PARAMETERS
-            sb.AppendLine("ANALYSIS PARAMETERS:");
-            sb.AppendLine($"  Resolution:     {Flags.Instance.Resolution:F3} Å");
-            sb.AppendLine($"  Thermal motion (ADP):    {(Flags.Instance.UseThermalMotion ? "YES" : "NO")}");
-            sb.AppendLine("  SDF:            computed directly for each VdW scale");
-            sb.AppendLine($"  Scales tested:  {string.Join(", ", results.VdWScales)}");
-            sb.AppendLine($"  Scale range:    {results.VdWScales.Min():F2} - {results.VdWScales.Max():F2}");
-            sb.AppendLine($"  Analysis time:  {results.TotalProcessingTimeMs / 1000:F2} s");
-            sb.AppendLine();
-
-            // ⭐ RESULTS SUMMARY
-            int totalCavities = 0;
-            int totalChannels = results.GetTotalChannelCount();
-            int cavitiesWithChannels = results.GetCavitiesWithChannelsCount();
-            float totalVolume = 0f;
-            float totalSurface = 0f;
-
-            foreach (var kvp in results.CavityResults)
-            {
-                var r = kvp.Value.FirstOrDefault(x => Math.Abs(x.VdWScale - 1.0f) < 0.001f);
-                if (r != null && r.Volume > 0 && !r.IsPeriodicDuplicate)
-                {
-                    totalCavities++;
-                    totalVolume += r.Volume;
-                    totalSurface += r.SurfaceArea;
-                }
-            }
-
-            sb.AppendLine("SUMMARY (VdW=1.0):");
-            sb.AppendLine($"  Total cavities:             {totalCavities}");
-            sb.AppendLine($"  Total volume:               {totalVolume:F2} Å³");
-            sb.AppendLine($"  Total surface:              {totalSurface:F2} Å²");
-            sb.AppendLine($"  Volume/Surface ratio:       {(totalSurface > 0 ? totalVolume / totalSurface : 0):F3}");
-            sb.AppendLine($"  Cavities with channels:     {cavitiesWithChannels}");
-            sb.AppendLine($"  Total channels:             {totalChannels}");
-            sb.AppendLine();
-
-            // Largest cavity
-            var largest = results.CavityResults
-                .SelectMany(kvp => kvp.Value)
-                .Where(r => r != null && r.Volume > 0 && !r.IsPeriodicDuplicate && Math.Abs(r.VdWScale - 1.0f) < 0.001f)
-                .OrderByDescending(r => r.Volume)
-                .FirstOrDefault();
-
-            if (largest != null)
-            {
-                sb.AppendLine("LARGEST CAVITY (VdW=1.0):");
-                sb.AppendLine($"  ID:                         #{largest.CavityId}");
-                sb.AppendLine($"  Volume:                     {largest.Volume:F2} Å³");
-                sb.AppendLine($"  Surface:                    {largest.SurfaceArea:F2} Å²");
-                sb.AppendLine($"  Sphericity:                 {largest.Sphericity:F3}");
-                sb.AppendLine($"  Walls:                      {largest.WallConnections}");
-                sb.AppendLine($"  Voxels:                     {largest.VoxelCount}");
-                sb.AppendLine($"  Triangles:                  {largest.TriangleCount}");
-                sb.AppendLine();
-            }
-
-            // Largest sphere
-            if (results.SpherePacking.Count > 0)
-            {
-                var bestPacking = results.SpherePacking.Values
-                    .OrderByDescending(p => p.MaxSphereRadius)
-                    .FirstOrDefault();
-
-                if (bestPacking != null && bestPacking.MaxSphereRadius > 0)
-                {
-                    sb.AppendLine("LARGEST SPHERE FIT:");
-                    sb.AppendLine($"  Cavity ID:                  #{bestPacking.CavityId}");
-                    sb.AppendLine($"  Radius:                     {bestPacking.MaxSphereRadius:F3} Å");
-                    sb.AppendLine($"  Diameter:                   {bestPacking.EffectiveDiameter:F3} Å");
-                    sb.AppendLine($"  Spheres:                    {bestPacking.SphereCount}");
-                    sb.AppendLine($"  Packing efficiency:         {bestPacking.PackingEfficiency:F3}");
-                    sb.AppendLine($"  Usable volume:              {bestPacking.UsableVolume:F2} Å³");
-                    sb.AppendLine($"  Channels:                   {(bestPacking.HasChannels ? bestPacking.ChannelInfo : "none")}");
-                    sb.AppendLine();
-                }
-            }
-
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine();
-        }
-
-        private static void AppendQSPR(StringBuilder sb, VdWAnalysisResults results)
-        {
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine("QSPR DESCRIPTORS SUMMARY");
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine();
-
-            // I_frag
-            sb.AppendLine($"I_frag (Fragmentation Index):        {results.FragmentationIndex:F6}");
-            sb.AppendLine($"  → Number of cavities per atom in the cell; measure of structural fragmentation");
-            sb.AppendLine($"    I_frag = N_cavities / N_atoms(cell), counted at the reference scale (VdW≈1.0),");
-            sb.AppendLine($"    only cavities with volume >= 1 Å³ (smaller pockets are numerical noise)");
-            sb.AppendLine($"    Higher values → more fragmented structure, more cavities");
-            sb.AppendLine($"    No validated threshold: compare only between structures analysed the same way");
-            sb.AppendLine();
-
-            // f_collapse
-            sb.AppendLine($"f_collapse (Critical Collapse):      {results.CollapseScale:F2}");
-            sb.AppendLine($"  → Smallest VdW scale at which total cavity volume falls below 0.1% of the cell volume");
-            sb.AppendLine($"    (2.00 means the threshold was not reached); structural stability indicator");
-            sb.AppendLine($"    Higher values → more stable structure, cavities persist at larger VdW radii");
-            sb.AppendLine($"    f_collapse > 1.5 → stable framework");
-            sb.AppendLine($"    f_collapse < 1.2 → fragile framework");
-            sb.AppendLine();
-
-            // Ω_Q
-            sb.AppendLine($"Ω_Q (Electrostatic Frustration):     {results.ElectrostaticFrustration:F6}");
-            sb.AppendLine($"  → Total charge distribution inhomogeneity on cavity surfaces");
-            sb.AppendLine($"    Ω_Q = ∫ ⟨σ_Q²⟩ · V d(scale) over the tested VdW scales (trapezoidal rule)");
-            sb.AppendLine($"    Higher values → more heterogeneous charge distribution");
-            sb.AppendLine($"    Low values → uniform charge distribution, less selective");
-            sb.AppendLine();
-
-            // Ψ_H
-            sb.AppendLine($"Ψ_H (Hydrophobic Frustration):       {results.HydrophobicFrustration:F6}");
-            sb.AppendLine($"  → Total hydrophobicity inhomogeneity on cavity surfaces");
-            sb.AppendLine($"    Ψ_H = ∫ ⟨σ_H²⟩ · S d(scale) over the tested VdW scales (trapezoidal rule)");
-            sb.AppendLine($"    Higher values → more heterogeneous hydrophobicity");
-            sb.AppendLine($"    Controls selectivity for polar vs non-polar guests");
-            sb.AppendLine();
-
-            // ⟨Z_cav⟩
-            sb.AppendLine($"⟨Z_cav⟩ (Mean Polarizability):       {results.MeanPolarizability:F4}");
-            sb.AppendLine($"  → Average polarizability of cavities; measure of polarizability capacity");
-            sb.AppendLine($"    ⟨Z_cav⟩ = (1/N) Σ Z_effective over all cavities");
-            sb.AppendLine($"    Higher values → stronger dispersion interactions with guests");
-            sb.AppendLine($"    Correlates with adsorption enthalpy of non-polar guests");
-            sb.AppendLine();
-
-            // α_polar
-            sb.AppendLine($"α_polar (Max Dipole Sensitivity):    {results.MaxDipoleSensitivity:F6}");
-            sb.AppendLine($"  → Maximum dipole sensitivity; response to external electric field");
-            sb.AppendLine($"    α_polar = max |d|Dipole|/d(VdW)| between consecutive VdW scales");
-            sb.AppendLine($"    Higher values → structure more responsive to electric fields");
-            sb.AppendLine($"    Important for polar guest interactions and separation");
-            sb.AppendLine();
-        }
-
-        private static void AppendScaleSummary(StringBuilder sb, VdWAnalysisResults results)
-        {
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine("SCALE SUMMARY (with normalizations)");
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine();
-
-            sb.AppendLine($"{"Scale",6} {"Cav",5} {"Vol(Å³)",12} {"Surf(Å²)",12} {"V/S",10} {"Vol/Voxels",12} {"Vol/Atom",12} {"Channels",10}");
-            sb.AppendLine(new string('-', 100));
-
-            float voxelVolume = CellParameters.GetVoxelVolume();
-
-            foreach (var scale in results.VdWScales)
-            {
-                int count = 0;
-                float totalV = 0f;
-                float totalS = 0f;
-                int channels = 0;
-
-                foreach (var kvp in results.CavityResults)
-                {
-                    var r = kvp.Value.FirstOrDefault(x => Math.Abs(x.VdWScale - scale) < 0.001f);
-                    if (r != null && r.Volume > 0 && !r.IsPeriodicDuplicate)
-                    {
-                        count++;
-                        totalV += r.Volume;
-                        totalS += r.SurfaceArea;
-
-                        if (results.CrystalChannelData.ContainsKey(r.CavityId) &&
-                            results.CrystalChannelData[r.CavityId].Count > 0)
-                            channels++;
-                    }
-                }
-
-                float volPerVoxel = voxelVolume > 0 ? totalV / voxelVolume : 0f;
-                float volPerAtom = results.AtomCount > 0 ? totalV / results.AtomCount : 0f;
-                float vOverS = totalS > 0 ? totalV / totalS : 0f;
-
-                sb.AppendLine($"{scale,6:F2} {count,5} {totalV,12:F4} {totalS,12:F4} {vOverS,10:F3} {volPerVoxel,12:F0} {volPerAtom,12:F6} {channels,10}");
-            }
-            sb.AppendLine();
-        }
-
-        private static void AppendScaleDependence(StringBuilder sb, VdWAnalysisResults results)
-        {
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine("VDW SCALE DEPENDENCE - Volume & Surface Area Changes");
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine();
-
-            sb.AppendLine($"{"Scale",6} {"Vol(Å³)",12} {"Surf(Å²)",12} {"dV/dscale",12} {"dS/dscale",12} {"ΔV(%)",10} {"ΔS(%)",10} {"V/S",10}");
-            sb.AppendLine(new string('-', 92));
-
-            float prevV = 0f, prevS = 0f;
-            float prevScale = 0f;
-            bool first = true;
-
-            var scaleData = new List<(float scale, float vol, float surf)>();
-
-            foreach (var scale in results.VdWScales.OrderBy(s => s))
-            {
-                float totalV = 0f, totalS = 0f;
-                foreach (var kvp in results.CavityResults)
-                {
-                    var r = kvp.Value.FirstOrDefault(x => Math.Abs(x.VdWScale - scale) < 0.001f);
-                    if (r != null && r.Volume > 0 && !r.IsPeriodicDuplicate)
-                    {
-                        totalV += r.Volume;
-                        totalS += r.SurfaceArea;
-                    }
-                }
-                scaleData.Add((scale, totalV, totalS));
-            }
-
-            foreach (var data in scaleData)
-            {
-                float dV = 0f, dS = 0f;
-                float dVpercent = 0f, dSpercent = 0f;
-                float dVdScale = 0f, dSdScale = 0f;
-                float vOverS = data.surf > 0 ? data.vol / data.surf : 0f;
-
-                if (!first && prevScale > 0)
-                {
-                    float deltaScale = data.scale - prevScale;
-                    if (deltaScale > 0.0001f)
-                    {
-                        dV = data.vol - prevV;
-                        dS = data.surf - prevS;
-                        dVpercent = prevV > 0 ? (dV / prevV) * 100f : 0f;
-                        dSpercent = prevS > 0 ? (dS / prevS) * 100f : 0f;
-                        dVdScale = dV / deltaScale;
-                        dSdScale = dS / deltaScale;
-                    }
-                }
-
-                string dVStr = first ? "         -" : $"{dV,12:F4}";
-                string dSStr = first ? "         -" : $"{dS,12:F4}";
-                string dVpStr = first ? "        -" : $"{dVpercent,10:F2}";
-                string dSpStr = first ? "        -" : $"{dSpercent,10:F2}";
-                string dVdStr = first ? "          -" : $"{dVdScale,12:F4}";
-                string dSdStr = first ? "          -" : $"{dSdScale,12:F4}";
-
-                sb.AppendLine($"{data.scale,6:F2} {data.vol,12:F4} {data.surf,12:F4} {dVdStr} {dSdStr} {dVpStr} {dSpStr} {vOverS,10:F3}");
-
-                prevV = data.vol;
-                prevS = data.surf;
-                prevScale = data.scale;
-                first = false;
-            }
-            sb.AppendLine();
-        }
-
         private static void AppendSpherePacking(StringBuilder sb, VdWAnalysisResults results)
         {
             sb.AppendLine("-".PadRight(80, '-'));
@@ -382,15 +114,19 @@ namespace Tal.Cavity
                 return;
             }
 
-            sb.AppendLine($"{"Cav",4} {"Spheres",8} {"Max R(Å)",12} {"Diameter(Å)",12} {"Packing",12} {"Vol(Å³)",12} {"Channels",12}");
-            sb.AppendLine(new string('-', 80));
+            sb.AppendLine("R_max: radius of the largest inscribed sphere (= maximum SDF value in the void, Å); D_max = 2·R_max.");
+            sb.AppendLine("φ_sphere = (4/3)π R_max³ / V_cavity (in [0, 1]).");
+            sb.AppendLine("Usable volume: void voxels inside the union of the fitted spheres (≤ V_cavity); fraction = usable / V_cavity.");
+            sb.AppendLine();
+            sb.AppendLine($"{"Cav",4} {"Spheres",8} {"R_max(Å)",10} {"D_max(Å)",10} {"V_cav(Å³)",11} {"φ_sphere",9} {"Usable(Å³)",11} {"Usable/V",9} {"Channels",10}");
+            sb.AppendLine(new string('-', 90));
 
             foreach (var kvp in results.SpherePacking.OrderBy(k => k.Key))
             {
                 var packing = kvp.Value;
-                sb.AppendLine($"{kvp.Key,4} {packing.SphereCount,8} {packing.MaxSphereRadius,12:F3} " +
-                    $"{packing.EffectiveDiameter,12:F3} {packing.PackingEfficiency,12:F3} " +
-                    $"{packing.UsableVolume,12:F2} {packing.ChannelInfo,12}");
+                sb.AppendLine($"{kvp.Key,4} {packing.SphereCount,8} {packing.MaxSphereRadius,10:F3} " +
+                    $"{packing.EffectiveDiameter,10:F3} {packing.CavityVolume,11:F2} {packing.PackingEfficiency,9:F3} " +
+                    $"{packing.UsableVolume,11:F2} {packing.UsableVolumeFraction,9:F3} {packing.ChannelInfo,10}");
             }
             sb.AppendLine();
 
@@ -399,10 +135,10 @@ namespace Tal.Cavity
             {
                 sb.AppendLine($"Detailed sphere positions for cavity #{largestPacking.CavityId}:");
                 sb.AppendLine($"  Total spheres: {largestPacking.SphereCount}");
-                sb.AppendLine($"  Max radius: {largestPacking.MaxSphereRadius:F3} Å");
-                sb.AppendLine($"  Effective diameter: {largestPacking.EffectiveDiameter:F3} Å");
-                sb.AppendLine($"  Packing efficiency: {largestPacking.PackingEfficiency:F3}");
-                sb.AppendLine($"  Usable volume: {largestPacking.UsableVolume:F2} Å³");
+                sb.AppendLine($"  Largest inscribed sphere: radius R_max = {largestPacking.MaxSphereRadius:F3} Å, diameter D_max = {largestPacking.EffectiveDiameter:F3} Å");
+                sb.AppendLine($"  Void volume V_cavity: {largestPacking.CavityVolume:F2} Å³");
+                sb.AppendLine($"  φ_sphere = (4/3)π R_max³ / V_cavity: {largestPacking.PackingEfficiency:F3}");
+                sb.AppendLine($"  Usable volume (union of spheres): {largestPacking.UsableVolume:F2} Å³ ({largestPacking.UsableVolumeFraction:F3} of V_cavity)");
                 sb.AppendLine();
 
                 sb.AppendLine($"  {"Idx",4} {"Radius(Å)",12} {"Frac X",10} {"Frac Y",10} {"Frac Z",10} {"On Wall",10} {"Dist to center",16}");
@@ -541,48 +277,6 @@ namespace Tal.Cavity
             }
         }
 
-        private static void AppendElectrostaticSummary(StringBuilder sb, VdWAnalysisResults results)
-        {
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine("ELECTROSTATIC & HYDROPHOBIC SUMMARY");
-            sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine();
-
-            sb.AppendLine($"{"Scale",6} {"Mean_Q",10} {"Var_Q",10} {"Mean_H",10} {"Var_H",10} {"Mean_Z",10} {"|Dipole|",12} {"Surf(Å²)",12}");
-            sb.AppendLine(new string('-', 90));
-
-            foreach (var scale in results.VdWScales)
-            {
-                float meanQ = 0f, varQ = 0f, meanH = 0f, varH = 0f, meanZ = 0f, totalDip = 0f, totalS = 0f;
-                int count = 0;
-
-                foreach (var kvp in results.CavityResults)
-                {
-                    var r = kvp.Value.FirstOrDefault(x => Math.Abs(x.VdWScale - scale) < 0.001f);
-                    if (r != null && r.Volume > 0 && !r.IsPeriodicDuplicate)
-                    {
-                        meanQ += r.MeanCharge;
-                        varQ += r.ChargeVariance;
-                        meanH += r.MeanHydrophobicity;
-                        varH += r.HydrophobicityVariance;
-                        meanZ += r.MeanZEffective;
-                        totalDip += r.DipoleMomentMagnitude;
-                        totalS += r.SurfaceArea;
-                        count++;
-                    }
-                }
-
-                if (count > 0)
-                {
-                    meanQ /= count; varQ /= count; meanH /= count;
-                    varH /= count; meanZ /= count;
-                }
-
-                sb.AppendLine($"{scale,6:F2} {meanQ,10:F4} {varQ,10:F4} {meanH,10:F4} {varH,10:F4} {meanZ,10:F2} {totalDip,12:F4} {totalS,12:F4}");
-            }
-            sb.AppendLine();
-        }
-
         private static void AppendCriticalEvents(StringBuilder sb, VdWAnalysisResults results)
         {
             if (results.CriticalEvents.Count == 0) return;
@@ -650,7 +344,12 @@ namespace Tal.Cavity
             sb.AppendLine("-".PadRight(80, '-'));
             sb.AppendLine();
 
-            sb.AppendLine($"{"Cav",4} {"Dir",4} {"Length(Å)",8} {"AvgW(Å)",8} {"MinW(Å)",8} {"MaxW(Å)",8} {"EffW(Å)",8} {"Hel(°)",8} {"Cross",6}");
+            sb.AppendLine("Diameters are 2 × SDF along the path (same SDF as R_max of the largest sphere, so D ≤ D_max).");
+            sb.AppendLine($"Effective diameter = {CavityPathFinder.EFFECTIVE_DIAMETER_FACTOR:F1} × mean diameter. Bend = angle between the entry chord");
+            sb.AppendLine("(start → middle point) and the exit chord (middle point → end), 0° = straight, unsigned.");
+            sb.AppendLine("Crossings = |n_a| + |n_b| + |n_c| of the lattice translation of one channel period.");
+            sb.AppendLine();
+            sb.AppendLine($"{"Cav",4} {"Dir",4} {"Length(Å)",9} {"MeanD(Å)",9} {"MinD(Å)",8} {"MaxD(Å)",8} {"EffD(Å)",8} {"Bend(°)",8} {"Cross",6}");
             sb.AppendLine(new string('-', 80));
 
             foreach (var kvp in results.CrystalChannelData.OrderBy(k => k.Key))
@@ -665,8 +364,8 @@ namespace Tal.Cavity
                     if (!result.IsConnected) continue;
 
                     sb.AppendLine($"{cavityId,4} {channel,4} " +
-                        $"{result.TotalLength,8:F2} " +
-                        $"{result.AverageWidth,8:F2} " +
+                        $"{result.TotalLength,9:F2} " +
+                        $"{result.AverageWidth,9:F2} " +
                         $"{result.MinWidth,8:F2} " +
                         $"{result.MaxWidth,8:F2} " +
                         $"{result.EffectiveDiameter,8:F2} " +
@@ -715,17 +414,13 @@ namespace Tal.Cavity
                     widthStats[channel].Add(result.AverageWidth);
                     diameterStats[channel].Add(result.EffectiveDiameter);
 
-                    string helicityDesc = GetHelicityDescription(result.Helicity);
-                    string shapeDesc = GetChannelShapeDescription(result);
-
                     sb.AppendLine($"  {channel}:");
                     sb.AppendLine($"    Length: {result.TotalLength:F2} Å");
-                    sb.AppendLine($"    Width: avg={result.AverageWidth:F2} Å, min={result.MinWidth:F2} Å, max={result.MaxWidth:F2} Å");
-                    sb.AppendLine($"    Effective diameter: {result.EffectiveDiameter:F2} Å");
-                    sb.AppendLine($"    Helicity: {result.Helicity:F2}° ({helicityDesc})");
-                    sb.AppendLine($"    Shape: {shapeDesc}");
+                    sb.AppendLine($"    Diameter (2·SDF): mean = {result.AverageWidth:F2} Å, min = {result.MinWidth:F2} Å, max = {result.MaxWidth:F2} Å");
+                    sb.AppendLine($"    Effective diameter: {result.EffectiveDiameter:F2} Å ({CavityPathFinder.EFFECTIVE_DIAMETER_FACTOR:F1} × mean diameter)");
+                    sb.AppendLine($"    Bend angle (entry/exit chords): {result.Helicity:F2}°");
                     sb.AppendLine($"    Path points: {result.PathPoints}");
-                    sb.AppendLine($"    Cell crossings: {result.CellCrossings}");
+                    sb.AppendLine($"    Cell crossings per period: {result.CellCrossings} (lattice translation [{result.PeriodicShiftX} {result.PeriodicShiftY} {result.PeriodicShiftZ}])");
                 }
                 sb.AppendLine();
             }
@@ -734,7 +429,7 @@ namespace Tal.Cavity
             sb.AppendLine("-".PadRight(80, '-'));
             sb.AppendLine();
 
-            sb.AppendLine($"{"Direction",6} {"Count",6} {"Avg Hel(°)",10} {"Min Hel(°)",10} {"Max Hel(°)",10} {"Avg W(Å)",10} {"Avg EffD(Å)",10}");
+            sb.AppendLine($"{"Direction",6} {"Count",6} {"Avg bend(°)",11} {"Min bend(°)",11} {"Max bend(°)",11} {"Mean D(Å)",10} {"Avg EffD(Å)",11}");
             sb.AppendLine(new string('-', 80));
 
             foreach (var stat in channelStats.OrderBy(k => k.Key))
@@ -758,7 +453,7 @@ namespace Tal.Cavity
                 if (diameterStats.TryGetValue(channel, out var diameters) && diameters.Count > 0)
                     avgEffD = diameters.Average().ToString("F2");
 
-                sb.AppendLine($"{channel,6} {count,6} {avgHel,10} {minHel,10} {maxHel,10} {avgW,10} {avgEffD,10}");
+                sb.AppendLine($"{channel,6} {count,6} {avgHel,11} {minHel,11} {maxHel,11} {avgW,10} {avgEffD,11}");
             }
             sb.AppendLine();
 
@@ -794,293 +489,9 @@ namespace Tal.Cavity
             sb.AppendLine();
         }
 
-        private static void AppendFooter(StringBuilder sb)
-        {
-            sb.AppendLine();
-            sb.AppendLine("=".PadRight(80, '='));
-            sb.AppendLine($"Generated: {DateTime.Now}");
-            sb.AppendLine("=".PadRight(80, '='));
-        }
-
         #endregion
 
         #region HTML Sections
-
-        private static void AppendHtmlHeader(StringBuilder sb, VdWAnalysisResults results)
-        {
-            // ⭐ CELL PARAMETERS
-            sb.AppendLine("<div class='section'>");
-            sb.AppendLine("<h2>📐 Cell Parameters</h2>");
-            sb.AppendLine("<div class='info-grid'>");
-            sb.AppendLine($"<div><span class='label'>Volume:</span> <span class='value'>{results.CellVolume:F4} Å³</span></div>");
-            sb.AppendLine($"<div><span class='label'>Voxel volume:</span> <span class='value'>{CellParameters.GetVoxelVolume():F6} Å³</span></div>");
-            sb.AppendLine($"<div><span class='label'>Voxel edges (a, b, c):</span> <span class='value'>{CellParameters.GetVoxelEdgeSummary()}</span></div>");
-            sb.AppendLine($"<div><span class='label'>Voxel micro-tuning:</span> <span class='value'>{(Flags.Instance.MicroTuneVoxelSize ? "ON" : "OFF")}</span></div>");
-            sb.AppendLine($"<div><span class='label'>Atoms in cell:</span> <span class='value'>{results.AtomCount}</span></div>");
-            sb.AppendLine($"<div><span class='label'>Cell mass:</span> <span class='value'>{results.CellMass:F2} u</span></div>");
-            sb.AppendLine("</div>");
-            sb.AppendLine("</div>");
-
-            // ⭐ ANALYSIS PARAMETERS
-            sb.AppendLine("<div class='section'>");
-            sb.AppendLine("<h2>⚙️ Analysis Parameters</h2>");
-            sb.AppendLine("<div class='info-grid'>");
-            sb.AppendLine($"<div><span class='label'>Resolution:</span> <span class='value'>{Flags.Instance.Resolution:F3} Å</span></div>");
-            sb.AppendLine($"<div><span class='label'>Anisotropic:</span> <span class='value'>{GetStatusBadge(Flags.Instance.UseThermalMotion)}</span></div>");
-            sb.AppendLine("<div><span class='label'>SDF:</span> <span class='value'>computed directly for each VdW scale</span></div>");
-            sb.AppendLine($"<div><span class='label'>Scales tested:</span> <span class='value'>{string.Join(", ", results.VdWScales)}</span></div>");
-            sb.AppendLine($"<div><span class='label'>Scale range:</span> <span class='value'>{results.VdWScales.Min():F2} - {results.VdWScales.Max():F2}</span></div>");
-            sb.AppendLine($"<div><span class='label'>Analysis time:</span> <span class='value'>{results.TotalProcessingTimeMs / 1000:F2} s</span></div>");
-            sb.AppendLine("</div>");
-            sb.AppendLine("</div>");
-
-            // ⭐ SUMMARY
-            int totalCavities = 0;
-            int totalChannels = results.GetTotalChannelCount();
-            int cavitiesWithChannels = results.GetCavitiesWithChannelsCount();
-            float totalVolume = 0f;
-            float totalSurface = 0f;
-
-            foreach (var kvp in results.CavityResults)
-            {
-                var r = kvp.Value.FirstOrDefault(x => Math.Abs(x.VdWScale - 1.0f) < 0.001f);
-                if (r != null && r.Volume > 0 && !r.IsPeriodicDuplicate)
-                {
-                    totalCavities++;
-                    totalVolume += r.Volume;
-                    totalSurface += r.SurfaceArea;
-                }
-            }
-
-            sb.AppendLine("<div class='section'>");
-            sb.AppendLine("<h2>📈 Summary (VdW=1.0)</h2>");
-            sb.AppendLine("<div class='info-grid'>");
-            sb.AppendLine($"<div><span class='label'>Total cavities:</span> <span class='value'>{totalCavities}</span></div>");
-            sb.AppendLine($"<div><span class='label'>Total volume:</span> <span class='value'>{totalVolume:F2} Å³</span></div>");
-            sb.AppendLine($"<div><span class='label'>Total surface:</span> <span class='value'>{totalSurface:F2} Å²</span></div>");
-            sb.AppendLine($"<div><span class='label'>Volume/Surface:</span> <span class='value'>{(totalSurface > 0 ? totalVolume / totalSurface : 0):F3}</span></div>");
-            sb.AppendLine($"<div><span class='label'>Cavities with channels:</span> <span class='value'>{cavitiesWithChannels}</span></div>");
-            sb.AppendLine($"<div><span class='label'>Total channels:</span> <span class='value'>{totalChannels}</span></div>");
-            sb.AppendLine("</div>");
-            sb.AppendLine("</div>");
-
-            // Largest cavity
-            var largest = results.CavityResults
-                .SelectMany(kvp => kvp.Value)
-                .Where(r => r != null && r.Volume > 0 && !r.IsPeriodicDuplicate && Math.Abs(r.VdWScale - 1.0f) < 0.001f)
-                .OrderByDescending(r => r.Volume)
-                .FirstOrDefault();
-
-            if (largest != null)
-            {
-                sb.AppendLine("<div class='section'>");
-                sb.AppendLine("<h2>🏆 Largest Cavity (VdW=1.0)</h2>");
-                sb.AppendLine("<div class='info-grid'>");
-                sb.AppendLine($"<div><span class='label'>ID:</span> <span class='value'>#{largest.CavityId}</span></div>");
-                sb.AppendLine($"<div><span class='label'>Volume:</span> <span class='value'>{largest.Volume:F2} Å³</span></div>");
-                sb.AppendLine($"<div><span class='label'>Surface:</span> <span class='value'>{largest.SurfaceArea:F2} Å²</span></div>");
-                sb.AppendLine($"<div><span class='label'>Sphericity:</span> <span class='value'>{largest.Sphericity:F3}</span></div>");
-                sb.AppendLine($"<div><span class='label'>Walls:</span> <span class='value'>{largest.WallConnections}</span></div>");
-                sb.AppendLine($"<div><span class='label'>Voxels:</span> <span class='value'>{largest.VoxelCount}</span></div>");
-                sb.AppendLine($"<div><span class='label'>Triangles:</span> <span class='value'>{largest.TriangleCount}</span></div>");
-                sb.AppendLine("</div>");
-                sb.AppendLine("</div>");
-            }
-
-            // Largest sphere
-            if (results.SpherePacking.Count > 0)
-            {
-                var bestPacking = results.SpherePacking.Values
-                    .OrderByDescending(p => p.MaxSphereRadius)
-                    .FirstOrDefault();
-
-                if (bestPacking != null && bestPacking.MaxSphereRadius > 0)
-                {
-                    sb.AppendLine("<div class='section'>");
-                    sb.AppendLine("<h2>⚪ Largest Sphere Fit</h2>");
-                    sb.AppendLine("<div class='info-grid'>");
-                    sb.AppendLine($"<div><span class='label'>Cavity ID:</span> <span class='value'>#{bestPacking.CavityId}</span></div>");
-                    sb.AppendLine($"<div><span class='label'>Radius:</span> <span class='value'>{bestPacking.MaxSphereRadius:F3} Å</span></div>");
-                    sb.AppendLine($"<div><span class='label'>Diameter:</span> <span class='value'>{bestPacking.EffectiveDiameter:F3} Å</span></div>");
-                    sb.AppendLine($"<div><span class='label'>Spheres:</span> <span class='value'>{bestPacking.SphereCount}</span></div>");
-                    sb.AppendLine($"<div><span class='label'>Packing efficiency:</span> <span class='value'>{bestPacking.PackingEfficiency:F3}</span></div>");
-                    sb.AppendLine($"<div><span class='label'>Usable volume:</span> <span class='value'>{bestPacking.UsableVolume:F2} Å³</span></div>");
-                    sb.AppendLine($"<div><span class='label'>Channels:</span> <span class='value'>{(bestPacking.HasChannels ? bestPacking.ChannelInfo : "none")}</span></div>");
-                    sb.AppendLine("</div>");
-                    sb.AppendLine("</div>");
-                }
-            }
-        }
-
-        private static void AppendHtmlQSPR(StringBuilder sb, VdWAnalysisResults results)
-        {
-            sb.AppendLine("<div class='section'>");
-            sb.AppendLine("<h2>🧮 QSPR DESCRIPTORS</h2>");
-            sb.AppendLine("<table>");
-            sb.AppendLine("<tr><th>Descriptor</th><th>Value</th><th>Description</th><th>Interpretation</th></tr>");
-
-            // I_frag
-            sb.AppendLine($"<tr><td><strong>I_frag</strong></td>" +
-                $"<td>{results.FragmentationIndex:F6}</td>" +
-                $"<td>Fragmentation Index</td>" +
-                $"<td style='font-size:11px;color:#9cdcfe;'>N_cavities (≥ 1 Å³, VdW≈1.0) / N_atoms in cell<br/>Higher → more fragmented</td></tr>");
-
-            // f_collapse
-            string collapseColor = results.CollapseScale >= 1.5 ? "#6a9955" : results.CollapseScale >= 1.2 ? "#dcdcaa" : "#f44747";
-            sb.AppendLine($"<tr><td><strong>f_collapse</strong></td>" +
-                $"<td style='color:{collapseColor};'>{results.CollapseScale:F2}</td>" +
-                $"<td>Critical Collapse</td>" +
-                $"<td style='font-size:11px;color:#9cdcfe;'>Smallest VdW scale at which total cavity volume &lt; 0.1% of cell<br/>Higher → more stable</td></tr>");
-
-            // Ω_Q
-            string qColor = results.ElectrostaticFrustration > 0.5 ? "#dcdcaa" : "#6a9955";
-            sb.AppendLine($"<tr><td><strong>Ω_Q</strong></td>" +
-                $"<td style='color:{qColor};'>{results.ElectrostaticFrustration:F6}</td>" +
-                $"<td>Electrostatic Frustration</td>" +
-                $"<td style='font-size:11px;color:#9cdcfe;'>Charge inhomogeneity on surfaces<br/>Higher → more heterogeneous</td></tr>");
-
-            // Ψ_H
-            string hColor = results.HydrophobicFrustration > 0.5 ? "#dcdcaa" : "#6a9955";
-            sb.AppendLine($"<tr><td><strong>Ψ_H</strong></td>" +
-                $"<td style='color:{hColor};'>{results.HydrophobicFrustration:F6}</td>" +
-                $"<td>Hydrophobic Frustration</td>" +
-                $"<td style='font-size:11px;color:#9cdcfe;'>Hydrophobicity inhomogeneity<br/>Higher → more selective</td></tr>");
-
-            // ⟨Z_cav⟩
-            sb.AppendLine($"<tr><td><strong>⟨Z_cav⟩</strong></td>" +
-                $"<td>{results.MeanPolarizability:F4}</td>" +
-                $"<td>Mean Polarizability</td>" +
-                $"<td style='font-size:11px;color:#9cdcfe;'>Polarizability capacity<br/>Higher → stronger dispersion interactions</td></tr>");
-
-            // α_polar
-            sb.AppendLine($"<tr><td><strong>α_polar</strong></td>" +
-                $"<td>{results.MaxDipoleSensitivity:F6}</td>" +
-                $"<td>Max Dipole Sensitivity</td>" +
-                $"<td style='font-size:11px;color:#9cdcfe;'>Response to electric field<br/>Important for polar guest separation</td></tr>");
-
-            sb.AppendLine("</table>");
-            sb.AppendLine("</div>");
-        }
-
-        private static void AppendHtmlScaleSummary(StringBuilder sb, VdWAnalysisResults results)
-        {
-            sb.AppendLine("<div class='section'>");
-            sb.AppendLine("<h2>📊 SCALE SUMMARY</h2>");
-            sb.AppendLine("<table>");
-            sb.AppendLine("<tr><th>Scale</th><th>Cav</th><th>Vol(Å³)</th><th>Surf(Å²)</th><th>V/S</th><th>Vol/Voxels</th><th>Vol/Atom</th><th>Channels</th></tr>");
-
-            float voxelVolume = CellParameters.GetVoxelVolume();
-
-            foreach (var scale in results.VdWScales)
-            {
-                int count = 0;
-                float totalV = 0f;
-                float totalS = 0f;
-                int channels = 0;
-
-                foreach (var kvp in results.CavityResults)
-                {
-                    var r = kvp.Value.FirstOrDefault(x => Math.Abs(x.VdWScale - scale) < 0.001f);
-                    if (r != null && r.Volume > 0 && !r.IsPeriodicDuplicate)
-                    {
-                        count++;
-                        totalV += r.Volume;
-                        totalS += r.SurfaceArea;
-                        if (results.CrystalChannelData.ContainsKey(r.CavityId) &&
-                            results.CrystalChannelData[r.CavityId].Count > 0)
-                            channels++;
-                    }
-                }
-
-                float volPerVoxel = voxelVolume > 0 ? totalV / voxelVolume : 0f;
-                float volPerAtom = results.AtomCount > 0 ? totalV / results.AtomCount : 0f;
-                float vOverS = totalS > 0 ? totalV / totalS : 0f;
-
-                sb.AppendLine($"<tr><td><strong>{scale:F2}</strong></td>" +
-                    $"<td>{count}</td>" +
-                    $"<td>{totalV:F4}</td>" +
-                    $"<td>{totalS:F4}</td>" +
-                    $"<td>{vOverS:F3}</td>" +
-                    $"<td>{volPerVoxel:F0}</td>" +
-                    $"<td>{volPerAtom:F6}</td>" +
-                    $"<td>{channels}</td></tr>");
-            }
-            sb.AppendLine("</table>");
-            sb.AppendLine("</div>");
-        }
-
-        private static void AppendHtmlScaleDependence(StringBuilder sb, VdWAnalysisResults results)
-        {
-            sb.AppendLine("<div class='section'>");
-            sb.AppendLine("<h2>📈 VDW SCALE DEPENDENCE</h2>");
-            sb.AppendLine("<table>");
-            sb.AppendLine("<tr><th>Scale</th><th>Vol(Å³)</th><th>Surf(Å²)</th><th>dV/dscale</th><th>dS/dscale</th><th>ΔV(%)</th><th>ΔS(%)</th><th>V/S</th></tr>");
-
-            float prevV = 0f, prevS = 0f;
-            float prevScale = 0f;
-            bool first = true;
-
-            var scaleData = new List<(float scale, float vol, float surf)>();
-            foreach (var scale in results.VdWScales.OrderBy(s => s))
-            {
-                float totalV = 0f, totalS = 0f;
-                foreach (var kvp in results.CavityResults)
-                {
-                    var r = kvp.Value.FirstOrDefault(x => Math.Abs(x.VdWScale - scale) < 0.001f);
-                    if (r != null && r.Volume > 0 && !r.IsPeriodicDuplicate)
-                    {
-                        totalV += r.Volume;
-                        totalS += r.SurfaceArea;
-                    }
-                }
-                scaleData.Add((scale, totalV, totalS));
-            }
-
-            foreach (var data in scaleData)
-            {
-                float dV = 0f, dS = 0f;
-                float dVpercent = 0f, dSpercent = 0f;
-                float dVdScale = 0f, dSdScale = 0f;
-                float vOverS = data.surf > 0 ? data.vol / data.surf : 0f;
-
-                if (!first && prevScale > 0)
-                {
-                    float deltaScale = data.scale - prevScale;
-                    if (deltaScale > 0.0001f)
-                    {
-                        dV = data.vol - prevV;
-                        dS = data.surf - prevS;
-                        dVpercent = prevV > 0 ? (dV / prevV) * 100f : 0f;
-                        dSpercent = prevS > 0 ? (dS / prevS) * 100f : 0f;
-                        dVdScale = dV / deltaScale;
-                        dSdScale = dS / deltaScale;
-                    }
-                }
-
-                string dVStr = first ? "-" : $"{dV:F4}";
-                string dSStr = first ? "-" : $"{dS:F4}";
-                string dVpStr = first ? "-" : $"{dVpercent:F2}";
-                string dSpStr = first ? "-" : $"{dSpercent:F2}";
-                string dVdStr = first ? "-" : $"{dVdScale:F4}";
-                string dSdStr = first ? "-" : $"{dSdScale:F4}";
-
-                sb.AppendLine($"<tr><td><strong>{data.scale:F2}</strong></td>" +
-                    $"<td>{data.vol:F4}</td>" +
-                    $"<td>{data.surf:F4}</td>" +
-                    $"<td>{dVdStr}</td>" +
-                    $"<td>{dSdStr}</td>" +
-                    $"<td>{dVpStr}</td>" +
-                    $"<td>{dSpStr}</td>" +
-                    $"<td>{vOverS:F3}</td></tr>");
-
-                prevV = data.vol;
-                prevS = data.surf;
-                prevScale = data.scale;
-                first = false;
-            }
-            sb.AppendLine("</table>");
-            sb.AppendLine("</div>");
-        }
 
         private static void AppendHtmlSpherePacking(StringBuilder sb, VdWAnalysisResults results)
         {
@@ -1094,8 +505,9 @@ namespace Tal.Cavity
                 return;
             }
 
+            sb.AppendLine("<p>R_max: radius of the largest inscribed sphere (maximum SDF value, Å); D_max = 2·R_max. φ_sphere = (4/3)π R_max³ / V_cavity. Usable volume: void voxels inside the union of the fitted spheres (≤ V_cavity).</p>");
             sb.AppendLine("<table>");
-            sb.AppendLine("<tr><th>Cav</th><th>Spheres</th><th>Max R(Å)</th><th>Diameter(Å)</th><th>Packing</th><th>Vol(Å³)</th><th>Channels</th></tr>");
+            sb.AppendLine("<tr><th>Cav</th><th>Spheres</th><th>R_max (Å)</th><th>D_max (Å)</th><th>V_cav (Å³)</th><th>φ_sphere</th><th>Usable (Å³)</th><th>Usable/V</th><th>Channels</th></tr>");
 
             foreach (var kvp in results.SpherePacking.OrderBy(k => k.Key))
             {
@@ -1104,8 +516,10 @@ namespace Tal.Cavity
                     $"<td>{packing.SphereCount}</td>" +
                     $"<td>{packing.MaxSphereRadius:F3}</td>" +
                     $"<td>{packing.EffectiveDiameter:F3}</td>" +
+                    $"<td>{packing.CavityVolume:F2}</td>" +
                     $"<td>{packing.PackingEfficiency:F3}</td>" +
                     $"<td>{packing.UsableVolume:F2}</td>" +
+                    $"<td>{packing.UsableVolumeFraction:F3}</td>" +
                     $"<td>{packing.ChannelInfo}</td></tr>");
             }
             sb.AppendLine("</table>");
@@ -1243,53 +657,6 @@ namespace Tal.Cavity
             sb.AppendLine("</div>");
         }
 
-        private static void AppendHtmlElectrostatic(StringBuilder sb, VdWAnalysisResults results)
-        {
-            sb.AppendLine("<div class='section'>");
-            sb.AppendLine("<h2>⚡ ELECTROSTATIC & HYDROPHOBIC SUMMARY</h2>");
-            sb.AppendLine("<table>");
-            sb.AppendLine("<tr><th>Scale</th><th>Mean_Q</th><th>Var_Q</th><th>Mean_H</th><th>Var_H</th><th>Mean_Z</th><th>|Dipole|</th><th>Surf(Å²)</th></tr>");
-
-            foreach (var scale in results.VdWScales)
-            {
-                float meanQ = 0f, varQ = 0f, meanH = 0f, varH = 0f, meanZ = 0f, totalDip = 0f, totalS = 0f;
-                int count = 0;
-
-                foreach (var kvp in results.CavityResults)
-                {
-                    var r = kvp.Value.FirstOrDefault(x => Math.Abs(x.VdWScale - scale) < 0.001f);
-                    if (r != null && r.Volume > 0 && !r.IsPeriodicDuplicate)
-                    {
-                        meanQ += r.MeanCharge;
-                        varQ += r.ChargeVariance;
-                        meanH += r.MeanHydrophobicity;
-                        varH += r.HydrophobicityVariance;
-                        meanZ += r.MeanZEffective;
-                        totalDip += r.DipoleMomentMagnitude;
-                        totalS += r.SurfaceArea;
-                        count++;
-                    }
-                }
-
-                if (count > 0)
-                {
-                    meanQ /= count; varQ /= count; meanH /= count;
-                    varH /= count; meanZ /= count;
-                }
-
-                sb.AppendLine($"<tr><td><strong>{scale:F2}</strong></td>" +
-                    $"<td>{meanQ:F4}</td>" +
-                    $"<td>{varQ:F4}</td>" +
-                    $"<td>{meanH:F4}</td>" +
-                    $"<td>{varH:F4}</td>" +
-                    $"<td>{meanZ:F2}</td>" +
-                    $"<td>{totalDip:F4}</td>" +
-                    $"<td>{totalS:F4}</td></tr>");
-            }
-            sb.AppendLine("</table>");
-            sb.AppendLine("</div>");
-        }
-
         private static void AppendHtmlCriticalEvents(StringBuilder sb, VdWAnalysisResults results)
         {
             if (results.CriticalEvents.Count == 0) return;
@@ -1359,8 +726,9 @@ namespace Tal.Cavity
             sb.AppendLine("<h2>🔀 CRYSTAL CHANNELS</h2>");
 
             sb.AppendLine("<h3>Channel Summary</h3>");
+            sb.AppendLine($"<p>Diameters are 2 × SDF along the path (same SDF as R_max, so D ≤ D_max). Effective diameter = {CavityPathFinder.EFFECTIVE_DIAMETER_FACTOR:F1} × mean diameter. Bend = unsigned angle between the entry chord (start → middle) and the exit chord (middle → end). Crossings = |n_a| + |n_b| + |n_c| of the lattice translation of one period.</p>");
             sb.AppendLine("<table>");
-            sb.AppendLine("<tr><th>Cav</th><th>Dir</th><th>Length(Å)</th><th>AvgW(Å)</th><th>MinW(Å)</th><th>MaxW(Å)</th><th>EffW(Å)</th><th>Hel(°)</th><th>Cross</th></tr>");
+            sb.AppendLine("<tr><th>Cav</th><th>Dir</th><th>Length (Å)</th><th>Mean D (Å)</th><th>Min D (Å)</th><th>Max D (Å)</th><th>Eff. D (Å)</th><th>Bend (°)</th><th>Crossings</th></tr>");
 
             foreach (var kvp in results.CrystalChannelData.OrderBy(k => k.Key))
             {
@@ -1415,7 +783,7 @@ namespace Tal.Cavity
 
             sb.AppendLine("<h3>Channel Statistics</h3>");
             sb.AppendLine("<table>");
-            sb.AppendLine("<tr><th>Direction</th><th>Count</th><th>Avg Hel(°)</th><th>Min Hel(°)</th><th>Max Hel(°)</th><th>Avg W(Å)</th><th>Avg EffD(Å)</th></tr>");
+            sb.AppendLine("<tr><th>Direction</th><th>Count</th><th>Avg bend (°)</th><th>Min bend (°)</th><th>Max bend (°)</th><th>Mean D (Å)</th><th>Avg eff. D (Å)</th></tr>");
 
             foreach (var stat in channelStats.OrderBy(k => k.Key))
             {
@@ -1485,26 +853,6 @@ namespace Tal.Cavity
                 if (r != null) return r.SurfaceArea;
             }
             return 0f;
-        }
-
-        private static string GetHelicityDescription(float helicity)
-        {
-            if (helicity < 0.5f) return "STRAIGHT";
-            if (helicity < 2.0f) return "SLIGHTLY TWISTED";
-            if (helicity < 5.0f) return "MODERATELY HELICAL";
-            if (helicity < 10.0f) return "STRONGLY HELICAL";
-            return "HIGHLY HELICAL";
-        }
-
-        private static string GetChannelShapeDescription(CavityPathFinder.ChannelPathResult result)
-        {
-            if (result.AverageWidth <= 0) return "unknown shape";
-            float aspectRatio = result.TotalLength / (result.AverageWidth * 2f);
-            if (aspectRatio < 1.0f) return "short and wide";
-            if (aspectRatio < 2.0f) return "slightly elongated";
-            if (aspectRatio < 4.0f) return "moderately elongated";
-            if (aspectRatio < 8.0f) return "highly elongated";
-            return "extremely long and narrow (nanotube-like)";
         }
 
         private static string GetStatusBadge(bool value)

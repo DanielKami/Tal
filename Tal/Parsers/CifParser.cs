@@ -198,6 +198,8 @@ namespace Tal.Parsers
 
                 // CHEMICAL METADATA
                 else if (line.StartsWith("_chemical_name_common")) { cif.chemical_name_common = GetStringValue(line); }
+                else if (line.StartsWith("_database_code_depnum_ccdc_archive")) { cif.database_code_ccdc = GetStringValue(line); }
+                else if (line.StartsWith("_database_code_CSD")) { if (string.IsNullOrEmpty(cif.database_code_ccdc)) cif.database_code_ccdc = "CSD " + GetStringValue(line); }
                 else if (line.StartsWith("_chemical_name_systematic")) { cif.chemical_name_systematic = GetStringValue(line); }
                 else if (line.StartsWith("_chemical_formula_sum")) { cif.formula_sum = GetStringValue(line); }
                 else if (line.StartsWith("_chemical_formula_moiety")) { cif.formula_moiety = GetStringValue(line); }
