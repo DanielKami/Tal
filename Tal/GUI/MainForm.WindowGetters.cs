@@ -305,8 +305,14 @@ namespace Tal
             if (_debugWindow == null || _debugWindow.IsDisposed)
             {
                 _debugWindow = new DebugWindow();
-                _debugWindow.FormClosed += (s, e) => _debugWindow = null;
+                _debugWindow.FormClosed += (s, e) =>
+                {
+                    Tal.Diagnostics.SafeDebugLogger.DetachDebugWindow();
+                    _debugWindow = null;
+                };
             }
+            // Worker-thread logs (SafeDebugLogger) are shown only in an attached window.
+            Tal.Diagnostics.SafeDebugLogger.AttachDebugWindow(_debugWindow);
             return _debugWindow;
         }
 

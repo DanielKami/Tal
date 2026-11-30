@@ -9,6 +9,7 @@
 using System.Diagnostics;
 using System.Text;
 using Tal.Cavity;
+using Tal.Diagnostics;
 using Tal.GUI;
 
 namespace Tal
@@ -20,6 +21,11 @@ namespace Tal
         private async Task RunVdWAnalysisAsync(Molecule molecule, CavityDetector detector, DebugWindow debugWin)
         {
             VdWAnalysisResults results = null;
+
+            // Worker-thread messages (VdWScaleAnalyzer, CavityDetector, Marching Cubes …) go through
+            // SafeDebugLogger; without an attached window they only reach Debug.WriteLine and the Debug
+            // window shows no progress. Attach it here (UI thread) — the drain timer shows them at 1 Hz.
+            SafeDebugLogger.AttachDebugWindow(debugWin);
 
             try
             {
@@ -80,39 +86,66 @@ namespace Tal
                     cancellationToken: CancellationToken.None
                 ));
 
+                SafeDebugLogger.Drain();   // flush the progress messages before the report
+
                 if (results != null && results.CavityResults.Count > 0)
                 {
-                    string report = VdWAnalysisReport.GenerateTxtReport(results);
-
                     debugWin.Log("", System.Drawing.Color.LightGray);
                     debugWin.Log("═══════════════════════════════════════════════════════════════", System.Drawing.Color.Cyan);
                     debugWin.Log("                    ANALYSIS COMPLETE", System.Drawing.Color.Cyan);
                     debugWin.Log("═══════════════════════════════════════════════════════════════", System.Drawing.Color.Cyan);
-                    debugWin.Log(report, System.Drawing.Color.White);
 
-                    debugWin.Log("", System.Drawing.Color.LightGray);
-                    debugWin.Log("═══════════════════════════════════════════════════════════════", System.Drawing.Color.Cyan);
-                    debugWin.Log($"Analysis completed: {DateTime.Now}", System.Drawing.Color.Cyan);
-                    debugWin.Log($"Total cavities analyzed: {results.CavityResults.Count}", System.Drawing.Color.LightGreen);
-                    debugWin.Log($"Total processing time: {results.TotalProcessingTimeMs / 1000:F2} s", System.Drawing.Color.LightGreen);
+                    // Each report is generated separately: an error in one must not lose the other.
+                    string report = null, html = null;
+                    try { report = VdWAnalysisReport.GenerateTxtReport(results); }
+                    catch (Exception ex) { LogReportError(debugWin, "TXT report", ex); }
+                    try { html = VdWAnalysisReport.GenerateHtmlReport(results); }
+                    catch (Exception ex) { LogReportError(debugWin, "HTML report", ex); }
+
+                    if (report != null)
+                        debugWin.Log(report, System.Drawing.Color.White);
 
                     int totalChannels = results.GetTotalChannelCount();
                     int cavitiesWithChannels = results.GetCavitiesWithChannelsCount();
+                    debugWin.Log("═══════════════════════════════════════════════════════════════", System.Drawing.Color.Cyan);
+                    debugWin.Log($"Analysis completed: {DateTime.Now:yyyy-MM-dd HH:mm:ss}", System.Drawing.Color.Cyan);
+                    debugWin.Log($"Total cavities analyzed: {results.CavityResults.Count}", System.Drawing.Color.LightGreen);
+                    debugWin.Log($"Total processing time: {results.TotalProcessingTimeMs / 1000:F2} s", System.Drawing.Color.LightGreen);
                     debugWin.Log($"Channels found: {totalChannels} channels in {cavitiesWithChannels} cavities", System.Drawing.Color.LightGreen);
+
+                    // ⭐ Reports are always written to disk (TXT + HTML), no dialog needed.
+                    var saved = AutoSaveVdWReports(molecule, report, html, debugWin);
                     debugWin.Log("═══════════════════════════════════════════════════════════════", System.Drawing.Color.Cyan);
 
                     SetProgress(100);
-                    SetStatus($"Report generated - {results.CavityResults.Count} cavities analyzed", $"Structures: {StructureStorage.Instance.StructureCount}", "📊");
-
-                    var result = MessageBox.Show(
-                        $"Analysis complete! {results.CavityResults.Count} cavities analyzed.\n\nDo you want to save the report?",
-                        "VdW Analysis Complete",
-                        MessageBoxButtons.YesNo,
-                        MessageBoxIcon.Question);
-
-                    if (result == DialogResult.Yes)
+                    if (saved.Count > 0)
                     {
-                        SaveReportDialog(results);
+                        SetStatus($"Report saved: {Path.GetFileName(saved[0])}", $"Structures: {StructureStorage.Instance.StructureCount}", "💾");
+                        var answer = MessageBox.Show(
+                            $"Analysis complete: {results.CavityResults.Count} cavities analyzed.\n\n" +
+                            "Reports saved:\n" + string.Join("\n", saved) +
+                            "\n\nOpen the folder?\n(No = keep; Cancel = also save a copy elsewhere…)",
+                            "VdW Analysis Complete",
+                            MessageBoxButtons.YesNoCancel,
+                            MessageBoxIcon.Information);
+                        if (answer == DialogResult.Yes)
+                        {
+                            try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{saved[0]}\"") { UseShellExecute = true }); }
+                            catch (Exception ex) { debugWin.Log($"Cannot open folder: {ex.Message}", System.Drawing.Color.Orange); }
+                        }
+                        else if (answer == DialogResult.Cancel)
+                        {
+                            SaveReportDialog(results);
+                        }
+                    }
+                    else
+                    {
+                        SetStatus("Report could not be saved — see the Debug window", $"Structures: {StructureStorage.Instance.StructureCount}", "❌");
+                        var answer = MessageBox.Show(
+                            "Analysis complete, but the reports could not be written automatically (see the Debug window).\n\nSave the report manually?",
+                            "VdW Analysis Complete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                        if (answer == DialogResult.Yes)
+                            SaveReportDialog(results);
                     }
                 }
                 else
@@ -174,6 +207,74 @@ namespace Tal
             }
         }
 
+        /// <summary>
+        /// Writes the TXT and HTML reports next to the structure file (folder "TAL_reports"), or to
+        /// Documents\TAL\Reports when the structure has no file or the folder is not writable.
+        /// Returns the paths that were written.
+        /// </summary>
+        private List<string> AutoSaveVdWReports(Molecule molecule, string txt, string html, DebugWindow debugWin)
+        {
+            var written = new List<string>();
+            if (txt == null && html == null) return written;
+
+            string name = SafeFileName(molecule?.Name);
+            string stamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture);
+            string baseName = $"{name}_VdW_{stamp}";
+
+            var folders = new List<string>();
+            try
+            {
+                string src = GetActiveStructureData()?.FilePath;
+                if (!string.IsNullOrWhiteSpace(src) && File.Exists(src))
+                    folders.Add(Path.Combine(Path.GetDirectoryName(src)!, "TAL_reports"));
+            }
+            catch { /* no source folder */ }
+            folders.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TAL", "Reports"));
+
+            foreach (var folder in folders)
+            {
+                written.Clear();
+                try
+                {
+                    Directory.CreateDirectory(folder);
+                    if (txt != null)
+                    {
+                        string p = Path.Combine(folder, baseName + ".txt");
+                        File.WriteAllText(p, txt, new UTF8Encoding(true));
+                        written.Add(p);
+                    }
+                    if (html != null)
+                    {
+                        string p = Path.Combine(folder, baseName + ".html");
+                        File.WriteAllText(p, html, new UTF8Encoding(true));
+                        written.Add(p);
+                    }
+                    foreach (var p in written)
+                        debugWin?.Log($"✅ Report saved: {p}", System.Drawing.Color.LightGreen);
+                    return written;
+                }
+                catch (Exception ex)
+                {
+                    debugWin?.Log($"⚠️ Cannot write reports to {folder}: {ex.Message}", System.Drawing.Color.Orange);
+                }
+            }
+            written.Clear();
+            return written;
+        }
+
+        private static string SafeFileName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "structure";
+            foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+            return name.Length > 60 ? name.Substring(0, 60) : name;
+        }
+
+        private static void LogReportError(DebugWindow debugWin, string what, Exception ex)
+        {
+            debugWin?.Log($"❌ {what} failed: {ex.GetType().Name}: {ex.Message}", System.Drawing.Color.Red);
+            debugWin?.Log(ex.StackTrace ?? "", System.Drawing.Color.Red);
+        }
+
         private void SaveReportDialog(VdWAnalysisResults results)
         {
             try
@@ -210,8 +311,8 @@ namespace Tal
                         SetStatus($"Report saved: {Path.GetFileName(filePath)}",
                                   $"Structures: {StructureStorage.Instance.StructureCount}", "💾");
 
-                        var debugWin = Application.OpenForms.OfType<DebugWindow>().FirstOrDefault();
-                        debugWin?.Log($"✅ Report saved to: {filePath}", System.Drawing.Color.LightGreen);
+                        // Docked windows are not in Application.OpenForms — use the getter
+                        GetDebugWindow()?.Log($"✅ Report saved to: {filePath}", System.Drawing.Color.LightGreen);
                     }
                     else
                     {
