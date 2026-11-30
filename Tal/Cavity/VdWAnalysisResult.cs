@@ -783,19 +783,20 @@ namespace Tal.Cavity
             results.VdWScales = new List<float>(scales);
             results.StartTime = DateTime.Now;
 
-            // Get cell data
-            results.CellVolume = _molecule.Volume;
-            CalculateCellContents(_molecule, out int atomsInCell, out float cellMass);
-            results.AtomCount = atomsInCell > 0 ? atomsInCell : _molecule.NumberOfAtoms;
-            results.CellMass = cellMass;
-            results.VoxelVolume = CellParameters.GetVoxelVolume();
-            LogToDebug($"========== VDW ANALYSIS START ==========", System.Drawing.Color.Cyan);
-            LogToDebug($"Molecule: {molecule.NumberOfAtoms} atoms", System.Drawing.Color.LightGray);
-            LogToDebug($"Cell volume: {results.CellVolume:F2} Å³", System.Drawing.Color.LightGray);
-            LogToDebug($"Scales: {string.Join(", ", scales)}", System.Drawing.Color.LightGray);
-
             try
             {
+                // Get cell data (inside try: an exception here must still reset _isRunning in finally,
+                // otherwise every later run fails with "Analysis is already running")
+                results.CellVolume = _molecule.Volume;
+                CalculateCellContents(_molecule, out int atomsInCell, out float cellMass);
+                results.AtomCount = atomsInCell > 0 ? atomsInCell : _molecule.NumberOfAtoms;
+                results.CellMass = cellMass;
+                results.VoxelVolume = CellParameters.GetVoxelVolume();
+                LogToDebug($"========== VDW ANALYSIS START ==========", System.Drawing.Color.Cyan);
+                LogToDebug($"Molecule: {molecule.NumberOfAtoms} atoms", System.Drawing.Color.LightGray);
+                LogToDebug($"Cell volume: {results.CellVolume:F2} Å³", System.Drawing.Color.LightGray);
+                LogToDebug($"Scales: {string.Join(", ", scales.Select(x => x.ToString("F2", CultureInfo.InvariantCulture)))}", System.Drawing.Color.LightGray);
+
                 if (!detector.HasBaseSDF)
                 {
                     _statusMessage = "No base SDF available. Please run cavity detection first.";

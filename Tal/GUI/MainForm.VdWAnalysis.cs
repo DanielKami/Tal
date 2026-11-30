@@ -126,6 +126,10 @@ namespace Tal
                 {
                     debugWin.Log("❌ No results from VdW analysis", System.Drawing.Color.Orange);
                     SetStatus("No results from VdW analysis", $"Structures: {StructureStorage.Instance.StructureCount}", "ℹ️");
+                    MessageBox.Show(this,
+                        "The VdW analysis returned no cavities, so there is no report to save.\n" +
+                        "Check the Debug window (cancelled run, missing base SDF, or no voids at f = 1.00).",
+                        "VdW Analysis", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
             catch (OperationCanceledException)
@@ -135,9 +139,14 @@ namespace Tal
             }
             catch (Exception ex)
             {
-                debugWin.Log($"❌ ERROR: {ex.Message}", System.Drawing.Color.Red);
+                debugWin.Log($"❌ ERROR: {ex.GetType().Name}: {ex.Message}", System.Drawing.Color.Red);
                 debugWin.Log($"Stack: {ex.StackTrace}", System.Drawing.Color.Red);
                 SetStatus($"VdW analysis error: {ex.Message}", $"Structures: {StructureStorage.Instance.StructureCount}", "❌");
+                // Make the failure visible — before, it only went to the Debug window.
+                MessageBox.Show(this,
+                    $"The VdW analysis stopped with an error:\n\n{ex.GetType().Name}: {ex.Message}\n\n" +
+                    "Details (stack trace) are in the Debug window.",
+                    "VdW Analysis Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
