@@ -36,6 +36,7 @@
     <Compile Include="..\Core\SymmetryElements.cs" Link="Linked\SymmetryElements.cs" />
     <Compile Include="..\StructureData.cs" Link="Linked\StructureData.cs" />
     <Compile Include="..\Cavity\VdwParameters.cs" Link="Linked\VdwParameters.cs" />
+    <Compile Include="..\Diagnostics\SettingInvarianceCheck.cs" Link="Linked\SettingInvarianceCheck.cs" />
   </ItemGroup>
 
 </Project>

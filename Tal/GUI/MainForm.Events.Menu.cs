@@ -1041,6 +1041,17 @@ namespace Tal
             SetStatus("Crystal Calculations", $"Structures: {StructureStorage.Instance.StructureCount}", "⚡");
         }
 
+        private void OnSettingInvarianceTest(object sender, EventArgs e)
+        {
+            var win = GetSettingInvarianceWindow();
+            ShowToolWindow(win, "🧪 Setting Invariance Test");
+            SetStatus("Setting invariance test — choose the structure and press Run test",
+                      $"Structures: {StructureStorage.Instance.StructureCount}", "🧪");
+        }
+
+        /// <summary>StructureData of the active document (falls back to the list selection).</summary>
+        public StructureData GetActiveStructureData() => GetStructureOfDocument(GetActiveDocument());
+
         private void OnAromaticity(object sender, EventArgs e)
         {
             var molecule = GetActiveMolecule();

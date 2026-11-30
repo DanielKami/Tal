@@ -425,6 +425,7 @@
                 <li><code>📋 Structure List</code> — toggles the structure list dock window.</li>
                 <li><code>🎨 Display Options</code> — toggles <code>DisplayOptionsWindow</code> (moved here from the Display menu).</li>
                 <li><code>🐞 Debug — Symmetry</code> — opens the debug / symmetry log window (moved here from Help).</li>
+                <li><code>🧪 Setting Invariance Test</code> — transforms a structure to another setting of its space group and checks that nothing physical changes (section <a href="#setting-invariance">15.12</a>).</li>
             </ul>
 
             <h3>Help menu</h3>
@@ -6159,6 +6160,37 @@ s = sinθ / λ</code></pre>
                 <li>Cavity survival tracking (Volume and Surface at 1.0, 1.1, 1.2, 1.3, 1.4, 1.5).</li>
                 <li>Channel analysis (channel summary, statistics per direction, network type: 1D / 2D / 3D).</li>
             </ul>
+
+            <h3 id="setting-invariance">15.12. Setting invariance test (Window → 🧪 Setting Invariance Test)</h3>
+            <p>
+                A structure described in two settings of the same space group (e.g. P2₁/c and P2₁/n) is the same
+                crystal, so every physical quantity must agree. The window transforms a structure with the same code
+                as <code>Calculate → Transform space group</code> (<code>SpaceGroupTransformer</code>) and compares:
+            </p>
+            <ul>
+                <li>the cell volume and the number of atoms in the cell;</li>
+                <li>N<sub>void</sub> (V ≥ 1 Å³) and V<sub>total</sub> at the chosen scale factors f (default 1.0, 1.3, 1.7) — static
+                    spheres f·r<sub>vdW</sub>, periodic flood fill on a grid with step ≈ h (default 0.12 Å) in each setting;</li>
+                <li>the nearest-neighbour distances;</li>
+                <li>σ<sub>k</sub> (1σ r.m.s. displacements) of every anisotropic atom, and ⟨u²⟩ along the vector to the nearest
+                    neighbour, which also checks the <em>orientation</em> of the ellipsoids;</li>
+                <li>the round trip back to the original setting (positions and cell).</li>
+            </ul>
+            <p>
+                A row passes when the relative difference is below the tolerance (default 0.5 %). The number of all
+                components, including those below 1 Å³, is shown for information only: these tiny pockets depend on the
+                grid and are not expected to agree (this is the reason for MinVoidVolume). The evaluator is independent
+                of the cavity detector and expands the atoms with the symmetry operations written by the transformer, so
+                it also detects operations that do not match the transformed coordinates.
+            </p>
+            <p>
+                <strong>Source:</strong> the built-in synthetic P2₁/c structure (6 atoms with anisotropic ADPs, β = 104.5°)
+                or the structure of the active document; <strong>target setting:</strong> any other setting of the same
+                group. <strong>Copy report</strong> puts a plain-text table on the clipboard. The same check runs in the unit
+                tests (<code>Tal.Tests/SettingInvarianceTests.cs</code>, class <code>Tal.Diagnostics.SettingInvarianceCheck</code>).
+                Expected for the synthetic structure, P2₁/c → P2₁/n: cell 11.857 / 9.600 / 7.400 Å, β = 112.67°,
+                V = 777.18 Å³ in both settings, one void at f = 1.0 and 1.3 and two at f = 1.7, volumes within 0.15 %.
+            </p>
         </section>
 
         <!-- 16. ATOM VISIBILITY MANAGER -->
@@ -6485,7 +6517,7 @@ s = sinθ / λ</code></pre>
 
             <h3>Window</h3>
             <ul>
-                <li>Structure List · Display Options · Debug — Symmetry</li>
+                <li>Structure List · Display Options · Debug — Symmetry · Setting Invariance Test</li>
             </ul>
 
             <h3>Help</h3>

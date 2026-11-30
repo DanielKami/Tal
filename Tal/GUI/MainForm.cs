@@ -73,6 +73,7 @@ namespace Tal
         private MoleculeOverlayWindow _moleculeOverlayWindow;
         private CrystalCalculationsWindow _crystalCalculationsWindow;
         private AromaticityWindow _aromaticityWindow;
+        private SettingInvarianceWindow _settingInvarianceWindow;
         private HydrogenNormalizationWindow _hydrogenNormalizationWindow;
         private MorphologyWindow _morphologyWindow;
         private StructureInfoWindow _structureInfoWindow;

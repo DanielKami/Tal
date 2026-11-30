@@ -150,6 +150,7 @@ namespace Tal
             windowMenu.DropDownItems.Add(new ToolStripMenuItem("🎨 Display Options", null, OnToggleDisplayOptions));
             windowMenu.DropDownItems.Add(new ToolStripSeparator());
             windowMenu.DropDownItems.Add(new ToolStripMenuItem("🐞 Debug — Symmetry", null, OnShowDebug));
+            windowMenu.DropDownItems.Add(new ToolStripMenuItem("🧪 Setting Invariance Test", null, OnSettingInvarianceTest));
             _menuStrip.Items.Add(windowMenu);
 
             // Help menu — without "Show Debug" (moved to Window)

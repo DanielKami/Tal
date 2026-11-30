@@ -338,6 +338,16 @@ namespace Tal
             return _aromaticityWindow;
         }
 
+        public SettingInvarianceWindow GetSettingInvarianceWindow()
+        {
+            if (_settingInvarianceWindow == null || _settingInvarianceWindow.IsDisposed)
+            {
+                _settingInvarianceWindow = new SettingInvarianceWindow();
+                _settingInvarianceWindow.FormClosed += (s, e) => _settingInvarianceWindow = null;
+            }
+            return _settingInvarianceWindow;
+        }
+
         public void ShowToolWindow(DockContent window, string title = null)
         {
             if (window == null || window.IsDisposed) return;
