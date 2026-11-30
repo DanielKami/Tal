@@ -292,34 +292,55 @@ namespace Tal.Cavity
         private static void AppendCavityTracking(StringBuilder sb, VdWAnalysisResults results)
         {
             if (results.CavityTracks.Count == 0) return;
+            var scales = TrackingScales(results);
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
             sb.AppendLine("-".PadRight(80, '-'));
-            sb.AppendLine("CAVITY SURVIVAL TRACKING (Volume & Surface Area)");
+            sb.AppendLine("VOIDS PER STEP (Volume Å³ / Surface Å²)");
             sb.AppendLine("-".PadRight(80, '-'));
+            sb.AppendLine(TrackingNote);
             sb.AppendLine();
 
-            sb.AppendLine($"{"ID",4} {"Vol@1.0",12} {"Surf@1.0",12} {"Vol@1.1",12} {"Surf@1.1",12} {"Vol@1.2",12} {"Surf@1.2",12} " +
-                          $"{"Vol@1.3",12} {"Surf@1.3",12} {"Vol@1.4",12} {"Surf@1.4",12} {"Vol@1.5",12} {"Surf@1.5",12} {"Disappears",12}");
-            sb.AppendLine(new string('-', 175));
+            var head = new StringBuilder($"{"ID",4}");
+            foreach (var f in scales)
+                head.Append($" {"V@" + f.ToString("F2", inv),10} {"S@" + f.ToString("F2", inv),10}");
+            head.Append($" {"Present at f",14}");
+            sb.AppendLine(head.ToString());
+            sb.AppendLine(new string('-', head.Length));
 
             foreach (var track in results.CavityTracks.Values.OrderBy(t => t.Id))
             {
-                float surf1_0 = GetSurfaceAtScale(results, track.Id, 1.0f);
-                float surf1_1 = GetSurfaceAtScale(results, track.Id, 1.1f);
-                float surf1_2 = GetSurfaceAtScale(results, track.Id, 1.2f);
-                float surf1_3 = GetSurfaceAtScale(results, track.Id, 1.3f);
-                float surf1_4 = GetSurfaceAtScale(results, track.Id, 1.4f);
-                float surf1_5 = GetSurfaceAtScale(results, track.Id, 1.5f);
-
-                sb.AppendLine($"{track.Id,4} " +
-                    $"{track.VolumeAt1_0,12:F4} {surf1_0,12:F4} " +
-                    $"{track.VolumeAt1_1,12:F4} {surf1_1,12:F4} " +
-                    $"{track.VolumeAt1_2,12:F4} {surf1_2,12:F4} " +
-                    $"{track.VolumeAt1_3,12:F4} {surf1_3,12:F4} " +
-                    $"{track.VolumeAt1_4,12:F4} {surf1_4,12:F4} " +
-                    $"{track.VolumeAt1_5,12:F4} {surf1_5,12:F4} " +
-                    $"{(track.Disappears ? track.DisappearanceScale.ToString("F2") : ">2.0"),12}");
+                var line = new StringBuilder($"{track.Id,4}");
+                foreach (var f in scales)
+                {
+                    var r = GetResultAtScale(results, track.Id, f);
+                    line.Append(string.Format(inv, " {0,10:F3} {1,10:F3}", r?.Volume ?? 0f, r?.SurfaceArea ?? 0f));
+                }
+                line.Append($" {PresenceRange(results, track.Id, scales),14}");
+                sb.AppendLine(line.ToString());
             }
             sb.AppendLine();
+        }
+
+        private const string TrackingNote =
+            "The detector numbers the voids anew at every f: the same ID at two values of f is not necessarily " +
+            "the same void (no identity tracking). Columns = scanned values of f.";
+
+        private static List<float> TrackingScales(VdWAnalysisResults results) =>
+            (results.VdWScales ?? new List<float>()).Distinct().OrderBy(f => f).ToList();
+
+        private static VdWAnalysisResult GetResultAtScale(VdWAnalysisResults results, int cavityId, float scale) =>
+            results.CavityResults.TryGetValue(cavityId, out var list)
+                ? list.FirstOrDefault(x => Math.Abs(x.VdWScale - scale) < 0.001f)
+                : null;
+
+        private static string PresenceRange(VdWAnalysisResults results, int cavityId, List<float> scales)
+        {
+            var present = scales.Where(f => (GetResultAtScale(results, cavityId, f)?.Volume ?? 0f) > 0f).ToList();
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (present.Count == 0) return "—";
+            return present.Count == 1
+                ? present[0].ToString("F2", inv)
+                : present.Min().ToString("F2", inv) + "–" + present.Max().ToString("F2", inv);
         }
 
         private static void AppendChannelAnalysis(StringBuilder sb, VdWAnalysisResults results)
@@ -680,32 +701,29 @@ namespace Tal.Cavity
         private static void AppendHtmlCavityTracking(StringBuilder sb, VdWAnalysisResults results)
         {
             if (results.CavityTracks.Count == 0) return;
+            var scales = TrackingScales(results);
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
 
             sb.AppendLine("<div class='section'>");
-            sb.AppendLine("<h2>📋 CAVITY SURVIVAL TRACKING</h2>");
+            sb.AppendLine("<h2>📋 VOIDS PER STEP</h2>");
+            sb.AppendLine($"<p>{TrackingNote} V in Å³, S = S_raw in Å².</p>");
             sb.AppendLine("<table>");
-            sb.AppendLine("<tr><th>ID</th><th>Vol@1.0</th><th>Surf@1.0</th><th>Vol@1.1</th><th>Surf@1.1</th><th>Vol@1.2</th><th>Surf@1.2</th><th>Vol@1.3</th><th>Surf@1.3</th><th>Vol@1.4</th><th>Surf@1.4</th><th>Vol@1.5</th><th>Surf@1.5</th><th>Disappears</th></tr>");
+            var head = new StringBuilder("<tr><th>ID</th>");
+            foreach (var f in scales)
+                head.Append($"<th>V@{f.ToString("F2", inv)}</th><th>S@{f.ToString("F2", inv)}</th>");
+            head.Append("<th>Present at f</th></tr>");
+            sb.AppendLine(head.ToString());
 
             foreach (var track in results.CavityTracks.Values.OrderBy(t => t.Id))
             {
-                float surf1_0 = GetSurfaceAtScale(results, track.Id, 1.0f);
-                float surf1_1 = GetSurfaceAtScale(results, track.Id, 1.1f);
-                float surf1_2 = GetSurfaceAtScale(results, track.Id, 1.2f);
-                float surf1_3 = GetSurfaceAtScale(results, track.Id, 1.3f);
-                float surf1_4 = GetSurfaceAtScale(results, track.Id, 1.4f);
-                float surf1_5 = GetSurfaceAtScale(results, track.Id, 1.5f);
-
-                string disappear = track.Disappears ? track.DisappearanceScale.ToString("F2") : ">2.0";
-                string color = track.Disappears ? "color: #f44747;" : "color: #6a9955;";
-
-                sb.AppendLine($"<tr><td><strong>{track.Id}</strong></td>" +
-                    $"<td>{track.VolumeAt1_0:F4}</td><td>{surf1_0:F4}</td>" +
-                    $"<td>{track.VolumeAt1_1:F4}</td><td>{surf1_1:F4}</td>" +
-                    $"<td>{track.VolumeAt1_2:F4}</td><td>{surf1_2:F4}</td>" +
-                    $"<td>{track.VolumeAt1_3:F4}</td><td>{surf1_3:F4}</td>" +
-                    $"<td>{track.VolumeAt1_4:F4}</td><td>{surf1_4:F4}</td>" +
-                    $"<td>{track.VolumeAt1_5:F4}</td><td>{surf1_5:F4}</td>" +
-                    $"<td style='{color}'>{disappear}</td></tr>");
+                var row = new StringBuilder($"<tr><td><strong>{track.Id}</strong></td>");
+                foreach (var f in scales)
+                {
+                    var r = GetResultAtScale(results, track.Id, f);
+                    row.Append(string.Format(inv, "<td>{0:F3}</td><td>{1:F3}</td>", r?.Volume ?? 0f, r?.SurfaceArea ?? 0f));
+                }
+                row.Append($"<td>{PresenceRange(results, track.Id, scales)}</td></tr>");
+                sb.AppendLine(row.ToString());
             }
             sb.AppendLine("</table>");
             sb.AppendLine("</div>");

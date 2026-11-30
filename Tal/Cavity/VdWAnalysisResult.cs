@@ -1835,6 +1835,7 @@ namespace Tal.Cavity
             var pz = new List<double>();
             var points = new List<SysVector3>();
             var seen = new HashSet<(float, float, float)>();
+            long vertexTotal = 0, triangleTotal = 0;
             double smoothed = 0;
             bool anySmoothed = false;
 
@@ -1855,16 +1856,31 @@ namespace Tal.Cavity
                     anySmoothed = true;
                 }
 
-                var verts = c.RawVertices != null && c.RawVertices.Count > 0 ? c.RawVertices : c.Vertices;
+                bool raw = c.RawVertices != null && c.RawVertices.Count > 0;
+                var verts = raw ? c.RawVertices : c.Vertices;
+                var idx = raw ? c.RawIndices : c.Indices;
                 if (verts == null) continue;
-                // Marching Cubes emits shared vertices once per triangle: keep each surface point once
-                // (positions rounded to 1e-4 Å), otherwise every point would be counted ~6 times.
-                foreach (var v in verts)
+                vertexTotal += verts.Count;
+                triangleTotal += (idx?.Count ?? 0) / 3;
+                // Surface points = vertices used by the triangles of this void's mesh, each position once
+                // (rounded to 1e-4 Å). The vertex list itself can hold more than this void's surface
+                // (the mesh is built on the periodic display grid), so it is not taken as a whole.
+                void AddPoint(SysVector3 v)
                 {
                     var key = (MathF.Round(v.X * 1e4f), MathF.Round(v.Y * 1e4f), MathF.Round(v.Z * 1e4f));
-                    if (!seen.Add(key)) continue;
+                    if (!seen.Add(key)) return;
                     points.Add(v);
                     px.Add(v.X); py.Add(v.Y); pz.Add(v.Z);
+                }
+                if (idx != null && idx.Count >= 3)
+                {
+                    var used = new bool[verts.Count];
+                    foreach (int i in idx)
+                        if ((uint)i < (uint)used.Length && !used[i]) { used[i] = true; AddPoint(verts[i]); }
+                }
+                else
+                {
+                    foreach (var v in verts) AddPoint(v);
                 }
             }
             if (anySmoothed) sample.SurfaceSmoothed = smoothed;
@@ -1873,7 +1889,9 @@ namespace Tal.Cavity
                 return sample;
 
             var sw = Stopwatch.StartNew();
-            LogToDebug(string.Format(CultureInfo.InvariantCulture, "Scale {0:F2}: mapping q, H, Z_eff on {1} surface points…", scale, points.Count),
+            LogToDebug(string.Format(CultureInfo.InvariantCulture,
+                "Scale {0:F2}: mapping q, H, Z_eff on {1} surface points ({2:F0} per Å²; mesh: {3} triangles, {4} vertices in the lists)…",
+                scale, points.Count, sample.Surface > 0 ? points.Count / sample.Surface : 0, triangleTotal, vertexTotal),
                 System.Drawing.Color.LightGray);
             var q = new float[points.Count];
             var h = new float[points.Count];

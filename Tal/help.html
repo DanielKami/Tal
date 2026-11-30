@@ -6165,7 +6165,7 @@ s = sinθ / λ</code></pre>
                 <li>Gas compatibility (the top 5 gases).</li>
                 <li>Solvent compatibility (the top 8 solvents, with all four match metrics).</li>
                 <li>Critical events (disappearance, channel open/close).</li>
-                <li>Cavity survival tracking (Volume and Surface at 1.0, 1.1, 1.2, 1.3, 1.4, 1.5).</li>
+                <li>Voids per step: V and S_raw of each void ID at every scanned f, and the range of f where the ID is present. The detector numbers the voids anew at every f, so one ID at two values of f is not necessarily the same void (no identity tracking). Before 3.7.7 this table had fixed columns 1.0–1.5 and a "Disappears &gt; 2.0" column independent of the scanned range.</li>
                 <li>Channel analysis (channel summary, statistics per direction, network type: 1D / 2D / 3D).</li>
             </ul>
 
