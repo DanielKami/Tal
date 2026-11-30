@@ -11,9 +11,13 @@ powder diffraction, crystal morphology (BFDH) and MACE energies and forces. The 
 
 - **Cavity analysis aligned with the article (pl5058, Acta Cryst. A):** multi-scale descriptors f_collapse, I_frag, Ω_Q, Ψ_H, α_polar and Z̄_eff computed exactly as Eq. 17–22, from the surface points of the voids; one MinVoidVolume (1 Å³) everywhere, reports give N_void and V for V ≥ 1 Å³ and for all components.
 - **New report header:** TAL version, CCDC number from the CIF, space group and Hall symbol, all parameters of Table 1, grid N and actual steps, S_raw / S_smoothed; equation numbers next to every descriptor; no unsupported interpretations.
-- **Fixes:** sphere packing fraction and usable volume ≤ void volume, channel diameters from the same SDF as the largest sphere, cell crossings of channels, bend angle (formerly "helicity"), admissible A* heuristic.
+- **Cavity Report settings dialog:** voxel size (with the expected number of voxels), atom model — VdW spheres, thermal ellipsoids (ADP) or both runs one after another — and the scale range f_max, f_min, Δf; the save dialog (TXT, HTML or both) opens at the end of each run.
+- **Faster, visible VdW analysis:** progress and timing of every scale in the Debug window, parallel surface-property mapping, SDF on all cores but one, channel search with a heap-based weighted A*.
+- **Fixes:** sphere packing fraction and usable volume ≤ void volume, channel diameters from the same SDF as the largest sphere, cell crossings of channels, bend angle (formerly "helicity"), surface points taken from the triangles of each void, "voids per step" table follows the scanned f.
+- **Setting invariance test** (Window → Setting Invariance Test): the same structure in two space-group settings (e.g. P2₁/c ↔ P2₁/n) must give the same voids and descriptors; synthetic and real-structure checks.
 - **Same numbers on every Windows locale:** reports, logs and exports always use the decimal point.
 - **Aromaticity (HOMA):** Advanced → Aromaticity, with TLS libration correction and fused ring systems.
+- **Unit tests** (Tal.Tests, in the solution) for HOMA, the multi-scale descriptors and setting invariance.
 
 ## What's new in 3.7.6
 
