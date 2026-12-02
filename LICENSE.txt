@@ -3,6 +3,7 @@ Copyright (c) 2026 Daniel M. Kamiński, Lublin, Poland
 All rights reserved.
 
 Website: https://dkami.umcs.pl/tal/
+Source code: https://github.com/DanielKami/Tal
 Contact: daniel.kaminski@umcs.pl
 
 ACADEMIC / NON-COMMERCIAL LICENSE
@@ -26,16 +27,41 @@ educational purposes only, subject to the following conditions:
    - use in consulting, contract research, or industrial R&D performed for
      a paying client.
 
-2. ATTRIBUTION
+   The following is NOT considered commercial use:
+   - research and teaching at universities, public research institutes and
+     other non-profit organizations, including research funded by public or
+     non-profit grants,
+   - publication of results obtained with the Software in scientific
+     journals, theses, conference contributions or books, regardless of the
+     publisher.
+
+2. RESULTS AND OUTPUT
+   Images, data and reports produced with the Software belong to the user and
+   may be used freely, including in scientific publications, subject only to
+   the citation request in Section 4.
+
+3. MODIFICATION AND REDISTRIBUTION
+   Modified versions and derivative works may be distributed only under the
+   terms of this license, free of charge, with this license file included and
+   with a clear statement that the original Software has been modified.
+   The terms of this license may not be changed, sublicensed or relicensed.
+
+4. ATTRIBUTION AND CITATION
    Any distribution, publication, or derivative work that uses or is based on
    the Software must include the following notice:
 
        TAL - Crystallographic Application
        Copyright (c) 2026 Daniel M. Kamiński
        Contact: daniel.kaminski@umcs.pl
-       Website: Tal | Web page of Daniel M. Kamiński
+       Website: https://dkami.umcs.pl/tal/
 
-3. NO WARRANTY
+   If results obtained with the Software are published, please cite:
+
+       Kamiński, D. M. (2026). A Comprehensive Computational Framework for
+       Dynamic Cavity Analysis in Crystalline Materials.
+       Acta Cryst. A (submitted).
+
+5. NO WARRANTY
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -44,14 +70,24 @@ educational purposes only, subject to the following conditions:
    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
    DEALINGS IN THE SOFTWARE.
 
-4. COMMERCIAL LICENSING
+6. TERMINATION
+   This license terminates automatically if its terms are violated. Upon
+   termination, all copies of the Software in the licensee's possession must
+   be deleted.
+
+7. COMMERCIAL LICENSING
    For commercial licensing inquiries, please contact:
 
        Daniel M. Kamiński
        E-mail: daniel.kaminski@umcs.pl
        Lublin, Poland
 
-5. THIRD-PARTY COMPONENTS
+8. THIRD-PARTY COMPONENTS
    This Software incorporates third-party libraries distributed under their
    own licenses (including but not limited to .NET, MonoGame, DockPanel Suite,
-   SharpDX). Those licenses remain in force and are unaffected by this license.
+   SharpDX). Those licenses remain in force and are unaffected by this
+   license. Their copyright notices and license texts are provided in the file
+   THIRD-PARTY-NOTICES.txt.
+
+9. GOVERNING LAW
+   This license is governed by the laws of the Republic of Poland.
