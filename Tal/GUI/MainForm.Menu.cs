@@ -115,6 +115,7 @@ namespace Tal
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("&Powder Pattern...", null, OnCalcPowderPattern));
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("&Reciprocal Lattice...", null, OnCalcReciprocalLattice));
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("Compare &Structures...", null, OnCalcCompareStructures));
+            calculateMenu.DropDownItems.Add(new ToolStripMenuItem("Cell and S&ymmetry Check...", null, OnCalcCellSymmetry));
             calculateMenu.DropDownItems.Add(new ToolStripSeparator());
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("🕳️ &Cavity Settings...", null, OnCavitySettings)
             {

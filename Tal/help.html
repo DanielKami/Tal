@@ -269,6 +269,7 @@
                 <li><a href="#mace">11b. Crystal Calculations (MACE)</a></li>
                 <li><a href="#aromaticity">11c. Aromaticity (HOMA)</a></li>
                 <li><a href="#compare">11d. Structure Comparison (polymorphs)</a></li>
+                <li><a href="#cellsym">11e. Cell and Symmetry Check</a></li>
                 <li><a href="#advanced">12. Advanced Tools</a></li>
                 <li><a href="#export">13. Export &amp; Format Integration</a></li>
                 <li><a href="#appendix">14. Appendix: Technical Details</a></li>
@@ -1009,6 +1010,9 @@
 
             <h3>5.5b. Compare Structures...</h3>
             <p>Opens <code>StructureComparisonWindow</code> (packing similarity and Hirshfeld fingerprint difference of two open structures). See <a href="#compare">section 11d</a>.</p>
+
+            <h3>5.5c. Cell and Symmetry Check...</h3>
+            <p>Opens <code>CellSymmetryWindow</code> (Niggli cell, lattice symmetry, missed-symmetry search, cell comparison). See <a href="#cellsym">section 11e</a>.</p>
 
             <h3>5.6. Molecular Shell...</h3>
             <p><em>Not implemented.</em> <code>OnCalcMolecularShell</code> only updates the status bar.</p>
@@ -5326,6 +5330,67 @@ GEO = Σ<sub>t</sub> (α<sub>t</sub>/n) Σ<sub>i∈t</sub> (R̄<sub>t</sub> − 
             </ul>
         </section>
 
+        <!-- 11e. CELL AND SYMMETRY CHECK -->
+        <section id="cellsym">
+            <h2>11e. Cell and Symmetry Check</h2>
+            <p>
+                <code>Calculate → Cell and Symmetry Check...</code> (since 3.7.8) has three tabs for the chosen open structure.
+                All results are text reports (<em>Copy report</em>). Source: <code>Lattice/CellReduction.cs</code>,
+                <code>Lattice/MissedSymmetry.cs</code>, <code>Lattice/CellSymmetryWindow.cs</code>.
+            </p>
+
+            <h3>11e.1. Reduced cell</h3>
+            <ul>
+                <li><strong>Primitive cell:</strong> for a centred cell (centring translations among the symmetry operations), the shortest
+                    lattice vectors spanning the lattice (volume = V / number of lattice points).</li>
+                <li><strong>Niggli cell:</strong> the unique reduced cell of the lattice (Křivý &amp; Gruber, <em>Acta Cryst.</em> A32 (1976) 297,
+                    with the ε tests of Grosse-Kunstleve, Sauter &amp; Adams, <em>Acta Cryst.</em> A60 (2004) 1; ε = 10⁻⁵·V<sup>2/3</sup>).
+                    The report gives its parameters, the Niggli form (A, B, C, ξ, η, ζ) and its basis as combinations of the current
+                    a, b, c. Two structures with the same lattice have the same Niggli cell whatever their setting.</li>
+                <li><strong>Lattice (metric) symmetry:</strong> all matrices with elements −1, 0, 1 in the Niggli basis that keep the metric
+                    within the tolerance (Cartesian |RᵀR − 1| ≤ 2 sin δ, default δ = 1°) — the holohedry of the lattice (−1, 2/m, mmm, 4/mmm,
+                    −3m, 6/mmm, m−3m) — and its two-fold axes as directions [uvw] of the current cell with their deviation, similar to
+                    Le Page's method. A holohedry higher than the crystal system of the space group is a hint of missed symmetry,
+                    pseudo-symmetry or twinning by (pseudo-)merohedry.</li>
+            </ul>
+
+            <h3>11e.2. Missed symmetry (ADDSYM-like)</h3>
+            <p>
+                The unit cell is filled from the asymmetric unit (non-H atoms unless <em>Include H atoms</em>; disorder parts 2 and higher
+                left out). For every lattice operation W (in the current cell) the candidate translations t are those that bring an atom of
+                the rarest element onto another atom of the same element; x′ = Wx + t is applied to all atoms and counts when at least the
+                given fraction of atoms (default 90 %) finds an atom of the same element within the distance tolerance (default 0.30 Å).
+                The translation is refined to the mean displacement and the test repeated. The report lists every operation found with its
+                kind, the matching fraction, maximum and RMS deviation and whether it belongs to the current space group.
+            </p>
+            <ul>
+                <li>New operations → <strong>possible missed symmetry</strong>: the point group of the found operations is named, extra pure
+                    translations are named as a centring (A, B, C, I, F, R) or as a supercell, and the found set is compared with every
+                    setting of TAL's space-group table in the current cell with origin shifts on a 1/24 grid (w<sub>found</sub> ≡
+                    w<sub>table</sub> − (1 − W)p). When the new group needs another cell (e.g. a centred conventional cell), only the
+                    point group and the lattice are reported.</li>
+                <li>Operations matching only part of the atoms, or with deviations above 0.1 Å, are flagged as pseudo-symmetry.</li>
+                <li>Operations of the current group that are not satisfied are listed too (usually omitted disorder or a too strict
+                    tolerance).</li>
+            </ul>
+            <div class="note">
+                <strong>This is a check, not a refinement.</strong> As with PLATON ADDSYM, a suggested higher symmetry must be confirmed by
+                refining the structure in the new space group (SHELXL), looking at the systematic absences (<a href="#reciprocal">section 8b</a>)
+                and, for pseudo-symmetry, at the residual differences. <code>Calculate → Transform space group...</code> changes between
+                settings of one group; it does not change the group.
+            </div>
+
+            <h3>11e.3. Compare cells</h3>
+            <p>
+                Both lattices are reduced to Niggli cells. If the ratio of the primitive volumes is close to an integer n (1–8), the basis of
+                the larger lattice is sought among lattice vectors of the smaller one (coefficients up to ±2 for n = 1, ±4 otherwise) with the
+                length and angle tolerances (default 2 %, 2°) and determinant n. The result is <strong>same lattice</strong> (n = 1) or an
+                <strong>n-fold superlattice</strong>, with the transformation between the current cells (e.g. cB = aA + cA) and the largest
+                deviations; otherwise the lattices are different. The Niggli parameters of both and their differences are always listed.
+                The same lattice does not mean the same structure — compare the packing with <a href="#compare">section 11d</a>.
+            </p>
+        </section>
+
         <!-- 12. ADVANCED TOOLS -->
         <section id="advanced">
             <h2>12. Advanced Tools</h2>
@@ -6711,7 +6776,7 @@ s = sinθ / λ</code></pre>
                 <li>Centroids... <em class="stub">(stub)</em></li>
                 <li>Planes... · Packing... · Contacts...</li>
                 <li>Molecular Shell... <em>(stub)</em> · Graph Sets... <em>(stub)</em></li>
-                <li>Powder Pattern... · Reciprocal Lattice... · Compare Structures...</li>
+                <li>Powder Pattern... · Reciprocal Lattice... · Compare Structures... · Cell and Symmetry Check...</li>
                 <li>Cavity Settings... (Ctrl+Shift+C)</li>
                 <li>Transform space group...</li>
                 <li>Normalize Hydrogens...</li>

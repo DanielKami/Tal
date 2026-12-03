@@ -902,6 +902,34 @@ namespace Tal
                     $"Structures: {StructureStorage.Instance.StructureCount}", "⚡");
         }
 
+        private void OnCalcCellSymmetry(object sender, EventArgs e) => OpenCellSymmetryWindow();
+
+        /// <summary>
+        /// Opens the cell and symmetry window (Niggli cell, lattice symmetry, missed symmetry, cell comparison)
+        /// for the active structure; an open window switches to it.
+        /// </summary>
+        public void OpenCellSymmetryWindow()
+        {
+            var active = GetActiveDocument();
+            if (active == null)
+            {
+                MessageBox.Show("Open a structure first.", "Cell and Symmetry Check",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            foreach (var form in Application.OpenForms)
+            {
+                if (form is Tal.Lattice.CellSymmetryWindow existing && !existing.IsDisposed)
+                {
+                    existing.RefreshDocuments(active);
+                    if (existing.IsHidden) existing.Show(_dockPanel, DockState.Document);
+                    else existing.Activate();
+                    return;
+                }
+            }
+            new Tal.Lattice.CellSymmetryWindow(active).Show(_dockPanel, DockState.Document);
+        }
+
         private void OnCavitySettings(object sender, EventArgs e)
         {
             var win = GetCavitySettingsWindow();

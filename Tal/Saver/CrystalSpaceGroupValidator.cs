@@ -53,8 +53,9 @@ namespace Tal.Saver
                 $"Non-standard orientations (e.g. P 2₁/n instead of P 2₁/c) are\n" +
                 $"rejected or misinterpreted by CRYSTAL.\n\n" +
                 $"Please transform the structure to the standard setting\n" +
-                $"(e.g. using PLATON 'ADDSYM' / 'NEWSYM' or a similar tool)\n" +
-                $"before running CRYSTAL17.";
+                $"(Calculate → Transform space group... in TAL, or PLATON 'NEWSYM')\n" +
+                $"before running CRYSTAL17. Calculate → Cell and Symmetry Check...\n" +
+                $"also checks for missed symmetry (as PLATON 'ADDSYM').";
 
             return msg;
         }
