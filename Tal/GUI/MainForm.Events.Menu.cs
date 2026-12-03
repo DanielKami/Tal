@@ -902,6 +902,23 @@ namespace Tal
                     $"Structures: {StructureStorage.Instance.StructureCount}", "⚡");
         }
 
+        private void OnOpenFromCod(object sender, EventArgs e) => OpenCodWindow();
+
+        /// <summary>Opens (or activates) the Crystallography Open Database window (File → Open from COD).</summary>
+        public void OpenCodWindow()
+        {
+            foreach (var form in Application.OpenForms)
+            {
+                if (form is Tal.Database.CodWindow existing && !existing.IsDisposed)
+                {
+                    if (existing.IsHidden) existing.Show(_dockPanel, DockState.Document);
+                    else existing.Activate();
+                    return;
+                }
+            }
+            new Tal.Database.CodWindow().Show(_dockPanel, DockState.Document);
+        }
+
         private void OnCalcCellSymmetry(object sender, EventArgs e) => OpenCellSymmetryWindow();
 
         /// <summary>

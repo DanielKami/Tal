@@ -339,6 +339,27 @@
                 <li>Missing files are filtered out on load; unresolvable paths (e.g. broken UNC) are skipped.</li>
             </ul>
 
+            <h3>2.2a. Open from COD...</h3>
+            <p>
+                <code>File → Open from COD...</code> (since 3.7.8) opens structures from the
+                <a href="https://www.crystallography.net/cod/">Crystallography Open Database</a> (COD, open access).
+                Source: <code>Database/CodClient.cs</code>, <code>Database/CodWindow.cs</code>.
+            </p>
+            <ul>
+                <li><strong>By COD ID:</strong> type the 7-digit number (e.g. 1000000, "COD 1000000" is accepted) and press
+                    <em>Download and open</em> or Enter. The CIF is downloaded from <code>https://www.crystallography.net/cod/&lt;ID&gt;.cif</code>
+                    into <code>%LocalAppData%\Tal\COD</code> and opened like a file from <code>File → Open</code> (it also appears in
+                    <em>Open Recent</em>). Without a connection, a copy downloaded before is opened.</li>
+                <li><strong>Search:</strong> any combination of a text (compound or mineral name, author, journal…), a formula (written
+                    <code>C8H10N4O2</code> or <code>C8 H10 N4 O2</code>; converted to the Hill order with spaces that COD uses — the formula must
+                    be the complete formula of the entry), up to 8 elements that must be present (<em>Only these elements</em>: no other
+                    elements) and a space-group symbol. The search uses the COD REST interface (<code>/cod/result</code>): first the number
+                    of hits (<code>format=count</code>), then, for at most 1000 hits, the list (<code>format=json</code>) with COD ID,
+                    formula, name, space group, cell, year, authors and journal (title as tool-tip). Click a column header to sort;
+                    double-click or <em>Open selected</em> to download and open one or several entries.</li>
+                <li>Please cite the COD and the original publication of every structure you use.</li>
+            </ul>
+
             <h3>2.3. Save (Ctrl+S) / Save As...</h3>
             <p>
                 Both menu items call the same handler <code>OnSaveAs</code>: a save dialog is always shown.
@@ -6741,7 +6762,7 @@ s = sinθ / λ</code></pre>
             <h3>File</h3>
             <ul>
                 <li>Open... (Ctrl+O)</li>
-                <li>Open Recent</li>
+                <li>Open Recent · Open from COD...</li>
                 <li>Save (Ctrl+S) · Save As...</li>
                 <li>Save Screenshot... (Ctrl+Shift+S)</li>
                 <li>Export to POV-Ray...</li>

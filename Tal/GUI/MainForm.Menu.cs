@@ -28,6 +28,7 @@ namespace Tal
             var fileMenu = new ToolStripMenuItem("&File");
             fileMenu.DropDownItems.Add(new ToolStripMenuItem("&Open...", null, OnOpen) { ShortcutKeys = Keys.Control | Keys.O });
             fileMenu.DropDownItems.Add(_recentMenu);
+            fileMenu.DropDownItems.Add(new ToolStripMenuItem("Open from &COD...", null, OnOpenFromCod));
             fileMenu.DropDownItems.Add(new ToolStripSeparator());
             fileMenu.DropDownItems.Add(new ToolStripMenuItem("&Save", null, OnSaveAs) { ShortcutKeys = Keys.Control | Keys.S });
             fileMenu.DropDownItems.Add(new ToolStripMenuItem("Save &As...", null, OnSaveAs));
