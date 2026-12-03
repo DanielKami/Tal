@@ -242,7 +242,7 @@
             <a href="https://dkami.umcs.pl/cavity-detector-in-cif-v1-82/">Cavity detector notes</a>
         </p>
         <p class="editorial-meta">
-            Version 3.7.7 · Last updated: 2026 · Help aligned with source
+            Version 3.7.8 · Last updated: 2026 · Help aligned with source
         </p>
 
         <nav>
@@ -431,7 +431,7 @@
             <h3>Help menu</h3>
             <ul>
                 <li><code>Contents</code> (F1) — opens this <code>help.html</code> documentation.</li>
-                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.7.7</strong>), author, and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
+                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.7.8</strong>), author, and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
                 <li>Program home page: <a href="https://dkami.umcs.pl/tal/"><strong>https://dkami.umcs.pl/tal/</strong></a></li>
             </ul>
         </section>
@@ -775,13 +775,14 @@
                 </li>
             </ul>
             <div class="note">
-                <strong>Long rod → arrow.</strong> The renderer draws each axis as a straight rod
-                that starts at one cell wall and stops a fixed distance before the opposite wall,
-                where the marker (cone, triangle, rhombus, hexagon) is placed. The distance between
-                the end of the rod and the marker is <code>5 × arrow length</code>, which keeps the
-                marker from clipping into the wall and makes the direction of the axis obvious at a
-                glance. Earlier versions drew a full rod through the cell with no gap; that is what
-                earlier versions called a "long rod".
+                <strong>Axis arrows.</strong> Each axis is drawn as a rod from one cell wall to the
+                opposite one, ending in an arrowhead that shows the direction of the axis; the symbol of
+                the axis order (triangle, square, hexagon; none for 2-fold axes) sits just behind the
+                arrowhead. The arrowhead is a closed cone 0.35 Å long with a base radius of 0.09 Å
+                (length ≈ 2 × base diameter, as in Mercury), scaled up with <em>Axis Thickness</em> above
+                0.02 Å and never longer than a third of the axis segment; glide arrows use the same shape
+                at 80 %. Until 3.7.8 the cone stretched over 5 × 0.35 = 1.75 Å with the same 0.09 Å radius,
+                which gave needle-like, very elongated arrowheads.
             </div>
 
             <h3>4b.5. Sizes and transparency</h3>

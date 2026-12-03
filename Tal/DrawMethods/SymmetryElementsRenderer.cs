@@ -75,11 +75,15 @@ namespace Tal.DrawMethods
         private VertexPositionColor[] _markerBufferTx = new VertexPositionColor[8192];
         private Matrix _sr = Matrix.Identity;
 
-        // ═══ Arrow geometry constants ═══
-        private const float ARROW_LEN = 0.35f;       // arrowhead (cone) length
-        private const float ARROW_RAD = 0.09f;       // arrowhead radius
-        private const float ARROW_GAP_FACTOR = 5f;   // arrowhead offset by 5×ARROW_LEN
-        private const float GLIDE_ARROW_LEN = 0.8f;  // glide arrow length
+        // ═══ Arrow geometry constants (Å, for the default SymmetryAxisThickness 0.02) ═══
+        // Arrowhead proportions as in Mercury: length ≈ 2 × base diameter. Until 3.7.8 the cone ran
+        // over the whole "arrow zone" of 5 × ARROW_LEN = 1.75 Å with a 0.09 Å radius — a needle
+        // about 10 times longer than wide.
+        private const float ARROW_LEN = 0.35f;        // arrowhead (cone) length
+        private const float ARROW_RAD = 0.09f;        // arrowhead base radius
+        private const float REF_AXIS_THICKNESS = 0.020f; // thickness the two values above are made for
+        private const float MARKER_GAP = 0.06f;       // gap between arrowhead and axis symbol
+        private const float GLIDE_ARROW_LEN = 0.8f;   // glide arrow length
 
         // ═══ LIVE READ — from Flags, every frame ═══
         private static float AxisThickness => Flags.Instance.SymmetryAxisThickness;
@@ -988,8 +992,8 @@ namespace Tal.DrawMethods
             float segLen = Vector3.Distance(start, end);
             if (segLen < 1e-4f) return;
 
-            float arrowZone = Math.Min(ARROW_LEN * ARROW_GAP_FACTOR, segLen * 0.5f);
-            Vector3 lineEnd = end - dir * arrowZone;
+            ArrowHeadSize(segLen, out float headLen, out float headRad);
+            Vector3 lineEnd = end - dir * headLen;
 
             SetColor(draw, color);
 
@@ -1003,11 +1007,29 @@ namespace Tal.DrawMethods
                 draw.DrawRodSegmentPublic(start, lineEnd, sr, AxisThickness);
             }
 
-            DrawConeAt(draw, lineEnd, end, color, sr);
+            DrawConeAt(draw, lineEnd, end, headRad, color, sr);
 
             if (el.Order != 2)
-                DrawAxisMarker(draw, end - dir * (arrowZone + MarkerSize * 0.8f),
+                DrawAxisMarker(draw, end - dir * (headLen + MARKER_GAP + MarkerSize * 0.8f),
                     dir, el.Order, color, sr);
+        }
+
+        /// <summary>
+        /// Arrowhead length and base radius: ARROW_LEN / ARROW_RAD scaled with the axis thickness
+        /// (thicker axes get proportionally larger heads), at most a third of the axis segment.
+        /// </summary>
+        private static void ArrowHeadSize(float segLen, out float headLen, out float headRad)
+        {
+            float scale = Math.Max(1f, AxisThickness / REF_AXIS_THICKNESS);
+            headLen = ARROW_LEN * scale;
+            headRad = ARROW_RAD * scale;
+
+            float maxLen = segLen / 3f;
+            if (headLen > maxLen)
+            {
+                headRad *= maxLen / headLen;
+                headLen = maxLen;
+            }
         }
 
         private static float GetScrewDashLength(int order, int sub)
@@ -1049,14 +1071,14 @@ namespace Tal.DrawMethods
                 float segLen = Vector3.Distance(start, end);
                 if (segLen > 1e-4f)
                 {
-                    float arrowZone = Math.Min(ARROW_LEN * ARROW_GAP_FACTOR, segLen * 0.5f);
-                    Vector3 lineEnd = end - dir * arrowZone;
+                    ArrowHeadSize(segLen, out float headLen, out float headRad);
+                    Vector3 lineEnd = end - dir * headLen;
 
                     draw.DrawRodSegmentPublic(start, lineEnd, sr, AxisThickness);
-                    DrawConeAt(draw, lineEnd, end, color, sr);
+                    DrawConeAt(draw, lineEnd, end, headRad, color, sr);
 
                     if (el.Order != 2)
-                        DrawAxisMarker(draw, end - dir * (arrowZone + MarkerSize * 0.8f),
+                        DrawAxisMarker(draw, end - dir * (headLen + MARKER_GAP + MarkerSize * 0.8f),
                             dir, el.Order, color, sr);
                 }
             }
@@ -1119,11 +1141,16 @@ namespace Tal.DrawMethods
             Vector3 center = el.Point;
             Vector3 tail = center - dir * (GLIDE_ARROW_LEN * 0.5f);
             Vector3 tip = center + dir * (GLIDE_ARROW_LEN * 0.5f);
-            Vector3 lineEnd = tip - dir * ARROW_LEN;
+
+            // same head shape as the axes, a little smaller (the shaft is 0.7 × axis thickness)
+            ArrowHeadSize(GLIDE_ARROW_LEN * 1.2f, out float headLen, out float headRad);
+            headLen *= 0.8f;
+            headRad *= 0.8f;
+            Vector3 lineEnd = tip - dir * headLen;
 
             SetColor(draw, color);
             draw.DrawRodSegmentPublic(tail, lineEnd, sr, AxisThickness * 0.7f);
-            DrawConeAt(draw, lineEnd, tip, color, sr);
+            DrawConeAt(draw, lineEnd, tip, headRad, color, sr);
         }
 
         #endregion
@@ -1147,12 +1174,15 @@ namespace Tal.DrawMethods
                 DrawRing(draw, pos, dir, MarkerSize * 0.45f, color);
         }
 
-        /// <summary>Cone (tip) from basePos to tipPos.</summary>
-        private void DrawConeAt(Draw draw, Vector3 basePos, Vector3 tipPos,
+        /// <summary>
+        /// Arrowhead: cone of base radius <paramref name="rad"/> from basePos to tipPos, closed by a
+        /// base disc (so it does not look hollow from behind).
+        /// </summary>
+        private void DrawConeAt(Draw draw, Vector3 basePos, Vector3 tipPos, float rad,
             XnaColor color, Matrix sr)
         {
             Vector3 axis = tipPos - basePos;
-            if (axis.LengthSquared() < 1e-9f) return;
+            if (axis.LengthSquared() < 1e-9f || rad <= 0f) return;
             float len = axis.Length();
             Vector3 dir = axis / len;
 
@@ -1161,22 +1191,29 @@ namespace Tal.DrawMethods
             Vector3 s1 = Vector3.Normalize(Vector3.Cross(dir, up));
             Vector3 s2 = Vector3.Normalize(Vector3.Cross(dir, s1));
 
-            float rad = Math.Min(ARROW_RAD, len * 0.35f);
-
-            const int seg = 12;
+            const int seg = 16;
             float step = MathHelper.TwoPi / seg;
-            EnsureBuffer(seg * 3);
+            EnsureBuffer(seg * 6);
 
             var xc = new XnaColor(color.R, color.G, color.B, (byte)255);
+            // base slightly darker: gives the flat-shaded head some depth
+            var xb = new XnaColor((byte)(color.R * 0.7f), (byte)(color.G * 0.7f), (byte)(color.B * 0.7f), (byte)255);
             int v = 0;
             for (int i = 0; i < seg; i++)
             {
                 float a0 = i * step, a1 = (i + 1) * step;
                 Vector3 p0 = basePos + (MathF.Cos(a0) * s1 + MathF.Sin(a0) * s2) * rad;
                 Vector3 p1 = basePos + (MathF.Cos(a1) * s1 + MathF.Sin(a1) * s2) * rad;
+
+                // mantle
                 _markerBuffer[v++] = new VertexPositionColor(p0, xc);
                 _markerBuffer[v++] = new VertexPositionColor(p1, xc);
                 _markerBuffer[v++] = new VertexPositionColor(tipPos, xc);
+
+                // base disc
+                _markerBuffer[v++] = new VertexPositionColor(basePos, xb);
+                _markerBuffer[v++] = new VertexPositionColor(p1, xb);
+                _markerBuffer[v++] = new VertexPositionColor(p0, xb);
             }
             FlushMarkers(draw, v);
         }
