@@ -80,6 +80,7 @@ namespace Tal.Hirshfeld
                 surface.NearestInnerAtomName = new string[n];
                 surface.Charge = new float[n];
                 surface.Hydrophobicity = new float[n];
+                surface.Esp = new float[n];
                 return;
             }
 
@@ -394,6 +395,8 @@ namespace Tal.Hirshfeld
             surface.HydrophobicityMin = globalHydroMin < float.MaxValue ? globalHydroMin : -0.5f;
             surface.HydrophobicityMax = globalHydroMax > float.MinValue ? globalHydroMax : +0.5f;
 
+            ComputeEsp(surface, targetPos, targetAtoms, options, progress, ct);
+
             // ═══════════════════════════════════════════════════════════════
             // Diagnostyka
             // ═══════════════════════════════════════════════════════════════
@@ -451,6 +454,85 @@ namespace Tal.Hirshfeld
                     "[HirshfeldProperties] ⚠️ ALL ATOM HYDROPHOBICITIES ARE ZERO — " +
                     "check Molecule.Atom.Hydrophobicity / AtomSimple.Hydrophobicity");
             }
+        }
+
+        /// <summary>Bohr radius (Å): V[au] = Σ q / (r[Å] / a0).</summary>
+        private const double BohrAngstrom = 0.529177210903;
+
+        /// <summary>1 au of electrostatic potential in kJ mol⁻¹ e⁻¹ (Hartree × N_A).</summary>
+        public const double EspAuToKJPerMol = 2625.4996;
+
+        /// <summary>
+        /// Electrostatic potential of the target molecule on the surface (since 3.7.8):
+        /// V(r) = Σ q_i·occ_i / |r − r_i| over the target atoms, point partial charges of the selected model
+        /// (<see cref="Flags.ChargeModel"/>: SQE or Gasteiger), atomic units. Only the target contributes,
+        /// as the molecular ESP mapped in CrystalExplorer, so the map shows where the molecule itself is
+        /// electron-rich (negative, red) or electron-poor (positive, blue); facing regions of neighbouring
+        /// surfaces show the electrostatic complementarity. The surface lies ≥ ~1 Å from the nuclei, so the
+        /// 1/r terms stay finite; a distance below 0.1 Å is clamped.
+        /// </summary>
+        private static void ComputeEsp(
+            HirshfeldSurface surface,
+            (Vector3 pos, float rvdw, string name)[] targetPos,
+            IReadOnlyList<SceneAtom> targetAtoms,
+            System.Threading.Tasks.ParallelOptions options,
+            Action<string, float> progress,
+            System.Threading.CancellationToken ct)
+        {
+            int n = surface.VertexCount;
+            int m = targetPos.Length;
+            surface.Esp = new float[n];
+            surface.EspMin = 0f;
+            surface.EspMax = 0f;
+            if (n == 0 || m == 0) return;
+
+            // q·occ (occupancy outside (0, 1] treated as 1); total charge for the log
+            var px = new double[m];
+            var py = new double[m];
+            var pz = new double[m];
+            var q = new double[m];
+            double total = 0;
+            for (int j = 0; j < m; j++)
+            {
+                var sa = targetAtoms[j];
+                float occ = sa.Occupancy > 0f && sa.Occupancy <= 1f ? sa.Occupancy : 1f;
+                q[j] = sa.Charge * occ;
+                total += q[j];
+                px[j] = targetPos[j].pos.X;
+                py[j] = targetPos[j].pos.Y;
+                pz[j] = targetPos[j].pos.Z;
+            }
+
+            progress?.Invoke("Mapping electrostatic potential...", 0.97f);
+
+            System.Threading.Tasks.Parallel.For(0, n, options, vi =>
+            {
+                ct.ThrowIfCancellationRequested();
+                Vector3 p = surface.Vertices[vi];
+                double v = 0;
+                for (int j = 0; j < m; j++)
+                {
+                    double dx = p.X - px[j], dy = p.Y - py[j], dz = p.Z - pz[j];
+                    double r = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                    v += q[j] / Math.Max(r, 0.1);
+                }
+                surface.Esp[vi] = (float)(v * BohrAngstrom);
+            });
+
+            float min = float.MaxValue, max = float.MinValue;
+            foreach (float v in surface.Esp)
+            {
+                if (v < min) min = v;
+                if (v > max) max = v;
+            }
+            surface.EspMin = min;
+            surface.EspMax = max;
+
+            Tal.Utils.ProgressReporter.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "[Hirshfeld] ESP ({0} charges, approximation from point charges): {1:0.0000} … {2:0.0000} au " +
+                "({3:0.#} … {4:0.#} kJ/mol/e), target charge Σq = {5:0.###} e",
+                Molecule.SelectedChargeMethod == Molecule.ChargeMethod.SQE ? "SQE" : "Gasteiger",
+                min, max, min * EspAuToKJPerMol, max * EspAuToKJPerMol, total));
         }
     }
 }

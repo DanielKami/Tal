@@ -75,6 +75,17 @@ namespace Tal.Hirshfeld
         public float HydrophobicityMin = -0.5f;
         public float HydrophobicityMax = +0.5f;
 
+        /// <summary>
+        /// Electrostatic potential of the target molecule at the vertex, V(r) = Σ q_i·occ_i / |r − r_i|
+        /// over the target atoms, from the point partial charges of the selected model (SQE or Gasteiger),
+        /// in atomic units (Hartree/e; 1 au = 2625.5 kJ mol⁻¹ e⁻¹ = 27.211 V). An approximation: point
+        /// charges, no penetration of the electron density and no polarization (not a wavefunction ESP).
+        /// </summary>
+        public float[] Esp;
+
+        /// <summary>ESP range on this surface (au).</summary>
+        public float EspMin, EspMax;
+
         // ── Metadata ──
         public int TargetMoleculeId;
         public int TargetAtomCount;

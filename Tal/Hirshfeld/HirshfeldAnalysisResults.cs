@@ -21,7 +21,8 @@ namespace Tal.Hirshfeld
         DE = 2,
         DI = 3,
         Charge = 4,          // ⭐ NEW — charge (green-yellow-red)
-        Hydrophobicity = 5   // ⭐ NEW — hydrophobicity (blue-white-brown)
+        Hydrophobicity = 5,  // ⭐ NEW — hydrophobicity (blue-white-brown)
+        Esp = 6              // electrostatic potential of the target from point charges (red-white-blue), since 3.7.8
     }
 
     /// <summary>

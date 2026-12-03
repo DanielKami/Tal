@@ -2253,6 +2253,32 @@ namespace Tal.Hirshfeld
                     }
                     break;
 
+                case HirshfeldPropertyMode.Esp:
+                    {
+                        // symmetric about V = 0: negative red, zero white, positive blue (CrystalExplorer colours)
+                        float v = _surface.Esp != null && vertexIndex < _surface.Esp.Length
+                            ? _surface.Esp[vertexIndex] : 0f;
+                        float range = MathF.Max(MathF.Abs(_surface.EspMin), MathF.Abs(_surface.EspMax));
+                        if (range < 1e-6f) range = 0.05f;
+
+                        float t = Math.Clamp(v / range, -1f, 1f);
+                        if (t < 0f)
+                        {
+                            float u = -t;
+                            r = 255;
+                            g = (byte)(255 * (1f - u));
+                            b = (byte)(255 * (1f - u));
+                        }
+                        else
+                        {
+                            float u = t;
+                            r = (byte)(255 * (1f - u));
+                            g = (byte)(255 * (1f - u));
+                            b = 255;
+                        }
+                    }
+                    break;
+
                 default:
                     r = g = b = 200;
                     break;

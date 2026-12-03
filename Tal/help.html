@@ -2508,7 +2508,7 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <li>
                     Click the <strong>Generate</strong> button. The application computes the
                     isosurface, the per-vertex properties (<code>d_e</code>, <code>d_i</code>,
-                    <code>d_norm</code>, <code>charge</code>, <code>hydrophobicity</code>) and the
+                    <code>d_norm</code>, <code>charge</code>, <code>hydrophobicity</code>, <code>ESP</code>) and the
                     contact-type decomposition.
                 </li>
                 <li>
@@ -2690,8 +2690,8 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <li>
                     <strong>Charge:</strong>
                     The average partial charge at each vertex, computed as a Gaussian-weighted
-                    average over all nearby atoms. Uses the per-atom <code>charge</code> field
-                    from the source file. The color ramp matches the CrystalExplorer convention:
+                    average over all nearby atoms. Uses the per-atom partial charge of the selected
+                    charge model (SQE or Gasteiger, <a href="#partial-charges">section 5.10b</a>). The color ramp:
                     <strong>green</strong> (negative), <strong>yellow</strong> (neutral),
                     <strong>red</strong> (positive). This is a powerful visualization for
                     identifying electrophilic and nucleophilic regions on the surface.
@@ -2700,10 +2700,30 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                     <strong>Hydrophobicity:</strong>
                     The average hydrophobicity at each vertex, computed as a Gaussian-weighted
                     average over all nearby atoms. Uses the per-atom <code>Hydrophobicity</code>
-                    field from the source file. The color ramp is: <strong>blue</strong>
+                    from <code>HydrophobicityCalculator</code> (section 5.10b). The color ramp is: <strong>blue</strong>
                     (hydrophilic), <strong>white</strong> (neutral), <strong>brown</strong>
                     (hydrophobic). Useful for studying host–guest chemistry and protein–ligand
                     interactions.
+                </li>
+                <li>
+                    <strong>ESP from partial charges</strong> (since 3.7.8): the electrostatic potential of the
+                    <em>target molecule</em> at each vertex, V(<strong>r</strong>) = Σ q<sub>i</sub>·occ<sub>i</sub> / |<strong>r</strong> − <strong>r</strong><sub>i</sub>|
+                    over the target atoms, with the point partial charges of the selected model (SQE or Gasteiger) and the
+                    occupancies (values outside (0, 1] count as 1), in atomic units (1 au = 2625.5 kJ mol⁻¹ e⁻¹ = 27.21 V).
+                    Only the target contributes, as for the molecular ESP mapped in CrystalExplorer: <strong>red</strong> =
+                    negative (electron-rich, e.g. O, N lone pairs, H-bond acceptors), <strong>white</strong> = 0,
+                    <strong>blue</strong> = positive (electron-poor, e.g. acidic H, H-bond donors). The scale is symmetric
+                    about zero, ±max|V| on the surface. Where two neighbouring surfaces touch, red faces blue for a
+                    complementary electrostatic contact. The range (au and kJ/mol/e), the charge model and the total
+                    charge of the target are written to the Debug window.
+                    <div class="note">
+                        <strong>Approximation:</strong> point charges from an empirical charge model, not the
+                        potential of a wavefunction: no penetration of the electron density, no lone-pair or σ-hole
+                        anisotropy (a halogen σ-hole does not appear), no polarization by the crystal. The pattern
+                        (where the surface is negative or positive) is meaningful; the absolute values are only
+                        indicative and depend on the charge model. The ESP is calculated when the surface is
+                        generated; after changing the charge model, generate the surface again.
+                    </div>
                 </li>
             </ul>
             <div class="note">
@@ -3089,6 +3109,10 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                             <li>
                                 <code>Hydrophobicity (blue-white-brown)</code> — per-vertex
                                 hydrophobicity (<code>Hydrophobicity = 5</code>).
+                            </li>
+                            <li>
+                                <code>ESP from partial charges (red-white-blue)</code> — electrostatic
+                                potential of the target from point charges (<code>Esp = 6</code>, since 3.7.8).
                             </li>
                         </ul>
                         The combo is initialized to <code>SelectedIndex = 1</code> (d_norm).
@@ -3516,7 +3540,8 @@ d_i     = min distance to any target atom
 d_norm  = soft-min average of (d_e − r_vdW) / r_vdW  +  (d_i − r_vdW) / r_vdW     (default)
         or (d_e − r_e) / r_e  +  (d_i − r_i) / r_i   (nearest atoms, CrystalExplorer)
 charge  = gaussian-weighted average of atom.charge
-hydro   = gaussian-weighted average of atom.Hydrophobicity</code></pre>
+hydro   = gaussian-weighted average of atom.Hydrophobicity
+esp     = 0.529177 · Σ q_i·occ_i / |r − r_i|  over the target atoms (au, r in Å; since 3.7.8)</code></pre>
             <p>
                 The <code>d_norm</code> value uses a <em>soft-min</em> over the K = 8 nearest
                 neighbours with a Gaussian weight <code>exp(−β·d)</code> and <code>β = 8</code>.
@@ -3846,6 +3871,13 @@ H···H         412.5    30.9     16840
                     <td>
                         Per-vertex chemical properties, computed as Gaussian-weighted averages
                         over the nearby atoms.
+                    </td>
+                </tr>
+                <tr>
+                    <td><code>Esp</code>, <code>EspMin</code>, <code>EspMax</code></td>
+                    <td>
+                        Electrostatic potential of the target molecule from its point charges (au) and its
+                        range on this surface (since 3.7.8).
                     </td>
                 </tr>
                 <tr>
