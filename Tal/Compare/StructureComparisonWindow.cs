@@ -658,7 +658,7 @@ namespace Tal.Compare
 
             int w = imgs.Sum(i => i!.Width), h = imgs.Max(i => i!.Height);
             using var bmp = new Bitmap(w, h);
-            using (var g = Graphics.FromImage(bmp))
+            using (var g = System.Drawing.Graphics.FromImage(bmp))   // Tal.Graphics (namespace) hides the bare name
             {
                 g.Clear(Color.White);
                 int x = 0;

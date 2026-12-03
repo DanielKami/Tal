@@ -256,7 +256,7 @@ namespace Tal.Compare
                             data[(py0 + dy) * n * Px + x * Px + dx] = argb;
                 }
 
-            using (var g = Graphics.FromImage(bmp))
+            using (var g = System.Drawing.Graphics.FromImage(bmp))   // Tal.Graphics (namespace) hides the bare name
             {
                 g.Clear(Color.White);
                 using (var plot = new Bitmap(n * Px, n * Px, PixelFormat.Format32bppArgb))
