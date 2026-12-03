@@ -268,6 +268,7 @@
                 <li><a href="#overlay">11. Structure Overlay</a></li>
                 <li><a href="#mace">11b. Crystal Calculations (MACE)</a></li>
                 <li><a href="#aromaticity">11c. Aromaticity (HOMA)</a></li>
+                <li><a href="#compare">11d. Structure Comparison (polymorphs)</a></li>
                 <li><a href="#advanced">12. Advanced Tools</a></li>
                 <li><a href="#export">13. Export &amp; Format Integration</a></li>
                 <li><a href="#appendix">14. Appendix: Technical Details</a></li>
@@ -1005,6 +1006,9 @@
 
             <h3>5.5a. Reciprocal Lattice...</h3>
             <p>Opens <code>ReciprocalLatticeWindow</code> for the active structure (or shows it in the window already open). See <a href="#reciprocal">section 8b</a>.</p>
+
+            <h3>5.5b. Compare Structures...</h3>
+            <p>Opens <code>StructureComparisonWindow</code> (packing similarity and Hirshfeld fingerprint difference of two open structures). See <a href="#compare">section 11d</a>.</p>
 
             <h3>5.6. Molecular Shell...</h3>
             <p><em>Not implemented.</em> <code>OnCalcMolecularShell</code> only updates the status bar.</p>
@@ -5239,6 +5243,89 @@ GEO = Σ<sub>t</sub> (α<sub>t</sub>/n) Σ<sub>i∈t</sub> (R̄<sub>t</sub> − 
             </ul>
         </section>
 
+        <!-- 11d. STRUCTURE COMPARISON -->
+        <section id="compare">
+            <h2>11d. Structure Comparison (polymorphs)</h2>
+            <p>
+                <code>Calculate → Compare Structures...</code> (since 3.7.8) compares two open structures — typically
+                polymorphs, a structure at two temperatures, or the same structure from two determinations. Choose
+                <strong>Structure A</strong> and <strong>Structure B</strong> among the open structure windows (the active one becomes A;
+                <em>Swap A ↔ B</em>, <em>Refresh list</em> after opening another file). Source: <code>Compare/PackingSimilarity.cs</code>,
+                <code>Compare/FingerprintComparison.cs</code>, <code>Compare/StructureComparisonWindow.cs</code>.
+            </p>
+
+            <h3>11d.1. Packing similarity</h3>
+            <p>
+                A cluster comparison in the spirit of COMPACK (Chisholm &amp; Motherwell, <em>J. Appl. Cryst.</em> 38 (2005) 228),
+                the method behind Mercury's <em>Crystal Packing Similarity</em>:
+            </p>
+            <ol>
+                <li><strong>Molecules.</strong> For each structure the unit cell is generated from the asymmetric unit
+                    (non-hydrogen atoms; disorder parts 2 and higher left out; images closer than 0.1 Å merged), atoms closer
+                    than r<sub>cov</sub>(i) + r<sub>cov</sub>(j) + 0.45 Å are bonded (also across the cell faces) and the bonded
+                    groups are joined into whole molecules. Molecules made of the same atoms of the asymmetric unit form one
+                    <em>molecule type</em> (Z′ &gt; 1 and multi-component crystals have several). Polymeric (network) structures are
+                    rejected — the method needs discrete molecules.</li>
+                <li><strong>Cluster.</strong> Around the central molecule of A (by default the largest molecule type; it can be
+                    chosen) the N molecules (default 15, central one included) with the nearest centroids are taken. With
+                    <em>Only molecules of the central compound</em>, solvent and counter-ions are left out.</li>
+                <li><strong>Central molecules.</strong> The atom correspondence between A and B comes from the bond graph (element,
+                    connectivity); all symmetry-equivalent mappings (e.g. a flipped phenyl ring, a rotated CF<sub>3</sub>) are
+                    tried, for every molecule type of B that is the same compound, and with <em>Allow inversion</em> also the
+                    mirror image of B (an improper superposition). The superposition is a least-squares fit (quaternion method).</li>
+                <li><strong>Neighbours.</strong> After the superposition, a molecule of A is matched by a molecule of B of the same
+                    compound when its centroid is shifted by at most the <em>distance tolerance</em> (default 20 % of its centroid
+                    distance from the central molecule) and the rotation that brings it onto the A molecule is at most the
+                    <em>angle tolerance</em> (default 20°). Each molecule is used once, the best (lowest RMSD) pairs first.</li>
+                <li><strong>Refinement.</strong> The superposition is refitted to all matched molecules and the matching repeated
+                    until the set of matched molecules no longer changes.</li>
+            </ol>
+            <p>
+                <strong>Result:</strong> <em>n of N molecules in common</em> and RMSD(n), the RMSD of all non-hydrogen atoms of the
+                matched molecules after the final superposition; RMSD(1) of the central molecules alone measures the
+                conformational difference. N of N with a small RMSD means the same packing (e.g. the same structure in another
+                setting or at another temperature); a few molecules in common often means a shared chain or layer (look at
+                which neighbours match — their symmetry operators are listed); 1 of N means only the molecule is the same.
+                The report lists every molecule of the A cluster: centroid distance, symmetry operator in A, match, centroid
+                shift, orientation difference, RMSD and the symmetry operator of its partner in B.
+            </p>
+            <p>
+                <strong>View:</strong> A in blue, B superposed in orange; molecules in common in strong colours, the others pale,
+                central molecules thick; left drag rotates, right drag moves, the wheel zooms. <em>Save overlay (.pdb)</em> writes
+                both clusters (chain A, chain B; B-factor 1 = in common, 0 = not matched; CONECT records for the bonds) for
+                TAL, Mercury, PyMOL or Chimera.
+            </p>
+            <div class="note">
+                <strong>Differences from COMPACK:</strong> COMPACK compares sets of intermolecular distances and angles between the
+                clusters; here the clusters are superposed and the neighbours compared by centroid shift and orientation after the
+                superposition. The numbers are therefore close to, but not identical with, Mercury's. Hydrogen atoms are always
+                ignored. The setting of the cell, the origin, the choice of the asymmetric unit and the atom order do not matter
+                (the same structure described in P2<sub>1</sub>/c and in P2<sub>1</sub>/a with another origin gives N of N, RMSD ≈ 0).
+            </div>
+
+            <h3>11d.2. Fingerprint difference</h3>
+            <p>
+                <em>Compute fingerprints</em> generates the Hirshfeld surface of the chosen molecule of A and of B with the defaults
+                of the Hirshfeld window (STO promolecule density, voxel 0.10 Å, iso-value 0.5, margin 3 Å, cut-off 15 Å). As in the
+                Hirshfeld window, the X–H distances are first normalised to neutron values when needed (this changes the H positions
+                of the structure, see section 19).
+            </p>
+            <ul>
+                <li><strong>Plots:</strong> x = d<sub>i</sub>, y = d<sub>e</sub> (CrystalExplorer convention), bins of 0.01 Å over
+                    0.4–2.6 Å (or 0.4–3.0 Å); each bin holds the percentage of the <em>surface area</em> (every triangle gives a
+                    third of its area to each vertex), optionally smoothed with a Gaussian of 1 or 2 bins. A and B share one
+                    colour scale (white = empty, blue → green → red with growing area, top at the 99.5th percentile).</li>
+                <li><strong>Difference A − B:</strong> red where A has more surface, blue where B has more, grey where both are
+                    equal (scale ±99.5th percentile of |A − B|).</li>
+                <li><strong>Similarity:</strong> overlap S = Σ min(P<sub>A</sub>, P<sub>B</sub>) and difference
+                    D = ½ Σ |P<sub>A</sub> − P<sub>B</sub>| over all bins plus the area outside the range (S + D = 100 %);
+                    identical fingerprints give S = 100 %.</li>
+                <li><strong>Contacts:</strong> percentage of the surface per contact type (nearest inner and outer atom, as in the
+                    Hirshfeld fingerprint window) for A, B and A − B.</li>
+                <li><em>Save plots (.png)</em> writes the three plots side by side; <em>Copy table</em> copies the text.</li>
+            </ul>
+        </section>
+
         <!-- 12. ADVANCED TOOLS -->
         <section id="advanced">
             <h2>12. Advanced Tools</h2>
@@ -6624,7 +6711,7 @@ s = sinθ / λ</code></pre>
                 <li>Centroids... <em class="stub">(stub)</em></li>
                 <li>Planes... · Packing... · Contacts...</li>
                 <li>Molecular Shell... <em>(stub)</em> · Graph Sets... <em>(stub)</em></li>
-                <li>Powder Pattern... · Reciprocal Lattice...</li>
+                <li>Powder Pattern... · Reciprocal Lattice... · Compare Structures...</li>
                 <li>Cavity Settings... (Ctrl+Shift+C)</li>
                 <li>Transform space group...</li>
                 <li>Normalize Hydrogens...</li>

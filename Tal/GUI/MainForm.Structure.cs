@@ -18,6 +18,16 @@ namespace Tal
 
         #region Structure Management
 
+        /// <summary>All open structure windows that hold a molecule (Compare Structures lists them).</summary>
+        public List<MonoGameDocument> GetOpenStructureDocuments()
+        {
+            var list = new List<MonoGameDocument>();
+            foreach (var doc in _dockPanel.Documents)
+                if (doc is MonoGameDocument m && !m.IsDisposed && m.GetMolecule() != null)
+                    list.Add(m);
+            return list;
+        }
+
         public MonoGameDocument FindOpenStructureWindow(StructureData structure)
         {
             if (structure == null) return null;

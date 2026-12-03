@@ -875,6 +875,33 @@ namespace Tal
             SetStatus("Reciprocal lattice", $"Structures: {StructureStorage.Instance.StructureCount}", "⚡");
         }
 
+        private void OnCalcCompareStructures(object sender, EventArgs e) => OpenStructureComparisonWindow();
+
+        /// <summary>
+        /// Opens the structure comparison window (packing similarity, fingerprint difference), with the
+        /// active structure as A; an open window gets its lists refreshed.
+        /// </summary>
+        public void OpenStructureComparisonWindow()
+        {
+            var active = GetActiveDocument();
+            foreach (var form in Application.OpenForms)
+            {
+                if (form is Tal.Compare.StructureComparisonWindow existing && !existing.IsDisposed)
+                {
+                    existing.RefreshDocuments(active);
+                    if (existing.IsHidden) existing.Show(_dockPanel, DockState.Document);
+                    else existing.Activate();
+                    return;
+                }
+            }
+
+            var win = new Tal.Compare.StructureComparisonWindow(active);
+            win.Show(_dockPanel, DockState.Document);
+            if (GetOpenStructureDocuments().Count < 2)
+                SetStatus("Compare Structures: open a second structure (polymorph) to compare",
+                    $"Structures: {StructureStorage.Instance.StructureCount}", "⚡");
+        }
+
         private void OnCavitySettings(object sender, EventArgs e)
         {
             var win = GetCavitySettingsWindow();
