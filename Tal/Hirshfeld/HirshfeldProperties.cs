@@ -299,23 +299,22 @@ namespace Tal.Hirshfeld
             surface.DIOriginal = (float[])surface.DI.Clone();
 
             // ═══════════════════════════════════════════════════════════════
-            // ⭐ Charge + Hydrophobicity — weighted average per-vertex
+            // ⭐ Charge + Hydrophobicity of the TARGET molecule (since 3.7.8)
             //
-            // Weight = exp(-d² / 2σ²) — Gaussian kernel around the vertex.
-            // σ = 0.6 Å — covers nearest neighbours (~1-2 atoms).
+            // value(v) = Σ w_i p_i / Σ w_i over the target atoms, w_i = exp(−d_i² / 2σ²), σ = 1.0 Å,
+            // then a light averaging over the mesh neighbours (3 passes, half weight).
             //
-            // Outer atoms have weight × 0.7 (are farther, influence less).
-            //
-            // Charge: taken from SceneAtom.Charge (from Molecule.Atom.charge).
-            // Hydrophobicity: taken from SceneAtom.Hydrophobicity.
+            // Until 3.7.8: σ = 0.6 Å and the outer atoms were averaged in too (× 0.7). On the surface the
+            // nearest inner and outer atoms are at similar distances, so the value jumped between the
+            // target's and the neighbour's atoms: patches with stepped borders along the triangles.
+            // Only the target is used now (as the other mapped properties of the molecule), with a wider
+            // kernel, so the map is a smooth picture of the molecule's own charge / hydrophobicity.
             // ═══════════════════════════════════════════════════════════════
             surface.Charge = new float[n];
             surface.Hydrophobicity = new float[n];
 
             var targetCharge = new float[targetCount];
             var targetHydro = new float[targetCount];
-            var outerCharge = new float[outerCount];
-            var outerHydro = new float[outerCount];
 
             for (int i = 0; i < targetCount; i++)
             {
@@ -324,21 +323,8 @@ namespace Tal.Hirshfeld
                 targetHydro[i] = sa.Hydrophobicity;
             }
 
-            for (int i = 0; i < outerCount; i++)
-            {
-                var sa = outerAtoms[i];
-                outerCharge[i] = sa.Charge;
-                outerHydro[i] = sa.Hydrophobicity;
-            }
-
-            const float CHARGE_SIGMA = 0.6f;
-            float invTwoSigmaSq = 1.0f / (2f * CHARGE_SIGMA * CHARGE_SIGMA);
-
-            float globalChargeMin = float.MaxValue;
-            float globalChargeMax = float.MinValue;
-            float globalHydroMin = float.MaxValue;
-            float globalHydroMax = float.MinValue;
-            var statLock = new object();
+            const float PROPERTY_SIGMA = 1.0f;
+            float invTwoSigmaSq = 1.0f / (2f * PROPERTY_SIGMA * PROPERTY_SIGMA);
 
             progress?.Invoke("Mapping charge / hydrophobicity...", 0.96f);
 
@@ -352,7 +338,6 @@ namespace Tal.Hirshfeld
                 float sumQ = 0f;
                 float sumH = 0f;
 
-                // Target atoms — full weight
                 for (int j = 0; j < targetCount; j++)
                 {
                     var (apos, _, _) = targetPos[j];
@@ -363,32 +348,28 @@ namespace Tal.Hirshfeld
                     sumH += w * targetHydro[j];
                 }
 
-                // Outer atoms — weight × 0.7
-                for (int j = 0; j < outerCount; j++)
-                {
-                    var (apos, _, _) = outerPos[j];
-                    float d2 = (p - apos).LengthSquared();
-                    float w = MathF.Exp(-d2 * invTwoSigmaSq) * 0.7f;
-                    sumW += w;
-                    sumQ += w * outerCharge[j];
-                    sumH += w * outerHydro[j];
-                }
-
-                float invSumW = sumW > 1e-9f ? 1f / sumW : 0f;
-                float qv = sumQ * invSumW;
-                float hv = sumH * invSumW;
-
-                surface.Charge[vi] = qv;
-                surface.Hydrophobicity[vi] = hv;
-
-                lock (statLock)
-                {
-                    if (qv < globalChargeMin) globalChargeMin = qv;
-                    if (qv > globalChargeMax) globalChargeMax = qv;
-                    if (hv < globalHydroMin) globalHydroMin = hv;
-                    if (hv > globalHydroMax) globalHydroMax = hv;
-                }
+                float invSumW = sumW > 1e-12f ? 1f / sumW : 0f;
+                surface.Charge[vi] = sumQ * invSumW;
+                surface.Hydrophobicity[vi] = sumH * invSumW;
             });
+
+            ct.ThrowIfCancellationRequested();
+            int[][] meshNeighbours = BuildMeshNeighbours(surface);
+            SmoothOnMesh(surface.Charge, meshNeighbours, 3);
+            SmoothOnMesh(surface.Hydrophobicity, meshNeighbours, 3);
+
+            float globalChargeMin = float.MaxValue;
+            float globalChargeMax = float.MinValue;
+            float globalHydroMin = float.MaxValue;
+            float globalHydroMax = float.MinValue;
+            for (int vi = 0; vi < n; vi++)
+            {
+                float qv = surface.Charge[vi], hv = surface.Hydrophobicity[vi];
+                if (qv < globalChargeMin) globalChargeMin = qv;
+                if (qv > globalChargeMax) globalChargeMax = qv;
+                if (hv < globalHydroMin) globalHydroMin = hv;
+                if (hv > globalHydroMax) globalHydroMax = hv;
+            }
 
             surface.ChargeMin = globalChargeMin < float.MaxValue ? globalChargeMin : -0.5f;
             surface.ChargeMax = globalChargeMax > float.MinValue ? globalChargeMax : +0.5f;
@@ -453,6 +434,52 @@ namespace Tal.Hirshfeld
                 System.Diagnostics.Debug.WriteLine(
                     "[HirshfeldProperties] ⚠️ ALL ATOM HYDROPHOBICITIES ARE ZERO — " +
                     "check Molecule.Atom.Hydrophobicity / AtomSimple.Hydrophobicity");
+            }
+        }
+
+        /// <summary>Neighbouring vertices of every vertex (shared triangle edges).</summary>
+        private static int[][] BuildMeshNeighbours(HirshfeldSurface surface)
+        {
+            int n = surface.VertexCount;
+            var sets = new HashSet<int>[n];
+            for (int i = 0; i < n; i++) sets[i] = new HashSet<int>();
+            var inds = surface.Indices;
+            for (int t = 0; t + 2 < inds.Count; t += 3)
+            {
+                int a = inds[t], b = inds[t + 1], c = inds[t + 2];
+                if (a < 0 || b < 0 || c < 0 || a >= n || b >= n || c >= n) continue;
+                sets[a].Add(b); sets[a].Add(c);
+                sets[b].Add(a); sets[b].Add(c);
+                sets[c].Add(a); sets[c].Add(b);
+            }
+            var result = new int[n][];
+            for (int i = 0; i < n; i++)
+            {
+                result[i] = new int[sets[i].Count];
+                sets[i].CopyTo(result[i]);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Light averaging of a per-vertex value over the mesh: in each pass every vertex moves half-way
+        /// to the mean of its neighbours (Jacobi, from the values of the previous pass).
+        /// </summary>
+        private static void SmoothOnMesh(float[] values, int[][] neighbours, int passes)
+        {
+            if (values == null || neighbours == null || values.Length != neighbours.Length) return;
+            var next = new float[values.Length];
+            for (int pass = 0; pass < passes; pass++)
+            {
+                for (int i = 0; i < values.Length; i++)
+                {
+                    var nb = neighbours[i];
+                    if (nb.Length == 0) { next[i] = values[i]; continue; }
+                    float sum = 0f;
+                    foreach (int j in nb) sum += values[j];
+                    next[i] = 0.5f * values[i] + 0.5f * sum / nb.Length;
+                }
+                Array.Copy(next, values, values.Length);
             }
         }
 

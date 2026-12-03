@@ -2193,21 +2193,19 @@ namespace Tal.Hirshfeld
                         float q = _surface.Charge != null && vertexIndex < _surface.Charge.Length
                             ? _surface.Charge[vertexIndex] : 0f;
 
-                        float qMin = _surface.ChargeMin;
-                        float qMax = _surface.ChargeMax;
-                        if (qMax - qMin < 1e-4f) { qMin = -0.5f; qMax = +0.5f; }
-
-                        float mid = (qMin + qMax) * 0.5f;
-                        float half = MathF.Max(MathF.Abs(qMax - mid), MathF.Abs(qMin - mid));
+                        // symmetric about q = 0: negative green → 0 yellow → positive red, continuous.
+                        // (Until 3.7.8 the middle was (min+max)/2 and the two halves met with a jump,
+                        // green next to yellow, which drew a hard stepped border along the triangles.)
+                        float half = MathF.Max(MathF.Abs(_surface.ChargeMin), MathF.Abs(_surface.ChargeMax));
                         if (half < 1e-4f) half = 0.5f;
 
-                        float t = Math.Clamp((q - mid) / half, -1f, 1f);
+                        float t = Math.Clamp(q / half, -1f, 1f);
 
                         if (t < 0f)
                         {
                             float u = -t;
-                            r = (byte)(0 + 255 * u);
-                            g = (byte)(200 + 55 * u);
+                            r = (byte)(255 * (1f - u));
+                            g = (byte)(255 - 55 * u);
                             b = 0;
                         }
                         else
@@ -2226,21 +2224,18 @@ namespace Tal.Hirshfeld
                             && vertexIndex < _surface.Hydrophobicity.Length
                             ? _surface.Hydrophobicity[vertexIndex] : 0f;
 
-                        float hMin = _surface.HydrophobicityMin;
-                        float hMax = _surface.HydrophobicityMax;
-                        if (hMax - hMin < 1e-4f) { hMin = -0.5f; hMax = +0.5f; }
-
-                        float mid = (hMin + hMax) * 0.5f;
-                        float half = MathF.Max(MathF.Abs(hMax - mid), MathF.Abs(hMin - mid));
+                        // symmetric about 0: hydrophilic blue → 0 white → hydrophobic brown, continuous
+                        // (until 3.7.8: middle at (min+max)/2 and a jump from blue to white there).
+                        float half = MathF.Max(MathF.Abs(_surface.HydrophobicityMin), MathF.Abs(_surface.HydrophobicityMax));
                         if (half < 1e-4f) half = 0.5f;
 
-                        float t = Math.Clamp((h - mid) / half, -1f, 1f);
+                        float t = Math.Clamp(h / half, -1f, 1f);
 
                         if (t < 0f)
                         {
                             float u = -t;
-                            r = (byte)(50 + 205 * u);
-                            g = (byte)(100 + 155 * u);
+                            r = (byte)(255 - 205 * u);
+                            g = (byte)(255 - 155 * u);
                             b = 255;
                         }
                         else

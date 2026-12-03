@@ -2718,20 +2718,25 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 </li>
                 <li>
                     <strong>Charge:</strong>
-                    The average partial charge at each vertex, computed as a Gaussian-weighted
-                    average over all nearby atoms. Uses the per-atom partial charge of the selected
-                    charge model (SQE or Gasteiger, <a href="#partial-charges">section 5.10b</a>). The color ramp:
-                    <strong>green</strong> (negative), <strong>yellow</strong> (neutral),
-                    <strong>red</strong> (positive). This is a powerful visualization for
-                    identifying electrophilic and nucleophilic regions on the surface.
+                    The local partial charge of the <em>target molecule</em> at each vertex: a Gaussian-weighted
+                    average over the target atoms (σ = 1.0 Å), followed by a light averaging over the mesh
+                    neighbours (3 passes), using the per-atom partial charge of the selected charge model
+                    (SQE or Gasteiger, <a href="#partial-charges">section 5.10b</a>). The color ramp is symmetric
+                    about zero (±max|q| on the surface) and continuous: <strong>green</strong> (negative),
+                    <strong>yellow</strong> (0), <strong>red</strong> (positive). For the electrostatic picture
+                    of the molecule see <em>ESP from partial charges</em> below.
+                    <em>Until 3.7.8</em> the average also took the neighbouring (outer) atoms (weight 0.7) with
+                    σ = 0.6 Å, and the colour scale was centred at (min + max)/2 with a jump from green to yellow
+                    there: the map broke into patches with stepped borders along the triangles.
                 </li>
                 <li>
                     <strong>Hydrophobicity:</strong>
-                    The average hydrophobicity at each vertex, computed as a Gaussian-weighted
-                    average over all nearby atoms. Uses the per-atom <code>Hydrophobicity</code>
-                    from <code>HydrophobicityCalculator</code> (section 5.10b). The color ramp is: <strong>blue</strong>
-                    (hydrophilic), <strong>white</strong> (neutral), <strong>brown</strong>
-                    (hydrophobic). Useful for studying host–guest chemistry and protein–ligand
+                    The local hydrophobicity of the target molecule at each vertex, mapped exactly as the charge
+                    (target atoms only, σ = 1.0 Å, 3 mesh passes). Uses the per-atom <code>Hydrophobicity</code>
+                    from <code>HydrophobicityCalculator</code> (Eisenberg–Weiss based; positive = hydrophobic,
+                    section 5.10b). The color ramp is symmetric about zero and continuous: <strong>blue</strong>
+                    (hydrophilic), <strong>white</strong> (0), <strong>brown</strong> (hydrophobic);
+                    until 3.7.8 it was centred at (min + max)/2 with a jump from blue to white. Useful for studying host–guest chemistry and protein–ligand
                     interactions.
                 </li>
                 <li>
@@ -3568,8 +3573,8 @@ float[] RhoProm_Outer;    // surrounding atoms</code></pre>
 d_i     = min distance to any target atom
 d_norm  = soft-min average of (d_e − r_vdW) / r_vdW  +  (d_i − r_vdW) / r_vdW     (default)
         or (d_e − r_e) / r_e  +  (d_i − r_i) / r_i   (nearest atoms, CrystalExplorer)
-charge  = gaussian-weighted average of atom.charge
-hydro   = gaussian-weighted average of atom.Hydrophobicity
+charge  = gaussian-weighted average (σ 1.0 Å) of the target atoms' charge, 3 mesh passes
+hydro   = same for the target atoms' Hydrophobicity
 esp     = 0.529177 · Σ q_i·occ_i / |r − r_i|  over the target atoms (au, r in Å; since 3.7.8)</code></pre>
             <p>
                 The <code>d_norm</code> value uses a <em>soft-min</em> over the K = 8 nearest
@@ -3592,11 +3597,11 @@ esp     = 0.529177 · Σ q_i·occ_i / |r − r_i|  over the target atoms (au, r 
                 switching only recolours the surface. d_e, d_i and the fingerprint plot do not depend on the choice.
             </p>
             <p>
-                The <code>charge</code> and <code>hydrophobicity</code> values use a plain
-                Gaussian average over all target and outer atoms with σ = 0.6 Å; the outer atoms
-                are weighted by an extra factor 0.7. If the source file does not provide these
-                per-atom values, the corresponding surface field is uniform and a warning is
-                logged.
+                The <code>charge</code> and <code>hydrophobicity</code> values (since 3.7.8) are a Gaussian
+                average over the target atoms only with σ = 1.0 Å, then 3 passes of mesh averaging
+                (each vertex moves half-way to the mean of its neighbours). Until 3.7.8 the outer atoms were
+                included (weight 0.7) with σ = 0.6 Å. If all per-atom values are zero, the field is
+                uniform and a warning is logged.
             </p>
 
             <h4>HirshfeldSmoothing</h4>
@@ -3898,8 +3903,8 @@ H···H         412.5    30.9     16840
                 <tr>
                     <td><code>Charge</code>, <code>Hydrophobicity</code></td>
                     <td>
-                        Per-vertex chemical properties, computed as Gaussian-weighted averages
-                        over the nearby atoms.
+                        Per-vertex chemical properties of the target molecule, Gaussian-weighted averages
+                        over the target atoms (σ 1.0 Å) smoothed over the mesh (since 3.7.8).
                     </td>
                 </tr>
                 <tr>
