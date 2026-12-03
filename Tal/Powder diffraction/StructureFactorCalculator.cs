@@ -163,9 +163,19 @@ namespace Tal.Core.PowderDiffraction
         public double Calculate(int h, int k, int l, double theta, double wavelength, double debyeWallerB,
                                 bool useAtomicU = false, double displacementScale = 1.0)
         {
+            double s = Math.Sin(theta * Math.PI / 180.0) / wavelength;
+            return CalculateAtS(h, k, l, s, debyeWallerB, useAtomicU, displacementScale);
+        }
+
+        /// <summary>
+        /// |F(hkl)| as <see cref="Calculate"/>, for a given s = sin(θ)/λ = d*/2 (Å⁻¹), without a wavelength
+        /// (reciprocal-lattice viewer: reflections beyond the limiting sphere of any wavelength).
+        /// </summary>
+        public double CalculateAtS(int h, int k, int l, double s, double debyeWallerB,
+                                   bool useAtomicU = false, double displacementScale = 1.0)
+        {
             if (_cell == null) PrepareCell();
 
-            double s = Math.Sin(theta * Math.PI / 180.0) / wavelength;
             double s2 = s * s;
             double dwGlobal = Math.Exp(-debyeWallerB * displacementScale * s2);
             const double eightPiSq = 8.0 * Math.PI * Math.PI;

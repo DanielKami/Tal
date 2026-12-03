@@ -843,6 +843,38 @@ namespace Tal
                       $"Structures: {StructureStorage.Instance.StructureCount}", "⚡");
         }
 
+        private void OnCalcReciprocalLattice(object sender, EventArgs e) => OpenReciprocalLatticeWindow();
+
+        /// <summary>
+        /// Opens the reciprocal-lattice viewer for the active structure (Calculate → Reciprocal Lattice),
+        /// or shows the active structure in the window that is already open.
+        /// </summary>
+        public void OpenReciprocalLatticeWindow()
+        {
+            var molecule = GetActiveDocument()?.GetMolecule();
+            if (molecule == null || molecule.NumberOfAtoms == 0)
+            {
+                MessageBox.Show("Open a structure first.", "Reciprocal Lattice",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            foreach (var form in Application.OpenForms)
+            {
+                if (form is Tal.Reciprocal.ReciprocalLatticeWindow existing && !existing.IsDisposed)
+                {
+                    existing.SetMolecule(molecule);
+                    if (existing.IsHidden) existing.Show(_dockPanel, DockState.Document);
+                    else existing.Activate();
+                    return;
+                }
+            }
+
+            var win = new Tal.Reciprocal.ReciprocalLatticeWindow(molecule);
+            win.Show(_dockPanel, DockState.Document);
+            SetStatus("Reciprocal lattice", $"Structures: {StructureStorage.Instance.StructureCount}", "⚡");
+        }
+
         private void OnCavitySettings(object sender, EventArgs e)
         {
             var win = GetCavitySettingsWindow();

@@ -113,6 +113,7 @@ namespace Tal
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("&Molecular Shell...", null, OnCalcMolecularShell));
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("&Graph Sets...", null, OnCalcGraphSets));
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("&Powder Pattern...", null, OnCalcPowderPattern));
+            calculateMenu.DropDownItems.Add(new ToolStripMenuItem("&Reciprocal Lattice...", null, OnCalcReciprocalLattice));
             calculateMenu.DropDownItems.Add(new ToolStripSeparator());
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("🕳️ &Cavity Settings...", null, OnCavitySettings)
             {

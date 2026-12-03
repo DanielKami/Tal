@@ -262,6 +262,7 @@
                 <li><a href="#cavity-spacegroup">6.10. Space-group consistency test</a></li>
                 <li><a href="#hirshfeld">7. Hirshfeld Surface Analysis</a></li>
                 <li><a href="#powder">8. Powder Diffraction</a></li>
+                <li><a href="#reciprocal">8b. Reciprocal Lattice</a></li>
                 <li><a href="#planes">9. Crystal Planes &amp; Mean Planes</a></li>
                 <li><a href="#morphology">10. Morphology</a></li>
                 <li><a href="#overlay">11. Structure Overlay</a></li>
@@ -1001,6 +1002,9 @@
 
             <h3>5.5. Powder Pattern...</h3>
             <p>Opens <code>PowderDiffractionWindow</code> when an active document with atoms exists. See <a href="#powder">section 8</a>.</p>
+
+            <h3>5.5a. Reciprocal Lattice...</h3>
+            <p>Opens <code>ReciprocalLatticeWindow</code> for the active structure (or shows it in the window already open). See <a href="#reciprocal">section 8b</a>.</p>
 
             <h3>5.6. Molecular Shell...</h3>
             <p><em>Not implemented.</em> <code>OnCalcMolecularShell</code> only updates the status bar.</p>
@@ -4122,6 +4126,89 @@ H···H         412.5    30.9     16840
             </div>
         </section>
 
+        <!-- 8b. RECIPROCAL LATTICE -->
+        <section id="reciprocal">
+            <h2>8b. Reciprocal Lattice</h2>
+            <p>
+                <code>Calculate → Reciprocal Lattice...</code> (since 3.7.8) shows the reciprocal lattice of the structure in a
+                rotatable 3D view: every point <em>h k l</em> inside the resolution sphere d* ≤ 1/d<sub>min</sub>, drawn as a sphere whose
+                size and colour follow the intensity. The intensities come from the model (|F<sub>calc</sub>|²) or from a SHELX
+                <code>.hkl</code> file (measured F² with σ). Source: <code>Reciprocal/ReciprocalLattice.cs</code> (data) and
+                <code>Reciprocal/ReciprocalLatticeWindow.cs</code> (view).
+            </p>
+
+            <h3>8b.1. Geometry</h3>
+            <ul>
+                <li>The reciprocal basis is a* = (b × c)/V, b* = (c × a)/V, c* = (a × b)/V in the Cartesian frame of the structure
+                    (a along x, b in the xy plane), so the reciprocal lattice is oriented exactly as the crystal in the main view.
+                    A point is at <strong>g</strong> = h a* + k b* + l c*, |<strong>g</strong>| = d* = 1/d (Å⁻¹, crystallographic
+                    convention without 2π).</li>
+                <li>All lattice points with d* ≤ 1/d<sub>min</sub> are generated from the reciprocal metric (the same exact
+                    ellipsoid walk as the powder pattern, no index limit). d<sub>min</sub> is set in the window (default 1.0 Å,
+                    0.40–20 Å); at most 150 000 points are calculated and 60 000 drawn — choose a layer or a larger d<sub>min</sub>
+                    for large cells.</li>
+                <li><strong>Systematic absences</strong> are found from the symmetry operations themselves: h k l is absent when an
+                    operation x′ = Rx + t (centring translations included) maps it onto itself (h·R = h) and h·t is not an
+                    integer. This covers centring, screw axes and glide planes in any setting.</li>
+                <li><strong>Laue group:</strong> the rotation parts of all operations plus inversion (Friedel's law), as in the powder
+                    pattern. It gives the multiplicity, the unique reflections and the merging of measurements.</li>
+            </ul>
+
+            <h3>8b.2. Intensities</h3>
+            <ul>
+                <li><strong>Model:</strong> I<sub>calc</sub> = |F<sub>calc</sub>|², F summed over the full unit cell with Cromer–Mann
+                    form factors at s = sinθ/λ = d*/2 and the displacement factor of each atom from its U(iso/eq) (atoms without U:
+                    overall B = 0.5 Å²) — the same <code>StructureFactorCalculator</code> as the powder pattern, without Lorentz-polarization
+                    or multiplicity (single-crystal intensity of one reflection).</li>
+                <li><strong>Measured:</strong> <em>Load .hkl...</em> reads a SHELX reflection file in HKLF 4 format
+                    (h k l F² σ(F²), fixed columns 3I4, 2F8.2, free format accepted; reading stops at 0 0 0). The indices must refer
+                    to the same cell as the structure. With <em>Merge symmetry equivalents</em> the measurements of one Laue orbit
+                    are averaged with weights 1/σ² (σ of the mean = 1/√Σw; plain mean when some σ ≤ 0); with <em>Show merged value
+                    at all equivalents</em> the merged value is drawn at every equivalent position, so the whole sphere is filled.
+                    Without merging, repeated measurements of the same h k l are averaged.</li>
+                <li><strong>Scale:</strong> F²<sub>obs</sub> ≈ k·F²<sub>calc</sub>, k = Σw F²<sub>obs</sub>F²<sub>calc</sub> / Σw F⁴<sub>calc</sub>
+                    (w = 1/σ²) over the present reflections with a model value.</li>
+            </ul>
+
+            <h3>8b.3. Size, colour and error</h3>
+            <ul>
+                <li><strong>Size:</strong> radius = r<sub>max</sub>·(0.12 + 0.88·f) with f = √(I/I<sub>max</sub>) (radius ∝ |F|, default),
+                    ∛(I/I<sub>max</sub>) (sphere volume ∝ I), I/I<sub>max</sub>, or constant. r<sub>max</sub> = (slider) × half the shortest
+                    reciprocal lattice vector, so at 100 % the largest spheres just touch. Absent points are small grey dots.</li>
+                <li><strong>Colour:</strong> intensity on a log scale over four decades or linear (viridis), I/σ(I) (0–30),
+                    (F²<sub>obs</sub> − k·F²<sub>calc</sub>)/σ (blue −5 … grey 0 … red +5: where the model under- or over-estimates
+                    the data), the layer index, or one colour. Weak reflections (F² &lt; 3σ) are grey (and can be hidden).</li>
+                <li><strong>Error shell:</strong> for measured data a translucent sphere of the radius that F² + nσ (n = 1, 2, 3) would
+                    have is drawn around each reflection; a thick shell means a large relative error.</li>
+                <li><strong>Absence check:</strong> a measured reflection that is systematically absent in the space group but has
+                    I/σ &gt; 3 is drawn in magenta and listed under <em>Statistics</em> and in the Debug window — a hint at a wrong
+                    space group, twinning or a wrong cell.</li>
+            </ul>
+
+            <h3>8b.4. Layers, view and statistics</h3>
+            <ul>
+                <li><strong>Layer:</strong> all points, or only h = n, k = n or l = n (e.g. l = 0 gives the hk0 layer, as in a
+                    precession photograph). The view buttons [100], [010], [001] look down the direct axes a, b, c — the layers with
+                    that index constant then lie flat in the screen plane; a*, b*, c* look along the reciprocal axes.</li>
+                <li><strong>Mouse:</strong> left drag rotates, right or middle drag moves, the wheel zooms; pointing at a reflection shows
+                    h k l, d, sinθ/λ, multiplicity, |F<sub>calc</sub>|, F²<sub>obs</sub> ± σ, I/σ and the scaled difference.</li>
+                <li><strong>Statistics:</strong> lengths of a*, b*, c*, number of lattice points and absent points, unique reflections,
+                    measured reflections used and beyond d<sub>min</sub>, completeness (unique measured / unique possible, both without
+                    absences), mean I/σ, the scale k and the number of absent-but-observed reflections.</li>
+            </ul>
+
+            <h3>8b.5. First Brillouin zone</h3>
+            <p>
+                The first Brillouin zone is the Wigner–Seitz cell of the reciprocal lattice: the points closer to the origin than
+                to any other lattice point, i.e. the intersection of the half-spaces x·<strong>g</strong> ≤ |<strong>g</strong>|²/2. It is
+                built by clipping a cube with these planes (first with |h|, |k|, |l| ≤ 2, then with every lattice vector shorter than
+                twice the largest vertex distance, which cannot be missed). Only points of the reciprocal lattice of the
+                <em>primitive</em> lattice are used — points violating a centring condition are not lattice points — so an
+                F-centred direct cell gives the truncated octahedron and an I-centred one the rhombic dodecahedron. The zone is
+                drawn at the origin (orange edges, translucent faces); its volume equals that of the primitive reciprocal cell.
+            </p>
+        </section>
+
         <!-- 9. CRYSTAL PLANES & MEAN PLANES -->
         <section id="planes">
             <h2>9. Crystal Planes &amp; Mean Planes</h2>
@@ -6505,7 +6592,7 @@ s = sinθ / λ</code></pre>
                 <li>Centroids... <em class="stub">(stub)</em></li>
                 <li>Planes... · Packing... · Contacts...</li>
                 <li>Molecular Shell... <em>(stub)</em> · Graph Sets... <em>(stub)</em></li>
-                <li>Powder Pattern...</li>
+                <li>Powder Pattern... · Reciprocal Lattice...</li>
                 <li>Cavity Settings... (Ctrl+Shift+C)</li>
                 <li>Transform space group...</li>
                 <li>Normalize Hydrogens...</li>
