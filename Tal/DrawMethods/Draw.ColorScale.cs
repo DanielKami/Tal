@@ -35,6 +35,7 @@ namespace Tal.DrawMethods
         /// </summary>
         private void DrawColorScale()
         {
+            _colorScaleShown = false;
             SpriteFont font = GetLabelFont();
             if (_spriteBatch == null || font == null || _camera == null) return;
 
@@ -121,6 +122,115 @@ namespace Tal.DrawMethods
             // atom colouring by property: the bar shows the same contrast as the atoms
             float barContrast = (mode == 5 || mode == 6) ? Flags.Instance.AtomColorContrast : 1.0f;
             DrawColorScaleInternal(x, y, scaleWidth, scaleHeight, propertyType, title, barContrast);
+            _colorScaleShown = true;
+        }
+
+        /// <summary>True when <see cref="DrawColorScale"/> drew a scale in this frame.</summary>
+        private bool _colorScaleShown;
+
+        /// <summary>
+        /// Colour legend of the molecular surface (Calculate → Molecular Surface, since 3.7.8): drawn like the
+        /// colour scale above, in the lower right corner, or above that scale when it is shown too.
+        /// </summary>
+        private void DrawMolecularSurfaceLegend()
+        {
+            var legend = _cavityRenderer?.MolecularSurfaceLegend;
+            if (legend == null || _cavityRenderer == null || !_cavityRenderer.IsMolecularSurfacesShown()) return;
+            SpriteFont font = GetLabelFont();
+            if (_spriteBatch == null || font == null || _camera == null) return;
+
+            float rts = Flags.Instance.RenderTargetScale;
+            float scaleWidth = 200 * rts;
+            float scaleHeight = 20 * rts;
+            float margin = 30 * rts;
+            float x = _graphicsDevice.Viewport.Width - scaleWidth - margin;
+            float y = _graphicsDevice.Viewport.Height - scaleHeight - margin - 100 * rts;
+            if (_colorScaleShown) y -= 95 * rts;
+
+            DrawCustomColorScale(x, y, scaleWidth, scaleHeight, legend);
+        }
+
+        /// <summary>Same layout as <see cref="DrawColorScaleInternal"/>, with the colours and texts of a legend.</summary>
+        private void DrawCustomColorScale(float x, float y, float width, float height, SurfaceLegendInfo legend)
+        {
+            SpriteFont font = GetLabelFont();
+            if (_spriteBatch == null || font == null) return;
+            float rts = Flags.Instance.RenderTargetScale;
+
+            using (var scaleEffect = new BasicEffect(_graphicsDevice)
+            {
+                VertexColorEnabled = true,
+                LightingEnabled = false,
+                TextureEnabled = false,
+                View = Matrix.Identity,
+                World = Matrix.Identity,
+                Projection = Matrix.CreateOrthographicOffCenter(
+                    0, _graphicsDevice.Viewport.Width,
+                    _graphicsDevice.Viewport.Height, 0,
+                    0, 1000)
+            })
+            {
+                float padX = width * 0.12f;
+                float padY = height * 0.08f;
+                float titleAreaHeight = Math.Max(height * 0.15f, 10f * rts)
+                                        + (font.MeasureString(SafeLabel(font, legend.Title)) * (0.45f * rts)).Y;
+                float labelAreaHeight = 30f * rts;
+                float labelAreaExtraPad = 15f * rts;
+                Vector4 bgColor = new Vector4(0, 0, 0, 0.45f);
+                float bgTop = y - padY - titleAreaHeight;
+                float bgHeight = height + padY + titleAreaHeight + padY + labelAreaHeight + labelAreaExtraPad;
+
+                GraphiscHelper.FiledRectangle(new Vector2(x - padX, bgTop), width + 2 * padX, bgHeight, 0,
+                    bgColor, bgColor, scaleEffect.Projection, _graphicsDevice, scaleEffect);
+
+                int segWidthPx = Math.Max(1, (int)(4 * rts));
+                int segments = Math.Max(1, (int)(width / segWidthPx));
+                float segWidth = width / segments;
+                for (int i = 0; i < segments; i++)
+                {
+                    Vector4 c = legend.ColorAt((i + 0.5f) / segments);
+                    float segX = x + i * segWidth;
+                    float segW = i == segments - 1 ? width - i * segWidth : segWidth;
+                    GraphiscHelper.FiledRectangle(new Vector2(segX, y), segW, height, 0,
+                        c, c, scaleEffect.Projection, _graphicsDevice, scaleEffect);
+                }
+            }
+
+            _spriteBatch.Begin(SpriteSortMode.BackToFront, BlendState.AlphaBlend, SamplerState.LinearClamp,
+                DepthStencilState.None, RasterizerState.CullNone);
+            float labelScale = 0.40f * rts;
+            float titleScale = 0.45f * rts;
+            float textYOffset = 2f * rts;
+            float labelsY = y + height + 2 * rts + textYOffset;
+
+            void Put(string text, float cx, float py, float sc, float align)
+            {
+                text = SafeLabel(font, text);
+                if (string.IsNullOrEmpty(text)) return;
+                Vector2 size = font.MeasureString(text) * sc;
+                _spriteBatch.DrawString(font, text, new Vector2(cx - size.X * align, py),
+                    XnaColor.White, 0, Vector2.Zero, sc, SpriteEffects.None, 0.95f);
+            }
+
+            Put(legend.MinText, x, labelsY, labelScale, 0.5f);
+            Put(legend.MidText, x + width / 2, labelsY, labelScale, 0.5f);
+            Put(legend.MaxText, x + width, labelsY, labelScale, 0.5f);
+            Vector2 titleSize = font.MeasureString(SafeLabel(font, legend.Title)) * titleScale;
+            Put(legend.Title, x + width / 2, y - titleSize.Y - 2 * rts + textYOffset, titleScale, 0.5f);
+            _spriteBatch.End();
+        }
+
+        /// <summary>Replaces characters that the label font does not have (e.g. Å, −, …).</summary>
+        private static string SafeLabel(SpriteFont font, string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            var sb = new System.Text.StringBuilder(text.Length);
+            foreach (char ch in text)
+            {
+                if (font.Characters.Contains(ch)) sb.Append(ch);
+                else sb.Append(ch switch { 'Å' => 'A', '−' => '-', '–' => '-', '…' => '.', _ => '?' });
+            }
+            return sb.ToString();
         }
 
         #endregion

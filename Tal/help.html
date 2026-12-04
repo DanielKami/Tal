@@ -270,6 +270,7 @@
                 <li><a href="#aromaticity">11c. Aromaticity (HOMA)</a></li>
                 <li><a href="#compare">11d. Structure Comparison (polymorphs)</a></li>
                 <li><a href="#cellsym">11e. Cell and Symmetry Check</a></li>
+                <li><a href="#molsurface">11f. Molecular Surface (property mapping)</a></li>
                 <li><a href="#advanced">12. Advanced Tools</a></li>
                 <li><a href="#export">13. Export &amp; Format Integration</a></li>
                 <li><a href="#appendix">14. Appendix: Technical Details</a></li>
@@ -1034,6 +1035,10 @@
 
             <h3>5.5c. Cell and Symmetry Check...</h3>
             <p>Opens <code>CellSymmetryWindow</code> (Niggli cell, lattice symmetry, missed-symmetry search, cell comparison). See <a href="#cellsym">section 11e</a>.</p>
+
+            <h3>5.5d. Molecular Surface...</h3>
+            <p>Opens the docked <code>MolecularSurfaceWindow</code> (since 3.7.8): a smooth surface over the van der Waals spheres of the atoms in the
+                active view, coloured by an atomic property, with a colour legend in the view. See <a href="#molsurface">section 11f</a>.</p>
 
             <h3>5.6. Molecular Shell...</h3>
             <p><em>Not implemented.</em> <code>OnCalcMolecularShell</code> only updates the status bar.</p>
@@ -5444,6 +5449,79 @@ GEO = Σ<sub>t</sub> (α<sub>t</sub>/n) Σ<sub>i∈t</sub> (R̄<sub>t</sub> − 
             </p>
         </section>
 
+        <section id="molsurface">
+            <h2>11f. Molecular Surface (property mapping)</h2>
+            <p>
+                <code>Calculate → Molecular Surface...</code> (since 3.7.8) opens a docked window, organised like the Cavity Settings window, that
+                wraps the atoms of the active structure window in one smooth surface and maps an atomic property onto it. The surface is
+                drawn in the structure view together with the atoms, and a colour legend is drawn in the lower right corner of the view
+                (above the atom colour scale when that is shown). Source: <code>SurfaceMap/MolecularBlob.cs</code>,
+                <code>SurfaceMap/MolecularSurfaceWindow.cs</code>; drawing by <code>Cavity/CavityRenderer</code>.
+            </p>
+
+            <h3>11f.1. The surface</h3>
+            <p>
+                The surface is the level set ρ(<b>r</b>) = 1 of a sum of Gaussians centred on the atoms ("blob" or Gaussian surface):
+            </p>
+            <p style="text-align:center">ρ(<b>r</b>) = Σ<sub>i</sub> exp[−κ (d<sub>i</sub>² / R<sub>i</sub>² − 1)],&nbsp;&nbsp;
+                R<sub>i</sub> = s · r<sub>vdW,i</sub> + r<sub>probe</sub></p>
+            <p>
+                where d<sub>i</sub> is the distance from atom i. A single atom gives exactly a sphere of radius R<sub>i</sub>; where atoms
+                overlap their Gaussians add up, so the gaps between the spheres are filled smoothly. ρ is sampled on a grid (each atom
+                contributes up to R<sub>i</sub>·√(1 + 7/κ)) and the surface is extracted with marching cubes (shared vertices, outward normals).
+                The area and the enclosed volume of the triangulated surface are reported.
+            </p>
+            <table class="param-table">
+                <tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+                <tr><td>Radius scale</td><td>1.00</td><td>s, multiplies the van der Waals radii (<code>VdwParameters.GetRadius</code>), 0.50–2.00.</td></tr>
+                <tr><td>Probe radius</td><td>0 Å</td><td>Added to every radius; 1.4 Å gives a surface close to the solvent-accessible one.</td></tr>
+                <tr><td>Sharpness κ</td><td>4</td><td>Small κ (1–2) gives a soft, strongly blended blob; large κ (8–10) approaches the union of
+                    spheres with sharp creases.</td></tr>
+                <tr><td>Grid spacing</td><td>0.30 Å</td><td>Finer grids give smoother surfaces and more triangles. Above 12·10⁶ grid points the
+                    spacing is made coarser automatically and the status says so.</td></tr>
+                <tr><td>Include H atoms</td><td>on</td><td>Off wraps only the heavy atoms (united-atom surface).</td></tr>
+                <tr><td>Only atoms shown in the view</td><td>on</td><td>Uses the atoms currently visible (the packing range and hidden atoms
+                    as in the view); off uses all atoms of the structure window.</td></tr>
+            </table>
+            <p>
+                <em>Generate surface</em> builds the surface in the background; the status shows the number of atoms, vertices and triangles,
+                the area (Å²), the volume (Å³), the grid used and the time. <em>Remove</em> deletes it. <em>Show surface</em>, the
+                <em>Opacity</em> slider (10–100 %) and <em>Show colour legend in the view</em> change only the display.
+            </p>
+
+            <h3>11f.2. Mapped properties</h3>
+            <p>
+                Atomic properties are carried to a surface point with the weights of the atoms' own Gaussians,
+                w<sub>i</sub> = exp[−κ (d<sub>i</sub>²/R<sub>i</sub>² − 1)]<sup>γ</sup>, as the weighted mean Σ w<sub>i</sub> p<sub>i</sub> / Σ w<sub>i</sub>.
+                γ = 1 gives smooth transitions between atoms; <em>Sharp atom patches</em> sets γ = 6, so that each patch shows almost only the
+                nearest atom. Changing the property or the patch mode only recolours the existing surface.
+            </p>
+            <table class="param-table">
+                <tr><th>Property</th><th>Colours</th></tr>
+                <tr><td>Element colours</td><td>Blend of the atom colours (the global atom colour table, as for the atoms).</td></tr>
+                <tr><td>Molecule</td><td>One of ten colours per molecule of the cell (<code>IndividualMoleculeInCell</code>), so contacts between
+                    molecules are easy to see.</td></tr>
+                <tr><td>Charge (SQE or Gasteiger)</td><td>Partial charges of the current charge model, with the same colour ramp and range as the
+                    atoms coloured by charge. A change of the charge model recolours the surface.</td></tr>
+                <tr><td>Hydrophobicity · Occupancy · vdW radius · Atomic number</td><td>As for the atoms coloured by these properties
+                    (same ramps and ranges).</td></tr>
+                <tr><td>ESP from partial charges</td><td>Electrostatic potential of all wrapped atoms at each surface point,
+                    V = 0.529177 Σ q<sub>i</sub> occ<sub>i</sub> / d<sub>i</sub> (au, d in Å, d ≥ 0.1 Å), red (negative) – white – blue (positive),
+                    symmetric about zero; the legend gives ±max|V|.</td></tr>
+                <tr><td>Single colour</td><td>One colour (<em>Single colour...</em> button).</td></tr>
+            </table>
+            <p>
+                The status line under the counts gives the range of the mapped values on the surface; for the ESP also in kJ mol⁻¹ e⁻¹.
+            </p>
+            <div class="note">
+                <strong>Notes.</strong> The surface belongs to one structure window and is built in the frame of the view at the moment of
+                <em>Generate surface</em>; after changing the structure or the packing range, generate it again. The ESP sums over
+                all wrapped atoms, so for large packings it takes longer than the other properties. Removing the cavities in the Cavity
+                Settings window also removes the molecular surface (both are drawn by the cavity renderer). The ESP from partial charges is a
+                qualitative picture; for the electron density based surfaces of single molecules see the Hirshfeld surface (<a href="#hirshfeld">section 7</a>).
+            </div>
+        </section>
+
         <!-- 12. ADVANCED TOOLS -->
         <section id="advanced">
             <h2>12. Advanced Tools</h2>
@@ -6830,7 +6908,7 @@ s = sinθ / λ</code></pre>
                 <li>Planes... · Packing... · Contacts...</li>
                 <li>Molecular Shell... <em>(stub)</em> · Graph Sets... <em>(stub)</em></li>
                 <li>Powder Pattern... · Reciprocal Lattice... · Compare Structures... · Cell and Symmetry Check...</li>
-                <li>Cavity Settings... (Ctrl+Shift+C)</li>
+                <li>Molecular Surface... · Cavity Settings... (Ctrl+Shift+C)</li>
                 <li>Transform space group...</li>
                 <li>Normalize Hydrogens...</li>
             </ul>

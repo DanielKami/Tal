@@ -143,6 +143,17 @@ namespace Tal
             return _cavitySettingsWindow;
         }
 
+        /// <summary>Molecular surface window (Calculate → Molecular Surface..., since 3.7.8).</summary>
+        public Tal.SurfaceMap.MolecularSurfaceWindow GetMolecularSurfaceWindow()
+        {
+            if (_molecularSurfaceWindow == null || _molecularSurfaceWindow.IsDisposed)
+            {
+                _molecularSurfaceWindow = new Tal.SurfaceMap.MolecularSurfaceWindow();
+                _molecularSurfaceWindow.FormClosed += (s, e) => _molecularSurfaceWindow = null;
+            }
+            return _molecularSurfaceWindow;
+        }
+
         public PackingWindow GetPackingWindow()
         {
             if (_packingWindow == null || _packingWindow.IsDisposed)

@@ -65,6 +65,7 @@ namespace Tal
 
         // Structure / analysis
         private CavitySettingsWindow _cavitySettingsWindow;
+        private Tal.SurfaceMap.MolecularSurfaceWindow _molecularSurfaceWindow;
         private PackingWindow _packingWindow;
         private ShortContactsWindow _shortContactsWindow;
         private HBondSettingsWindow _hBondSettingsWindow;

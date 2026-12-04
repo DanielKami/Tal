@@ -30,6 +30,7 @@ namespace Tal.DrawMethods
         public void DrawSpriteLayerContent()
         {
             DrawColorScale();
+            DrawMolecularSurfaceLegend();
         }
 
         #endregion

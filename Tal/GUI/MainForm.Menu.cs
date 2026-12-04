@@ -118,6 +118,7 @@ namespace Tal
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("Compare &Structures...", null, OnCalcCompareStructures));
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("Cell and S&ymmetry Check...", null, OnCalcCellSymmetry));
             calculateMenu.DropDownItems.Add(new ToolStripSeparator());
+            calculateMenu.DropDownItems.Add(new ToolStripMenuItem("Molecular S&urface...", null, OnMolecularSurface));
             calculateMenu.DropDownItems.Add(new ToolStripMenuItem("🕳️ &Cavity Settings...", null, OnCavitySettings)
             {
                 ShortcutKeys = Keys.Control | Keys.Shift | Keys.C

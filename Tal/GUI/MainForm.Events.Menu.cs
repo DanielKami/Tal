@@ -947,6 +947,15 @@ namespace Tal
             new Tal.Lattice.CellSymmetryWindow(active).Show(_dockPanel, DockState.Document);
         }
 
+        /// <summary>Calculate → Molecular Surface...: blob surface over the vdW spheres with mapped atomic properties.</summary>
+        private void OnMolecularSurface(object sender, EventArgs e)
+        {
+            var win = GetMolecularSurfaceWindow();
+            ShowToolWindow(win, "Molecular Surface");
+            SetStatus("Molecular surface window opened",
+                      $"Structures: {StructureStorage.Instance.StructureCount}", "⚡");
+        }
+
         private void OnCavitySettings(object sender, EventArgs e)
         {
             var win = GetCavitySettingsWindow();

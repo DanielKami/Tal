@@ -622,13 +622,15 @@ namespace Tal.Cavity
             effect.World = scaleRotate;
             effect.View = _camera.View;
             effect.Projection = _camera.Projection;
-            effect.Alpha = _transparency;
+            // the molecular surface has its own opacity (since 3.7.8; before it used the cavity transparency)
+            float surfaceAlpha = Math.Clamp(MolecularSurfaceAlpha, 0.05f, 1f);
+            effect.Alpha = surfaceAlpha;
             effect.VertexColorEnabled = true;
             effect.LightingEnabled = true;
 
             ApplyLightingForDraw();
 
-            bool opaque = _transparency >= 0.90f;
+            bool opaque = surfaceAlpha >= 0.90f;
 
             _graphicsDevice.DepthStencilState = opaque ? _depthStencilState : DepthStencilState.DepthRead;
             _graphicsDevice.BlendState = opaque ? BlendState.Opaque : BlendState.AlphaBlend;
@@ -666,7 +668,7 @@ namespace Tal.Cavity
 
                 XnaVector4 defaultColor = rs.BaseColor4;
                 XnaVector4[] vertexColors = useVertexColors ? rs.VertexColors4 : null;
-                float alpha = _transparency;
+                float alpha = Math.Clamp(MolecularSurfaceAlpha, 0.05f, 1f);
 
                 for (int i = 0; i < vertCount; i++)
                 {
@@ -680,9 +682,16 @@ namespace Tal.Cavity
                 var indicesArray = ArrayPool<int>.Shared.Rent(indexCount);
                 rs.Indices.CopyTo(indicesArray, 0);
 
-                _graphicsDevice.DrawUserIndexedPrimitives(
-                    PrimitiveType.TriangleList, vdata, 0, vertCount,
-                    indicesArray, 0, rs.Indices.Count / 3);
+                // large surfaces (molecular surface of a packing) are sent in parts below the
+                // HiDef limit of primitives per draw call
+                const int MAX_PRIMITIVES = 1_000_000;
+                int triCount = indexCount / 3;
+                for (int first = 0; first < triCount; first += MAX_PRIMITIVES)
+                {
+                    _graphicsDevice.DrawUserIndexedPrimitives(
+                        PrimitiveType.TriangleList, vdata, 0, vertCount,
+                        indicesArray, first * 3, Math.Min(MAX_PRIMITIVES, triCount - first));
+                }
 
                 ArrayPool<int>.Shared.Return(indicesArray);
                 ArrayPool<VertexPositionNormalColor4>.Shared.Return(vdata);

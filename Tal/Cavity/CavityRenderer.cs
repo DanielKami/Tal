@@ -695,6 +695,24 @@ namespace Tal.Cavity
 
         #region Molecular Surface Management
 
+        /// <summary>Opacity of the molecular surface (0 … 1), independent of the cavity transparency (since 3.7.8).</summary>
+        public float MolecularSurfaceAlpha { get; set; } = 1.0f;
+
+        /// <summary>Colour legend of the molecular surface shown in the structure view, or null (since 3.7.8).</summary>
+        public SurfaceLegendInfo MolecularSurfaceLegend { get; set; }
+
+        /// <summary>Replaces the vertex colours of the molecular surfaces (same vertex count), e.g. another property.</summary>
+        public void SetMolecularSurfaceColors(XnaVector4[] colors)
+        {
+            lock (_molecularSurfacesLock)
+            {
+                foreach (var s in _originalRenderMolecularSurfaces)
+                    if (s.BaseVertices.Count == (colors?.Length ?? -1)) s.VertexColors4 = colors;
+                foreach (var s in _renderMolecularSurfaces)
+                    if (s.Vertices.Count == (colors?.Length ?? -1)) s.VertexColors4 = colors;
+            }
+        }
+
         public void SetMolecularSurfaces(List<MolecularSurface> molecularSurfaces)
         {
             lock (_molecularSurfacesLock)
