@@ -120,7 +120,9 @@ namespace Tal.Hirshfeld
         // ⭐ White band REMOVED — always 0. Pole _whiteBandFactor removed.
 
         // ⭐ Used by the DE/DI palettes
-        private float _thresholdGamma = 0.55f;
+        // d_e / d_i colour range of the current surface (1st and 99th percentile), since 3.7.8
+        private float[] _rangeDe, _rangeDi;
+        private float _deLo = 0.8f, _deHi = 2.6f, _diLo = 0.8f, _diHi = 2.6f;
 
         private CancellationTokenSource _cts;
         private bool _isGenerating = false;
@@ -1729,27 +1731,28 @@ namespace Tal.Hirshfeld
 
         private void InitSurfaceEffect()
         {
+            var lights = SurfaceLighting();
             _surfaceEffect = new BasicEffect(_device)
             {
                 VertexColorEnabled = true,
                 LightingEnabled = true,
                 PreferPerPixelLighting = true,
                 TextureEnabled = false,
-                AmbientLightColor = Vector3.One * Flags.Instance.AmbientIntensity,
+                AmbientLightColor = lights.Ambient,
                 DiffuseColor = Vector3.One,
-                SpecularColor = Flags.Instance.SpecularColor * 0.5f,
-                SpecularPower = Flags.Instance.SpecularPower,
+                SpecularColor = Flags.Instance.SpecularColor * 0.25f,
+                SpecularPower = lights.SpecularPower,
                 Alpha = 1.0f,
             };
 
             _surfaceEffect.DirectionalLight0.Enabled = true;
             _surfaceEffect.DirectionalLight0.Direction = Vector3.Normalize(Flags.Instance.LightDirection);
-            _surfaceEffect.DirectionalLight0.DiffuseColor = Vector3.One * Flags.Instance.DiffuseIntensity;
-            _surfaceEffect.DirectionalLight0.SpecularColor = Flags.Instance.SpecularColor * 0.5f;
+            _surfaceEffect.DirectionalLight0.DiffuseColor = lights.Diffuse1;
+            _surfaceEffect.DirectionalLight0.SpecularColor = Flags.Instance.SpecularColor * 0.25f;
 
             _surfaceEffect.DirectionalLight1.Enabled = Flags.Instance.Light2Enabled;
             _surfaceEffect.DirectionalLight1.Direction = Vector3.Normalize(Flags.Instance.Light2Direction);
-            _surfaceEffect.DirectionalLight1.DiffuseColor = Flags.Instance.Light2DiffuseColor;
+            _surfaceEffect.DirectionalLight1.DiffuseColor = lights.Diffuse2;
             _surfaceEffect.DirectionalLight1.SpecularColor = Flags.Instance.Light2SpecularColor * 0.3f;
 
             _surfaceEffect.DirectionalLight2.Enabled = true;
@@ -1761,6 +1764,25 @@ namespace Tal.Hirshfeld
             _surfaceEffect.DirectionalLight2.Direction = side;
             _surfaceEffect.DirectionalLight2.DiffuseColor = Vector3.One * Flags.Instance.DiffuseIntensity * 0.25f;
             _surfaceEffect.DirectionalLight2.SpecularColor = Vector3.Zero;
+        }
+
+        /// <summary>
+        /// Lighting of the Hirshfeld surface (since 3.7.8): ambient at least 0.25, so that the side away from
+        /// the light keeps its colour; the sum ambient + light 1 + light 2 limited to 1.3, so that parts lit
+        /// by both lights are not over-exposed towards white; narrower and weaker highlights (power ≥ 24,
+        /// specular × 0.25). Before, the global lights (two lights up to 1.5 + broad highlights of power 10)
+        /// washed the pastel parts of the colour scales out to almost white.
+        /// </summary>
+        private static (Vector3 Ambient, Vector3 Diffuse1, Vector3 Diffuse2, float SpecularPower) SurfaceLighting()
+        {
+            var f = Flags.Instance;
+            float amb = Math.Max(0.25f, f.AmbientIntensity);
+            float d1 = f.DiffuseIntensity;
+            Vector3 d2 = f.Light2Enabled ? f.Light2DiffuseColor : Vector3.Zero;
+            float d2max = Math.Max(d2.X, Math.Max(d2.Y, d2.Z));
+            float total = amb + d1 + d2max;
+            float k = total > 1.3f ? 1.3f / total : 1f;
+            return (Vector3.One * amb * k, Vector3.One * d1 * k, d2 * k, Math.Max(24f, f.SpecularPower));
         }
 
         private void LoadHirshfeldSurfaceEffect()
@@ -2123,68 +2145,18 @@ namespace Tal.Hirshfeld
                     break;
 
                 case HirshfeldPropertyMode.DE:
-                    {
-                        float d = _surface.DE != null && vertexIndex < _surface.DE.Length
-                            ? _surface.DE[vertexIndex] : 0f;
-
-                        float range = 2.5f * Math.Clamp(_thresholdGamma, 0.5f, 2.0f);
-                        float t = Math.Clamp(d / range, 0f, 1f);
-                        t = t * t * (3f - 2f * t);
-
-                        if (t < 0.33f)
-                        {
-                            float u = t / 0.33f;
-                            r = (byte)(255 * u);
-                            g = 0;
-                            b = 0;
-                        }
-                        else if (t < 0.66f)
-                        {
-                            float u = (t - 0.33f) / 0.33f;
-                            r = 255;
-                            g = (byte)(255 * u);
-                            b = 0;
-                        }
-                        else
-                        {
-                            float u = (t - 0.66f) / 0.34f;
-                            r = 255;
-                            g = 255;
-                            b = (byte)(255 * u);
-                        }
-                    }
-                    break;
-
                 case HirshfeldPropertyMode.DI:
                     {
-                        float d = _surface.DI != null && vertexIndex < _surface.DI.Length
-                            ? _surface.DI[vertexIndex] : 0f;
-
-                        float range = 2.5f * Math.Clamp(_thresholdGamma, 0.5f, 2.0f);
-                        float t = Math.Clamp(d / range, 0f, 1f);
-                        t = t * t * (3f - 2f * t);
-
-                        if (t < 0.33f)
-                        {
-                            float u = t / 0.33f;
-                            r = 0;
-                            g = (byte)(255 * u);
-                            b = 0;
-                        }
-                        else if (t < 0.66f)
-                        {
-                            float u = (t - 0.33f) / 0.33f;
-                            r = 0;
-                            g = 255;
-                            b = (byte)(255 * u);
-                        }
-                        else
-                        {
-                            float u = (t - 0.66f) / 0.34f;
-                            r = (byte)(255 * u);
-                            g = 255;
-                            b = 255;
-                        }
+                        // CrystalExplorer colours: red (short) → yellow → green → cyan → blue (long), fully
+                        // saturated, over the range of this surface (1st–99th percentile). Until 3.7.8 a fixed
+                        // 0–1.4 Å ramp through black to white was used, so most of the surface was pale yellow/white.
+                        EnsureDistanceRanges();
+                        bool de = _propertyMode == HirshfeldPropertyMode.DE;
+                        float[] arr = de ? _surface.DE : _surface.DI;
+                        float d = arr != null && vertexIndex < arr.Length ? arr[vertexIndex] : 0f;
+                        float lo = de ? _deLo : _diLo, hi = de ? _deHi : _diHi;
+                        float t = hi - lo > 1e-4f ? Math.Clamp((d - lo) / (hi - lo), 0f, 1f) : 0.5f;
+                        RainbowRedToBlue(t, out r, out g, out b);
                     }
                     break;
 
@@ -2279,7 +2251,63 @@ namespace Tal.Hirshfeld
                     break;
             }
 
+            // Coloured parts are drawn more opaque than white/grey ones (since 3.7.8): on a transparent
+            // surface the colours no longer mix with the background and the back side, while the white
+            // parts stay see-through. Saturation 1 → half-way from the slider alpha to opaque.
+            if (a < 255 && _propertyMode != HirshfeldPropertyMode.BaseColor)
+            {
+                int mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
+                float sat = mx > 0 ? (mx - mn) / (float)mx : 0f;
+                a = (byte)Math.Min(255, (int)(a + (255 - a) * 0.5f * sat + 0.5f));
+            }
+
             return new Color(r, g, b, a);
+        }
+
+        /// <summary>Hue from red (t = 0) over yellow, green, cyan to blue (t = 1), full saturation.</summary>
+        private static void RainbowRedToBlue(float t, out byte r, out byte g, out byte b)
+        {
+            float h = Math.Clamp(t, 0f, 1f) * 4f;      // 0 red, 1 yellow, 2 green, 3 cyan, 4 blue
+            float u = h - MathF.Floor(h);
+            int seg = Math.Min(3, (int)h);
+            float rr, gg, bb;
+            switch (seg)
+            {
+                case 0: rr = 1f; gg = u; bb = 0f; break;          // red → yellow
+                case 1: rr = 1f - u; gg = 1f; bb = 0f; break;     // yellow → green
+                case 2: rr = 0f; gg = 1f; bb = u; break;          // green → cyan
+                default: rr = 0f; gg = 1f - u; bb = 1f; break;    // cyan → blue
+            }
+            if (h >= 4f) { rr = 0f; gg = 0f; bb = 1f; }
+            r = (byte)(255 * rr);
+            g = (byte)(255 * gg);
+            b = (byte)(255 * bb);
+        }
+
+        /// <summary>1st and 99th percentile of d_e and d_i on the current surface (recomputed when the arrays change).</summary>
+        private void EnsureDistanceRanges()
+        {
+            if (_surface == null) return;
+            static (float Lo, float Hi) Range(float[] v)
+            {
+                if (v == null || v.Length == 0) return (0.8f, 2.6f);
+                var sorted = v.Where(x => x > 0f && float.IsFinite(x)).ToArray();
+                if (sorted.Length == 0) return (0.8f, 2.6f);
+                Array.Sort(sorted);
+                float lo = sorted[(int)(0.01 * (sorted.Length - 1))];
+                float hi = sorted[(int)(0.99 * (sorted.Length - 1))];
+                return hi - lo > 1e-3f ? (lo, hi) : (lo - 0.1f, hi + 0.1f);
+            }
+            if (!ReferenceEquals(_rangeDe, _surface.DE))
+            {
+                (_deLo, _deHi) = Range(_surface.DE);
+                _rangeDe = _surface.DE;
+            }
+            if (!ReferenceEquals(_rangeDi, _surface.DI))
+            {
+                (_diLo, _diHi) = Range(_surface.DI);
+                _rangeDi = _surface.DI;
+            }
         }
 
         private (float yaw, float pitch) GetCameraAngles()
@@ -3101,28 +3129,26 @@ namespace Tal.Hirshfeld
             fx.Parameters["Projection"]?.SetValue(proj);
             fx.Parameters["CameraPosition"]?.SetValue(_camera.g_cameraPos);
 
+            var lights = SurfaceLighting();
+
             fx.Parameters["Light1Enabled"]?.SetValue(Flags.Instance.Enabled ? 1f : 0f);
             fx.Parameters["LightDirection"]?.SetValue(
                 Vector3.Normalize(Flags.Instance.LightDirection));
-            fx.Parameters["LightDiffuseColor"]?.SetValue(
-                Vector3.One * Flags.Instance.DiffuseIntensity);
+            fx.Parameters["LightDiffuseColor"]?.SetValue(lights.Diffuse1);
             fx.Parameters["LightSpecularColor"]?.SetValue(
                 Flags.Instance.SpecularColor);
 
             fx.Parameters["Light2Enabled"]?.SetValue(Flags.Instance.Light2Enabled ? 1f : 0f);
             fx.Parameters["Light2Direction"]?.SetValue(
                 Vector3.Normalize(Flags.Instance.Light2Direction));
-            fx.Parameters["Light2DiffuseColor"]?.SetValue(
-                Flags.Instance.Light2DiffuseColor);
+            fx.Parameters["Light2DiffuseColor"]?.SetValue(lights.Diffuse2);
             fx.Parameters["Light2SpecularColor"]?.SetValue(
                 Flags.Instance.Light2SpecularColor);
 
-            fx.Parameters["AmbientColor"]?.SetValue(
-                Vector3.One * Flags.Instance.AmbientIntensity);
+            fx.Parameters["AmbientColor"]?.SetValue(lights.Ambient);
             fx.Parameters["SpecularColor"]?.SetValue(
-                Flags.Instance.SpecularColor * 0.5f);
-            fx.Parameters["SpecularPower"]?.SetValue(
-                Flags.Instance.SpecularPower);
+                Flags.Instance.SpecularColor * 0.25f);
+            fx.Parameters["SpecularPower"]?.SetValue(lights.SpecularPower);
 
             float alphaNormalized = _alphaValue / 255f;
             fx.Parameters["Alpha"]?.SetValue(alphaNormalized);

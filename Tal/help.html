@@ -3135,6 +3135,10 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                             <li>
                                 <code>d_i (internal)</code> — distance to nearest inner atom
                                 (<code>DI = 3</code>).
+                                Since 3.7.8 both are coloured as in CrystalExplorer: red (short) → yellow → green →
+                                cyan → blue (long), fully saturated, over the range of the surface (1st–99th
+                                percentile of its d_e or d_i). Until 3.7.8 a fixed 0–1.4 Å ramp through black to
+                                white was used, so most of the surface was pale yellow or white.
                             </li>
                             <li>
                                 <code>Charge (green-yellow-red)</code> — per-vertex partial charge
@@ -3156,7 +3160,12 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                     <td><code>_trackTransparency</code> + <code>_lblTransparencyValue</code></td>
                     <td>
                         Surface alpha (40 – 255, default <strong>200</strong>). The label shows
-                        <code>"N / 255"</code>.
+                        <code>"N / 255"</code>. Since 3.7.8 coloured parts are drawn more opaque than white
+                        ones: alpha + (255 − alpha) · ½ · saturation (not for <em>Base color</em>), so a
+                        transparent surface keeps strong colours while its white parts stay see-through.
+                        The surface also has its own lighting: ambient at least 0.25, ambient + light 1 +
+                        light 2 limited to 1.3 (no over-exposure to white where both lights meet) and
+                        narrower, weaker highlights (power ≥ 24, specular × 0.25).
                     </td>
                 </tr>
                 <tr>
