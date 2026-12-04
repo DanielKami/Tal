@@ -94,7 +94,8 @@ namespace Tal.SurfaceMap
         /// Gaussian density on a grid around the atoms and its ρ = 1 isosurface (marching cubes with the tables
         /// of the cavity module, vertices shared between neighbouring cubes).
         /// </summary>
-        public static BlobMesh Build(IReadOnlyList<BlobAtom> atoms, BlobOptions opt, CancellationToken token)
+        public static BlobMesh Build(IReadOnlyList<BlobAtom> atoms, BlobOptions opt, CancellationToken token,
+                                     Action<float>? progress = null)
         {
             var mesh = new BlobMesh();
             if (atoms.Count == 0) return mesh;
@@ -139,8 +140,11 @@ namespace Tal.SurfaceMap
             }
 
             var po = new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
+            int planesDone = 0;
             Parallel.For(0, nx, po, ix =>
             {
+                int doneNow = Interlocked.Increment(ref planesDone);
+                if ((doneNow & 7) == 0) progress?.Invoke(0.6f * doneNow / nx);
                 float x = lo.X + ix * h;
                 foreach (int a in planeAtoms[ix])
                 {
@@ -203,6 +207,7 @@ namespace Tal.SurfaceMap
             for (int ix = 0; ix < nx - 1; ix++)
             {
                 token.ThrowIfCancellationRequested();
+                if ((ix & 7) == 0) progress?.Invoke(0.6f + 0.4f * ix / nx);
                 for (int iy = 0; iy < ny - 1; iy++)
                     for (int iz = 0; iz < nz - 1; iz++)
                     {
@@ -261,7 +266,7 @@ namespace Tal.SurfaceMap
         /// </summary>
         public static SurfaceColoring Colorize(BlobMesh mesh, IReadOnlyList<BlobAtom> atoms, SurfaceProperty property,
                                                float kappa, bool sharp, XnaVector4 single, string chargeModel,
-                                               CancellationToken token)
+                                               CancellationToken token, Action<float>? progress = null)
         {
             var res = new SurfaceColoring { Colors = new XnaVector4[mesh.Vertices.Count] };
             int n = mesh.Vertices.Count;
@@ -275,7 +280,7 @@ namespace Tal.SurfaceMap
             }
 
             if (property == SurfaceProperty.Esp)
-                return ColorizeEsp(mesh, atoms, chargeModel, token);
+                return ColorizeEsp(mesh, atoms, chargeModel, token, progress);
 
             kappa = Math.Max(0.1f, kappa);
             float gamma = sharp ? 6f : 1f;
@@ -361,7 +366,8 @@ namespace Tal.SurfaceMap
         /// Electrostatic potential of all atoms of the surface at every vertex, V = 0.529177 Σ q_i occ_i / d_i (au,
         /// d in Å), red (negative) – white – blue (positive), symmetric about zero.
         /// </summary>
-        private static SurfaceColoring ColorizeEsp(BlobMesh mesh, IReadOnlyList<BlobAtom> atoms, string chargeModel, CancellationToken token)
+        private static SurfaceColoring ColorizeEsp(BlobMesh mesh, IReadOnlyList<BlobAtom> atoms, string chargeModel, CancellationToken token,
+                                                   Action<float>? progress = null)
         {
             int n = mesh.Vertices.Count, m = atoms.Count;
             var res = new SurfaceColoring { Colors = new XnaVector4[n] };
@@ -378,8 +384,11 @@ namespace Tal.SurfaceMap
             }
 
             var po = new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
+            int espDone = 0;
             Parallel.For(0, n, po, i =>
             {
+                int doneNow = Interlocked.Increment(ref espDone);
+                if ((doneNow & 0xFFF) == 0) progress?.Invoke((float)doneNow / n);
                 var p = mesh.Vertices[i];
                 double s = 0;
                 for (int j = 0; j < m; j++)

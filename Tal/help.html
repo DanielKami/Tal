@@ -298,6 +298,14 @@
             <p>
                 The application uses a flexible docking interface, allowing you to customize the layout of various tool windows around the central 3D viewport.
             </p>
+            <p>
+                <strong>Progress of long calculations</strong> (since 3.7.8) is shown in the status bar at the bottom of the main window
+                as a bar from 0 to 100 % with the current stage: cavity detection (detection, meshes, property colours), crystal channels,
+                Hirshfeld surfaces and fingerprints, packing similarity, the missed-symmetry search, the reciprocal lattice, the molecular
+                surface and its ESP, cavity property maps, the setting-invariance check, Crystal Calculations (MACE; a moving bar while
+                the external worker runs), COD searches and downloads (moving bar) and the molecules in the crystal morphology. The bar
+                returns to 0 when the calculation ends. Short operations (saving, screenshots, opening a file) show a moving bar.
+            </p>
             <h4>Key Features:</h4>
             <ul>
                 <li>Loading and visualization of common crystallographic file formats (CIF, RES, XYZ, PDB, MOL, MOL2, GJF).</li>
@@ -5554,7 +5562,8 @@ GEO = Σ<sub>t</sub> (α<sub>t</sub>/n) Σ<sub>i∈t</sub> (R̄<sub>t</sub> − 
             <p>
                 <code>Calculate → Molecular Surface...</code> (since 3.7.8) opens a docked window, organised like the Cavity Settings window, that
                 wraps the atoms of the active structure window in one smooth surface and maps an atomic property onto it. The surface is
-                drawn in the structure view together with the atoms, and a colour legend is drawn in the lower right corner of the view
+                drawn in the structure view together with the atoms (with the shader of the cavity surfaces, triangles sorted back to
+                front as the camera turns, so the transparent surface shows no stripes), and a colour legend is drawn in the lower right corner of the view
                 (above the atom colour scale when that is shown). Source: <code>SurfaceMap/MolecularBlob.cs</code>,
                 <code>SurfaceMap/MolecularSurfaceWindow.cs</code>; drawing by <code>Cavity/CavityRenderer</code>.
             </p>
@@ -7017,7 +7026,6 @@ s = sinθ / λ</code></pre>
             <ul>
                 <li>Hirshfeld Analysis...</li>
                 <li>Morphology...</li>
-                <li>Molecule Property Mapping...</li>
                 <li>Structure Overlay...</li>
                 <li>Crystal Calculations...</li>
                 <li>Aromaticity (HOMA)...</li>

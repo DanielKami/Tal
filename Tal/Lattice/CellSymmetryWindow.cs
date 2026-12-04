@@ -257,9 +257,11 @@ namespace Tal.Lattice
             var token = _cts.Token;
             _btnMissed.Enabled = false;
             _txtMissed.Text = "Searching...";
+            using var status = StatusProgress.Begin("Missed symmetry");   // status bar (since 3.7.8)
             try
             {
-                var res = await Task.Run(() => MissedSymmetry.Search(snap.Cell, snap.Atoms, opt, token), token);
+                var res = await Task.Run(() => MissedSymmetry.Search(snap.Cell, snap.Atoms, opt, token,
+                    status.Range(0f, 1f, "testing the lattice operations")), token);
                 _txtMissed.Text = MissedSymmetry.FormatReport(res, opt, snap.SkippedDisorder);
                 int extra = res.Found.Count(f => !f.InCurrentGroup);
                 ProgressReporter.Log($"[Symmetry] {name}: {res.Found.Count} operations found, {extra} new" +

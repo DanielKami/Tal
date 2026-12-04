@@ -150,15 +150,32 @@ namespace Tal
 
             SetStatus("Calculating cavities...", "Structures: 0", "⏳");
 
+            // status-bar progress (since 3.7.8): detection 0–75 %, meshes 75–97 %, colours to 100 %
+            using var progress = Tal.Utils.StatusProgress.Begin("Cavities");
+            var previousHandler = detector.ProgressChanged;
+            detector.ProgressChanged = (msg, percent) =>
+            {
+                previousHandler?.Invoke(msg, percent);
+                progress.Report(0.75f * Math.Clamp(percent, 0f, 100f) / 100f, msg);
+            };
+
             try
             {
                 SetStatus("Detecting cavities...", "Structures: 0", "⏳");
 
                 // ⭐ Heavy detection in the background — do NOT block the UI thread
-                bool success = await Task.Run(async () =>
+                bool success;
+                try
                 {
-                    return await detector.DetectVoidsAsync(Flags.Instance.VdWValue);
-                });
+                    success = await Task.Run(async () =>
+                    {
+                        return await detector.DetectVoidsAsync(Flags.Instance.VdWValue);
+                    });
+                }
+                finally
+                {
+                    detector.ProgressChanged = previousHandler;
+                }
 
                 if (success && detector.HasCavities)
                 {
@@ -184,10 +201,12 @@ namespace Tal
 
                         // Off the UI thread (Parallel.For inside) — same as CavityRenderer does.
                         // The new meshes are handed to the renderer only after this completes.
+                        var meshProgress = progress.Range(0.75f, 0.97f, $"meshes of {cavitiesToMesh.Count} cavities");
                         await Task.Run(() => MarchingCubesMeshGenerator.GenerateAllMeshesParallel(
                             cavitiesToMesh,
                             helpers,
-                            meshParams
+                            meshParams,
+                            progress: meshProgress
                         ));
                     }
 
@@ -226,7 +245,9 @@ namespace Tal
                                         mol.HydrophobicityMin, mol.HydrophobicityMax);
                             }
 
+                            mapper.Progress = progress.Range(0.97f, 1f, "property colours");
                             await mapper.ApplyPropertyToCavitiesAsync(propertyType);
+                            mapper.Progress = null;
                             renderer.CopyColorsToRenderCavities();
                             renderer.InvalidateNormalsCache();
                             renderer.UpdateCavityColors();
@@ -246,6 +267,7 @@ namespace Tal
 
 
 
+                    progress.End();
                     SetStatus($"Found {cavities.Count} cavities, mesh generated, {renderer.CavityCount} rendered",
                               $"Structures: {StructureStorage.Instance.StructureCount}", "✅");
                 }

@@ -1239,11 +1239,6 @@ namespace Tal
                       $"Structures: {StructureStorage.Instance.StructureCount}", "💎");
         }
 
-        private void OnMoleculePropertyMapping(object sender, EventArgs e)
-        {
-            SetStatus("Molecule Property Mapping...", "Structures: 0", "⏳");
-        }
-
         private void OnStructureOverlay(object sender, EventArgs e)
         {
             // ⭐ NOTE: Overlay has a larger width — custom docking

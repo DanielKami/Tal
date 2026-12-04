@@ -1227,7 +1227,11 @@ namespace Tal.Cavity
             lock (_molecularSurfacesLock)
             {
                 if (_showMolecularSurfaces && _renderMolecularSurfaces.Count > 0)
-                    DrawMolecularSurfacesInternal(scaleRotate);
+                {
+                    // shader with sorted triangles as the cavities (since 3.7.8); BasicEffect only without it
+                    if (_cavitySurfaceEffect != null) DrawMolecularSurfacesShader(scaleRotate);
+                    else DrawMolecularSurfacesInternal(scaleRotate);
+                }
             }
         }
 
@@ -1317,6 +1321,7 @@ namespace Tal.Cavity
 
             DisposeSceneBatch();
             DisposeChannelBatch();
+            DisposeMolecularSurfaceBatch();
 
             GC.Collect();
             GC.WaitForPendingFinalizers();

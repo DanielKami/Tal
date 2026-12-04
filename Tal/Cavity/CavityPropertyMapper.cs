@@ -241,6 +241,9 @@ namespace Tal.Cavity
         /// <param name="propertyType">The property type to map.</param>
         /// <param name="cancellationToken">Cancellation token for the operation.</param>
         /// <returns>A task representing the asynchronous operation.</returns>
+        /// <summary>Optional progress of <see cref="ApplyPropertyToCavitiesAsync"/>, fraction 0–1 (any thread; since 3.7.8).</summary>
+        public Action<float> Progress { get; set; }
+
         public async Task ApplyPropertyToCavitiesAsync(
             PropertyType propertyType,
             CancellationToken cancellationToken = default)
@@ -428,6 +431,7 @@ namespace Tal.Cavity
                         {
                             _totalCavitiesProcessed++;
                             _totalVerticesProcessed += cavity.Vertices?.Count ?? 0;
+                            Progress?.Invoke((float)_totalCavitiesProcessed / Math.Max(1, _cavities.Count));
                         }
                     }
                     catch (OperationCanceledException)
@@ -645,6 +649,7 @@ namespace Tal.Cavity
                         {
                             _totalCavitiesProcessed++;
                             _totalVerticesProcessed += cavity.Vertices?.Count ?? 0;
+                            Progress?.Invoke((float)_totalCavitiesProcessed / Math.Max(1, _cavities.Count));
                         }
                     }
                     catch (OperationCanceledException)

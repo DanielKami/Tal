@@ -275,7 +275,8 @@ namespace Tal.Reciprocal
         }
 
         public static ReciprocalLatticeResult Build(ReciprocalLatticeInput input, ReciprocalLatticeOptions opt,
-                                                    CancellationToken token)
+                                                    CancellationToken token, Action<float>? progress = null,
+                                                    double expectedPoints = 0)
         {
             var res = new ReciprocalLatticeResult
             {
@@ -292,7 +293,11 @@ namespace Tal.Reciprocal
 
             foreach (var (h, k, l) in ReflectionGeometry.EnumerateLatticePoints(input.Q, 0.0, res.DStarMax))
             {
-                if ((++visited & 0x3FF) == 0) token.ThrowIfCancellationRequested();
+                if ((++visited & 0x3FF) == 0)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (expectedPoints > 0) progress?.Invoke((float)Math.Min(0.9, 0.9 * visited / expectedPoints));
+                }
                 if (res.Reflections.Count >= MaxLatticePoints)
                     throw new InvalidOperationException(
                         $"More than {MaxLatticePoints:N0} lattice points inside d_min = {opt.DMin:0.###} Å. " +
@@ -339,8 +344,10 @@ namespace Tal.Reciprocal
             res.UniqueReflections = uniqueAll.Count;
 
             // ── observations ──
+            progress?.Invoke(0.9f);
             if (opt.Observations != null && opt.Observations.Count > 0)
                 AddObservations(res, input, opt, index, token);
+            progress?.Invoke(0.97f);
 
             // ── first Brillouin zone ──
             token.ThrowIfCancellationRequested();

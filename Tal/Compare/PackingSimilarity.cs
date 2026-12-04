@@ -415,7 +415,7 @@ namespace Tal.Compare
     public static class PackingSimilarity
     {
         public static PackingSimilarityResult Compare(PackingCrystal a, PackingCrystal b, PackingSimilarityOptions opt,
-                                                      CancellationToken token)
+                                                      CancellationToken token, Action<float>? progress = null)
         {
             var res = new PackingSimilarityResult { Options = opt, A = a, B = b, ClusterSize = opt.ClusterSize };
 
@@ -453,6 +453,7 @@ namespace Tal.Compare
             for (int jb = 0; jb < b.Types.Count; jb++)
             {
                 token.ThrowIfCancellationRequested();
+                progress?.Invoke((float)jb / Math.Max(1, b.Types.Count));
                 var maps0 = Iso(tA, jb);
                 if (maps0.Count == 0) continue;
 
@@ -479,9 +480,12 @@ namespace Tal.Compare
                 cands.Sort((x, y) => x.Rmsd.CompareTo(y.Rmsd));
                 double limit = cands[0].Rmsd + 0.15;
 
-                foreach (var c in cands.Where(x => x.Rmsd <= limit).Take(48))
+                var tried = cands.Where(x => x.Rmsd <= limit).Take(48).ToList();
+                int ci = 0;
+                foreach (var c in tried)
                 {
                     token.ThrowIfCancellationRequested();
+                    progress?.Invoke((jb + (float)ci++ / tried.Count) / Math.Max(1, b.Types.Count));
                     var st = MatchCluster(clusterA, instB, c.S, c.Map, c.Hand, opt, (i, j) => Iso(i, j));
                     st.CentralTypeB = jb;
                     st.Hand = c.Hand;

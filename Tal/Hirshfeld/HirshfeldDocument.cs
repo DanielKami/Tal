@@ -1339,6 +1339,7 @@ namespace Tal.Hirshfeld
             _isGenerating = true;
             _btnGenerate.Enabled = false;
             _btnClear.Enabled = false;
+            var statusProgress = Tal.Utils.StatusProgress.Begin("Hirshfeld surface");   // status bar (since 3.7.8)
 
             try
             {
@@ -1378,6 +1379,7 @@ namespace Tal.Hirshfeld
                 int lastPct = -1;
                 var progressAdapter = new Action<string, float>((msg, p) =>
                 {
+                    statusProgress.Report(p, msg);
                     if (IsDisposed) return;
 
                     int pct = Math.Clamp((int)(p * 100), 0, 100);
@@ -1498,6 +1500,7 @@ namespace Tal.Hirshfeld
             }
             finally
             {
+                statusProgress.End();
                 _isGenerating = false;
                 _frameGate.Invalidate();
                 _btnGenerate.Enabled = true;

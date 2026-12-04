@@ -193,7 +193,14 @@ namespace Tal.Forms
             _grid.Rows.Clear();
             _lblSummary.Text = "Running…";
             _lblSummary.ForeColor = System.Drawing.SystemColors.ControlText;
-            var progress = new Progress<string>(m => _lblStatus.Text = m);
+            // status bar (since 3.7.8): the check reports 1 + 2 per scale + 2 steps
+            using var status = Tal.Utils.StatusProgress.Begin("Setting invariance");
+            int steps = 0, totalSteps = 3 + 2 * scales.Length;
+            var progress = new Progress<string>(m =>
+            {
+                _lblStatus.Text = m;
+                status.Report((float)++steps / totalSteps, m);
+            });
             var token = _cts.Token;
 
             try

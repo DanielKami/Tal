@@ -178,6 +178,7 @@ namespace Tal
             finally
             {
                 SetProgressIndeterminate(false);
+                PostProgress(0);   // the bar is free again after the analysis (since 3.7.8)
 
                 // Back to the user's grid and atom model; the next detection rebuilds the SDF for them.
                 Flags.Instance.Resolution = userResolution;

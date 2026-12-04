@@ -161,11 +161,15 @@ namespace Tal.Database
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
             SetBusy(true);
+            var idList = ids.ToList();
+            using var status = StatusProgress.Begin("COD");   // status bar (since 3.7.8)
             try
             {
-                foreach (string id in ids)
+                int done = 0;
+                foreach (string id in idList)
                 {
                     _lblStatus.Text = $"Downloading COD {id}...";
+                    status.Indeterminate($"downloading {id}");
                     string path;
                     try
                     {
@@ -180,6 +184,8 @@ namespace Tal.Database
                         ProgressReporter.Log($"[COD] {id}: server not reachable, the copy downloaded before is opened.", Color.Orange);
                     }
                     ProgressReporter.Log($"[COD] {id} → {path}", Color.Teal);
+                    status.Determinate();
+                    status.Report((float)++done / Math.Max(1, idList.Count), $"opening {id}");
                     if (main == null || !main.OpenFileInternal(path))
                         _lblStatus.Text = $"COD {id} was downloaded but could not be opened: {path}";
                     else
@@ -222,6 +228,8 @@ namespace Tal.Database
             var token = _cts.Token;
             SetBusy(true);
             _lblStatus.Text = "Searching...";
+            using var status = StatusProgress.Begin("COD");   // status bar (since 3.7.8)
+            status.Indeterminate("searching");
             try
             {
                 int n = await CodClient.CountAsync(q, token);

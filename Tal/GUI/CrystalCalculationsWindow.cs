@@ -397,9 +397,17 @@ namespace Tal.Forms
             else action();
         }
 
+        /// <summary>Same progress in the status bar of the main window (since 3.7.8), during a calculation.</summary>
+        private Tal.Utils.StatusProgress? _statusBar;
+
         /// <summary>Update progress bar + status (thread-safe).</summary>
         private void SetProgress(int percent, string? status = null)
         {
+            if (_statusBar != null)
+            {
+                _statusBar.Determinate();
+                _statusBar.ReportPercent(percent, status?.TrimEnd('…', '.'));
+            }
             void apply()
             {
                 if (IsDisposed) return;
@@ -415,6 +423,7 @@ namespace Tal.Forms
 
         private void SetProgressMarquee(string? status = null)
         {
+            _statusBar?.Indeterminate(status?.TrimEnd('…', '.'));
             void apply()
             {
                 if (IsDisposed) return;
@@ -495,6 +504,7 @@ namespace Tal.Forms
             _busy = true;
             _btnCalc.Enabled = false;
             _btnCalc.Text = "Working…";
+            _statusBar = Tal.Utils.StatusProgress.Begin("Crystal calculations");
             SetProgress(0, "Starting…");
             UpdateModelLabel();
 
@@ -713,6 +723,8 @@ namespace Tal.Forms
             }
             finally
             {
+                _statusBar?.End();
+                _statusBar = null;
                 _busy = false;
                 _btnCalc.Enabled = true;
                 _btnCalc.Text = "Calculate";

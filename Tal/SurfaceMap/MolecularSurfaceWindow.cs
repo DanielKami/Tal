@@ -293,13 +293,15 @@ namespace Tal.SurfaceMap
             _lblStatus.Text = $"Building the surface of {atoms.Count} atoms...";
             _lblStructure.Text = "Structure: " + doc.Text;
             var sw = System.Diagnostics.Stopwatch.StartNew();
+            using var status = StatusProgress.Begin("Molecular surface");   // status bar (since 3.7.8)
 
             try
             {
                 var (mesh, coloring) = await Task.Run(() =>
                 {
-                    var m = MolecularBlob.Build(atoms, opt, token);
-                    var c = MolecularBlob.Colorize(m, atoms, property, opt.Kappa, sharp, single, model, token);
+                    var m = MolecularBlob.Build(atoms, opt, token, status.Range(0f, 0.8f, $"surface of {atoms.Count} atoms"));
+                    var c = MolecularBlob.Colorize(m, atoms, property, opt.Kappa, sharp, single, model, token,
+                        status.Range(0.8f, 1f, "colouring"));
                     return (m, c);
                 }, token);
 
@@ -369,9 +371,11 @@ namespace Tal.SurfaceMap
             float kappa = _kappaUsed;
             string model = ChargeModelName;
             int seq = ++_recolorSeq;
+            using var status = property == SurfaceProperty.Esp ? StatusProgress.Begin("Molecular surface ESP") : null;
             try
             {
-                var coloring = await Task.Run(() => MolecularBlob.Colorize(mesh, atoms, property, kappa, sharp, single, model, CancellationToken.None));
+                var coloring = await Task.Run(() => MolecularBlob.Colorize(mesh, atoms, property, kappa, sharp, single, model,
+                    CancellationToken.None, status?.Range(0f, 1f, "potential at the vertices")));
                 if (!ReferenceEquals(mesh, _mesh) || seq != _recolorSeq || IsDisposed) return;   // superseded meanwhile
                 renderer.SetMolecularSurfaceColors(coloring.Colors);
                 _legend = coloring.Legend;

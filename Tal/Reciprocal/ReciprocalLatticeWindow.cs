@@ -417,9 +417,12 @@ namespace Tal.Reciprocal
                 : $"Model + {Path.GetFileName(_hklPath)} ({_observations.Count:N0} reflections)";
             _lblStatus.Text = "Calculating...";
 
-            Task.Run(() => ReciprocalLatticeBuilder.Build(input, opt, token), token)
+            var status = StatusProgress.Begin("Reciprocal lattice");   // status bar (since 3.7.8)
+            Task.Run(() => ReciprocalLatticeBuilder.Build(input, opt, token,
+                    status.Range(0f, 1f, "lattice points and |F|²"), estimate), token)
                 .ContinueWith(t =>
                 {
+                    status.End();
                     if (_disposed || IsDisposed || generation != _calcGeneration) return;
                     void Apply()
                     {

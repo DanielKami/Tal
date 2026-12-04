@@ -58,6 +58,7 @@ namespace Tal.Compare
         private Button _btnFingerprint = null!, _btnSaveMaps = null!;
         private Label _lblFpStatus = null!;
         private ProgressBar _fpProgress = null!;
+        private StatusProgress? _fpStatus;   // status-bar progress of the fingerprint run
         private PictureBox _picA = null!, _picB = null!, _picD = null!;
         private TextBox _txtFp = null!;
         private FingerprintRaw? _rawA, _rawB;
@@ -416,14 +417,17 @@ namespace Tal.Compare
             _btnCompare.Enabled = false;
             _lblPackStatus.Text = "Comparing...";
             var sw = System.Diagnostics.Stopwatch.StartNew();
+            using var status = StatusProgress.Begin("Packing similarity");   // status bar (since 3.7.8)
 
             try
             {
                 var res = await Task.Run(() =>
                 {
+                    status.Report(0.02f, "unit cell of " + nameA);
                     a.Build(token);
+                    status.Report(0.10f, "unit cell of " + nameB);
                     b.Build(token);
-                    return PackingSimilarity.Compare(a, b, opt, token);
+                    return PackingSimilarity.Compare(a, b, opt, token, status.Range(0.2f, 1f, "matching the clusters"));
                 }, token);
 
                 _packResult = res;
@@ -547,6 +551,8 @@ namespace Tal.Compare
             int indexA = Math.Max(0, _cmbTargetA.SelectedIndex);
             int indexB = Math.Max(0, _cmbTargetB.SelectedIndex);
 
+            using var status = StatusProgress.Begin("Fingerprints");   // status bar (since 3.7.8)
+            _fpStatus = status;
             try
             {
                 _rawA = await ComputeSurfaceAsync(molA, nameA, indexA, 0, token);
@@ -566,6 +572,7 @@ namespace Tal.Compare
             }
             finally
             {
+                _fpStatus = null;
                 if (!IsDisposed) _btnFingerprint.Enabled = true;
             }
         }
@@ -585,6 +592,7 @@ namespace Tal.Compare
             var detector = new HirshfeldDetector(mol);
             var progress = new Action<string, float>((msg, p) =>
             {
+                _fpStatus?.Report(0.5f * (which + Math.Clamp(p, 0f, 1f)), side + ": " + msg);
                 if (IsDisposed) return;
                 try
                 {

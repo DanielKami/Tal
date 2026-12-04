@@ -137,7 +137,6 @@ namespace Tal
             var advancedMenu = new ToolStripMenuItem("&Advanced");
             advancedMenu.DropDownItems.Add(new ToolStripMenuItem("&Hirshfeld Analysis...", null, OnHirshfeldAnalysis));
             advancedMenu.DropDownItems.Add(new ToolStripMenuItem("&Morphology...", null, OnMorphology));
-            advancedMenu.DropDownItems.Add(new ToolStripMenuItem("&Molecule Property Mapping...", null, OnMoleculePropertyMapping));
             advancedMenu.DropDownItems.Add(new ToolStripSeparator());
             advancedMenu.DropDownItems.Add(new ToolStripMenuItem("🔬 Structure Overlay...", null, OnStructureOverlay));
             advancedMenu.DropDownItems.Add(new ToolStripMenuItem("⚡ Crystal Calculations...", null, OnCrystalCalculations));

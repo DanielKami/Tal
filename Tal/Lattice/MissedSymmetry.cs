@@ -83,7 +83,7 @@ namespace Tal.Lattice
         }
 
         public static MissedSymmetryResult Search(CellInfo cell, List<(int Z, double[] F)> atoms, MissedSymmetryOptions opt,
-                                                  CancellationToken token)
+                                                  CancellationToken token, Action<float>? progress = null)
         {
             var res = new MissedSymmetryResult { Cell = cell, AtomCount = atoms.Count, CurrentOrder = cell.Ops.Count };
             if (atoms.Count == 0) { res.Error = "No atoms to test."; return res; }
@@ -102,9 +102,11 @@ namespace Tal.Lattice
             var refAtom = atoms.First(a => a.Z == zRef).F;
             var sameElement = atoms.Where(a => a.Z == zRef).Select(a => a.F).ToList();
 
+            int wDone = 0;
             foreach (var w in lattice)
             {
                 token.ThrowIfCancellationRequested();
+                progress?.Invoke((float)wDone++ / lattice.Count);
                 var tried = new List<double[]>();
                 foreach (var y in sameElement)
                 {

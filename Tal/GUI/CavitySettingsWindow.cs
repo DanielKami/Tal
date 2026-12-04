@@ -793,9 +793,12 @@ namespace Tal.Forms
             this.lblStatus.Text = $"🔄 Applying {propertyName}...";
             this.Refresh();
 
+            using var status = Tal.Utils.StatusProgress.Begin("Cavity colours");   // status bar (since 3.7.8)
             try
             {
-                await mapper.ApplyPropertyToCavitiesAsync(propertyType);
+                mapper.Progress = status.Range(0f, 1f, propertyName);
+                try { await mapper.ApplyPropertyToCavitiesAsync(propertyType); }
+                finally { mapper.Progress = null; }
 
                 renderer.CopyColorsToRenderCavities();
                 renderer.InvalidateNormalsCache();
@@ -1043,13 +1046,16 @@ namespace Tal.Forms
 
             this.lblStatus.Text = $"🔄 Calculating channels for {cavitiesWithMesh.Count} cavities...";
             this.Refresh();
+            using var status = Tal.Utils.StatusProgress.Begin("Channel paths per cavity");   // status bar (since 3.7.8)
 
             try
             {
                 await Task.Run(() =>
                 {
+                    int cavityNo = 0;
                     foreach (var cavity in cavitiesWithMesh)
                     {
+                        status.Report((float)cavityNo++ / cavitiesWithMesh.Count, $"cavity {cavityNo} of {cavitiesWithMesh.Count}");
                         try
                         {
                             var pathFinder = new CavityPathFinder(cavity, 0.5f);

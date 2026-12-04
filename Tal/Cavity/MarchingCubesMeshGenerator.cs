@@ -312,7 +312,8 @@ namespace Tal.Cavity
             List<Cavity> cavities,
             CavityHelpers helpers,
             MeshParameters parameters = null,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            Action<float> progress = null)
         {
             if (cavities == null || cavities.Count == 0)
             {
@@ -453,7 +454,12 @@ namespace Tal.Cavity
                     }
 
                     int current = Interlocked.Increment(ref completed);
-                    if (current - nextProgress >= progressStep)
+                    // caller's status-bar progress (since 3.7.8) instead of the own 0–100 % bar
+                    if (progress != null)
+                    {
+                        progress((float)current / total);
+                    }
+                    else if (current - nextProgress >= progressStep)
                     {
                         lock (lockObj)
                         {
