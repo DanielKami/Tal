@@ -17,7 +17,7 @@ using GdiColor = System.Drawing.Color;
 
 namespace Tal.Morphology
 {
-    public class MorphologyDocument : DockContent
+    public partial class MorphologyDocument : DockContent
     {
         #region Fields
 
@@ -281,6 +281,8 @@ namespace Tal.Morphology
 
             _controls.Controls.Add(monoPanel);
 
+            AddMoleculeControls();
+
             var btnReset = new Button
             {
                 Text = "Reset View",
@@ -425,6 +427,10 @@ namespace Tal.Morphology
             }
 
             if (_camera != null && crystal != null) ResetView();
+
+            DisposeMoleculeBuffers();
+            _moleculeMesh = null;
+            if (_showMolecules && crystal != null) ScheduleMoleculeRebuild(0);
         }
 
         public void RefreshView() => RenderFrame();
@@ -618,6 +624,7 @@ namespace Tal.Morphology
                     RebuildLineBuffer();
                     RebuildHighlightBuffer();
                 }
+                UploadMoleculeBuffers();
             }
             catch (Exception ex)
             {
@@ -1174,6 +1181,8 @@ namespace Tal.Morphology
                         halfWidth * 2, halfHeight * 2, 0.1f, 10000f);
                 }
 
+                DrawMolecules(world, view, proj);
+
                 _effect.World = world;
                 _effect.View = view;
                 _effect.Projection = proj;
@@ -1415,6 +1424,8 @@ namespace Tal.Morphology
             _timer?.Stop();
             _timer?.Dispose();
             _timer = null;
+
+            CleanupMolecules();
 
             try { _triVB?.Dispose(); } catch { }
             _triVB = null;

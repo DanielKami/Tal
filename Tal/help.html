@@ -4702,6 +4702,31 @@ H···H         412.5    30.9     16840
                 <li><strong>Zoom info label:</strong> shows the current zoom factor in the form <code>"Zoom: X.XX× (mouse wheel)"</code>.</li>
             </ul>
 
+            <h4>Molecules in the crystal (since 3.7.8)</h4>
+            <p>
+                The crystal can be filled with the molecules of its lattice, as in Mercury, to show the molecular termination
+                of every face (which functional groups lie on the faces).
+            </p>
+            <ul>
+                <li><strong>Show Molecules:</strong> draws the molecules inside the crystal as small balls and sticks in the element
+                    colours (balls 0.22 × van der Waals radius, bonds split at the midpoint in the colours of both atoms). The faces
+                    are drawn over them with the Alpha transparency; lower the alpha to see the molecules better.</li>
+                <li><strong>Crystal size (cells across):</strong> how many unit cells span the narrowest width of the crystal
+                    (1–20). Larger values give smaller molecules relative to the crystal. The scale is
+                    <code>λ = N · V<sup>1/3</sup> / (2 · d<sub>min</sub>)</code>, where <code>d<sub>min</sub></code> is the smallest
+                    central distance of a face. The fill is limited to 150 000 atoms; when a size would need more, the largest
+                    size that fits is used and the panel says so.</li>
+                <li><strong>Which molecules:</strong> the unit cell is generated from the asymmetric unit and the symmetry operations
+                    (hydrogens included, disorder groups 2 and higher skipped), atoms are joined into whole molecules by covalent
+                    bonds (Cordero radii + 0.45 Å) across the cell faces, and every molecule whose centroid lies inside all face
+                    planes is placed <em>whole</em>. Atoms of these molecules may stick out of a face; this is the termination of
+                    the face. The centre of the crystal is the point (½, ½, ½) of the unit cell.</li>
+                <li><strong>Networks:</strong> polymeric structures (atoms bonded to their own translated copies) have no whole
+                    molecules; their atoms are placed one by one and bonded to placed neighbours.</li>
+                <li>The fill runs in the background with progress in the status bar; moving the slider rebuilds it after a short
+                    pause. The panel shows the number of molecules and atoms.</li>
+            </ul>
+
             <h4>Edge detection algorithm</h4>
             <p>
                 Edges are drawn only along the true boundaries between two <em>different</em> faces. The algorithm is deliberately careful about numerical robustness:
