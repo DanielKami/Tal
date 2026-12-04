@@ -40,6 +40,7 @@ namespace Tal.Morphology
         private VertexBuffer _triVB;
         private VertexBuffer _lineVB;
         private int _lineVertCount;
+        private VertexPositionColor[] _lineVertsCpu = Array.Empty<VertexPositionColor>();   // for the POV-Ray export
 
         // ⭐ Face highlighting
         private VertexBuffer _highlightVB;
@@ -295,6 +296,19 @@ namespace Tal.Morphology
             };
             btnReset.Click += (s, e) => ResetView();
             _controls.Controls.Add(btnReset);
+
+            var btnPov = new Button
+            {
+                Text = "Export POV-Ray...",
+                Width = 220,
+                Height = 28,
+                BackColor = GdiColor.FromArgb(230, 230, 235),
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9F),
+                Margin = new Padding(0, 0, 0, 8)
+            };
+            btnPov.Click += (s, e) => ExportPovRay();
+            _controls.Controls.Add(btnPov);
 
             _lblZoomInfo = new Label
             {
@@ -993,6 +1007,7 @@ namespace Tal.Morphology
             }
 
             _lineVertCount = lineVerts.Count;
+            _lineVertsCpu = lineVerts.ToArray();
             _lineVB?.Dispose();
             _lineVB = new VertexBuffer(_device, VertexPositionColor.VertexDeclaration,
                                         lineVerts.Count, BufferUsage.WriteOnly);

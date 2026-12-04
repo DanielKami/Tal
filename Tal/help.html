@@ -422,7 +422,9 @@
 
             <h3>2.5. Export to POV-Ray...</h3>
             <p>
-                Exports the scene (atoms, bonds, unit cell, visible cavities, polyhedra, planes) to a <code>*.pov</code> file via <code>PovRayGenerator</code>.
+                Exports the scene (atoms, bonds, unit cell, visible cavities, polyhedra, planes and, since 3.7.8, the crystal
+                channels and the molecular surface) to a <code>*.pov</code> file via <code>PovRayGenerator</code>. The crystal
+                morphology window has its own <em>Export POV-Ray...</em> button (section on the crystal morphology).
                 Uses current camera, lighting, background, and display flags. See <a href="#export">section 13</a>.
             </p>
 
@@ -4725,6 +4727,8 @@ H···H         412.5    30.9     16840
                     molecules; their atoms are placed one by one and bonded to placed neighbours.</li>
                 <li>The fill runs in the background with progress in the status bar; moving the slider rebuilds it after a short
                     pause. The panel shows the number of molecules and atoms.</li>
+                <li><strong>Export POV-Ray...</strong> (button in the panel) writes the faces, edges and shown molecules as a POV-Ray scene
+                    with the camera of this view.</li>
             </ul>
 
             <h4>Edge detection algorithm</h4>
@@ -6122,7 +6126,17 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
                 <li><strong>Unit cell:</strong> cylinders along the cell edges, with the edge direction reconstructed from <code>AngleZ</code> and <code>AngleXY</code> and the color saturated by <code>_saturationBoost</code>.</li>
                 <li><strong>Polyhedrals:</strong> when <code>Presentation == 4</code>, each <code>Polihedrals.VertexesList</code> entry is written as a <code>mesh2</code> with per-vertex normals, transparent faces, and an <code>inside_vector</code>.</li>
                 <li><strong>Crystal planes:</strong> visible planes from <code>Molecule.Planes</code> are written as double-sided <code>mesh2</code> quads (two triangles) with thin cylinder edges. Corners are shifted by <code>−MoleculeShift</code> to align with the atom coordinates.</li>
-                <li><strong>Cavities:</strong> each rendered cavity with a valid marching-cubes mesh is written as a <code>mesh2</code>. If the draw mode is <code>CavityColorMap</code> and per-vertex colors are available, the mesh uses <code>texture_list</code> and per-face texture indices; otherwise a single transparent pigment is used.</li>
+                <li><strong>Cavities:</strong> each rendered cavity with a valid marching-cubes mesh is written as a <code>mesh2</code>. If the draw mode is <code>CavityColorMap</code> and per-vertex colors are available, the mesh uses <code>texture_list</code> and per-face texture indices; otherwise a single transparent pigment is used. Since 3.7.8 the cavity surface is skipped when it is not on the screen
+                    (Channel Paths Only mode, or crystal channels with the cavity surface switched off).</li>
+                <li><strong>Crystal channels</strong> (since 3.7.8): the volumes of the shown axes, repeated over the shown cells, as one
+                    <code>mesh2</code> with smooth normals, the axis tint or the colours by free diameter (quantised texture list) and the
+                    channel opacity; the ribbons as tubes (cylinders and joint spheres, colour per point).</li>
+                <li><strong>Molecular surface</strong> (since 3.7.8): every shown copy as a <code>mesh2</code> with smooth normals, the
+                    property colours (quantised texture list, 48 levels per channel) or the base colour, and the surface opacity.</li>
+                <li><strong>Crystal morphology</strong> (since 3.7.8, <em>Export POV-Ray...</em> in the morphology window): the faces with
+                    their colours and the Alpha transparency, the edges as thin cylinders and the molecules in the crystal as balls and sticks
+                    (one declared texture per element), with the camera of the morphology view (orthographic or perspective as shown) and the
+                    TAL lights and background.</li>
                 <li><strong>World transform:</strong> the XNA world matrix <code>Scale(cam.OneOverZoom) · Rotate · Translate</code> is emitted once at the end of the union.</li>
             </ul>
 

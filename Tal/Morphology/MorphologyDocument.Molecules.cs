@@ -9,6 +9,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Tal.Utils;
+using Color = Microsoft.Xna.Framework.Color;
 using GdiColor = System.Drawing.Color;
 
 namespace Tal.Morphology
@@ -30,6 +31,7 @@ namespace Tal.Morphology
         private MorphologyCellMolecules _cellMolecules;
         private Molecule _cellMoleculesSource;
         private List<MorphologyCellMolecules.MeshChunk> _moleculeMesh;
+        private MorphologyCellMolecules.Fill _moleculeFillForExport;
         private readonly List<(VertexBuffer VB, IndexBuffer IB, int Prims)> _moleculeBuffers = new();
         private float _moleculeScale = 1f;                     // Å per crystal unit
         private BasicEffect _moleculeEffect;
@@ -236,6 +238,7 @@ namespace Tal.Morphology
                 var (builtCell, fill, mesh, scale, cells) = task.Result;
                 _cellMolecules = builtCell;
                 _moleculeMesh = mesh;
+                _moleculeFillForExport = fill;
                 _moleculeScale = (float)scale;
                 UploadMoleculeBuffers();
 
@@ -318,6 +321,110 @@ namespace Tal.Morphology
                 }
             }
         }
+
+        #region POV-Ray export
+
+        /// <summary>
+        /// POV-Ray scene of this view: the faces (colours and alpha as shown), the edges and the molecules in the
+        /// crystal, with the camera and projection of the view and the lights and background of TAL.
+        /// </summary>
+        private void ExportPovRay()
+        {
+            if (_visibleCrystal == null || _visibleCrystal.Triangles.Count == 0 || _camera == null)
+            {
+                MessageBox.Show("No crystal to export.", "Export POV-Ray", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string name = (_morphResult?.Molecule?.Name ?? "morphology").Trim();
+            foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+            using var dialog = new SaveFileDialog
+            {
+                Filter = "POV-Ray scene (*.pov)|*.pov|All files (*.*)|*.*",
+                Title = "Export crystal morphology to POV-Ray",
+                FileName = (string.IsNullOrWhiteSpace(name) ? "morphology" : name) + "_morphology.pov"
+            };
+            if (dialog.ShowDialog() != DialogResult.OK) return;
+
+            try
+            {
+                float aspect = _device != null && _device.Viewport.Height > 0 ? _device.Viewport.AspectRatio : 16f / 9f;
+                var view = new PovView
+                {
+                    Title = Text,
+                    CameraPos = new Vector3(0, 0, 100),
+                    Target = Vector3.Zero,
+                    FovVerticalDeg = 45f,
+                    Orthographic = !Flags.Instance.PerspectiveMode,
+                    OrthoHalfHeight = 40f,
+                    Aspect = aspect,
+                    World = _camera.Rotate * _camera.Translate
+                };
+
+                float sc = ComputeSceneScale() * _zoomFactor;
+                float alpha = _alphaValue / 255f;
+                var faces = new Dictionary<string, (List<Vector3> V, Color C)>();
+                for (int i = 0; i < _visibleCrystal.Triangles.Count; i++)
+                {
+                    var t = _visibleCrystal.Triangles[i];
+                    string key = GetFaceId(t, i);
+                    if (!faces.TryGetValue(key, out var f))
+                    {
+                        f = (new List<Vector3>(), t.FaceColor);
+                        faces[key] = f;
+                    }
+                    f.V.Add(t.A * sc); f.V.Add(t.B * sc); f.V.Add(t.C * sc);
+                }
+
+                var gen = new PovRayGenerator(view);
+                gen.SaveScene(dialog.FileName, () =>
+                {
+                    if (MoleculesVisible && _moleculeFillForExport != null)
+                    {
+                        var fill = _moleculeFillForExport;
+                        gen.AddBallAndStick(fill.Positions, fill.Z, fill.Bonds, sc / Math.Max(_moleculeScale, 1e-6f));
+                    }
+
+                    foreach (var kv in faces)
+                    {
+                        var v = kv.Value.V;
+                        var c = kv.Value.C.ToVector4();
+                        gen.AddSurface(new Tal.Cavity.ExportSurface
+                        {
+                            Name = "Face " + kv.Key,
+                            Vertices = v.ToArray(),
+                            Indices = Enumerable.Range(0, v.Count).ToArray(),
+                            Color = c,
+                            Alpha = alpha
+                        }, planeFinish: true);
+                    }
+
+                    if (_showEdges && _lineVertsCpu.Length >= 2)
+                    {
+                        var pts = _lineVertsCpu.Select(p => p.Position).ToList();
+                        var lc = _lineVertsCpu[0].Color.ToVector3();
+                        gen.AddLines(pts, 0.12f, lc);
+                    }
+                });
+
+                LogSuccess($"[Doc] POV-Ray scene saved: {dialog.FileName}");
+                if (MessageBox.Show($"Saved to:\n{dialog.FileName}\n\nOpen in default editor?", "POV-Ray Export",
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = dialog.FileName,
+                        UseShellExecute = true
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Export failed: {ex.Message}", "Export POV-Ray", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        #endregion
 
         private void CleanupMolecules()
         {
