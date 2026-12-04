@@ -423,8 +423,9 @@
             <h3>2.5. Export to POV-Ray...</h3>
             <p>
                 Exports the scene (atoms, bonds, unit cell, visible cavities, polyhedra, planes and, since 3.7.8, the crystal
-                channels and the molecular surface) to a <code>*.pov</code> file via <code>PovRayGenerator</code>. The crystal
-                morphology window has its own <em>Export POV-Ray...</em> button (section on the crystal morphology).
+                channels and the molecular surface) to a <code>*.pov</code> file via <code>PovRayGenerator</code>. When the crystal
+                morphology window is the active document, this command exports that view instead (faces, edges and the molecules in the
+                crystal), and <em>Save Screenshot...</em> saves a PNG of that view (since 3.7.8).
                 Uses current camera, lighting, background, and display flags. See <a href="#export">section 13</a>.
             </p>
 
@@ -4727,8 +4728,10 @@ H···H         412.5    30.9     16840
                     molecules; their atoms are placed one by one and bonded to placed neighbours.</li>
                 <li>The fill runs in the background with progress in the status bar; moving the slider rebuilds it after a short
                     pause. The panel shows the number of molecules and atoms.</li>
-                <li><strong>Export POV-Ray...</strong> (button in the panel) writes the faces, edges and shown molecules as a POV-Ray scene
-                    with the camera of this view.</li>
+                <li><strong>File &gt; Export to POV-Ray...</strong> and <strong>File &gt; Save Screenshot...</strong> work on this view when the
+                    morphology window is the active document: the POV-Ray scene holds the faces, edges and shown molecules with the camera
+                    of this view; the screenshot is a PNG of the view at the chosen multiple of its size (at most 2048 pixels per side,
+                    a limit of the morphology graphics device).</li>
             </ul>
 
             <h4>Edge detection algorithm</h4>
@@ -6133,7 +6136,7 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
                     channel opacity; the ribbons as tubes (cylinders and joint spheres, colour per point).</li>
                 <li><strong>Molecular surface</strong> (since 3.7.8): every shown copy as a <code>mesh2</code> with smooth normals, the
                     property colours (quantised texture list, 48 levels per channel) or the base colour, and the surface opacity.</li>
-                <li><strong>Crystal morphology</strong> (since 3.7.8, <em>Export POV-Ray...</em> in the morphology window): the faces with
+                <li><strong>Crystal morphology</strong> (since 3.7.8, <em>File &gt; Export to POV-Ray...</em> with the morphology window active): the faces with
                     their colours and the Alpha transparency, the edges as thin cylinders and the molecules in the crystal as balls and sticks
                     (one declared texture per element), with the camera of the morphology view (orthographic or perspective as shown) and the
                     TAL lights and background.</li>

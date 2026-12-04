@@ -322,105 +322,149 @@ namespace Tal.Morphology
             }
         }
 
-        #region POV-Ray export
+        #region POV-Ray export and screenshot (File menu)
+
+        /// <summary>Suggested file name (structure name) for the exports of this view.</summary>
+        public string ExportBaseName
+        {
+            get
+            {
+                string name = (_morphResult?.Molecule?.Name ?? "").Trim();
+                foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+                return (string.IsNullOrWhiteSpace(name) ? "crystal" : name) + "_morphology";
+            }
+        }
+
+        /// <summary>Size of the 3D view in pixels.</summary>
+        public System.Drawing.Size ViewSize =>
+            _device != null && !_device.IsDisposed
+                ? new System.Drawing.Size(_device.PresentationParameters.BackBufferWidth, _device.PresentationParameters.BackBufferHeight)
+                : new System.Drawing.Size(Math.Max(1, _panel.Width), Math.Max(1, _panel.Height));
 
         /// <summary>
-        /// POV-Ray scene of this view: the faces (colours and alpha as shown), the edges and the molecules in the
-        /// crystal, with the camera and projection of the view and the lights and background of TAL.
+        /// POV-Ray scene of this view (File > Export to POV-Ray when the morphology window is active): the faces
+        /// (colours and alpha as shown), the edges and the molecules in the crystal, with the camera and projection
+        /// of the view and the lights and background of TAL.
         /// </summary>
-        private void ExportPovRay()
+        public void ExportPovRay(string filePath)
         {
             if (_visibleCrystal == null || _visibleCrystal.Triangles.Count == 0 || _camera == null)
+                throw new InvalidOperationException("No crystal to export.");
+
+            float aspect = _device != null && _device.Viewport.Height > 0 ? _device.Viewport.AspectRatio : 16f / 9f;
+            var view = new PovView
             {
-                MessageBox.Show("No crystal to export.", "Export POV-Ray", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                Title = Text,
+                CameraPos = new Vector3(0, 0, 100),
+                Target = Vector3.Zero,
+                FovVerticalDeg = 45f,
+                Orthographic = !Flags.Instance.PerspectiveMode,
+                OrthoHalfHeight = 40f,
+                Aspect = aspect,
+                World = _camera.Rotate * _camera.Translate
+            };
+
+            float sc = ComputeSceneScale() * _zoomFactor;
+            float alpha = _alphaValue / 255f;
+            var faces = new Dictionary<string, (List<Vector3> V, Color C)>();
+            for (int i = 0; i < _visibleCrystal.Triangles.Count; i++)
+            {
+                var t = _visibleCrystal.Triangles[i];
+                string key = GetFaceId(t, i);
+                if (!faces.TryGetValue(key, out var f))
+                {
+                    f = (new List<Vector3>(), t.FaceColor);
+                    faces[key] = f;
+                }
+                f.V.Add(t.A * sc); f.V.Add(t.B * sc); f.V.Add(t.C * sc);
             }
 
-            string name = (_morphResult?.Molecule?.Name ?? "morphology").Trim();
-            foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
-            using var dialog = new SaveFileDialog
+            var gen = new PovRayGenerator(view);
+            gen.SaveScene(filePath, () =>
             {
-                Filter = "POV-Ray scene (*.pov)|*.pov|All files (*.*)|*.*",
-                Title = "Export crystal morphology to POV-Ray",
-                FileName = (string.IsNullOrWhiteSpace(name) ? "morphology" : name) + "_morphology.pov"
-            };
-            if (dialog.ShowDialog() != DialogResult.OK) return;
+                if (MoleculesVisible && _moleculeFillForExport != null)
+                {
+                    var fill = _moleculeFillForExport;
+                    gen.AddBallAndStick(fill.Positions, fill.Z, fill.Bonds, sc / Math.Max(_moleculeScale, 1e-6f));
+                }
 
+                foreach (var kv in faces)
+                {
+                    var v = kv.Value.V;
+                    gen.AddSurface(new Tal.Cavity.ExportSurface
+                    {
+                        Name = "Face " + kv.Key,
+                        Vertices = v.ToArray(),
+                        Indices = Enumerable.Range(0, v.Count).ToArray(),
+                        Color = kv.Value.C.ToVector4(),
+                        Alpha = alpha
+                    }, planeFinish: true);
+                }
+
+                if (_showEdges && _lineVertsCpu.Length >= 2)
+                    gen.AddLines(_lineVertsCpu.Select(p => p.Position).ToList(), 0.12f, _lineVertsCpu[0].Color.ToVector3());
+            });
+            LogSuccess($"[Doc] POV-Ray scene saved: {filePath}");
+        }
+
+        /// <summary>
+        /// PNG of the view at <paramref name="scale"/> × its size (File > Save Screenshot when the morphology window is
+        /// active). The Reach device limits a render target to 2048 pixels per side, so larger sizes are reduced.
+        /// </summary>
+        public bool SaveScreenshotScaled(string filePath, float scale, out System.Drawing.Size savedSize)
+        {
+            savedSize = System.Drawing.Size.Empty;
+            if (!_deviceReady || _device == null || _device.IsDisposed) return false;
+
+            var baseSize = ViewSize;
+            float s = Math.Max(1f, scale);
+            const int MaxSide = 2048;
+            s = Math.Min(s, Math.Min((float)MaxSide / baseSize.Width, (float)MaxSide / baseSize.Height));
+            s = Math.Max(s, 0.1f);
+            int w = Math.Max(1, (int)MathF.Round(baseSize.Width * s));
+            int h = Math.Max(1, (int)MathF.Round(baseSize.Height * s));
+
+            RenderTarget2D rt = null;
             try
             {
-                float aspect = _device != null && _device.Viewport.Height > 0 ? _device.Viewport.AspectRatio : 16f / 9f;
-                var view = new PovView
-                {
-                    Title = Text,
-                    CameraPos = new Vector3(0, 0, 100),
-                    Target = Vector3.Zero,
-                    FovVerticalDeg = 45f,
-                    Orthographic = !Flags.Instance.PerspectiveMode,
-                    OrthoHalfHeight = 40f,
-                    Aspect = aspect,
-                    World = _camera.Rotate * _camera.Translate
-                };
+                rt = new RenderTarget2D(_device, w, h, false, SurfaceFormat.Color, DepthFormat.Depth24Stencil8);
+                _device.SetRenderTarget(rt);
+                _camera?.ApplyEffects();
+                DrawScene();
+                _device.SetRenderTarget(null);
 
-                float sc = ComputeSceneScale() * _zoomFactor;
-                float alpha = _alphaValue / 255f;
-                var faces = new Dictionary<string, (List<Vector3> V, Color C)>();
-                for (int i = 0; i < _visibleCrystal.Triangles.Count; i++)
+                var data = new Color[w * h];
+                rt.GetData(data);
+                for (int i = 0; i < data.Length; i++) data[i].A = 255;
+
+                using var bmp = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                var bits = bmp.LockBits(new System.Drawing.Rectangle(0, 0, w, h),
+                    System.Drawing.Imaging.ImageLockMode.WriteOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                var row = new int[w];
+                for (int y = 0; y < h; y++)
                 {
-                    var t = _visibleCrystal.Triangles[i];
-                    string key = GetFaceId(t, i);
-                    if (!faces.TryGetValue(key, out var f))
+                    for (int x = 0; x < w; x++)
                     {
-                        f = (new List<Vector3>(), t.FaceColor);
-                        faces[key] = f;
+                        var c = data[y * w + x];
+                        row[x] = (255 << 24) | (c.R << 16) | (c.G << 8) | c.B;
                     }
-                    f.V.Add(t.A * sc); f.V.Add(t.B * sc); f.V.Add(t.C * sc);
+                    System.Runtime.InteropServices.Marshal.Copy(row, 0, bits.Scan0 + y * bits.Stride, w);
                 }
-
-                var gen = new PovRayGenerator(view);
-                gen.SaveScene(dialog.FileName, () =>
-                {
-                    if (MoleculesVisible && _moleculeFillForExport != null)
-                    {
-                        var fill = _moleculeFillForExport;
-                        gen.AddBallAndStick(fill.Positions, fill.Z, fill.Bonds, sc / Math.Max(_moleculeScale, 1e-6f));
-                    }
-
-                    foreach (var kv in faces)
-                    {
-                        var v = kv.Value.V;
-                        var c = kv.Value.C.ToVector4();
-                        gen.AddSurface(new Tal.Cavity.ExportSurface
-                        {
-                            Name = "Face " + kv.Key,
-                            Vertices = v.ToArray(),
-                            Indices = Enumerable.Range(0, v.Count).ToArray(),
-                            Color = c,
-                            Alpha = alpha
-                        }, planeFinish: true);
-                    }
-
-                    if (_showEdges && _lineVertsCpu.Length >= 2)
-                    {
-                        var pts = _lineVertsCpu.Select(p => p.Position).ToList();
-                        var lc = _lineVertsCpu[0].Color.ToVector3();
-                        gen.AddLines(pts, 0.12f, lc);
-                    }
-                });
-
-                LogSuccess($"[Doc] POV-Ray scene saved: {dialog.FileName}");
-                if (MessageBox.Show($"Saved to:\n{dialog.FileName}\n\nOpen in default editor?", "POV-Ray Export",
-                        MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = dialog.FileName,
-                        UseShellExecute = true
-                    });
-                }
+                bmp.UnlockBits(bits);
+                bmp.Save(filePath, System.Drawing.Imaging.ImageFormat.Png);
+                savedSize = new System.Drawing.Size(w, h);
+                return true;
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Export failed: {ex.Message}", "Export POV-Ray", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                LogError($"[Doc] Screenshot failed: {ex.Message}");
+                return false;
+            }
+            finally
+            {
+                try { _device.SetRenderTarget(null); } catch { }
+                rt?.Dispose();
+                _frameGate.Invalidate();
             }
         }
 

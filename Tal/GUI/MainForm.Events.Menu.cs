@@ -155,6 +155,13 @@ namespace Tal
 
         private void OnSaveScreenshot(object sender, EventArgs e)
         {
+            // crystal morphology window active: screenshot of that view (since 3.7.8)
+            if (_dockPanel?.ActiveDocument is Tal.Morphology.MorphologyDocument morphologyDoc)
+            {
+                SaveMorphologyScreenshot(morphologyDoc);
+                return;
+            }
+
             var doc = GetActiveDocument();
             if (doc == null)
             {
@@ -237,6 +244,13 @@ namespace Tal
 
         private void OnExportPovRay(object sender, EventArgs e)
         {
+            // crystal morphology window active: POV-Ray scene of that view (since 3.7.8)
+            if (_dockPanel?.ActiveDocument is Tal.Morphology.MorphologyDocument morphologyDoc)
+            {
+                ExportMorphologyPovRay(morphologyDoc);
+                return;
+            }
+
             var molecule = GetActiveMolecule();
             if (molecule == null || molecule.NumberOfAtoms == 0)
             {

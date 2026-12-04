@@ -297,19 +297,6 @@ namespace Tal.Morphology
             btnReset.Click += (s, e) => ResetView();
             _controls.Controls.Add(btnReset);
 
-            var btnPov = new Button
-            {
-                Text = "Export POV-Ray...",
-                Width = 220,
-                Height = 28,
-                BackColor = GdiColor.FromArgb(230, 230, 235),
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 9F),
-                Margin = new Padding(0, 0, 0, 8)
-            };
-            btnPov.Click += (s, e) => ExportPovRay();
-            _controls.Controls.Add(btnPov);
-
             _lblZoomInfo = new Label
             {
                 Text = "Zoom: 1.00× (mouse wheel)",
@@ -1166,82 +1153,7 @@ namespace Tal.Morphology
 
                 _camera?.ApplyEffects();
 
-                _device.Clear(Flags.Instance.color1);
-
-                if (_visibleCrystal == null || _triVB == null) return;
-
-                float aspect = _device.Viewport.AspectRatio;
-                if (aspect < 0.001f) aspect = 1f;
-
-                Matrix world =
-                    _camera.Rotate *
-                     _camera.Translate;
-
-                Matrix view = Matrix.CreateLookAt(new Vector3(0, 0, 100), Vector3.Zero, Vector3.Up);
-
-                bool usePerspective = Flags.Instance.PerspectiveMode;
-
-                Matrix proj;
-                if (usePerspective)
-                {
-                    proj = Matrix.CreatePerspectiveFieldOfView(
-                        MathHelper.PiOver4, aspect, 0.1f, 10000f);
-                }
-                else
-                {
-                    float halfHeight = 40f;
-                    float halfWidth = halfHeight * aspect;
-
-                    proj = Matrix.CreateOrthographic(
-                        halfWidth * 2, halfHeight * 2, 0.1f, 10000f);
-                }
-
-                DrawMolecules(world, view, proj);
-
-                _effect.World = world;
-                _effect.View = view;
-                _effect.Projection = proj;
-
-                _device.BlendState = BlendState.AlphaBlend;
-                _device.DepthStencilState = DepthStencilState.Default;
-                _device.RasterizerState = RasterizerState.CullNone;
-
-                _device.SetVertexBuffer(_triVB);
-
-                foreach (var pass in _effect.CurrentTechnique.Passes)
-                {
-                    pass.Apply();
-                    _device.DrawPrimitives(PrimitiveType.TriangleList, 0, _triVB.VertexCount / 3);
-                }
-
-                if (_showEdges && _lineVB != null && _lineVertCount > 0)
-                {
-                    _device.SetVertexBuffer(_lineVB);
-                    foreach (var pass in _effect.CurrentTechnique.Passes)
-                    {
-                        pass.Apply();
-                        _device.DrawPrimitives(PrimitiveType.LineList, 0, _lineVertCount / 2);
-                    }
-                }
-
-                if (_highlightVB != null && _highlightVertCount > 0)
-                {
-                    _device.DepthStencilState = DepthStencilState.None;
-
-                    _device.SetVertexBuffer(_highlightVB);
-                    foreach (var pass in _effect.CurrentTechnique.Passes)
-                    {
-                        pass.Apply();
-                        _device.DrawPrimitives(PrimitiveType.LineList, 0, _highlightVertCount / 2);
-                    }
-
-                    _device.DepthStencilState = DepthStencilState.Default;
-                }
-
-                if (Flags.Instance.labels)
-                {
-                    DrawFaceLabels(world, view, proj);
-                }
+                DrawScene();
 
                 _device.Present();
             }
@@ -1249,6 +1161,88 @@ namespace Tal.Morphology
             {
                 LogError($"[Doc] ❌ Render error: {ex.Message}");
             }
+        }
+
+        /// <summary>Clears and draws the whole scene into the current render target (screen or screenshot).</summary>
+        private void DrawScene()
+        {
+            _device.Clear(Flags.Instance.color1);
+
+            if (_visibleCrystal == null || _triVB == null) return;
+
+            float aspect = _device.Viewport.AspectRatio;
+            if (aspect < 0.001f) aspect = 1f;
+
+            Matrix world =
+                _camera.Rotate *
+                 _camera.Translate;
+
+            Matrix view = Matrix.CreateLookAt(new Vector3(0, 0, 100), Vector3.Zero, Vector3.Up);
+
+            bool usePerspective = Flags.Instance.PerspectiveMode;
+
+            Matrix proj;
+            if (usePerspective)
+            {
+                proj = Matrix.CreatePerspectiveFieldOfView(
+                    MathHelper.PiOver4, aspect, 0.1f, 10000f);
+            }
+            else
+            {
+                float halfHeight = 40f;
+                float halfWidth = halfHeight * aspect;
+
+                proj = Matrix.CreateOrthographic(
+                    halfWidth * 2, halfHeight * 2, 0.1f, 10000f);
+            }
+
+            DrawMolecules(world, view, proj);
+
+            _effect.World = world;
+            _effect.View = view;
+            _effect.Projection = proj;
+
+            _device.BlendState = BlendState.AlphaBlend;
+            _device.DepthStencilState = DepthStencilState.Default;
+            _device.RasterizerState = RasterizerState.CullNone;
+
+            _device.SetVertexBuffer(_triVB);
+
+            foreach (var pass in _effect.CurrentTechnique.Passes)
+            {
+                pass.Apply();
+                _device.DrawPrimitives(PrimitiveType.TriangleList, 0, _triVB.VertexCount / 3);
+            }
+
+            if (_showEdges && _lineVB != null && _lineVertCount > 0)
+            {
+                _device.SetVertexBuffer(_lineVB);
+                foreach (var pass in _effect.CurrentTechnique.Passes)
+                {
+                    pass.Apply();
+                    _device.DrawPrimitives(PrimitiveType.LineList, 0, _lineVertCount / 2);
+                }
+            }
+
+            if (_highlightVB != null && _highlightVertCount > 0)
+            {
+                _device.DepthStencilState = DepthStencilState.None;
+
+                _device.SetVertexBuffer(_highlightVB);
+                foreach (var pass in _effect.CurrentTechnique.Passes)
+                {
+                    pass.Apply();
+                    _device.DrawPrimitives(PrimitiveType.LineList, 0, _highlightVertCount / 2);
+                }
+
+                _device.DepthStencilState = DepthStencilState.Default;
+            }
+
+            if (Flags.Instance.labels)
+            {
+                DrawFaceLabels(world, view, proj);
+            }
+
         }
 
         private void DrawFaceLabels(Matrix world, Matrix view, Matrix proj)
