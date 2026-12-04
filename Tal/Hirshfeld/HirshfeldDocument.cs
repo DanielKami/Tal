@@ -219,6 +219,276 @@ namespace Tal.Hirshfeld
 
         #endregion
 
+        #region Colour map and legend
+
+        private string _chargeModelName = "SQE";
+        private bool _showLegend = true;
+
+        /// <summary>
+        /// Adds the "Colour map" list (one colour scale for every property) and the "Legend" check box
+        /// below the property list (since 3.7.8).
+        /// </summary>
+        private void CreateColorMapSelector()
+        {
+            var title = new System.Windows.Forms.Label
+            {
+                AutoSize = false,
+                Font = new System.Drawing.Font("Segoe UI", 8.5F),
+                Margin = new System.Windows.Forms.Padding(3, 0, 3, 0),
+                Name = "_lblColorMapTitle",
+                Size = new System.Drawing.Size(260, 15),
+                Text = "Colour map:"
+            };
+            var cmb = new System.Windows.Forms.ComboBox
+            {
+                DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList,
+                Font = new System.Drawing.Font("Segoe UI", 8.5F),
+                FormattingEnabled = true,
+                Margin = new System.Windows.Forms.Padding(3, 0, 3, 2),
+                Name = "_cmbColorMap",
+                Size = new System.Drawing.Size(260, 21)
+            };
+            cmb.Items.AddRange(new object[]
+            {
+                "Red – white – blue (low → high)",
+                "Green – yellow – red (low → high)",
+                "Rainbow: red – yellow – green – blue"
+            });
+            cmb.SelectedIndex = Math.Clamp(Flags.Instance.HirshfeldColorMap, 0, cmb.Items.Count - 1);
+            var chk = new System.Windows.Forms.CheckBox
+            {
+                AutoSize = true,
+                Checked = _showLegend,
+                Font = new System.Drawing.Font("Segoe UI", 8.5F),
+                Margin = new System.Windows.Forms.Padding(3, 0, 3, 6),
+                Name = "_chkLegend",
+                Text = "Show colour legend in the view"
+            };
+
+            int at = _controls.Controls.GetChildIndex(_cmbPropertyMode) + 1;
+            _controls.Controls.Add(title);
+            _controls.Controls.SetChildIndex(title, at);
+            _controls.Controls.Add(cmb);
+            _controls.Controls.SetChildIndex(cmb, at + 1);
+            _controls.Controls.Add(chk);
+            _controls.Controls.SetChildIndex(chk, at + 2);
+
+            cmb.SelectedIndexChanged += (s, e) =>
+            {
+                Flags.Instance.HirshfeldColorMap = cmb.SelectedIndex;
+                _dirtyVertexColors = true;
+            };
+            chk.CheckedChanged += (s, e) => _showLegend = chk.Checked;
+        }
+
+        /// <summary>
+        /// Colour of a normalised value u (0 = low end, 1 = high end of the property scale) in the colour map
+        /// chosen in the window: red–white–blue, green–yellow–red or rainbow red → blue.
+        /// </summary>
+        private static void MapColor(float u, out byte r, out byte g, out byte b)
+        {
+            u = Math.Clamp(u, 0f, 1f);
+            switch (Flags.Instance.HirshfeldColorMap)
+            {
+                case 1:   // green (0, 200, 0) → yellow → red
+                    if (u < 0.5f)
+                    {
+                        float t = (0.5f - u) * 2f;
+                        r = (byte)(255 * (1f - t)); g = (byte)(255 - 55 * t); b = 0;
+                    }
+                    else
+                    {
+                        float t = (u - 0.5f) * 2f;
+                        r = 255; g = (byte)(255 * (1f - t)); b = 0;
+                    }
+                    break;
+                case 2:
+                    RainbowRedToBlue(u, out r, out g, out b);
+                    break;
+                default:  // red → white → blue
+                    if (u < 0.5f)
+                    {
+                        float t = (0.5f - u) * 2f;
+                        r = 255; g = (byte)(255 * (1f - t)); b = (byte)(255 * (1f - t));
+                    }
+                    else
+                    {
+                        float t = (u - 0.5f) * 2f;
+                        r = (byte)(255 * (1f - t)); g = (byte)(255 * (1f - t)); b = 255;
+                    }
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Scale of the current property: the values at the low and high end (u = 0 and 1), the title and the
+        /// meaning of both ends, for the colours and for the legend. False for the base colour.
+        /// </summary>
+        private bool GetPropertyScale(out float lo, out float hi, out string title, out string loNote, out string hiNote)
+        {
+            lo = 0f; hi = 1f; title = ""; loNote = ""; hiNote = "";
+            if (_surface == null) return false;
+            switch (_propertyMode)
+            {
+                case HirshfeldPropertyMode.DNorm:
+                    {
+                        float s = Math.Max(1e-4f, Math.Min(Flags.Instance.HirshfeldDNormScale, Flags.Instance.HirshfeldDNormColorClamp));
+                        lo = -s; hi = s;
+                        title = Flags.Instance.HirshfeldDNormMode == 1 ? "d_norm (nearest atoms)" : "d_norm";
+                        loNote = "shorter than vdW"; hiNote = "longer than vdW";
+                        return true;
+                    }
+                case HirshfeldPropertyMode.DE:
+                case HirshfeldPropertyMode.DI:
+                    {
+                        EnsureDistanceRanges();
+                        bool de = _propertyMode == HirshfeldPropertyMode.DE;
+                        lo = de ? _deLo : _diLo; hi = de ? _deHi : _diHi;
+                        if (hi - lo < 1e-3f) { lo -= 0.1f; hi += 0.1f; }
+                        title = de ? "d_e (A)" : "d_i (A)";
+                        loNote = "short"; hiNote = "long";
+                        return true;
+                    }
+                case HirshfeldPropertyMode.Esp:
+                    {
+                        float range = MathF.Max(MathF.Abs(_surface.EspMin), MathF.Abs(_surface.EspMax));
+                        if (range < 1e-6f) range = 0.05f;
+                        lo = -range; hi = range;
+                        title = $"ESP (au), {_chargeModelName} charges";
+                        loNote = "negative"; hiNote = "positive";
+                        return true;
+                    }
+                case HirshfeldPropertyMode.Charge:
+                    {
+                        float half = MathF.Max(MathF.Abs(_surface.ChargeMin), MathF.Abs(_surface.ChargeMax));
+                        if (half < 1e-4f) half = 0.5f;
+                        lo = -half; hi = half;
+                        title = $"Charge (e), {_chargeModelName}";
+                        loNote = "negative"; hiNote = "positive";
+                        return true;
+                    }
+                case HirshfeldPropertyMode.Hydrophobicity:
+                    {
+                        float half = MathF.Max(MathF.Abs(_surface.HydrophobicityMin), MathF.Abs(_surface.HydrophobicityMax));
+                        if (half < 1e-4f) half = 0.5f;
+                        lo = -half; hi = half;
+                        title = "Hydrophobicity";
+                        loNote = "hydrophilic"; hiNote = "hydrophobic";
+                        return true;
+                    }
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Value of the current property at a vertex (NaN when there is none).</summary>
+        private float PropertyValue(int i)
+        {
+            static float At(float[] a, int k) => a != null && k < a.Length ? a[k] : float.NaN;
+            return _propertyMode switch
+            {
+                HirshfeldPropertyMode.DNorm => At(_surface.DNorm, i),
+                HirshfeldPropertyMode.DE => At(_surface.DE, i),
+                HirshfeldPropertyMode.DI => At(_surface.DI, i),
+                HirshfeldPropertyMode.Esp => At(_surface.Esp, i),
+                HirshfeldPropertyMode.Charge => At(_surface.Charge, i),
+                HirshfeldPropertyMode.Hydrophobicity => At(_surface.Hydrophobicity, i),
+                _ => float.NaN
+            };
+        }
+
+        /// <summary>
+        /// Colour legend in the lower right corner of the view (since 3.7.8), as the colour scale of the main
+        /// structure window: title, gradient of the chosen colour map, values of both ends and the middle, and
+        /// the meaning of the ends.
+        /// </summary>
+        private void DrawColorLegend()
+        {
+            if (!_showLegend || !_showMesh || _spriteBatch == null || _spriteFont == null || _pixelTexture == null) return;
+            if (!GetPropertyScale(out float lo, out float hi, out string title, out string loNote, out string hiNote)) return;
+
+            var vp = _device.Viewport;
+            float scale = 15f / Math.Max(1f, _spriteFont.LineSpacing);
+            float small = scale * 0.85f;
+            int barW = (int)Math.Clamp(vp.Width * 0.30f, 160f, 300f);
+            int barH = 16;
+            int pad = 10;
+            float lineH = _spriteFont.LineSpacing * scale;
+            float smallH = _spriteFont.LineSpacing * small;
+
+            int x = vp.Width - barW - pad - 16;
+            int panelH = (int)(pad + lineH + 4 + barH + 4 + lineH + smallH + pad);
+            int top = vp.Height - panelH - 16;
+            int barY = (int)(top + pad + lineH + 4);
+
+            string F(float v) => Math.Abs(hi - lo) < 0.05f
+                ? v.ToString("+0.0000;-0.0000;0", System.Globalization.CultureInfo.InvariantCulture)
+                : v.ToString("+0.00;-0.00;0", System.Globalization.CultureInfo.InvariantCulture);
+            bool symmetric = Math.Abs(lo + hi) < 1e-6f;
+            string loText = symmetric ? F(lo) : lo.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            string hiText = symmetric ? F(hi) : hi.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            string midText = symmetric ? "0" : (0.5f * (lo + hi)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+            _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
+                DepthStencilState.None, RasterizerState.CullNone);
+            try
+            {
+                _spriteBatch.Draw(_pixelTexture, new Microsoft.Xna.Framework.Rectangle(x - pad, top, barW + 2 * pad, panelH), new Color(0, 0, 0, 150));
+
+                const int segments = 64;
+                for (int i = 0; i < segments; i++)
+                {
+                    int x0 = x + barW * i / segments, x1 = x + barW * (i + 1) / segments;
+                    MapColor((i + 0.5f) / segments, out byte r, out byte g, out byte b);
+                    _spriteBatch.Draw(_pixelTexture, new Microsoft.Xna.Framework.Rectangle(x0, barY, Math.Max(1, x1 - x0), barH), new Color(r, g, b));
+                }
+                var edge = new Color(255, 255, 255, 200);
+                _spriteBatch.Draw(_pixelTexture, new Microsoft.Xna.Framework.Rectangle(x, barY - 1, barW, 1), edge);
+                _spriteBatch.Draw(_pixelTexture, new Microsoft.Xna.Framework.Rectangle(x, barY + barH, barW, 1), edge);
+                _spriteBatch.Draw(_pixelTexture, new Microsoft.Xna.Framework.Rectangle(x - 1, barY - 1, 1, barH + 2), edge);
+                _spriteBatch.Draw(_pixelTexture, new Microsoft.Xna.Framework.Rectangle(x + barW, barY - 1, 1, barH + 2), edge);
+
+                void DrawLabel(string t, float px, float py, float sc, float align)
+                {
+                    t = FontSafe(t);
+                    if (t.Length == 0) return;
+                    var size = _spriteFont.MeasureString(t) * sc;
+                    _spriteBatch.DrawString(_spriteFont, t, new Vector2(px - size.X * align, py), Color.White,
+                        0f, Vector2.Zero, sc, SpriteEffects.None, 0f);
+                }
+
+                DrawLabel(title, x + barW / 2f, top + pad, scale, 0.5f);
+                float labelY = barY + barH + 4;
+                DrawLabel(loText, x, labelY, scale, 0f);
+                DrawLabel(midText, x + barW / 2f, labelY, scale, 0.5f);
+                DrawLabel(hiText, x + barW, labelY, scale, 1f);
+                DrawLabel(loNote, x, labelY + lineH, small, 0f);
+                DrawLabel(hiNote, x + barW, labelY + lineH, small, 1f);
+            }
+            finally
+            {
+                _spriteBatch.End();
+                _device.DepthStencilState = _depthDefaultWrite;
+                _device.BlendState = BlendState.Opaque;
+            }
+        }
+
+        /// <summary>Replaces characters missing in the sprite font (e.g. −, Å) by plain ones.</summary>
+        private string FontSafe(string text)
+        {
+            if (_spriteFont == null || string.IsNullOrEmpty(text)) return text ?? "";
+            var chars = _spriteFont.Characters;
+            var sb = new System.Text.StringBuilder(text.Length);
+            foreach (char c in text)
+            {
+                if (chars.Contains(c)) { sb.Append(c); continue; }
+                sb.Append(c switch { '−' => '-', 'Å' => 'A', '–' => '-', '→' => '>', _ => '?' });
+            }
+            return sb.ToString();
+        }
+
+        #endregion
+
         #region Constructor
 
         public HirshfeldDocument(string title = "Hirshfeld Surface")
@@ -309,6 +579,7 @@ namespace Tal.Hirshfeld
             // ⭐ White band REMOVED — _trackWhiteBand no longer exists
 
             CreateDNormModeSelector();
+            CreateColorMapSelector();
             UpdatePropertyModeLabels();
 
             // ⭐ Advanced settings: the density settings (model, voxel size, sigma multiplier, iso level,
@@ -1014,8 +1285,9 @@ namespace Tal.Hirshfeld
         }
 
         /// <summary>
-        /// Order of the "Property" list. Since 3.7.8 the ESP follows the Charge (both come from the same
-        /// partial charges), so the list index is no longer the enum value.
+        /// Order of the "Property" list (the list index is not the enum value). Since 3.7.8 the partial charges
+        /// are shown by one entry, the ESP; the local charge average (HirshfeldPropertyMode.Charge) is still
+        /// computed with the surface but no longer listed. The colours come from the "Colour map" list.
         /// </summary>
         private static readonly HirshfeldPropertyMode[] PropertyListOrder =
         {
@@ -1023,26 +1295,23 @@ namespace Tal.Hirshfeld
             HirshfeldPropertyMode.DNorm,
             HirshfeldPropertyMode.DE,
             HirshfeldPropertyMode.DI,
-            HirshfeldPropertyMode.Charge,
             HirshfeldPropertyMode.Esp,
             HirshfeldPropertyMode.Hydrophobicity
         };
 
         /// <summary>
-        /// Names the charge model in the Charge and ESP entries of the property list (since 3.7.8), e.g.
-        /// "Charge from SQE partial charges (green-yellow-red)". Called when the window opens and before every
-        /// surface, whose charges are those of the model selected at that moment.
+        /// Names the charge model in the ESP entry of the property list (since 3.7.8), e.g. "ESP from SQE
+        /// partial charges". Called when the window opens and before every surface, whose charges are those of
+        /// the model selected at that moment.
         /// </summary>
         private void UpdatePropertyModeLabels()
         {
-            if (_cmbPropertyMode == null || _cmbPropertyMode.Items.Count < 7) return;
-            string model = Molecule.SelectedChargeMethod == Molecule.ChargeMethod.SQE ? "SQE" : "Gasteiger";
+            if (_cmbPropertyMode == null || _cmbPropertyMode.Items.Count < PropertyListOrder.Length) return;
+            _chargeModelName = Molecule.SelectedChargeMethod == Molecule.ChargeMethod.SQE ? "SQE" : "Gasteiger";
             int selected = _cmbPropertyMode.SelectedIndex;
             _cmbPropertyMode.BeginUpdate();
-            _cmbPropertyMode.Items[Array.IndexOf(PropertyListOrder, HirshfeldPropertyMode.Charge)] =
-                $"Charge from {model} partial charges (green-yellow-red)";
             _cmbPropertyMode.Items[Array.IndexOf(PropertyListOrder, HirshfeldPropertyMode.Esp)] =
-                $"ESP from {model} partial charges (red-white-blue)";
+                $"ESP from {_chargeModelName} partial charges";
             _cmbPropertyMode.EndUpdate();
             if (_cmbPropertyMode.SelectedIndex != selected) _cmbPropertyMode.SelectedIndex = selected;
         }
@@ -2138,157 +2407,27 @@ namespace Tal.Hirshfeld
             }
 
             // ═══ 3) Property mapping ═══
-            switch (_propertyMode)
+            // Since 3.7.8 one colour map (window list) for every property: the value is normalised to
+            // u = 0 … 1 between the low and high end of the property scale (GetPropertyScale, the same
+            // numbers as in the legend) and coloured by MapColor. Before, each property had a fixed scale
+            // of its own (d_norm red-white-blue, charge green-yellow-red, hydrophobicity blue-white-brown …).
+            if (_propertyMode == HirshfeldPropertyMode.BaseColor
+                || !GetPropertyScale(out float lo, out float hi, out _, out _, out _))
             {
-                case HirshfeldPropertyMode.BaseColor:
-                    r = 100; g = 170; b = 240;
-                    break;
-
-                case HirshfeldPropertyMode.DNorm:
-                    {
-                        float d = _surface.DNorm != null && vertexIndex < _surface.DNorm.Length
-                            ? _surface.DNorm[vertexIndex] : 0f;
-
-                        float clampMax = Flags.Instance.HirshfeldDNormColorClamp;
-                        if (d < -clampMax) d = -clampMax;
-                        if (d > clampMax) d = clampMax;
-
-                        float scale = Math.Max(1e-4f, Flags.Instance.HirshfeldDNormScale);
-                        float whiteBand = 0f;  // white band removed — always 0
-
-                        float absD = MathF.Abs(d);
-
-                        if (absD <= whiteBand)
-                        {
-                            r = g = b = 255;
-                        }
-                        else
-                        {
-                            float t = Math.Clamp(
-                                (absD - whiteBand) / (scale - whiteBand),
-                                0f, 1f);
-
-                            if (d < 0f)
-                            {
-                                r = 255;
-                                g = (byte)(255f * (1f - t));
-                                b = (byte)(255f * (1f - t));
-                            }
-                            else
-                            {
-                                r = (byte)(255f * (1f - t));
-                                g = (byte)(255f * (1f - t));
-                                b = 255;
-                            }
-                        }
-                    }
-                    break;
-
-                case HirshfeldPropertyMode.DE:
-                case HirshfeldPropertyMode.DI:
-                    {
-                        // CrystalExplorer colours: red (short) → yellow → green → cyan → blue (long), fully
-                        // saturated, over the range of this surface (1st–99th percentile). Until 3.7.8 a fixed
-                        // 0–1.4 Å ramp through black to white was used, so most of the surface was pale yellow/white.
-                        EnsureDistanceRanges();
-                        bool de = _propertyMode == HirshfeldPropertyMode.DE;
-                        float[] arr = de ? _surface.DE : _surface.DI;
-                        float d = arr != null && vertexIndex < arr.Length ? arr[vertexIndex] : 0f;
-                        float lo = de ? _deLo : _diLo, hi = de ? _deHi : _diHi;
-                        float t = hi - lo > 1e-4f ? Math.Clamp((d - lo) / (hi - lo), 0f, 1f) : 0.5f;
-                        RainbowRedToBlue(t, out r, out g, out b);
-                    }
-                    break;
-
-                case HirshfeldPropertyMode.Charge:
-                    {
-                        float q = _surface.Charge != null && vertexIndex < _surface.Charge.Length
-                            ? _surface.Charge[vertexIndex] : 0f;
-
-                        // symmetric about q = 0: negative green → 0 yellow → positive red, continuous.
-                        // (Until 3.7.8 the middle was (min+max)/2 and the two halves met with a jump,
-                        // green next to yellow, which drew a hard stepped border along the triangles.)
-                        float half = MathF.Max(MathF.Abs(_surface.ChargeMin), MathF.Abs(_surface.ChargeMax));
-                        if (half < 1e-4f) half = 0.5f;
-
-                        float t = Math.Clamp(q / half, -1f, 1f);
-
-                        if (t < 0f)
-                        {
-                            float u = -t;
-                            r = (byte)(255 * (1f - u));
-                            g = (byte)(255 - 55 * u);
-                            b = 0;
-                        }
-                        else
-                        {
-                            float u = t;
-                            r = 255;
-                            g = (byte)(255 * (1f - u));
-                            b = 0;
-                        }
-                    }
-                    break;
-
-                case HirshfeldPropertyMode.Hydrophobicity:
-                    {
-                        float h = _surface.Hydrophobicity != null
-                            && vertexIndex < _surface.Hydrophobicity.Length
-                            ? _surface.Hydrophobicity[vertexIndex] : 0f;
-
-                        // symmetric about 0: hydrophilic blue → 0 white → hydrophobic brown, continuous
-                        // (until 3.7.8: middle at (min+max)/2 and a jump from blue to white there).
-                        float half = MathF.Max(MathF.Abs(_surface.HydrophobicityMin), MathF.Abs(_surface.HydrophobicityMax));
-                        if (half < 1e-4f) half = 0.5f;
-
-                        float t = Math.Clamp(h / half, -1f, 1f);
-
-                        if (t < 0f)
-                        {
-                            float u = -t;
-                            r = (byte)(255 - 205 * u);
-                            g = (byte)(255 - 155 * u);
-                            b = 255;
-                        }
-                        else
-                        {
-                            float u = t;
-                            r = (byte)(255 - 115 * u);
-                            g = (byte)(255 - 175 * u);
-                            b = (byte)(255 - 225 * u);
-                        }
-                    }
-                    break;
-
-                case HirshfeldPropertyMode.Esp:
-                    {
-                        // symmetric about V = 0: negative red, zero white, positive blue (CrystalExplorer colours)
-                        float v = _surface.Esp != null && vertexIndex < _surface.Esp.Length
-                            ? _surface.Esp[vertexIndex] : 0f;
-                        float range = MathF.Max(MathF.Abs(_surface.EspMin), MathF.Abs(_surface.EspMax));
-                        if (range < 1e-6f) range = 0.05f;
-
-                        float t = Math.Clamp(v / range, -1f, 1f);
-                        if (t < 0f)
-                        {
-                            float u = -t;
-                            r = 255;
-                            g = (byte)(255 * (1f - u));
-                            b = (byte)(255 * (1f - u));
-                        }
-                        else
-                        {
-                            float u = t;
-                            r = (byte)(255 * (1f - u));
-                            g = (byte)(255 * (1f - u));
-                            b = 255;
-                        }
-                    }
-                    break;
-
-                default:
+                r = 100; g = 170; b = 240;
+            }
+            else
+            {
+                float v = PropertyValue(vertexIndex);
+                if (float.IsNaN(v))
+                {
                     r = g = b = 200;
-                    break;
+                }
+                else
+                {
+                    float u = hi - lo > 1e-9f ? (v - lo) / (hi - lo) : 0.5f;
+                    MapColor(u, out r, out g, out b);
+                }
             }
 
             // Coloured parts are drawn more opaque than white/grey ones (since 3.7.8): on a transparent
@@ -3093,6 +3232,7 @@ namespace Tal.Hirshfeld
                 }
 
                 DrawHighlightRings(world, view, proj);
+                DrawColorLegend();
 
                 _device.Present();
             }

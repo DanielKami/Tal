@@ -2717,14 +2717,11 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                     </ul>
                 </li>
                 <li>
-                    <strong>Charge:</strong>
-                    The local partial charge of the <em>target molecule</em> at each vertex: a Gaussian-weighted
-                    average over the target atoms (σ = 1.0 Å), followed by a light averaging over the mesh
-                    neighbours (3 passes), using the per-atom partial charge of the selected charge model
-                    (SQE or Gasteiger, <a href="#partial-charges">section 5.10b</a>). The color ramp is symmetric
-                    about zero (±max|q| on the surface) and continuous: <strong>green</strong> (negative),
-                    <strong>yellow</strong> (0), <strong>red</strong> (positive). For the electrostatic picture
-                    of the molecule see <em>ESP from partial charges</em> below.
+                    <strong>Charge</strong> (until 3.7.8 in the list; since 3.7.8 the partial charges are shown by the
+                    <em>ESP</em> entry only): the local partial charge of the <em>target molecule</em> at each vertex, a
+                    Gaussian-weighted average over the target atoms (σ = 1.0 Å) with 3 mesh-averaging passes, using the
+                    charges of the selected model (SQE or Gasteiger, <a href="#partial-charges">section 5.10b</a>). It is
+                    still computed with the surface (<code>HirshfeldSurface.Charge</code>) but no longer offered.
                     <em>Until 3.7.8</em> the average also took the neighbouring (outer) atoms (weight 0.7) with
                     σ = 0.6 Å, and the colour scale was centred at (min + max)/2 with a jump from green to yellow
                     there: the map broke into patches with stepped borders along the triangles.
@@ -2734,21 +2731,22 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                     The local hydrophobicity of the target molecule at each vertex, mapped exactly as the charge
                     (target atoms only, σ = 1.0 Å, 3 mesh passes). Uses the per-atom <code>Hydrophobicity</code>
                     from <code>HydrophobicityCalculator</code> (Eisenberg–Weiss based; positive = hydrophobic,
-                    section 5.10b). The color ramp is symmetric about zero and continuous: <strong>blue</strong>
-                    (hydrophilic), <strong>white</strong> (0), <strong>brown</strong> (hydrophobic);
-                    until 3.7.8 it was centred at (min + max)/2 with a jump from blue to white. Useful for studying host–guest chemistry and protein–ligand
-                    interactions.
+                    section 5.10b). The scale is symmetric about zero: hydrophilic (negative) at the low end,
+                    hydrophobic (positive) at the high end, coloured by the chosen colour map (until 3.7.8 a fixed
+                    blue–white–brown scale centred at (min + max)/2 with a jump from blue to white). Useful for
+                    studying host–guest chemistry and protein–ligand interactions.
                 </li>
                 <li>
                     <strong>ESP from partial charges</strong> (since 3.7.8): the electrostatic potential of the
                     <em>target molecule</em> at each vertex, V(<strong>r</strong>) = Σ q<sub>i</sub>·occ<sub>i</sub> / |<strong>r</strong> − <strong>r</strong><sub>i</sub>|
                     over the target atoms, with the point partial charges of the selected model (SQE or Gasteiger) and the
                     occupancies (values outside (0, 1] count as 1), in atomic units (1 au = 2625.5 kJ mol⁻¹ e⁻¹ = 27.21 V).
-                    Only the target contributes, as for the molecular ESP mapped in CrystalExplorer: <strong>red</strong> =
-                    negative (electron-rich, e.g. O, N lone pairs, H-bond acceptors), <strong>white</strong> = 0,
-                    <strong>blue</strong> = positive (electron-poor, e.g. acidic H, H-bond donors). The scale is symmetric
-                    about zero, ±max|V| on the surface. Where two neighbouring surfaces touch, red faces blue for a
-                    complementary electrostatic contact. The range (au and kJ/mol/e), the charge model and the total
+                    Only the target contributes, as for the molecular ESP mapped in CrystalExplorer. With the default colour
+                    map <strong>red</strong> = negative (electron-rich, e.g. O, N lone pairs, H-bond acceptors),
+                    <strong>white</strong> = 0, <strong>blue</strong> = positive (electron-poor, e.g. acidic H, H-bond donors);
+                    with green–yellow–red, negative is green and positive red. The scale is symmetric about zero, ±max|V| on
+                    the surface. Where two neighbouring surfaces touch, negative faces positive for a complementary
+                    electrostatic contact. The range (au and kJ/mol/e), the charge model and the total
                     charge of the target are written to the Debug window.
                     <div class="note">
                         <strong>Approximation:</strong> point charges from an empirical charge model, not the
@@ -2761,10 +2759,20 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 </li>
             </ul>
             <div class="note">
-                <strong>Note on missing data:</strong> If the source file does not provide per-atom
-                <code>charge</code> or <code>Hydrophobicity</code> values, the corresponding
-                coloring mode will show a uniform color (yellow for charge, white for
-                hydrophobicity), and a warning is written to the debug log.
+                <strong>Colour map and legend (since 3.7.8).</strong> One <em>Colour map</em> list below the property
+                list colours every property: <em>red – white – blue</em> (default, the CrystalExplorer d_norm / ESP
+                colours), <em>green – yellow – red</em>, or <em>rainbow</em> red – yellow – green – cyan – blue. The value
+                is normalised between the low and the high end of the property scale: d_norm ±(d_norm scale slider),
+                d_e and d_i the 1st–99th percentile of the surface, ESP ±max|V|, hydrophobicity ±max|h|. With
+                <em>Show colour legend in the view</em> the lower right corner of the view shows the scale as in the
+                main structure window: the property, the colour bar, the values at both ends and in the middle, and
+                the meaning of the ends (e.g. <em>shorter than vdW</em> / <em>longer than vdW</em>, <em>negative</em> /
+                <em>positive</em>, <em>hydrophilic</em> / <em>hydrophobic</em>). The colour map is saved with the settings
+                (<code>Flags.HirshfeldColorMap</code>).
+            </div>
+            <div class="note">
+                <strong>Note on missing data:</strong> If all per-atom charges or hydrophobicities are zero, the
+                corresponding map is uniform (the middle colour of the map) and a warning is written to the debug log.
             </div>
 
             <!-- ===================== 7.4 ===================== -->
@@ -3118,15 +3126,15 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                 <tr>
                     <td><code>_cmbPropertyMode</code></td>
                     <td>
-                        Surface coloring mode. Six options are available (index → enum):
+                        Surface property (since 3.7.8 the list index is mapped to the enum in
+                        <code>PropertyListOrder</code>; the colours come from the <em>Colour map</em> list below it):
                         <ul>
                             <li>
                                 <code>Base color</code> — flat light-blue color
                                 (<code>BaseColor = 0</code>).
                             </li>
                             <li>
-                                <code>d_norm (blue-white-red)</code> — default; classic
-                                CrystalExplorer-style map (<code>DNorm = 1</code>).
+                                <code>d_norm</code> — default; classic CrystalExplorer-style map (<code>DNorm = 1</code>).
                             </li>
                             <li>
                                 <code>d_e (external)</code> — distance to nearest outer atom
@@ -3135,30 +3143,30 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                             <li>
                                 <code>d_i (internal)</code> — distance to nearest inner atom
                                 (<code>DI = 3</code>).
-                                Since 3.7.8 both are coloured as in CrystalExplorer: red (short) → yellow → green →
-                                cyan → blue (long), fully saturated, over the range of the surface (1st–99th
-                                percentile of its d_e or d_i). Until 3.7.8 a fixed 0–1.4 Å ramp through black to
-                                white was used, so most of the surface was pale yellow or white.
+                                Since 3.7.8 both are coloured over the range of the surface (1st–99th percentile of its
+                                d_e or d_i), short at the low end; the <em>rainbow</em> colour map gives the CrystalExplorer
+                                look (red short → blue long). Until 3.7.8 a fixed 0–1.4 Å ramp through black to white was
+                                used, so most of the surface was pale yellow or white.
                             </li>
                             <li>
-                                <code>Charge from SQE partial charges (green-yellow-red)</code> — per-vertex partial
-                                charge of the target (<code>Charge = 4</code>); since 3.7.8 the entry names the charge
-                                model (SQE or Gasteiger) used for the last surface.
+                                <code>ESP from SQE partial charges</code> — electrostatic potential of the target from
+                                its point partial charges (<code>Esp = 6</code>, since 3.7.8); the entry names the charge
+                                model (SQE or Gasteiger) used for the last surface. It is the only partial-charge entry
+                                since 3.7.8 (the separate local-charge map, <code>Charge = 4</code>, was removed from the list).
                             </li>
                             <li>
-                                <code>ESP from SQE partial charges (red-white-blue)</code> — electrostatic
-                                potential of the target from point charges (<code>Esp = 6</code>, since 3.7.8; the
-                                entry names the charge model, SQE or Gasteiger). It follows the Charge entry, as
-                                both use the same partial charges: Charge is their local average, ESP the potential
-                                they produce (the list order is mapped to the enum values in
-                                <code>PropertyListOrder</code>).
-                            </li>
-                            <li>
-                                <code>Hydrophobicity (blue-white-brown)</code> — per-vertex
-                                hydrophobicity (<code>Hydrophobicity = 5</code>).
+                                <code>Hydrophobicity</code> — per-vertex hydrophobicity (<code>Hydrophobicity = 5</code>).
                             </li>
                         </ul>
                         The combo is initialized to <code>SelectedIndex = 1</code> (d_norm).
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>Colour map</strong> + <strong>Show colour legend in the view</strong> (since 3.7.8)</td>
+                    <td>
+                        One colour map for every property (red – white – blue, green – yellow – red, rainbow), each
+                        running from the low to the high end of the property scale; the legend in the lower right corner
+                        of the view shows the property, the colour bar and the values (see the note in section 7.3).
                     </td>
                 </tr>
                 <tr>

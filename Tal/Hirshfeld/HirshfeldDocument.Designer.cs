@@ -487,12 +487,11 @@ namespace Tal.Hirshfeld
             this._cmbPropertyMode.FormattingEnabled = true;
             this._cmbPropertyMode.Items.AddRange(new object[] {
                                                 "Base color",
-                                                "d_norm (blue-white-red)",
+                                                "d_norm",
                                                 "d_e (external)",
                                                 "d_i (internal)",
-                                                "Charge from partial charges (green-yellow-red)",
-                                                "ESP from partial charges (red-white-blue)",
-                                                "Hydrophobicity (blue-white-brown)"});
+                                                "ESP from partial charges",
+                                                "Hydrophobicity"});
             this._cmbPropertyMode.SelectedIndex = 1;
             this._cmbPropertyMode.Location = new System.Drawing.Point(13, 656);
             this._cmbPropertyMode.Margin = new System.Windows.Forms.Padding(3, 0, 3, 6);

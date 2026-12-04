@@ -1065,6 +1065,12 @@ namespace Tal
         /// </summary>
         public int HirshfeldDNormMode { get; set; } = 0;
 
+        /// <summary>
+        /// Colour map of the Hirshfeld surface for every property (since 3.7.8):
+        /// 0 = red – white – blue, 1 = green – yellow – red, 2 = rainbow (red → blue).
+        /// </summary>
+        public int HirshfeldColorMap { get; set; } = 0;
+
         #endregion
 
         public bool NormalizeHydrogensInPresentation = false;
@@ -1588,6 +1594,7 @@ namespace Tal
             HirshfeldDNormWhiteBand = other.HirshfeldDNormWhiteBand;
             HirshfeldDNormColorClamp = other.HirshfeldDNormColorClamp;
             HirshfeldDNormMode = other.HirshfeldDNormMode;
+            HirshfeldColorMap = other.HirshfeldColorMap;
 
             NormalizeHydrogensInPresentation = other.NormalizeHydrogensInPresentation;
 
@@ -1847,6 +1854,7 @@ namespace Tal
             HirshfeldDNormWhiteBand = 0.08f;
             HirshfeldDNormColorClamp = 3.0f;
             HirshfeldDNormMode = 0;
+            HirshfeldColorMap = 0;
 
             Save();
         }
