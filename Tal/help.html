@@ -3146,13 +3146,16 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                                 model (SQE or Gasteiger) used for the last surface.
                             </li>
                             <li>
-                                <code>Hydrophobicity (blue-white-brown)</code> — per-vertex
-                                hydrophobicity (<code>Hydrophobicity = 5</code>).
-                            </li>
-                            <li>
                                 <code>ESP from SQE partial charges (red-white-blue)</code> — electrostatic
                                 potential of the target from point charges (<code>Esp = 6</code>, since 3.7.8; the
-                                entry names the charge model, SQE or Gasteiger).
+                                entry names the charge model, SQE or Gasteiger). It follows the Charge entry, as
+                                both use the same partial charges: Charge is their local average, ESP the potential
+                                they produce (the list order is mapped to the enum values in
+                                <code>PropertyListOrder</code>).
+                            </li>
+                            <li>
+                                <code>Hydrophobicity (blue-white-brown)</code> — per-vertex
+                                hydrophobicity (<code>Hydrophobicity = 5</code>).
                             </li>
                         </ul>
                         The combo is initialized to <code>SelectedIndex = 1</code> (d_norm).

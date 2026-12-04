@@ -271,7 +271,9 @@ namespace Tal.Hirshfeld
 
             _cmbPropertyMode.SelectedIndexChanged += (s, e) =>
             {
-                _propertyMode = (HirshfeldPropertyMode)_cmbPropertyMode.SelectedIndex;
+                int index = _cmbPropertyMode.SelectedIndex;
+                if (index < 0 || index >= PropertyListOrder.Length) return;
+                _propertyMode = PropertyListOrder[index];
                 _dirtyVertexColors = true;
             };
 
@@ -1012,6 +1014,21 @@ namespace Tal.Hirshfeld
         }
 
         /// <summary>
+        /// Order of the "Property" list. Since 3.7.8 the ESP follows the Charge (both come from the same
+        /// partial charges), so the list index is no longer the enum value.
+        /// </summary>
+        private static readonly HirshfeldPropertyMode[] PropertyListOrder =
+        {
+            HirshfeldPropertyMode.BaseColor,
+            HirshfeldPropertyMode.DNorm,
+            HirshfeldPropertyMode.DE,
+            HirshfeldPropertyMode.DI,
+            HirshfeldPropertyMode.Charge,
+            HirshfeldPropertyMode.Esp,
+            HirshfeldPropertyMode.Hydrophobicity
+        };
+
+        /// <summary>
         /// Names the charge model in the Charge and ESP entries of the property list (since 3.7.8), e.g.
         /// "Charge from SQE partial charges (green-yellow-red)". Called when the window opens and before every
         /// surface, whose charges are those of the model selected at that moment.
@@ -1022,8 +1039,10 @@ namespace Tal.Hirshfeld
             string model = Molecule.SelectedChargeMethod == Molecule.ChargeMethod.SQE ? "SQE" : "Gasteiger";
             int selected = _cmbPropertyMode.SelectedIndex;
             _cmbPropertyMode.BeginUpdate();
-            _cmbPropertyMode.Items[(int)HirshfeldPropertyMode.Charge] = $"Charge from {model} partial charges (green-yellow-red)";
-            _cmbPropertyMode.Items[(int)HirshfeldPropertyMode.Esp] = $"ESP from {model} partial charges (red-white-blue)";
+            _cmbPropertyMode.Items[Array.IndexOf(PropertyListOrder, HirshfeldPropertyMode.Charge)] =
+                $"Charge from {model} partial charges (green-yellow-red)";
+            _cmbPropertyMode.Items[Array.IndexOf(PropertyListOrder, HirshfeldPropertyMode.Esp)] =
+                $"ESP from {model} partial charges (red-white-blue)";
             _cmbPropertyMode.EndUpdate();
             if (_cmbPropertyMode.SelectedIndex != selected) _cmbPropertyMode.SelectedIndex = selected;
         }
