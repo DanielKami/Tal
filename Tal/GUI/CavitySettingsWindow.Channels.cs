@@ -24,9 +24,9 @@ namespace Tal.Forms
     {
         private GroupBox _grpChannels = null!;
         private CheckBox _chkChA = null!, _chkChB = null!, _chkChC = null!;
-        private CheckBox _chkChVolume = null!, _chkChRibbon = null!, _chkChSurface = null!;
-        private TrackBar _trkChOpacity = null!;
-        private Label _lblChOpacity = null!, _lblChSummary = null!;
+        private CheckBox _chkChVolume = null!, _chkChRibbon = null!, _chkChSurface = null!, _chkChByWidth = null!;
+        private TrackBar _trkChOpacity = null!, _trkChYellow = null!;
+        private Label _lblChOpacity = null!, _lblChSummary = null!, _lblChYellow = null!;
         private NumericUpDown _numChEnvelope = null!, _numChDiameter = null!, _numChCentring = null!;
         private Button _btnChRecalc = null!;
         private readonly ToolTip _channelToolTip = new ToolTip { AutoPopDelay = 20000 };
@@ -36,7 +36,7 @@ namespace Tal.Forms
 
         private CancellationTokenSource? _channelCts;
         private ChannelField? _channelField;
-        private List<CrystalChannel> _channels = new List<CrystalChannel>();
+        private List<CrystalChannel> _channels = new List<CrystalChannel>();   // channels and branches
         private MonoGameDocument? _channelDoc;
 
         /// <summary>Builds the "Channels" group below the display modes and moves the groups below it down.</summary>
@@ -107,6 +107,17 @@ namespace Tal.Forms
             };
             Row(_lblChOpacity, _trkChOpacity);
 
+            _chkChByWidth = Check("Colour by free diameter (red–yellow–green)", flags.ChannelColorByWidth);
+            Row(_chkChByWidth, null);
+            int yellow = (int)Math.Round(Math.Clamp(flags.ChannelYellowDiameter, 0.5f, 8f) * 10f);
+            _lblChYellow = Caption(YellowText(yellow));
+            _trkChYellow = new TrackBar
+            {
+                Minimum = 5, Maximum = 80, TickFrequency = 5, SmallChange = 1, LargeChange = 5, Value = yellow, AutoSize = false,
+                Height = LogicalToDeviceUnits(30), Width = LogicalToDeviceUnits(140), Anchor = AnchorStyles.Left
+            };
+            Row(_lblChYellow, _trkChYellow);
+
             _numChEnvelope = Num(1.00M, 4.00M, (decimal)flags.ChannelEnvelopeFactor, 2, 0.25M);
             Row(Caption("Envelope (× free radius):"), _numChEnvelope);
             _numChDiameter = Num(0.00M, 10.00M, (decimal)flags.ChannelMinFreeDiameter, 2, 0.10M);
@@ -122,7 +133,7 @@ namespace Tal.Forms
             {
                 AutoSize = false,
                 ForeColor = Color.DimGray,
-                Size = new Size(Math.Max(120, this.grpDisplayMode.Width - 24), this.Font.Height * 6 + 4),
+                Size = new Size(Math.Max(120, this.grpDisplayMode.Width - 24), this.Font.Height * 8 + 4),
                 Margin = new Padding(3, 4, 3, 3),
                 Text = "Select 'Channel Paths' to search the channels."
             };
@@ -142,6 +153,12 @@ namespace Tal.Forms
                 "0 = shortest path through the void (it cuts corners along the walls), 1 = centred path,\n" +
                 "larger values keep the path further from the walls.");
             _channelToolTip.SetToolTip(_chkChSurface, "Draw the whole cavity surface together with the channels.");
+            const string widthTip =
+                "Colours the channel volumes and ribbons by the local free diameter instead of by axis:\n" +
+                "red up to 0.4 × the yellow point, yellow at the yellow point, green from 1.6 × the yellow point.\n" +
+                "The slider moves the yellow point (Å); a legend is drawn in the view.";
+            _channelToolTip.SetToolTip(_chkChByWidth, widthTip);
+            _channelToolTip.SetToolTip(_trkChYellow, widthTip);
 
             // place below the display modes and move the controls below down
             int insertTop = this.grpDisplayMode.Bottom + 6;
@@ -169,6 +186,12 @@ namespace Tal.Forms
             _chkChVolume.CheckedChanged += display;
             _chkChRibbon.CheckedChanged += display;
             _chkChSurface.CheckedChanged += display;
+            _chkChByWidth.CheckedChanged += display;
+            _trkChYellow.ValueChanged += (s, e) =>
+            {
+                _lblChYellow.Text = YellowText(_trkChYellow.Value);
+                if (!_loadingChannels) { SaveChannelFlags(); RefreshChannelView(); }
+            };
             _trkChOpacity.ValueChanged += (s, e) =>
             {
                 _lblChOpacity.Text = $"Opacity: {_trkChOpacity.Value} %";
@@ -192,9 +215,14 @@ namespace Tal.Forms
             _loadingChannels = false;
         }
 
+        private static string YellowText(int tenths) =>
+            string.Format(CultureInfo.InvariantCulture, "Yellow at Ø {0:0.0} Å:", tenths / 10f);
+
         private void SaveChannelFlags()
         {
             var flags = Flags.Instance;
+            flags.ChannelColorByWidth = _chkChByWidth.Checked;
+            flags.ChannelYellowDiameter = _trkChYellow.Value / 10f;
             flags.ChannelShowA = _chkChA.Checked;
             flags.ChannelShowB = _chkChB.Checked;
             flags.ChannelShowC = _chkChC.Checked;
@@ -258,10 +286,11 @@ namespace Tal.Forms
                 flags.ChannelMinFreeDiameter, flags.ChannelCentring));
             for (int ax = 0; ax < 3; ax++)
             {
-                var list = channels.Where(c => c.Axis == ax).ToList();
+                var mains = channels.Where(c => c.Axis == ax && !c.IsBranch).ToList();
+                var branches = channels.Where(c => c.Axis == ax && c.IsBranch).ToList();
                 string name = ax == 0 ? "a" : ax == 1 ? "b" : "c";
-                sb.AppendLine($"  Along {name}: {list.Count}");
-                foreach (var ch in list)
+                sb.AppendLine($"  Along {name}: {mains.Count} channel(s), {branches.Count} branch(es)");
+                foreach (var ch in mains.Concat(branches))
                 {
                     sb.AppendLine("    " + ch.Describe());
                     sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
@@ -298,13 +327,14 @@ namespace Tal.Forms
             var sw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                var (field, channels) = await Task.Run(() =>
+                var (field, traced) = await Task.Run(() =>
                 {
                     var fld = ChannelField.FromCavity(source);
-                    if (fld == null) return ((ChannelField?)null, new List<CrystalChannel>());
-                    var list = ChannelTracer.Trace(fld, opt, new[] { true, true, true }, cts.Token, line => { lock (logLines) logLines.Add(line); });
-                    return ((ChannelField?)fld, list);
+                    if (fld == null) return ((ChannelField?)null, new ChannelTraceResult());
+                    var r = ChannelTracer.Trace(fld, opt, new[] { true, true, true }, cts.Token, line => { lock (logLines) logLines.Add(line); });
+                    return ((ChannelField?)fld, r);
                 }, cts.Token);
+                var channels = traced.Channels;
                 if (cts.IsCancellationRequested || IsDisposed) return;
                 if (field == null)
                 {
@@ -315,13 +345,14 @@ namespace Tal.Forms
                 _channelField = field;
                 _channels = channels;
                 _channelDoc = doc;
-                renderer.SetCrystalChannels(channels, field.CellA, field.CellB, field.CellC);
+                renderer.SetCrystalChannels(channels, traced.Volumes, field.CellA, field.CellB, field.CellC);
 
                 _lblChSummary.Text = ChannelSummary(channels, opt) +
                                      string.Format(CultureInfo.InvariantCulture, "\n({0:0.0} s)", sw.Elapsed.TotalSeconds);
                 ProgressReporter.Log(string.Format(CultureInfo.InvariantCulture,
-                    "[Channels] min. free diameter {0:0.00} Å, centring {1:0.00}, envelope ×{2:0.00}: {3} channels ({4:0.0} s)",
-                    opt.MinFreeDiameter, opt.Centring, opt.EnvelopeFactor, channels.Count, sw.Elapsed.TotalSeconds), Color.LightGreen);
+                    "[Channels] min. free diameter {0:0.00} Å, centring {1:0.00}, envelope ×{2:0.00}: {3} channels, {4} branches ({5:0.0} s)",
+                    opt.MinFreeDiameter, opt.Centring, opt.EnvelopeFactor, channels.Count(c => !c.IsBranch),
+                    channels.Count(c => c.IsBranch), sw.Elapsed.TotalSeconds), Color.LightGreen);
                 foreach (var ch in channels) ProgressReporter.Log("[Channels] " + ch.Describe(), Color.LightGray);
                 if (channels.Count == 0)
                     foreach (var line in logLines) ProgressReporter.Log(line, Color.LightGray);
@@ -358,9 +389,9 @@ namespace Tal.Forms
             var opt = ChannelOptionsFromFlags();
             try
             {
-                await Task.Run(() => ChannelTracer.RebuildVolumes(field, channels, opt, cts.Token), cts.Token);
+                var volumes = await Task.Run(() => ChannelTracer.RebuildVolumes(field, channels, opt, cts.Token), cts.Token);
                 if (cts.IsCancellationRequested || IsDisposed) return;
-                renderer.RefreshCrystalChannelVolumes();
+                renderer.SetCrystalChannelVolumes(volumes);
                 RefreshChannelView();
             }
             catch (OperationCanceledException) { }
@@ -375,7 +406,8 @@ namespace Tal.Forms
             var sb = new StringBuilder();
             for (int ax = 0; ax < 3; ax++)
             {
-                var list = channels.Where(c => c.Axis == ax).ToList();
+                var list = channels.Where(c => c.Axis == ax && !c.IsBranch).ToList();
+                int nBranches = channels.Count(c => c.Axis == ax && c.IsBranch);
                 string name = ax == 0 ? "a" : ax == 1 ? "b" : "c";
                 if (sb.Length > 0) sb.Append('\n');
                 if (list.Count == 0)
@@ -383,7 +415,9 @@ namespace Tal.Forms
                     sb.Append(name).Append(": none");
                     continue;
                 }
-                sb.Append(name).Append(": ").Append(list.Count).Append(list.Count == 1 ? " channel, " : " channels, ");
+                sb.Append(name).Append(": ").Append(list.Count).Append(list.Count == 1 ? " channel" : " channels");
+                if (nBranches > 0) sb.Append(" + ").Append(nBranches).Append(nBranches == 1 ? " branch" : " branches");
+                sb.Append(", ");
                 sb.Append("limiting Ø ");
                 sb.Append(string.Join(", ", list.Take(4).Select(c => (2f * c.MinFreeRadius).ToString("0.00", CultureInfo.InvariantCulture))));
                 if (list.Count > 4) sb.Append(", …");

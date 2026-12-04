@@ -978,6 +978,10 @@ namespace Tal
         public float ChannelMinFreeDiameter { get; set; } = 0f;
         /// <summary>Wall penalty weight of the path search (Å); 0 = shortest path.</summary>
         public float ChannelCentring { get; set; } = 1.0f;
+        /// <summary>Channels coloured by the local free diameter (red narrow, yellow, green wide) instead of by axis.</summary>
+        public bool ChannelColorByWidth { get; set; } = false;
+        /// <summary>Free diameter (Å) shown yellow in the colouring by width (red up to 0.4×, green from 1.6× this value).</summary>
+        public float ChannelYellowDiameter { get; set; } = 3.0f;
 
         /// <summary>Distance weighting of atomic properties projected onto the cavity: 0 = 1/d, 1 = 1/d² (default, Eq. 15 of the article).</summary>
         public int CavityPropertyWeighting { get; set; } = 1;
@@ -1491,6 +1495,8 @@ namespace Tal
             ChannelEnvelopeFactor = other.ChannelEnvelopeFactor;
             ChannelMinFreeDiameter = other.ChannelMinFreeDiameter;
             ChannelCentring = other.ChannelCentring;
+            ChannelColorByWidth = other.ChannelColorByWidth;
+            ChannelYellowDiameter = other.ChannelYellowDiameter;
             CavityPropertyWeighting = other.CavityPropertyWeighting;
             CavityColorContrastPercent = other.CavityColorContrastPercent;
             AtomColorContrastPercent = other.AtomColorContrastPercent;
@@ -1854,6 +1860,8 @@ namespace Tal
             ChannelEnvelopeFactor = 2.0f;
             ChannelMinFreeDiameter = 0f;
             ChannelCentring = 1.0f;
+            ChannelColorByWidth = false;
+            ChannelYellowDiameter = 3.0f;
             CavityPropertyWeighting = 1;
             CavityColorContrastPercent = 100;
             AtomColorContrastPercent = 100;

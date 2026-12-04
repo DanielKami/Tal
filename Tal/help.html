@@ -2521,8 +2521,18 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <li><strong>Minimum free diameter.</strong> Voxels with 2r below this value are treated as walls, so a channel keeps
                     at least this free diameter along its whole length; narrower passages do not count as channels. 0 = any free path.</li>
                 <li><strong>All channels.</strong> Openings crossed by a found path, or reached by a search that failed, are not tried
-                    again. A path that runs for more than half of its length inside an already found channel of the same axis is
-                    dropped. Channels related by symmetry have different openings and are therefore all listed (up to 12 per axis).</li>
+                    again. Channels related by symmetry have different openings and are therefore all listed (up to 12 per axis).
+                    A path that runs for at least half of its length outside the channels found so far is a new channel only when, for
+                    at least 30 % of those points, a wall lies between the point and the found channels in the same cross-section
+                    (the point of the found paths with the closest axial coordinate); otherwise it is the same wide passage.</li>
+                <li><strong>Branches (forks, Y shapes, loops).</strong> A path that runs mostly inside the found channels gives
+                    branches: its runs of points outside them (at least 1.5 Å long, separated by a wall as above) are joined at both
+                    ends to the nearest point of the found centre lines, so the two arms of a fork and the common trunk meet in one
+                    point. A run that crosses the cell face is split there into two branches. In addition, every channel is searched
+                    again up to three times with the voxels inside the found channels and branches made five times more expensive; this
+                    finds loops (a channel that splits around an obstacle and joins again) and forks that have no opening of their own
+                    on the face. Branches are listed as <em>a branch 1 (a1)</em>, with the channel they belong to (up to 24 per axis).
+                    Dead-end side arms are not channels and are not drawn (they are seen with <em>Cavity surface as well</em>).</li>
                 <li><strong>Smoothing.</strong> The voxel path is smoothed (4 periodic Laplacian passes, the period closure is kept)
                     and the free radius is interpolated along it. The <em>limiting diameter</em> is twice the smallest free radius of
                     the voxel path (the largest sphere that passes the channel); the report also gives the mean diameter, the length per
@@ -2530,15 +2540,23 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
             </ol>
             <h4>Channel volume</h4>
             <p>
-                The drawn channel is the void around the path: the iso-surface F = 0 of
+                The drawn channels of one axis form one surface (channels and branches together, so the junctions have no inner
+                walls): the iso-surface F = 0 of
                 F(<b>x</b>) = min(SDF(<b>x</b>), max<sub>i</sub>(R<sub>i</sub> − |<b>x</b> − <b>p</b><sub>i</sub>|)),
-                with the path points <b>p</b><sub>i</sub> (and their images one period before and after) and
+                with the points <b>p</b><sub>i</sub> of all paths of the axis (and their images one period before and after) and
                 R<sub>i</sub> = min(k·r<sub>i</sub>, r<sub>i</sub> + 3 Å), at least r<sub>i</sub> + 0.3 Å.
                 <em>Envelope</em> k = 1 shows about the largest free spheres along the path (as in the program HOLE); larger k
                 follows the real walls of the void where they are close and stops at the envelope where the void opens into a
                 larger cavity or a crossing channel. The surface is cut at the two cell faces and left open there, so the channels of
                 neighbouring cells join without a seam. The volume and the ribbon have the colour of the axis (a red, b green,
-                c blue, the volume a lighter tint) and are repeated over the cells shown in the view.
+                c blue, the volume a lighter tint; branch ribbons are thinner) and are repeated over the cells shown in the view.
+            </p>
+            <p>
+                <strong>Colour by free diameter</strong> colours the volumes and the ribbons by the local free diameter d instead:
+                red for d ≤ 0.4·y, yellow at d = y and green for d ≥ 1.6·y, linear in between, where y is the yellow point set with
+                the slider (0.5–8 Å, default 3 Å). A ribbon point has the free diameter of the path there; a point of the volume has
+                that of the path point that shapes the envelope at it. The narrowest passages of a channel are therefore the reddest
+                places. A legend with the diameters of the red, yellow and green points is drawn in the lower right corner of the view.
             </p>
             <table class="param-table">
                 <tr><th>Option</th><th>Default</th><th>Effect</th></tr>
@@ -2546,13 +2564,15 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <tr><td>Channel volume · Path ribbon</td><td>on · on</td><td>Parts drawn. Display only.</td></tr>
                 <tr><td>Cavity surface as well</td><td>off</td><td>Off draws only the channels instead of the whole cavity surface.</td></tr>
                 <tr><td>Opacity</td><td>60 %</td><td>Opacity of the channel volume; the ribbon stays visible inside.</td></tr>
+                <tr><td>Colour by free diameter · Yellow at Ø</td><td>off · 3.0 Å</td><td>Red–yellow–green colouring by width with a legend; the
+                    slider moves the yellow point. Display only.</td></tr>
                 <tr><td>Envelope (× free radius)</td><td>2.0</td><td>k above, 1–4; the volumes are rebuilt without a new search.</td></tr>
                 <tr><td>Min. free diameter (Å)</td><td>0</td><td>New search.</td></tr>
                 <tr><td>Centring (wall penalty)</td><td>1.0</td><td>w above, 0–5; new search.</td></tr>
             </table>
             <p>
                 <em>Recalculate channels</em> runs the search again (also after changing the structure window). The group lists, per axis,
-                the number of channels and their limiting diameters; the Debug window and the exported cavity report (section
+                the number of channels and branches and the limiting diameters of the channels; the Debug window and the exported cavity report (section
                 <em>CRYSTAL CHANNELS</em>) give for each channel the limiting and mean diameter, the length per period, the lattice
                 translation, the entry point on the face and the narrowest point in fractional coordinates. New cavity detection removes
                 the channels. The search needs memory for three states per free voxel; for very large voids at a fine resolution it

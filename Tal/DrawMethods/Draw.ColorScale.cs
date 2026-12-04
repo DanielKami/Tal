@@ -129,13 +129,19 @@ namespace Tal.DrawMethods
         private bool _colorScaleShown;
 
         /// <summary>
-        /// Colour legend of the molecular surface (Calculate → Molecular Surface, since 3.7.8): drawn like the
-        /// colour scale above, in the lower right corner, or above that scale when it is shown too.
+        /// Colour legends of the molecular surface (Calculate → Molecular Surface) and of the channels coloured by
+        /// width (Cavity Settings → Channel Paths), since 3.7.8: drawn like the colour scale above, in the lower right
+        /// corner, stacked above that scale and above each other.
         /// </summary>
         private void DrawMolecularSurfaceLegend()
         {
-            var legend = _cavityRenderer?.MolecularSurfaceLegend;
-            if (legend == null || _cavityRenderer == null || !_cavityRenderer.IsMolecularSurfacesShown()) return;
+            if (_cavityRenderer == null) return;
+            var legends = new List<SurfaceLegendInfo>();
+            var surfaceLegend = _cavityRenderer.MolecularSurfaceLegend;
+            if (surfaceLegend != null && _cavityRenderer.IsMolecularSurfacesShown()) legends.Add(surfaceLegend);
+            var channelLegend = _cavityRenderer.GetChannelLegend();
+            if (channelLegend != null) legends.Add(channelLegend);
+            if (legends.Count == 0) return;
             SpriteFont font = GetLabelFont();
             if (_spriteBatch == null || font == null || _camera == null) return;
 
@@ -147,7 +153,11 @@ namespace Tal.DrawMethods
             float y = _graphicsDevice.Viewport.Height - scaleHeight - margin - 100 * rts;
             if (_colorScaleShown) y -= 95 * rts;
 
-            DrawCustomColorScale(x, y, scaleWidth, scaleHeight, legend);
+            foreach (var legend in legends)
+            {
+                DrawCustomColorScale(x, y, scaleWidth, scaleHeight, legend);
+                y -= 95 * rts;
+            }
         }
 
         /// <summary>Same layout as <see cref="DrawColorScaleInternal"/>, with the colours and texts of a legend.</summary>
