@@ -293,6 +293,7 @@ namespace Tal.Cavity
 
         public void SetCavities(List<Cavity> cavities)
         {
+            ClearCrystalChannels();   // channels belong to the former void
             lock (_cavitiesLock)
             {
                 _cavities = new List<Cavity>(cavities ?? new List<Cavity>());
@@ -1235,10 +1236,13 @@ namespace Tal.Cavity
             if (_currentDrawMode == DrawMode.Hidden) return;
 
             bool drawChannelsOverlay = (_currentDrawMode == DrawMode.ChannelPathsOverlay);
+            // crystal channels (since 3.7.8) replace the former per-cavity paths when they were computed
+            bool crystalChannels = (drawChannelsOverlay || _currentDrawMode == DrawMode.ChannelPathsOnly) && HasCrystalChannels;
 
             if (_currentDrawMode == DrawMode.ChannelPathsOnly)
             {
-                DrawChannelPaths(scaleRotate, true);
+                if (crystalChannels) DrawCrystalChannels(scaleRotate, true);
+                else DrawChannelPaths(scaleRotate, true);
                 return;
             }
 
@@ -1255,13 +1259,21 @@ namespace Tal.Cavity
                     || _currentDrawMode == DrawMode.TopologyColorMap
                     || _currentDrawMode == DrawMode.ChannelPathsOverlay);
 
-            if (useShader)
-                DrawCavitiesWithShader(scaleRotate);   // ← in CavityRenderer.Drawing.cs
-            else
-                DrawCavitiesFallback(scaleRotate);     // ← in CavityRenderer.Fallback.cs
+            // with crystal channels the cavity surface can be hidden (channels only)
+            bool drawSurface = !crystalChannels || Flags.Instance.ChannelShowCavitySurface;
+            if (drawSurface)
+            {
+                if (useShader)
+                    DrawCavitiesWithShader(scaleRotate);   // ← in CavityRenderer.Drawing.cs
+                else
+                    DrawCavitiesFallback(scaleRotate);     // ← in CavityRenderer.Fallback.cs
+            }
 
             if (drawChannelsOverlay)
-                DrawChannelPaths(scaleRotate, false);
+            {
+                if (crystalChannels) DrawCrystalChannels(scaleRotate, false);
+                else DrawChannelPaths(scaleRotate, false);
+            }
         }
 
         #endregion
@@ -1270,6 +1282,7 @@ namespace Tal.Cavity
 
         public void Clear()
         {
+            ClearCrystalChannels();
             lock (_cavitiesLock)
             {
                 _cavities.Clear();

@@ -260,6 +260,7 @@
                 <li><a href="#cavity-property-maps">6.2b. How surface properties are mapped</a></li>
                 <li><a href="#cavity-channel-closure">6.4a. Channel closure and ellipsoid orientation</a></li>
                 <li><a href="#cavity-spacegroup">6.10. Space-group consistency test</a></li>
+                <li><a href="#cavity-channels">6.11. Crystal channels along a, b and c</a></li>
                 <li><a href="#hirshfeld">7. Hirshfeld Surface Analysis</a></li>
                 <li><a href="#powder">8. Powder Diffraction</a></li>
                 <li><a href="#reciprocal">8b. Reciprocal Lattice</a></li>
@@ -1306,7 +1307,10 @@
                 </li>
                 <li>
                     <strong>Channel Paths:</strong> Analyzes the cavity network to find and visualize
-                    interconnected 1D channels that percolate through the crystal.
+                    interconnected 1D channels that percolate through the crystal. Since 3.7.8 the channels of the whole
+                    void are searched along a, b and c (all channels per direction, also those related by symmetry) and
+                    drawn as a ribbon along the path and a channel volume from one cell face to the other, with the
+                    options of the <em>Channels</em> group; see <a href="#cavity-channels">section 6.11</a>.
                 </li>
                 <li>
                     <strong>Sphere Fits:</strong> Finds the largest spheres that can fit inside each cavity
@@ -2491,6 +2495,69 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 to give the same grid orientation — which is rarely the case for monoclinic and
                 triclinic cells.
             </div>
+
+            <h3 id="cavity-channels">6.11. Crystal channels along a, b and c</h3>
+            <p>
+                Since 3.7.8 the <em>Channel Paths</em> display mode searches the channels of the whole void of the cell
+                (<code>Cavity/ChannelTracer.cs</code>) and draws them with the options of the <em>Channels</em> group of the
+                Cavity Settings window. Until 3.7.8 one path per cavity and direction was drawn, found from start points inside
+                the cavity to the two opposite cell faces; that analysis is still made for the single-run report.
+                The free radius r of a point is the SDF of section 6.2, i.e. its distance to the exclusion surface
+                (r<sub>vdW</sub>·VdW + probe): the radius of the largest sphere centred there that touches no atom.
+            </p>
+            <h4>Search</h4>
+            <ol>
+                <li><strong>Openings.</strong> For each axis the free voxels on the cell face (a = 0 for channels along a, etc.)
+                    are grouped into connected openings (periodic in the face). The widest voxel of an opening is its start.</li>
+                <li><strong>Path.</strong> A* runs through the periodic void from the start to the same voxel one lattice period
+                    further along the axis; the two other coordinates may wrap around the cell, so oblique and helical channels
+                    are found as well and their lattice translation [n<sub>a</sub> n<sub>b</sub> n<sub>c</sub>] is reported.
+                    A step of length ℓ between voxels of free radius r<sub>1</sub>, r<sub>2</sub> costs
+                    ℓ · (1 + w · ½ (1/r<sub>1</sub> + 1/r<sub>2</sub>)), with r in Å (at least 0.1 Å).
+                    <em>Centring</em> w = 0 gives the shortest path through the void, which cuts the corners along the walls;
+                    w = 1 (default) keeps the path in the middle of the channel; larger values keep it further from the walls at the
+                    cost of a longer path. The heuristic (distance to the target plane × the smallest cost per Å) never overestimates,
+                    so the path is the cheapest one.</li>
+                <li><strong>Minimum free diameter.</strong> Voxels with 2r below this value are treated as walls, so a channel keeps
+                    at least this free diameter along its whole length; narrower passages do not count as channels. 0 = any free path.</li>
+                <li><strong>All channels.</strong> Openings crossed by a found path, or reached by a search that failed, are not tried
+                    again. A path that runs for more than half of its length inside an already found channel of the same axis is
+                    dropped. Channels related by symmetry have different openings and are therefore all listed (up to 12 per axis).</li>
+                <li><strong>Smoothing.</strong> The voxel path is smoothed (4 periodic Laplacian passes, the period closure is kept)
+                    and the free radius is interpolated along it. The <em>limiting diameter</em> is twice the smallest free radius of
+                    the voxel path (the largest sphere that passes the channel); the report also gives the mean diameter, the length per
+                    period and the narrowest point.</li>
+            </ol>
+            <h4>Channel volume</h4>
+            <p>
+                The drawn channel is the void around the path: the iso-surface F = 0 of
+                F(<b>x</b>) = min(SDF(<b>x</b>), max<sub>i</sub>(R<sub>i</sub> − |<b>x</b> − <b>p</b><sub>i</sub>|)),
+                with the path points <b>p</b><sub>i</sub> (and their images one period before and after) and
+                R<sub>i</sub> = min(k·r<sub>i</sub>, r<sub>i</sub> + 3 Å), at least r<sub>i</sub> + 0.3 Å.
+                <em>Envelope</em> k = 1 shows about the largest free spheres along the path (as in the program HOLE); larger k
+                follows the real walls of the void where they are close and stops at the envelope where the void opens into a
+                larger cavity or a crossing channel. The surface is cut at the two cell faces and left open there, so the channels of
+                neighbouring cells join without a seam. The volume and the ribbon have the colour of the axis (a red, b green,
+                c blue, the volume a lighter tint) and are repeated over the cells shown in the view.
+            </p>
+            <table class="param-table">
+                <tr><th>Option</th><th>Default</th><th>Effect</th></tr>
+                <tr><td>Show along a / b / c</td><td>all</td><td>Which channels are drawn (all three may cross each other). Display only.</td></tr>
+                <tr><td>Channel volume · Path ribbon</td><td>on · on</td><td>Parts drawn. Display only.</td></tr>
+                <tr><td>Cavity surface as well</td><td>off</td><td>Off draws only the channels instead of the whole cavity surface.</td></tr>
+                <tr><td>Opacity</td><td>60 %</td><td>Opacity of the channel volume; the ribbon stays visible inside.</td></tr>
+                <tr><td>Envelope (× free radius)</td><td>2.0</td><td>k above, 1–4; the volumes are rebuilt without a new search.</td></tr>
+                <tr><td>Min. free diameter (Å)</td><td>0</td><td>New search.</td></tr>
+                <tr><td>Centring (wall penalty)</td><td>1.0</td><td>w above, 0–5; new search.</td></tr>
+            </table>
+            <p>
+                <em>Recalculate channels</em> runs the search again (also after changing the structure window). The group lists, per axis,
+                the number of channels and their limiting diameters; the Debug window and the exported cavity report (section
+                <em>CRYSTAL CHANNELS</em>) give for each channel the limiting and mean diameter, the length per period, the lattice
+                translation, the entry point on the face and the narrowest point in fractional coordinates. New cavity detection removes
+                the channels. The search needs memory for three states per free voxel; for very large voids at a fine resolution it
+                stops with a message to use a coarser resolution.
+            </p>
   
         </section>
 

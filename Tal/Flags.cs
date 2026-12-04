@@ -959,6 +959,26 @@ namespace Tal
         public int CavityDrawMode { get; set; } = 0;
         public int CavityPropertyType { get; set; } = 1;
 
+        // ── Crystal channels (Cavity Settings → Channel Paths, since 3.7.8) ──
+        /// <summary>Channels along a, b and c shown.</summary>
+        public bool ChannelShowA { get; set; } = true;
+        public bool ChannelShowB { get; set; } = true;
+        public bool ChannelShowC { get; set; } = true;
+        /// <summary>Channel volume (void around the path) drawn.</summary>
+        public bool ChannelShowVolume { get; set; } = true;
+        /// <summary>Path ribbon drawn.</summary>
+        public bool ChannelShowRibbon { get; set; } = true;
+        /// <summary>Cavity surface drawn together with the channels.</summary>
+        public bool ChannelShowCavitySurface { get; set; } = false;
+        /// <summary>Opacity of the channel volume (0.1–1).</summary>
+        public float ChannelOpacity { get; set; } = 0.6f;
+        /// <summary>Channel volume = void within this multiple of the free radius around the path.</summary>
+        public float ChannelEnvelopeFactor { get; set; } = 2.0f;
+        /// <summary>Smallest free diameter (Å) a channel must keep; 0 = any free path.</summary>
+        public float ChannelMinFreeDiameter { get; set; } = 0f;
+        /// <summary>Wall penalty weight of the path search (Å); 0 = shortest path.</summary>
+        public float ChannelCentring { get; set; } = 1.0f;
+
         /// <summary>Distance weighting of atomic properties projected onto the cavity: 0 = 1/d, 1 = 1/d² (default, Eq. 15 of the article).</summary>
         public int CavityPropertyWeighting { get; set; } = 1;
 
@@ -1461,6 +1481,16 @@ namespace Tal
             VdWValue = other.VdWValue;
             CavityDrawMode = other.CavityDrawMode;
             CavityPropertyType = other.CavityPropertyType;
+            ChannelShowA = other.ChannelShowA;
+            ChannelShowB = other.ChannelShowB;
+            ChannelShowC = other.ChannelShowC;
+            ChannelShowVolume = other.ChannelShowVolume;
+            ChannelShowRibbon = other.ChannelShowRibbon;
+            ChannelShowCavitySurface = other.ChannelShowCavitySurface;
+            ChannelOpacity = other.ChannelOpacity;
+            ChannelEnvelopeFactor = other.ChannelEnvelopeFactor;
+            ChannelMinFreeDiameter = other.ChannelMinFreeDiameter;
+            ChannelCentring = other.ChannelCentring;
             CavityPropertyWeighting = other.CavityPropertyWeighting;
             CavityColorContrastPercent = other.CavityColorContrastPercent;
             AtomColorContrastPercent = other.AtomColorContrastPercent;
@@ -1816,6 +1846,14 @@ namespace Tal
             MicroTuneRangePercent = 5.0f;
             CavityDrawMode = 0;
             CavityPropertyType = 0;
+            ChannelShowA = ChannelShowB = ChannelShowC = true;
+            ChannelShowVolume = true;
+            ChannelShowRibbon = true;
+            ChannelShowCavitySurface = false;
+            ChannelOpacity = 0.6f;
+            ChannelEnvelopeFactor = 2.0f;
+            ChannelMinFreeDiameter = 0f;
+            ChannelCentring = 1.0f;
             CavityPropertyWeighting = 1;
             CavityColorContrastPercent = 100;
             AtomColorContrastPercent = 100;

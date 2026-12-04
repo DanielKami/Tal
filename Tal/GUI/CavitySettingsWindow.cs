@@ -29,6 +29,7 @@ namespace Tal.Forms
         public CavitySettingsWindow()
         {
             InitializeComponent();
+            BuildChannelGroup();
             DockWindowConfig.SetupWindow(this, "🕳️ Cavity Settings");
 
             LoadFromFlags();
@@ -218,6 +219,7 @@ namespace Tal.Forms
             this.rbTopology.Enabled = enabled;
             this.rbChannelPaths.Enabled = enabled;
             this.rbSphereFits.Enabled = enabled;
+            if (_grpChannels != null) _grpChannels.Enabled = enabled;
 
             bool isPropertyMap = this.rbPropertyMap.Checked && enabled;
             this.cmbPropertyType.Enabled = isPropertyMap;
@@ -487,6 +489,7 @@ namespace Tal.Forms
             else if (this.rbChannelPaths.Checked)
             {
                 await CalculateChannelsForCavitiesAsync();
+                await EnsureCrystalChannelsAsync();
                 ApplyDisplayMode();
             }
             else
@@ -1293,6 +1296,8 @@ namespace Tal.Forms
             }
 
             string report = CavitySingleRunReport.Generate(molecule, detector, cavities, helpers);
+            var crystalChannels = renderer.GetCrystalChannels();
+            if (crystalChannels.Count > 0) report += ChannelReportSection(crystalChannels);
 
             using (var dialog = new SaveFileDialog())
             {
