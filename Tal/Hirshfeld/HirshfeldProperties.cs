@@ -126,6 +126,9 @@ namespace Tal.Hirshfeld
             // ═══════════════════════════════════════════════════════════════
             const float MIN_DIST_SQ = 1e-10f;
             const float SOFTMIN_BETA = 8.0f;   // 6–12: higher = closer to hard nearest
+            // CrystalExplorer d_norm: the nearest atom, blended with the next one only within ≈ ±0.07 Å of the
+            // border where the nearest atom changes (weight ratio e^(−30·Δd)), since 3.7.8
+            const float NEAREST_BETA = 30.0f;
             const int K_NEAREST = 8;
 
             int maxParallel = Math.Max(1, Environment.ProcessorCount - 1);
@@ -250,41 +253,53 @@ namespace Tal.Hirshfeld
                 surface.NearestInnerAtomName[vi] = bestInnerName;
 
                 // ── Soft-min d_norm (no Voronoi discontinuities) ──
-                float SoftNormTerm(Span<(float d2, float r)> near, int count)
+                // Weights relative to the nearest atom (the list is sorted), so that exp() cannot underflow
+                // to zero for large β or far atoms; the normalised result is the same.
+                float SoftNormTerm(Span<(float d2, float r)> near, int count, float beta)
                 {
+                    if (count == 0) return 0f;
+                    float d0 = MathF.Sqrt(near[0].d2);
                     float sumW = 0f, sumTerm = 0f;
                     for (int k = 0; k < count; k++)
                     {
                         float d = MathF.Sqrt(near[k].d2);
                         float r = near[k].r;
                         if (r < 1e-4f) continue;
-                        float w = MathF.Exp(-SOFTMIN_BETA * d);
+                        float w = MathF.Exp(-beta * (d - d0));
                         sumW += w;
                         sumTerm += w * ((d - r) / r);
                     }
                     return sumW > 1e-12f ? sumTerm / sumW : 0f;
                 }
 
-                float dnorm = SoftNormTerm(outerNear, outerNearCount)
-                            + SoftNormTerm(innerNear, innerNearCount);
+                float dnorm = SoftNormTerm(outerNear, outerNearCount, SOFTMIN_BETA)
+                            + SoftNormTerm(innerNear, innerNearCount, SOFTMIN_BETA);
 
                 if (dnorm < -3f) dnorm = -3f;
                 if (dnorm > 3f) dnorm = 3f;
 
                 surface.DNormSoftMin[vi] = dnorm;
 
-                // ── CrystalExplorer d_norm: nearest inner and outer atom only ──
-                // (d_i − r_i)/r_i + (d_e − r_e)/r_e with the vdW radii of those two atoms;
-                // continuous within a Voronoi cell, steps where the nearest atom changes.
-                float dnormNearest = 0f;
-                if (bestOuterIdx >= 0 && bestOuterR > 1e-4f) dnormNearest += (de - bestOuterR) / bestOuterR;
-                if (bestInnerIdx >= 0 && bestInnerR > 1e-4f) dnormNearest += (di - bestInnerR) / bestInnerR;
+                // ── CrystalExplorer d_norm: nearest inner and outer atom ──
+                // (d_i − r_i)/r_i + (d_e − r_e)/r_e with the vdW radii of those two atoms. The value steps
+                // where the nearest atom changes between atoms of different radii (e.g. H 1.09 Å / C 1.70 Å:
+                // a jump of ≈ 0.5 at d ≈ 1.5 Å), which drew stepped seams along the triangles until 3.7.8.
+                // Now the nearest atoms are blended over a narrow band (β = 30 Å⁻¹, ≈ ±0.07 Å) and the
+                // result gets 2 mesh-averaging passes below; elsewhere the value is the nearest-atom one.
+                float dnormNearest = SoftNormTerm(outerNear, outerNearCount, NEAREST_BETA)
+                                   + SoftNormTerm(innerNear, innerNearCount, NEAREST_BETA);
 
                 if (dnormNearest < -3f) dnormNearest = -3f;
                 if (dnormNearest > 3f) dnormNearest = 3f;
 
                 surface.DNormNearest[vi] = dnormNearest;
             });
+
+            // CrystalExplorer d_norm: 2 light mesh passes remove what is left of the seams (the band above
+            // can be narrower than a triangle for a coarse voxel size)
+            ct.ThrowIfCancellationRequested();
+            int[][] meshNeighbours = BuildMeshNeighbours(surface);
+            SmoothOnMesh(surface.DNormNearest, meshNeighbours, 2);
 
             // d_norm shown and used: the definition chosen in the Hirshfeld window (default soft-min)
             surface.DNorm = (float[])(Flags.Instance.HirshfeldDNormMode == 1
@@ -354,7 +369,6 @@ namespace Tal.Hirshfeld
             });
 
             ct.ThrowIfCancellationRequested();
-            int[][] meshNeighbours = BuildMeshNeighbours(surface);
             SmoothOnMesh(surface.Charge, meshNeighbours, 3);
             SmoothOnMesh(surface.Hydrophobicity, meshNeighbours, 3);
 

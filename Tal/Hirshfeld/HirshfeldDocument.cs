@@ -203,7 +203,8 @@ namespace Tal.Hirshfeld
             Disposed += (s, e) => tip.Dispose();
             tip.SetToolTip(cmb,
                 "Soft-min: exponentially weighted mean of (d − r_vdW)/r_vdW over the 8 nearest atoms on each side — smooth, no steps.\n" +
-                "Nearest atoms: (d_i − r_i)/r_i + (d_e − r_e)/r_e for the nearest inner and outer atom, as in CrystalExplorer.");
+                "Nearest atoms: (d_i − r_i)/r_i + (d_e − r_e)/r_e for the nearest inner and outer atom, as in CrystalExplorer;\n" +
+                "where the nearest atom changes, the two values are blended over ≈ 0.15 Å (no steps).");
 
             cmb.SelectedIndexChanged += (s, e) =>
             {
@@ -306,6 +307,7 @@ namespace Tal.Hirshfeld
             // ⭐ White band REMOVED — _trackWhiteBand no longer exists
 
             CreateDNormModeSelector();
+            UpdatePropertyModeLabels();
 
             // ⭐ Advanced settings: the density settings (model, voxel size, sigma multiplier, iso level,
             // grid margin, density mode — defaults: spherical, 0.10 Å, 1.00, 0.50, 3.0 Å, STO) and the
@@ -1009,8 +1011,27 @@ namespace Tal.Hirshfeld
             }
         }
 
+        /// <summary>
+        /// Names the charge model in the Charge and ESP entries of the property list (since 3.7.8), e.g.
+        /// "Charge from SQE partial charges (green-yellow-red)". Called when the window opens and before every
+        /// surface, whose charges are those of the model selected at that moment.
+        /// </summary>
+        private void UpdatePropertyModeLabels()
+        {
+            if (_cmbPropertyMode == null || _cmbPropertyMode.Items.Count < 7) return;
+            string model = Molecule.SelectedChargeMethod == Molecule.ChargeMethod.SQE ? "SQE" : "Gasteiger";
+            int selected = _cmbPropertyMode.SelectedIndex;
+            _cmbPropertyMode.BeginUpdate();
+            _cmbPropertyMode.Items[(int)HirshfeldPropertyMode.Charge] = $"Charge from {model} partial charges (green-yellow-red)";
+            _cmbPropertyMode.Items[(int)HirshfeldPropertyMode.Esp] = $"ESP from {model} partial charges (red-white-blue)";
+            _cmbPropertyMode.EndUpdate();
+            if (_cmbPropertyMode.SelectedIndex != selected) _cmbPropertyMode.SelectedIndex = selected;
+        }
+
         private async Task GenerateAsync()
         {
+            UpdatePropertyModeLabels();
+
             if (_molecule == null)
             {
                 MessageBox.Show("No molecule loaded.", "Hirshfeld",

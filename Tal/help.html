@@ -3141,16 +3141,18 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                                 white was used, so most of the surface was pale yellow or white.
                             </li>
                             <li>
-                                <code>Charge (green-yellow-red)</code> — per-vertex partial charge
-                                (<code>Charge = 4</code>).
+                                <code>Charge from SQE partial charges (green-yellow-red)</code> — per-vertex partial
+                                charge of the target (<code>Charge = 4</code>); since 3.7.8 the entry names the charge
+                                model (SQE or Gasteiger) used for the last surface.
                             </li>
                             <li>
                                 <code>Hydrophobicity (blue-white-brown)</code> — per-vertex
                                 hydrophobicity (<code>Hydrophobicity = 5</code>).
                             </li>
                             <li>
-                                <code>ESP from partial charges (red-white-blue)</code> — electrostatic
-                                potential of the target from point charges (<code>Esp = 6</code>, since 3.7.8).
+                                <code>ESP from SQE partial charges (red-white-blue)</code> — electrostatic
+                                potential of the target from point charges (<code>Esp = 6</code>, since 3.7.8; the
+                                entry names the charge model, SQE or Gasteiger).
                             </li>
                         </ul>
                         The combo is initialized to <code>SelectedIndex = 1</code> (d_norm).
@@ -3600,8 +3602,12 @@ esp     = 0.529177 · Σ q_i·occ_i / |r − r_i|  over the target atoms (au, r 
                 <em>Nearest atoms (CrystalExplorer)</em>: <code>(d_i − r_i)/r_i + (d_e − r_e)/r_e</code> with d_i, d_e
                 the distances to the nearest inner and outer atom and r_i, r_e their van der Waals radii, as defined by
                 McKinnon, Jayatilaka &amp; Spackman (2007) and used in CrystalExplorer. That value is comparable with
-                published d_norm maps; it is continuous inside each Voronoi region and may step where the nearest atom
-                changes. Both values are computed for every vertex when the surface is generated
+                published d_norm maps. Taken literally it steps where the nearest atom changes between atoms of different
+                radii (e.g. H 1.09 Å next to C 1.70 Å: a jump of about 0.5 at 1.5 Å), which until 3.7.8 showed as stepped seams
+                along the triangles. Since 3.7.8 the nearest atoms are blended only within a narrow band around that border
+                (weights e<sup>−β·Δd</sup>, β = 30 Å⁻¹, about ±0.07 Å) and the result gets 2 light mesh-averaging passes;
+                away from the borders the value is the nearest-atom one. (The soft-min uses β = 8 Å⁻¹ over the 8 nearest
+                atoms on each side; both use weights relative to the nearest atom.) Both values are computed for every vertex when the surface is generated
                 (<code>HirshfeldSurface.DNormSoftMin</code> / <code>DNormNearest</code>, clamped to [−3, +3]), so
                 switching only recolours the surface. d_e, d_i and the fingerprint plot do not depend on the choice.
             </p>
