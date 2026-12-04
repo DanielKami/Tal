@@ -61,6 +61,11 @@ namespace Tal.Cavity
         public List<XnaVector3> Path = new List<XnaVector3>();
         /// <summary>Free radius (distance to the walls, Å) at the points of <see cref="Path"/>.</summary>
         public float[] Radius = Array.Empty<float>();
+        /// <summary>
+        /// Parts of the path and of its lattice translates inside the unit cell, for drawing: a channel on a face or an
+        /// edge of the cell has parts on all the equivalent faces or edges.
+        /// </summary>
+        public List<ChannelPiece> Pieces = new List<ChannelPiece>();
         /// <summary>Same path in grid index coordinates (unwrapped).</summary>
         internal float[] IndexPath = Array.Empty<float>();
         /// <summary>Cell voxel (linear index) of each path point of a channel; used to compare routes.</summary>
@@ -105,7 +110,14 @@ namespace Tal.Cavity
         }
     }
 
-    /// <summary>Surface of the channel network of one axis (cavity frame), open at the two cell faces.</summary>
+    /// <summary>Part of a channel path inside the unit cell (cavity frame), with the free radius at its points.</summary>
+    public sealed class ChannelPiece
+    {
+        public List<XnaVector3> Points = new List<XnaVector3>();
+        public float[] Radius = Array.Empty<float>();
+    }
+
+    /// <summary>Surface of the channel network of one axis inside the unit cell (cavity frame), open at the cell faces.</summary>
     public sealed class ChannelVolume
     {
         public int Axis;
@@ -288,6 +300,7 @@ namespace Tal.Cavity
                 result.Channels.AddRange(st.Branches);
             }
 
+            foreach (var ch in result.Channels) ch.Pieces = BuildPieces(field, ch);
             result.Volumes = RebuildVolumes(field, result.Channels, opt, token);
             return result;
         }
@@ -343,69 +356,54 @@ namespace Tal.Cavity
         {
             int[] res = f.Res;
             int o1 = ax == 0 ? 1 : 0, o2 = ax == 2 ? 1 : 2;
-            int r1 = res[o1], r2 = res[o2];
+            int r2 = res[o2];
             var st = new AxisState(f.S.Length);
-
-            // openings: 8-connected components of free voxels on the face (periodic in the face)
-            var lab = new int[r1 * r2];
-            Array.Fill(lab, -1);
-            var openings = new List<(float best, int i1, int i2, int id)>();
-            var stack = new Stack<(int, int)>();
-            for (int a = 0; a < r1; a++)
-                for (int b = 0; b < r2; b++)
-                {
-                    if (lab[a * r2 + b] >= 0 || FaceValue(f, ax, a, b) < thr) continue;
-                    int id = openings.Count;
-                    float best = -1f; int bi = a, bj = b;
-                    lab[a * r2 + b] = id;
-                    stack.Push((a, b));
-                    while (stack.Count > 0)
-                    {
-                        var (p, q) = stack.Pop();
-                        float v = FaceValue(f, ax, p, q);
-                        if (v > best) { best = v; bi = p; bj = q; }
-                        for (int dp = -1; dp <= 1; dp++)
-                            for (int dq = -1; dq <= 1; dq++)
-                            {
-                                int pp = ChannelField.Wrap(p + dp, r1), qq = ChannelField.Wrap(q + dq, r2);
-                                if (lab[pp * r2 + qq] >= 0 || FaceValue(f, ax, pp, qq) < thr) continue;
-                                lab[pp * r2 + qq] = id;
-                                stack.Push((pp, qq));
-                            }
-                    }
-                    openings.Add((best, bi, bj, id));
-                }
-            openings.Sort((x, y) => y.best.CompareTo(x.best));
-
-            var done = new bool[openings.Count];   // indexed by opening id
-            int tried = 0;
+            var touched = new bool[res[o1] * r2];   // face voxels reached by a found path or a failed search
             int maxChannels = Math.Max(1, opt.MaxChannelsPerAxis);
-            int maxTries = 4 * maxChannels + 16;   // small closed pockets on the face fail quickly
-            foreach (var op in openings)
+
+            // pass 1: openings of voxels from which the void runs on along the axis for ±1.5 Å, so that a channel lying
+            // in the face (e.g. along b in the face a = 0) does not join the openings of the channels along a;
+            // pass 2: all free voxels of the face (narrow oblique channels), except openings already reached
+            int column = Math.Max(1, (int)Math.Round(1.5f / Math.Max(1e-4f, f.PlaneSpacing[ax])));
+            foreach (int half in new[] { column, 0 })
             {
-                if (done[op.id]) continue;
-                if (st.Mains.Count >= maxChannels || tried >= maxTries) break;
-                token.ThrowIfCancellationRequested();
-                tried++;
-                done[op.id] = true;
+                var (lab, openings) = FaceOpenings(f, ax, o1, o2, thr, half);
+                var done = new bool[openings.Count];   // indexed by opening id
+                for (int x = 0; x < touched.Length; x++)
+                    if (touched[x] && lab[x] >= 0) done[lab[x]] = true;
 
-                var start = new int[3];
-                start[ax] = 0; start[o1] = op.i1; start[o2] = op.i2;
-                int startCompact = compact[f.Lin(start[0], start[1], start[2])];
-                if (startCompact < 0) continue;
-
-                var states = Search(f, opt, ax, compact, lin, work, startCompact, token, null);
-
-                // openings crossed by the path or reached by a failed search are not tried again
-                if (states == null)
+                int tried = 0;
+                int maxTries = 4 * maxChannels + 16;   // small closed pockets on the face fail quickly
+                foreach (var op in openings)
                 {
-                    foreach (int s in work.Closed) MarkFace(f, ax, o1, o2, lin, lab, done, s);
-                    continue;
-                }
-                foreach (int s in states) MarkFace(f, ax, o1, o2, lin, lab, done, s);
+                    if (done[op.id]) continue;
+                    if (st.Mains.Count >= maxChannels || tried >= maxTries) break;
+                    token.ThrowIfCancellationRequested();
+                    tried++;
+                    done[op.id] = true;
+                    touched[op.i1 * r2 + op.i2] = true;
 
-                var cand = MakeChannel(f, opt, ax, states, lin);
-                if (cand != null) Consider(f, opt, ax, thr, cand, st, null);
+                    var start = new int[3];
+                    start[ax] = 0; start[o1] = op.i1; start[o2] = op.i2;
+                    int startCompact = compact[f.Lin(start[0], start[1], start[2])];
+                    if (startCompact < 0) continue;
+
+                    var states = Search(f, opt, ax, compact, lin, work, startCompact, token, null);
+
+                    // openings crossed by the path or reached by a failed search are not tried again
+                    var reached = states ?? work.Closed;
+                    foreach (int s in reached)
+                    {
+                        int fx = FaceIndex(f, ax, o1, o2, lin, s);
+                        if (fx < 0) continue;
+                        touched[fx] = true;
+                        if (lab[fx] >= 0) done[lab[fx]] = true;
+                    }
+                    if (states == null) continue;
+
+                    var cand = MakeChannel(f, opt, ax, states, lin);
+                    if (cand != null) Consider(f, opt, ax, thr, cand, st, null);
+                }
             }
 
             // further routes from every channel: loops and forks without an opening of their own
@@ -431,23 +429,74 @@ namespace Tal.Cavity
             return st;
         }
 
-        private static float FaceValue(ChannelField f, int ax, int a, int b)
+        /// <summary>
+        /// Openings on the face of the axis: 8-connected components (periodic in the face) of the voxels whose free
+        /// radius stays ≥ thr from −half to +half voxels along the axis; start = the voxel with the largest such radius.
+        /// Sorted from the widest. The label array is indexed (i1 · N2 + i2).
+        /// </summary>
+        private static (int[] lab, List<(float best, int i1, int i2, int id)> openings) FaceOpenings(
+            ChannelField f, int ax, int o1, int o2, float thr, int half)
         {
-            // voxel (0, a, b), (a, 0, b) or (a, b, 0): the two other axes are in increasing order
-            return ax == 0 ? f.S[f.Lin(0, a, b)] : ax == 1 ? f.S[f.Lin(a, 0, b)] : f.S[f.Lin(a, b, 0)];
+            int[] res = f.Res;
+            int r1 = res[o1], r2 = res[o2];
+            var score = new float[r1 * r2];
+            var c = new int[3];
+            for (int a = 0; a < r1; a++)
+                for (int b = 0; b < r2; b++)
+                {
+                    c[o1] = a; c[o2] = b;
+                    float m = float.MaxValue;
+                    for (int j = -half; j <= half; j++)
+                    {
+                        c[ax] = j;
+                        m = Math.Min(m, f.At(c[0], c[1], c[2]));
+                    }
+                    score[a * r2 + b] = m;
+                }
+
+            var lab = new int[r1 * r2];
+            Array.Fill(lab, -1);
+            var openings = new List<(float best, int i1, int i2, int id)>();
+            var stack = new Stack<(int, int)>();
+            for (int a = 0; a < r1; a++)
+                for (int b = 0; b < r2; b++)
+                {
+                    if (lab[a * r2 + b] >= 0 || score[a * r2 + b] < thr) continue;
+                    int id = openings.Count;
+                    float best = -1f; int bi = a, bj = b;
+                    lab[a * r2 + b] = id;
+                    stack.Push((a, b));
+                    while (stack.Count > 0)
+                    {
+                        var (p, q) = stack.Pop();
+                        float v = score[p * r2 + q];
+                        if (v > best) { best = v; bi = p; bj = q; }
+                        for (int dp = -1; dp <= 1; dp++)
+                            for (int dq = -1; dq <= 1; dq++)
+                            {
+                                int pp = ChannelField.Wrap(p + dp, r1), qq = ChannelField.Wrap(q + dq, r2);
+                                if (lab[pp * r2 + qq] >= 0 || score[pp * r2 + qq] < thr) continue;
+                                lab[pp * r2 + qq] = id;
+                                stack.Push((pp, qq));
+                            }
+                    }
+                    openings.Add((best, bi, bj, id));
+                }
+            openings.Sort((x, y) => y.best.CompareTo(x.best));
+            return (lab, openings);
         }
 
-        private static void MarkFace(ChannelField f, int ax, int o1, int o2, int[] lin, int[] lab, bool[] done, int state)
+        /// <summary>Face index (i1 · N2 + i2) of the voxel of a search state, or −1 when it is not on the face.</summary>
+        private static int FaceIndex(ChannelField f, int ax, int o1, int o2, int[] lin, int state)
         {
             int q = lin[state / 3];
             int[] res = f.Res;
             int k = q % res[2], j = (q / res[2]) % res[1], i = q / (res[1] * res[2]);
             int ca = ax == 0 ? i : ax == 1 ? j : k;
-            if (ca != 0) return;
+            if (ca != 0) return -1;
             int c1 = o1 == 0 ? i : j;
             int c2 = o2 == 1 ? j : k;
-            int id = lab[c1 * res[o2] + c2];
-            if (id >= 0 && id < done.Length) done[id] = true;
+            return c1 * res[o2] + c2;
         }
 
         /// <summary>
@@ -898,11 +947,12 @@ namespace Tal.Cavity
         #region Channel volume
 
         /// <summary>
-        /// Surface of the channel network of one axis: iso-surface F = 0 of F = min(free radius, envelope), where
-        /// the envelope is max_i (R_i − |x − p_i|) over the points of all channels and branches of the axis (and their
-        /// images one period before and after), R_i = min(k·r_i, r_i + extra) and at least r_i + 0.3 Å. F is cut at
-        /// the two cell faces and the caps there are removed, so the volumes of neighbouring cells join without a seam;
-        /// junctions of channels and branches are one surface.
+        /// Surface of the channel network of one axis inside the unit cell: iso-surface F = 0 of
+        /// F = min(free radius, envelope), where the envelope is max_i (R_i − |x − p_i|) over the points of all channels
+        /// and branches of the axis and of all their lattice translates that reach the cell, R_i = min(k·r_i, r_i + extra)
+        /// and at least r_i + 0.3 Å. F is cut at the six cell faces and the caps there are removed: a channel on a face
+        /// or an edge of the cell appears as its parts on all the equivalent faces or edges, and the volumes of
+        /// neighbouring cells join without a seam. Junctions of channels and branches are one surface.
         /// </summary>
         private static ChannelVolume? BuildAxisVolume(ChannelField f, int ax, List<CrystalChannel> polys,
                                                       ChannelTraceOptions opt, CancellationToken token)
@@ -911,44 +961,40 @@ namespace Tal.Cavity
             float k = Math.Max(1f, opt.EnvelopeFactor);
             float extra = Math.Max(0.3f, opt.EnvelopeMaxExtra);
 
-            // envelope points: every path with its images one period before and after
+            // envelope radii and the reach of the envelope in index units
+            float rMaxEnv = 0f;
+            foreach (var pl in polys)
+                foreach (float r in pl.Radius)
+                    rMaxEnv = Math.Max(rMaxEnv, Math.Max(Math.Min(k * r, r + extra), r + 0.3f));
+            var reach = new float[3];
+            for (int a = 0; a < 3; a++) reach[a] = rMaxEnv / Math.Max(1e-4f, f.PlaneSpacing[a]) + 1f;
+
+            // envelope points: every path translated by all lattice vectors that bring it near the cell
             var pu = new List<float>();
             var pr = new List<float>();
             var prad = new List<float>();
-            float rMaxEnv = 0f;
-            var lo = new int[3];
-            var hi = new int[3];
-            var mn = new float[] { float.MaxValue, float.MaxValue, float.MaxValue };
-            var mx = new float[] { float.MinValue, float.MinValue, float.MinValue };
             foreach (var pl in polys)
             {
                 int np = pl.IndexPath.Length / 3;
-                for (int t = 0; t < np; t++)
-                    for (int a = 0; a < 3; a++)
-                    {
-                        mn[a] = Math.Min(mn[a], pl.IndexPath[t * 3 + a]);
-                        mx[a] = Math.Max(mx[a], pl.IndexPath[t * 3 + a]);
-                    }
-                for (int img = -1; img <= 1; img++)
-                    for (int t = 0; t < np; t++)
-                    {
-                        float r = t < pl.Radius.Length ? pl.Radius[t] : 0f;
-                        float rr = Math.Max(Math.Min(k * r, r + extra), r + 0.3f);
-                        rMaxEnv = Math.Max(rMaxEnv, rr);
-                        for (int a = 0; a < 3; a++) pu.Add(pl.IndexPath[t * 3 + a] + img * pl.TranslationIndex[a]);
-                        pr.Add(rr);
-                        prad.Add(r);
-                    }
+                if (!LatticeRange(f, pl.IndexPath, reach, out var lFrom, out var lTo)) continue;
+                for (int la = lFrom[0]; la <= lTo[0]; la++)
+                    for (int lb = lFrom[1]; lb <= lTo[1]; lb++)
+                        for (int lc = lFrom[2]; lc <= lTo[2]; lc++)
+                            for (int t = 0; t < np; t++)
+                            {
+                                float r = t < pl.Radius.Length ? pl.Radius[t] : 0f;
+                                pu.Add(pl.IndexPath[t * 3] + la * res[0]);
+                                pu.Add(pl.IndexPath[t * 3 + 1] + lb * res[1]);
+                                pu.Add(pl.IndexPath[t * 3 + 2] + lc * res[2]);
+                                pr.Add(Math.Max(Math.Min(k * r, r + extra), r + 0.3f));
+                                prad.Add(r);
+                            }
             }
             int nPoints = pr.Count;
             if (nPoints == 0) return null;
-            for (int a = 0; a < 3; a++)
-            {
-                if (a == ax) { lo[a] = -1; hi[a] = res[a] + 1; continue; }
-                int marg = (int)Math.Ceiling(rMaxEnv / Math.Max(1e-4f, f.PlaneSpacing[a])) + 2;
-                lo[a] = (int)Math.Floor(mn[a]) - marg;
-                hi[a] = (int)Math.Ceiling(mx[a]) + marg;
-            }
+            // domain: the unit cell with one layer outside each face
+            var lo = new int[] { -1, -1, -1 };
+            var hi = new int[] { res[0] + 1, res[1] + 1, res[2] + 1 };
             int nx = hi[0] - lo[0] + 1, ny = hi[1] - lo[1] + 1, nz = hi[2] - lo[2] + 1;
             long nodes = (long)nx * ny * nz;
             if (nodes > 40_000_000L || nodes <= 0) return null;
@@ -967,8 +1013,7 @@ namespace Tal.Cavity
                     {
                         long li = ((long)ii * ny + jj) * nz + kk;
                         int ui = lo[0] + ii, uj = lo[1] + jj, uk = lo[2] + kk;
-                        int ua = ax == 0 ? ui : ax == 1 ? uj : uk;
-                        if (ua < 0 || ua > res[ax]) { F[li] = -1e6f; continue; }
+                        if (ui < 0 || ui > res[0] || uj < 0 || uj > res[1] || uk < 0 || uk > res[2]) { F[li] = -1e6f; continue; }
                         float s = f.At(ui, uj, uk);
                         // walls carry −1 in the cavity grid; −½ voxel puts the wall surface about halfway
                         // between a wall node and the next free node
@@ -1040,8 +1085,11 @@ namespace Tal.Cavity
                             int e1 = triTable[cube, q + 1], e2 = triTable[cube, q + 2];
                             int a0 = ids[e0], a1 = ids[e1], a2 = ids[e2];
                             if (a0 == a1 || a1 == a2 || a0 == a2) continue;
-                            // caps on the cell faces are left out (the surface stays open there)
-                            if (OnFace(vIdx, ax, a0, a1, a2, 0f) || OnFace(vIdx, ax, a0, a1, a2, res[ax])) continue;
+                            // caps on the six cell faces are left out (the surface stays open there)
+                            bool cap = false;
+                            for (int fa = 0; fa < 3 && !cap; fa++)
+                                cap = OnFace(vIdx, fa, a0, a1, a2, 0f) || OnFace(vIdx, fa, a0, a1, a2, res[fa]);
+                            if (cap) continue;
                             // "inside = above iso" gives inward normals in the table order: e0, e2, e1 turns them out
                             idx.Add(a0);
                             if (flip) { idx.Add(a1); idx.Add(a2); }
@@ -1080,6 +1128,129 @@ namespace Tal.Cavity
                 Indices = idx.ToArray(),
                 FreeDiameter = diam
             };
+        }
+
+        /// <summary>
+        /// Lattice translations (in cells) that bring the points of a path within <paramref name="reach"/> (index
+        /// units) of the unit cell [0, N] along every axis. False when there are none.
+        /// </summary>
+        private static bool LatticeRange(ChannelField f, float[] ip, float[] reach, out int[] lFrom, out int[] lTo)
+        {
+            lFrom = new int[3];
+            lTo = new int[3];
+            int np = ip.Length / 3;
+            if (np == 0) return false;
+            for (int a = 0; a < 3; a++)
+            {
+                float mn = float.MaxValue, mx = float.MinValue;
+                for (int t = 0; t < np; t++) { mn = Math.Min(mn, ip[t * 3 + a]); mx = Math.Max(mx, ip[t * 3 + a]); }
+                int n = f.Res[a];
+                lFrom[a] = (int)Math.Ceiling((-reach[a] - mx) / n);
+                lTo[a] = (int)Math.Floor((n + reach[a] - mn) / n);
+                if (lTo[a] < lFrom[a]) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Parts of the path and of its lattice translates inside the unit cell (with a tolerance of half a voxel),
+        /// for the ribbons: a channel on a face or an edge is drawn on all the equivalent faces or edges.
+        /// </summary>
+        private static List<ChannelPiece> BuildPieces(ChannelField f, CrystalChannel ch)
+        {
+            var pieces = new List<ChannelPiece>();
+            var ip = ch.IndexPath;
+            int np = ip.Length / 3;
+            if (np < 2) return pieces;
+            const float tol = 0.5f;
+            int[] res = f.Res;
+            var reach = new[] { tol, tol, tol };
+            if (!LatticeRange(f, ip, reach, out var lFrom, out var lTo)) return pieces;
+            var lo = new[] { -tol, -tol, -tol };
+            var hi = new[] { res[0] + tol, res[1] + tol, res[2] + tol };
+            var p = new float[3];
+            var q = new float[3];
+            for (int la = lFrom[0]; la <= lTo[0]; la++)
+                for (int lb = lFrom[1]; lb <= lTo[1]; lb++)
+                    for (int lc = lFrom[2]; lc <= lTo[2]; lc++)
+                    {
+                        float sa = la * res[0], sb = lb * res[1], sc = lc * res[2];
+                        List<float>? cur = null;   // index coordinates + radius, 4 per point
+                        for (int t = 0; t + 1 < np; t++)
+                        {
+                            p[0] = ip[t * 3] + sa; p[1] = ip[t * 3 + 1] + sb; p[2] = ip[t * 3 + 2] + sc;
+                            q[0] = ip[t * 3 + 3] + sa; q[1] = ip[t * 3 + 4] + sb; q[2] = ip[t * 3 + 5] + sc;
+                            if (!ClipSegment(p, q, lo, hi, out float t0, out float t1))
+                            {
+                                Flush(f, ref cur, pieces);
+                                continue;
+                            }
+                            float r0 = ch.Radius[t], r1 = ch.Radius[t + 1];
+                            if (cur == null || t0 > 1e-6f)
+                            {
+                                Flush(f, ref cur, pieces);
+                                cur = new List<float>();
+                                AddPoint(cur, p, q, t0, r0, r1);
+                            }
+                            AddPoint(cur, p, q, t1, r0, r1);
+                            if (t1 < 1f - 1e-6f) Flush(f, ref cur, pieces);
+                        }
+                        Flush(f, ref cur, pieces);
+                    }
+            return pieces;
+        }
+
+        private static void AddPoint(List<float> cur, float[] p, float[] q, float t, float r0, float r1)
+        {
+            cur.Add(p[0] + t * (q[0] - p[0]));
+            cur.Add(p[1] + t * (q[1] - p[1]));
+            cur.Add(p[2] + t * (q[2] - p[2]));
+            cur.Add(r0 + t * (r1 - r0));
+        }
+
+        private static void Flush(ChannelField f, ref List<float>? cur, List<ChannelPiece> pieces)
+        {
+            if (cur != null && cur.Count >= 8 && PieceLength(f, cur) >= f.VoxelSize)
+            {
+                int n = cur.Count / 4;
+                var piece = new ChannelPiece { Radius = new float[n] };
+                for (int i = 0; i < n; i++)
+                {
+                    piece.Points.Add(f.Pos(cur[i * 4], cur[i * 4 + 1], cur[i * 4 + 2]));
+                    piece.Radius[i] = cur[i * 4 + 3];
+                }
+                pieces.Add(piece);
+            }
+            cur = null;
+        }
+
+        private static float PieceLength(ChannelField f, List<float> cur)
+        {
+            float len = 0f;
+            for (int i = 4; i + 3 < cur.Count; i += 4)
+                len += f.Vec(cur[i] - cur[i - 4], cur[i + 1] - cur[i - 3], cur[i + 2] - cur[i - 2]).Length();
+            return len;
+        }
+
+        /// <summary>Liang–Barsky clipping of the segment p–q to the box [lo, hi]; the inside part is t ∈ [t0, t1].</summary>
+        private static bool ClipSegment(float[] p, float[] q, float[] lo, float[] hi, out float t0, out float t1)
+        {
+            t0 = 0f; t1 = 1f;
+            for (int a = 0; a < 3; a++)
+            {
+                float d = q[a] - p[a];
+                if (Math.Abs(d) < 1e-12f)
+                {
+                    if (p[a] < lo[a] || p[a] > hi[a]) return false;
+                    continue;
+                }
+                float ta = (lo[a] - p[a]) / d, tb = (hi[a] - p[a]) / d;
+                if (ta > tb) (ta, tb) = (tb, ta);
+                t0 = Math.Max(t0, ta);
+                t1 = Math.Min(t1, tb);
+                if (t0 > t1) return false;
+            }
+            return true;
         }
 
         private static bool OnFace(List<float> vIdx, int ax, int a, int b, int c, float plane)

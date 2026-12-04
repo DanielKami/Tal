@@ -235,13 +235,21 @@ namespace Tal.Cavity
                 _graphicsDevice.RasterizerState = RasterizerState.CullNone;
                 foreach (var ch in channels)
                 {
-                    if (ch.Path == null || ch.Path.Count < 2) continue;
-                    var colors = new XnaVector4[ch.Path.Count];
                     var axisColor = ChannelAxisColors[Math.Clamp(ch.Axis, 0, 2)].ToVector4();
-                    for (int i = 0; i < colors.Length; i++)
-                        colors[i] = byWidth && i < ch.Radius.Length ? ChannelWidthColor(2f * ch.Radius[i], yellow) : axisColor;
-                    foreach (var off in offsets)
-                        DrawChannelRibbon(ch.Path, colors, ch.IsBranch ? 0.11f : 0.15f, Matrix.CreateTranslation(off) * scaleRotate);
+                    float thickness = ch.IsBranch ? 0.11f : 0.15f;
+                    // the parts inside the cell (all equivalent positions of a channel on a face or an edge)
+                    var pieces = ch.Pieces != null && ch.Pieces.Count > 0
+                        ? ch.Pieces
+                        : new List<ChannelPiece> { new ChannelPiece { Points = ch.Path, Radius = ch.Radius } };
+                    foreach (var piece in pieces)
+                    {
+                        if (piece.Points == null || piece.Points.Count < 2) continue;
+                        var colors = new XnaVector4[piece.Points.Count];
+                        for (int i = 0; i < colors.Length; i++)
+                            colors[i] = byWidth && i < piece.Radius.Length ? ChannelWidthColor(2f * piece.Radius[i], yellow) : axisColor;
+                        foreach (var off in offsets)
+                            DrawChannelRibbon(piece.Points, colors, thickness, Matrix.CreateTranslation(off) * scaleRotate);
+                    }
                 }
             }
 

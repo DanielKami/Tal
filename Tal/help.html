@@ -2508,7 +2508,11 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
             <h4>Search</h4>
             <ol>
                 <li><strong>Openings.</strong> For each axis the free voxels on the cell face (a = 0 for channels along a, etc.)
-                    are grouped into connected openings (periodic in the face). The widest voxel of an opening is its start.</li>
+                    are grouped into connected openings (periodic in the face). In a first pass only voxels from which the void runs on
+                    along the axis for ±1.5 Å count, so that a channel lying in the face itself (e.g. a channel along b in the face a = 0)
+                    does not join the openings of the channels along a into one; the voxel whose free radius stays largest along this
+                    ±1.5 Å column is the start. A second pass takes all free voxels of the face (narrow oblique channels) and skips the
+                    openings already reached.</li>
                 <li><strong>Path.</strong> A* runs through the periodic void from the start to the same voxel one lattice period
                     further along the axis; the two other coordinates may wrap around the cell, so oblique and helical channels
                     are found as well and their lattice translation [n<sub>a</sub> n<sub>b</sub> n<sub>c</sub>] is reported.
@@ -2547,8 +2551,12 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 R<sub>i</sub> = min(k·r<sub>i</sub>, r<sub>i</sub> + 3 Å), at least r<sub>i</sub> + 0.3 Å.
                 <em>Envelope</em> k = 1 shows about the largest free spheres along the path (as in the program HOLE); larger k
                 follows the real walls of the void where they are close and stops at the envelope where the void opens into a
-                larger cavity or a crossing channel. The surface is cut at the two cell faces and left open there, so the channels of
-                neighbouring cells join without a seam. The volume and the ribbon have the colour of the axis (a red, b green,
+                larger cavity or a crossing channel. As the cavity surface, the volume is drawn inside the unit cell: the envelope uses
+                the paths and all their lattice translates that reach the cell, and the surface is cut at the six cell faces and left
+                open there. A channel that runs on a face of the cell (between two cells) is therefore drawn as two halves on the two
+                opposite faces, a channel on an edge (between four cells) as four quarters on the four parallel edges, and the volumes of
+                neighbouring cells join without a seam. The ribbons are drawn in the same way: the parts of the path and of its lattice
+                translates inside the cell (with half a voxel of tolerance), so a channel on an edge has a ribbon on each of the four edges. The volume and the ribbon have the colour of the axis (a red, b green,
                 c blue, the volume a lighter tint; branch ribbons are thinner) and are repeated over the cells shown in the view.
             </p>
             <p>
