@@ -258,14 +258,17 @@ namespace Tal.Cavity
         }
 
         private const long MAX_STATES = 45_000_000;
+        private const int PARALLEL_MAX_FREE_VOXELS = 2_500_000;   // 3 × 36 bytes per free voxel for the 3 searches
         private const float INSIDE_PENALTY = 4f;       // cost × (1 + 4) inside the found channels
         private const int ALTERNATIVE_ROUTES = 3;      // further searches per channel
         private const float SEPARATED_FRACTION = 0.3f;
 
         /// <summary>Finds the channels and branches along the requested axes and builds their volumes.</summary>
         public static ChannelTraceResult Trace(ChannelField field, ChannelTraceOptions opt, bool[] axes,
-                                               CancellationToken token, Action<string>? log = null)
+                                               CancellationToken token, Action<string>? log = null,
+                                               Action<int, string>? progress = null)
         {
+            var sink = new ProgressSink(progress, axes);
             var result = new ChannelTraceResult();
             int[] res = field.Res;
             int n = res[0] * res[1] * res[2];
@@ -289,36 +292,123 @@ namespace Tal.Cavity
             var lin = new int[mc];
             for (int q = 0; q < n; q++) if (compact[q] >= 0) lin[compact[q]] = q;
 
-            var work = new SearchWork(3 * mc);
-
-            for (int ax = 0; ax < 3; ax++)
+            // the three axes are independent: searched in parallel when the search arrays fit in memory
+            var axisList = Enumerable.Range(0, 3).Where(a => axes != null && a < axes.Length && axes[a]).ToList();
+            var states = new AxisState?[3];
+            bool parallel = axisList.Count > 1 && mc <= PARALLEL_MAX_FREE_VOXELS;
+            if (parallel)
             {
-                if (axes == null || ax >= axes.Length || !axes[ax]) continue;
-                token.ThrowIfCancellationRequested();
-                var st = TraceAxis(field, opt, ax, thr, compact, lin, work, token, log);
+                var po = new ParallelOptions { CancellationToken = token };
+                Parallel.ForEach(axisList, po, ax =>
+                {
+                    var work = new SearchWork(3 * mc);
+                    states[ax] = TraceAxis(field, opt, ax, thr, compact, lin, work, token, log, sink);
+                });
+            }
+            else
+            {
+                var work = new SearchWork(3 * mc);
+                foreach (int ax in axisList)
+                {
+                    token.ThrowIfCancellationRequested();
+                    states[ax] = TraceAxis(field, opt, ax, thr, compact, lin, work, token, log, sink);
+                }
+            }
+            foreach (int ax in axisList)
+            {
+                var st = states[ax];
+                if (st == null) continue;
                 result.Channels.AddRange(st.Mains);
                 result.Channels.AddRange(st.Branches);
             }
 
             foreach (var ch in result.Channels) ch.Pieces = BuildPieces(field, ch);
-            result.Volumes = RebuildVolumes(field, result.Channels, opt, token);
+            result.Volumes = RebuildVolumes(field, result.Channels, opt, token, sink);
+            sink.Done();
             return result;
         }
 
         /// <summary>Volumes of the channel networks (one per axis) for the given envelope, without a new search.</summary>
         public static List<ChannelVolume> RebuildVolumes(ChannelField field, IReadOnlyList<CrystalChannel> channels,
-                                                         ChannelTraceOptions opt, CancellationToken token)
+                                                         ChannelTraceOptions opt, CancellationToken token,
+                                                         Action<int, string>? progress = null)
+        {
+            var sink = new ProgressSink(progress, null);
+            var list = RebuildVolumes(field, channels, opt, token, sink);
+            sink.Done();
+            return list;
+        }
+
+        private static List<ChannelVolume> RebuildVolumes(ChannelField field, IReadOnlyList<CrystalChannel> channels,
+                                                          ChannelTraceOptions opt, CancellationToken token, ProgressSink sink)
         {
             var list = new List<ChannelVolume>();
-            for (int ax = 0; ax < 3; ax++)
+            var axesWithPaths = Enumerable.Range(0, 3)
+                .Where(a => channels.Any(c => c.Axis == a && c.Radius.Length >= 2)).ToList();
+            for (int i = 0; i < axesWithPaths.Count; i++)
             {
+                int ax = axesWithPaths[i];
                 token.ThrowIfCancellationRequested();
                 var polys = channels.Where(c => c.Axis == ax && c.Radius.Length >= 2).ToList();
-                if (polys.Count == 0) continue;
-                var v = BuildAxisVolume(field, ax, polys, opt, token);
+                int part = i, parts = axesWithPaths.Count;
+                var v = BuildAxisVolume(field, ax, polys, opt, token,
+                    frac => sink.Volume((part + frac) / parts, ax));
                 if (v != null) list.Add(v);
             }
             return list;
+        }
+
+        /// <summary>
+        /// Progress of a search: the axes (searched in parallel) make 0–80 %, the volumes 80–100 %. A rebuild of the
+        /// volumes alone makes 0–100 %. Reported to the main window through the callback (throttled there).
+        /// </summary>
+        private sealed class ProgressSink
+        {
+            private readonly Action<int, string>? _callback;
+            private readonly float[] _axis = new float[3];
+            private readonly int _axisCount;
+            private readonly bool _withSearch;
+            private readonly object _lock = new object();
+            private int _last = -1;
+
+            public ProgressSink(Action<int, string>? callback, bool[]? axes)
+            {
+                _callback = callback;
+                _withSearch = axes != null;
+                _axisCount = axes == null ? 0 : Math.Max(1, axes.Count(a => a));
+            }
+
+            public void Axis(int ax, float fraction)
+            {
+                if (_callback == null || ax < 0 || ax > 2) return;
+                float total;
+                lock (_lock)
+                {
+                    _axis[ax] = Math.Clamp(fraction, _axis[ax], 1f);
+                    total = (_axis[0] + _axis[1] + _axis[2]) / _axisCount;
+                }
+                Send((int)(80f * total), "Channels: searching along a, b and c...");
+            }
+
+            public void Volume(float fraction, int ax)
+            {
+                if (_callback == null) return;
+                float f = Math.Clamp(fraction, 0f, 1f);
+                int p = _withSearch ? 80 + (int)(20f * f) : (int)(100f * f);
+                Send(p, $"Channels: volume along {(ax == 0 ? "a" : ax == 1 ? "b" : "c")}...");
+            }
+
+            public void Done() => Send(100, "Channels: done");
+
+            private void Send(int percent, string message)
+            {
+                lock (_lock)
+                {
+                    if (percent <= _last && percent < 100) return;
+                    _last = percent;
+                }
+                _callback?.Invoke(percent, message);
+            }
         }
 
         #region Search
@@ -352,8 +442,9 @@ namespace Tal.Cavity
 
         private static AxisState TraceAxis(ChannelField f, ChannelTraceOptions opt, int ax, float thr,
                                            int[] compact, int[] lin, SearchWork work,
-                                           CancellationToken token, Action<string>? log)
+                                           CancellationToken token, Action<string>? log, ProgressSink sink)
         {
+            var heuristic = SliceHeuristic(f, opt, ax, thr);
             int[] res = f.Res;
             int o1 = ax == 0 ? 1 : 0, o2 = ax == 2 ? 1 : 2;
             int r2 = res[o2];
@@ -365,9 +456,13 @@ namespace Tal.Cavity
             // in the face (e.g. along b in the face a = 0) does not join the openings of the channels along a;
             // pass 2: all free voxels of the face (narrow oblique channels), except openings already reached
             int column = Math.Max(1, (int)Math.Round(1.5f / Math.Max(1e-4f, f.PlaneSpacing[ax])));
+            int pass = 0;
             foreach (int half in new[] { column, 0 })
             {
+                float passFrom = pass == 0 ? 0f : 0.6f, passTo = pass == 0 ? 0.6f : 0.75f;
+                pass++;
                 var (lab, openings) = FaceOpenings(f, ax, o1, o2, thr, half);
+                int processed = 0;
                 var done = new bool[openings.Count];   // indexed by opening id
                 for (int x = 0; x < touched.Length; x++)
                     if (touched[x] && lab[x] >= 0) done[lab[x]] = true;
@@ -376,6 +471,8 @@ namespace Tal.Cavity
                 int maxTries = 4 * maxChannels + 16;   // small closed pockets on the face fail quickly
                 foreach (var op in openings)
                 {
+                    processed++;
+                    sink.Axis(ax, passFrom + (passTo - passFrom) * processed / Math.Max(1, openings.Count));
                     if (done[op.id]) continue;
                     if (st.Mains.Count >= maxChannels || tried >= maxTries) break;
                     token.ThrowIfCancellationRequested();
@@ -388,7 +485,7 @@ namespace Tal.Cavity
                     int startCompact = compact[f.Lin(start[0], start[1], start[2])];
                     if (startCompact < 0) continue;
 
-                    var states = Search(f, opt, ax, compact, lin, work, startCompact, token, null);
+                    var states = Search(f, opt, ax, compact, lin, work, startCompact, token, null, heuristic);
 
                     // openings crossed by the path or reached by a failed search are not tried again
                     var reached = states ?? work.Closed;
@@ -407,8 +504,11 @@ namespace Tal.Cavity
             }
 
             // further routes from every channel: loops and forks without an opening of their own
-            foreach (var main in st.Mains.ToList())
+            var mainsNow = st.Mains.ToList();
+            int mainNo = 0;
+            foreach (var main in mainsNow)
             {
+                sink.Axis(ax, 0.75f + 0.25f * mainNo++ / Math.Max(1, mainsNow.Count));
                 if (main.Voxels.Length == 0) continue;
                 int sc = compact[main.Voxels[0]];
                 if (sc < 0) continue;
@@ -416,13 +516,14 @@ namespace Tal.Cavity
                 {
                     if (st.Branches.Count >= opt.MaxBranchesPerAxis) break;
                     token.ThrowIfCancellationRequested();
-                    var states = Search(f, opt, ax, compact, lin, work, sc, token, st.Lumen);
+                    var states = Search(f, opt, ax, compact, lin, work, sc, token, st.Lumen, heuristic);
                     if (states == null) break;
                     var cand = MakeChannel(f, opt, ax, states, lin);
                     if (cand == null || Consider(f, opt, ax, thr, cand, st, main) == 0) break;
                 }
             }
 
+            sink.Axis(ax, 1f);
             int nb = st.Branches.Count;
             if (st.Mains.Count > 0)
                 log?.Invoke($"[Channels] along {(ax == 0 ? "a" : ax == 1 ? "b" : "c")}: {st.Mains.Count} channel(s), {nb} branch(es)");
@@ -500,21 +601,52 @@ namespace Tal.Cavity
         }
 
         /// <summary>
+        /// Admissible and consistent heuristic of the search along an axis, as a cumulative cost over the grid planes
+        /// u = −W ... N + W: crossing from plane u to u + 1 costs at least spacing × (1 + w · ½ (1/r_u + 1/r_u+1)),
+        /// with r_u the largest free radius in plane u. h(u) = |H[u + W] − H[N + W]|. Much closer to the true cost than
+        /// the global largest radius, so the search goes almost straight along narrow channels.
+        /// </summary>
+        private static float[] SliceHeuristic(ChannelField f, ChannelTraceOptions opt, int ax, float thr)
+        {
+            int[] res = f.Res;
+            int rax = res[ax];
+            int window = Math.Max(2, rax / 2);
+            float wgt = Math.Max(0f, opt.Centring);
+            float sp = f.PlaneSpacing[ax];
+            var rmax = new float[rax];
+            for (int i = 0; i < res[0]; i++)
+                for (int j = 0; j < res[1]; j++)
+                    for (int k = 0; k < res[2]; k++)
+                    {
+                        float v = f.S[f.Lin(i, j, k)];
+                        if (v < thr) continue;
+                        int u = ax == 0 ? i : ax == 1 ? j : k;
+                        if (v > rmax[u]) rmax[u] = v;
+                    }
+            var h = new float[rax + 2 * window + 1];
+            for (int idx = 1; idx < h.Length; idx++)
+            {
+                float r0 = Math.Max(0.1f, rmax[ChannelField.Wrap(idx - 1 - window, rax)]);
+                float r1 = Math.Max(0.1f, rmax[ChannelField.Wrap(idx - window, rax)]);
+                h[idx] = h[idx - 1] + sp * (1f + wgt * 0.5f * (1f / r0 + 1f / r1));
+            }
+            return h;
+        }
+
+        /// <summary>
         /// Weighted A* over the states (free voxel, period p ∈ {−1, 0, 1}) from the start voxel (p = 0)
         /// to the same voxel in period 1. Steps into voxels marked in <paramref name="penalty"/> cost
         /// (1 + <see cref="INSIDE_PENALTY"/>) times more. Returns the state sequence or null.
         /// </summary>
         private static List<int>? Search(ChannelField f, ChannelTraceOptions opt, int ax,
                                          int[] compact, int[] lin, SearchWork w, int startCompact,
-                                         CancellationToken token, byte[]? penalty)
+                                         CancellationToken token, byte[]? penalty, float[] heuristic)
         {
             int[] res = f.Res;
             int rax = res[ax];
             int window = Math.Max(2, rax / 2);
             float wgt = Math.Max(0f, opt.Centring);
-            float rmax = Math.Max(0.1f, f.MaxRadius);
-            float mmin = 1f + wgt / rmax;
-            float sp = f.PlaneSpacing[ax];
+            float hGoal = heuristic[rax + window];
 
             var stepLen = new float[Dx.Length];
             for (int d = 0; d < Dx.Length; d++) stepLen[d] = f.Vec(Dx[d], Dy[d], Dz[d]).Length();
@@ -528,7 +660,7 @@ namespace Tal.Cavity
             int start = startCompact * 3 + 1;
             int goal = startCompact * 3 + 2;
             w.Stamp[start] = id; w.G[start] = 0f; w.Parent[start] = -1;
-            w.Queue.Enqueue(start, mmin * rax * sp);
+            w.Queue.Enqueue(start, Math.Abs(heuristic[window] - hGoal));
 
             Span<int> nc = stackalloc int[3];
             int iter = 0;
@@ -561,7 +693,12 @@ namespace Tal.Cavity
                     if (np < -1 || np > 1) continue;
                     int uAx = nc[ax] + np * rax;
                     if (uAx < -window || uAx > rax + window) continue;
-                    for (int a = 0; a < 3; a++) if (a != ax) nc[a] = ChannelField.Wrap(nc[a], res[a]);
+                    for (int a = 0; a < 3; a++)
+                    {
+                        if (a == ax) continue;
+                        if (nc[a] < 0) nc[a] += res[a];
+                        else if (nc[a] >= res[a]) nc[a] -= res[a];
+                    }
                     int nq = f.Lin(nc[0], nc[1], nc[2]);
                     int ncid = compact[nq];
                     if (ncid < 0) continue;
@@ -575,7 +712,7 @@ namespace Tal.Cavity
                         w.Stamp[ns] = id;
                         w.G[ns] = ng;
                         w.Parent[ns] = s;
-                        float h = mmin * Math.Abs(rax - uAx) * sp;
+                        float h = Math.Abs(heuristic[uAx + window] - hGoal);
                         w.Queue.Enqueue(ns, ng + h);
                     }
                 }
@@ -847,9 +984,14 @@ namespace Tal.Cavity
         {
             int[] res = f.Res;
             int np = ch.IndexPath.Length / 3;
+            int lastKept = -1;
             for (int t = 0; t < np; t++)
             {
                 float r = Math.Clamp(t < ch.Radius.Length ? ch.Radius[t] : 0f, f.VoxelSize, 4f);
+                // spheres closer than 0.3 r to the previous one add almost nothing to the union
+                if (lastKept >= 0 && t < np - 1 && t < ch.Path.Count && lastKept < ch.Path.Count
+                    && (ch.Path[t] - ch.Path[lastKept]).Length() < 0.3f * r) continue;
+                lastKept = t;
                 float u = ch.IndexPath[t * 3], v = ch.IndexPath[t * 3 + 1], w = ch.IndexPath[t * 3 + 2];
                 int ea = (int)Math.Ceiling(r / f.PlaneSpacing[0]) + 1;
                 int eb = (int)Math.Ceiling(r / f.PlaneSpacing[1]) + 1;
@@ -955,7 +1097,8 @@ namespace Tal.Cavity
         /// neighbouring cells join without a seam. Junctions of channels and branches are one surface.
         /// </summary>
         private static ChannelVolume? BuildAxisVolume(ChannelField f, int ax, List<CrystalChannel> polys,
-                                                      ChannelTraceOptions opt, CancellationToken token)
+                                                      ChannelTraceOptions opt, CancellationToken token,
+                                                      Action<float>? progress = null)
         {
             int[] res = f.Res;
             float k = Math.Max(1f, opt.EnvelopeFactor);
@@ -977,10 +1120,20 @@ namespace Tal.Cavity
             {
                 int np = pl.IndexPath.Length / 3;
                 if (!LatticeRange(f, pl.IndexPath, reach, out var lFrom, out var lTo)) continue;
+                // points closer than min(R/4, 0.5 Å) to the previous kept one change the union of balls by < 0.03 Å
+                var kept = new List<int>();
+                for (int t = 0; t < np; t++)
+                {
+                    float r = t < pl.Radius.Length ? pl.Radius[t] : 0f;
+                    float rr = Math.Max(Math.Min(k * r, r + extra), r + 0.3f);
+                    if (kept.Count > 0 && t < np - 1 && t < pl.Path.Count && kept[^1] < pl.Path.Count
+                        && (pl.Path[t] - pl.Path[kept[^1]]).Length() < Math.Min(0.25f * rr, 0.5f)) continue;
+                    kept.Add(t);
+                }
                 for (int la = lFrom[0]; la <= lTo[0]; la++)
                     for (int lb = lFrom[1]; lb <= lTo[1]; lb++)
                         for (int lc = lFrom[2]; lc <= lTo[2]; lc++)
-                            for (int t = 0; t < np; t++)
+                            foreach (int t in kept)
                             {
                                 float r = t < pl.Radius.Length ? pl.Radius[t] : 0f;
                                 pu.Add(pl.IndexPath[t * 3] + la * res[0]);
@@ -1006,8 +1159,11 @@ namespace Tal.Cavity
             var F = new float[nodes];
             float wallValue = -0.5f * f.VoxelSize;
             var po = new ParallelOptions { CancellationToken = token };
+            int slabsDone = 0;
             Parallel.For(0, nx, po, ii =>
             {
+                int doneNow = Interlocked.Increment(ref slabsDone);
+                if ((doneNow & 3) == 0) progress?.Invoke(0.7f * doneNow / nx);
                 for (int jj = 0; jj < ny; jj++)
                     for (int kk = 0; kk < nz; kk++)
                     {
@@ -1019,7 +1175,8 @@ namespace Tal.Cavity
                         // between a wall node and the next free node
                         if (s <= 0f) { F[li] = s < 0f ? wallValue : 0f; continue; }
                         var x = f.Vec(ui, uj, uk);
-                        float env = buckets.Envelope(ui, uj, uk, x, px, pr, out _);
+                        // the scan stops as soon as the envelope reaches the free radius (F = s then)
+                        float env = buckets.Envelope(ui, uj, uk, x, px, pr, out _, s);
                         F[li] = Math.Min(s, env);
                     }
             });
@@ -1042,6 +1199,7 @@ namespace Tal.Cavity
             for (int ii = 0; ii < nx - 1; ii++)
             {
                 token.ThrowIfCancellationRequested();
+                if ((ii & 7) == 0) progress?.Invoke(0.7f + 0.25f * ii / nx);
                 for (int jj = 0; jj < ny - 1; jj++)
                     for (int kk = 0; kk < nz - 1; kk++)
                     {
@@ -1116,10 +1274,11 @@ namespace Tal.Cavity
             Parallel.For(0, vertsArr.Length, po, i =>
             {
                 float u = vIdx[i * 3], v = vIdx[i * 3 + 1], w = vIdx[i * 3 + 2];
-                buckets.Envelope((int)Math.Round(u), (int)Math.Round(v), (int)Math.Round(w), f.Vec(u, v, w), px, pr, out int best);
+                buckets.Envelope((int)Math.Round(u), (int)Math.Round(v), (int)Math.Round(w), f.Vec(u, v, w), px, pr, out int best, float.MaxValue);
                 diam[i] = best >= 0 ? 2f * prad[best] : 0f;
             });
 
+            progress?.Invoke(1f);
             return new ChannelVolume
             {
                 Axis = ax,
@@ -1312,8 +1471,11 @@ namespace Tal.Cavity
                 return (a * _nb[1] + b) * _nb[2] + c;
             }
 
-            /// <summary>max_i (R_i − |x − p_i|) over the points near the node; <paramref name="best"/> = its point.</summary>
-            public float Envelope(int ui, int uj, int uk, XnaVector3 x, XnaVector3[] px, List<float> pr, out int best)
+            /// <summary>
+            /// max_i (R_i − |x − p_i|) over the points near the node; <paramref name="best"/> = its point. Returns as soon as
+            /// a value reaches <paramref name="stopAt"/>.
+            /// </summary>
+            public float Envelope(int ui, int uj, int uk, XnaVector3 x, XnaVector3[] px, List<float> pr, out int best, float stopAt)
             {
                 best = -1;
                 float env = -1e6f;
@@ -1334,7 +1496,11 @@ namespace Tal.Cavity
                             {
                                 int q = _items[s];
                                 float v = pr[q] - (x - px[q]).Length();
-                                if (v > env) { env = v; best = q; }
+                                if (v > env)
+                                {
+                                    env = v; best = q;
+                                    if (env >= stopAt) return env;
+                                }
                             }
                         }
                     }

@@ -6,6 +6,7 @@
 //
 // Cavity detection / analysis module: drawing of the crystal channels (since 3.7.8).
 
+using System.Buffers;
 using System.Globalization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -20,11 +21,20 @@ namespace Tal.Cavity
         private readonly object _crystalChannelsLock = new object();
         private List<CrystalChannel> _crystalChannels = new List<CrystalChannel>();
         private List<ChannelVolume> _channelVolumes = new List<ChannelVolume>();
-        private readonly Dictionary<ChannelVolume, VertexPositionNormalColor4[]> _channelVertexCache =
-            new Dictionary<ChannelVolume, VertexPositionNormalColor4[]>();
-        private (bool byWidth, float yellow) _channelCacheKey = (false, -1f);
         private XnaVector3 _channelCellA, _channelCellB, _channelCellC;
         private BasicEffect? _channelRibbonEffect;
+
+        // GPU batch of the channel volumes (all shown axes and cells in one VB/IB, as the cavity scene batch):
+        // drawn with the CavitySurface shader, triangles sorted back to front for the transparency
+        private VertexBuffer? _chVB;
+        private IndexBuffer? _chIB;
+        private int _chVertCount, _chIndexCount;
+        private float[]? _chVertsFlat;
+        private int[]? _chOrigIdx, _chSortedIdx;
+        private bool _chSorted;
+        private float _chSortYaw, _chSortPitch;
+        private int _channelVersion;
+        private int _chBatchKey = int.MinValue;
 
         /// <summary>Ribbon and volume colours of the channels along a, b and c (as the former channel paths).</summary>
         private static readonly Color[] ChannelAxisColors = { Color.Red, Color.Green, Color.Blue };
@@ -61,7 +71,7 @@ namespace Tal.Cavity
             {
                 _crystalChannels = channels?.Where(c => c != null).ToList() ?? new List<CrystalChannel>();
                 _channelVolumes = volumes?.Where(v => v != null).ToList() ?? new List<ChannelVolume>();
-                _channelVertexCache.Clear();
+                _channelVersion++;
                 _channelCellA = cellA;
                 _channelCellB = cellB;
                 _channelCellC = cellC;
@@ -75,7 +85,7 @@ namespace Tal.Cavity
             lock (_crystalChannelsLock)
             {
                 _channelVolumes = volumes?.Where(v => v != null).ToList() ?? new List<ChannelVolume>();
-                _channelVertexCache.Clear();
+                _channelVersion++;
             }
             InvalidateSceneBatch();
         }
@@ -86,8 +96,20 @@ namespace Tal.Cavity
             {
                 _crystalChannels = new List<CrystalChannel>();
                 _channelVolumes = new List<ChannelVolume>();
-                _channelVertexCache.Clear();
+                _channelVersion++;
             }
+        }
+
+        /// <summary>Releases the GPU buffers of the channel volumes (render thread or full reset).</summary>
+        private void DisposeChannelBatch()
+        {
+            _chVB?.Dispose(); _chVB = null;
+            _chIB?.Dispose(); _chIB = null;
+            _chVertCount = _chIndexCount = 0;
+            _chVertsFlat = null;
+            _chOrigIdx = _chSortedIdx = null;
+            _chSorted = false;
+            _chBatchKey = int.MinValue;
         }
 
         public List<CrystalChannel> GetCrystalChannels()
@@ -134,27 +156,223 @@ namespace Tal.Cavity
             return list;
         }
 
-        private VertexPositionNormalColor4[] GetChannelVertices(ChannelVolume vol, bool byWidth, float yellow)
+        /// <summary>Hash of everything baked into the channel batch: data, shown axes, colours and cell offsets.</summary>
+        private int ChannelBatchKey(bool[] show, bool byWidth, float yellow, List<XnaVector3> offsets)
         {
-            if (_channelCacheKey.byWidth != byWidth || Math.Abs(_channelCacheKey.yellow - yellow) > 1e-4f)
+            var h = new HashCode();
+            h.Add(_channelVersion);
+            h.Add(show[0]); h.Add(show[1]); h.Add(show[2]);
+            h.Add(byWidth);
+            h.Add(byWidth ? (int)Math.Round(yellow * 100f) : 0);
+            h.Add(offsets.Count);
+            foreach (var o in offsets)
             {
-                _channelVertexCache.Clear();
-                _channelCacheKey = (byWidth, yellow);
+                h.Add((int)Math.Round(o.X * 1000f));
+                h.Add((int)Math.Round(o.Y * 1000f));
+                h.Add((int)Math.Round(o.Z * 1000f));
             }
-            if (_channelVertexCache.TryGetValue(vol, out var data) && data.Length == vol.Vertices.Length) return data;
-            var c = ChannelAxisColors[Math.Clamp(vol.Axis, 0, 2)].ToVector4();
-            // a lighter tint of the ribbon colour, so the ribbon stays visible on the volume
-            var tint = new XnaVector4(c.X + (1f - c.X) * 0.25f, c.Y + (1f - c.Y) * 0.25f, c.Z + (1f - c.Z) * 0.25f, 1f);
-            bool widthOk = byWidth && vol.FreeDiameter.Length == vol.Vertices.Length;
-            data = new VertexPositionNormalColor4[vol.Vertices.Length];
-            for (int i = 0; i < data.Length; i++)
+            return h.ToHashCode();
+        }
+
+        /// <summary>
+        /// One VB/IB with the volumes of the shown axes, repeated over the shown cells (offsets baked in), with the
+        /// axis tint or the colours by free diameter. Vertex alpha is 1; the opacity is the shader's Alpha.
+        /// </summary>
+        private void BuildChannelBatch(List<ChannelVolume> volumes, List<XnaVector3> offsets, bool byWidth, float yellow)
+        {
+            DisposeChannelBatch();
+            if (_graphicsDevice == null || _graphicsDevice.IsDisposed || volumes.Count == 0 || offsets.Count == 0) return;
+
+            long totalVerts = 0, totalIdx = 0;
+            foreach (var v in volumes) { totalVerts += v.Vertices.Length; totalIdx += v.Indices.Length; }
+            if (totalVerts == 0 || totalIdx == 0) return;
+            // very large scenes: fewer repeated cells rather than an allocation failure
+            int nOff = offsets.Count;
+            while (nOff > 1 && totalVerts * nOff > 24_000_000L) nOff--;
+            int nv = (int)(totalVerts * nOff), ni = (int)(totalIdx * nOff);
+
+            var vdata = ArrayPool<VertexPositionNormalColor4>.Shared.Rent(nv);
+            var idx = new int[ni];
+            var flat = new float[nv * 3];
+            int vo = 0, io = 0;
+            try
             {
-                var col = widthOk ? ChannelWidthColor(vol.FreeDiameter[i], yellow) : tint;
-                data[i] = new VertexPositionNormalColor4(vol.Vertices[i],
-                    vol.Normals.Length == data.Length ? vol.Normals[i] : XnaVector3.UnitZ, col);
+                foreach (var vol in volumes)
+                {
+                    var c = ChannelAxisColors[Math.Clamp(vol.Axis, 0, 2)].ToVector4();
+                    // a lighter tint of the ribbon colour, so the ribbon stays visible in the volume
+                    var tint = new XnaVector4(c.X + (1f - c.X) * 0.25f, c.Y + (1f - c.Y) * 0.25f, c.Z + (1f - c.Z) * 0.25f, 1f);
+                    bool widthOk = byWidth && vol.FreeDiameter.Length == vol.Vertices.Length;
+                    bool normalsOk = vol.Normals.Length == vol.Vertices.Length;
+                    var colors = new XnaVector4[vol.Vertices.Length];
+                    for (int i = 0; i < colors.Length; i++)
+                        colors[i] = widthOk ? ChannelWidthColor(vol.FreeDiameter[i], yellow) : tint;
+
+                    for (int o = 0; o < nOff; o++)
+                    {
+                        var off = offsets[o];
+                        int baseV = vo;
+                        for (int i = 0; i < vol.Vertices.Length; i++)
+                        {
+                            var pos = vol.Vertices[i] + off;
+                            vdata[vo] = new VertexPositionNormalColor4(pos, normalsOk ? vol.Normals[i] : XnaVector3.UnitZ, colors[i]);
+                            flat[vo * 3] = pos.X; flat[vo * 3 + 1] = pos.Y; flat[vo * 3 + 2] = pos.Z;
+                            vo++;
+                        }
+                        foreach (int k in vol.Indices) idx[io++] = baseV + k;
+                    }
+                }
+
+                _chVB = new VertexBuffer(_graphicsDevice, VertexPositionNormalColor4.VertexDeclaration, nv, BufferUsage.WriteOnly);
+                _chVB.SetData(vdata, 0, nv);
+                _chIB = new IndexBuffer(_graphicsDevice, IndexElementSize.ThirtyTwoBits, ni, BufferUsage.WriteOnly);
+                _chIB.SetData(idx, 0, ni);
             }
-            _channelVertexCache[vol] = data;
-            return data;
+            finally
+            {
+                ArrayPool<VertexPositionNormalColor4>.Shared.Return(vdata);
+            }
+            _chVertCount = nv;
+            _chIndexCount = ni;
+            _chVertsFlat = flat;
+            _chOrigIdx = idx;
+            _chSortedIdx = (int[])idx.Clone();
+            _chSorted = false;
+        }
+
+        /// <summary>Back-to-front order of the channel triangles (view-space depth of the centres), as for the cavities.</summary>
+        private void SortChannelTriangles(Matrix world, Matrix view)
+        {
+            if (_chIB == null || _chOrigIdx == null || _chSortedIdx == null || _chVertsFlat == null) return;
+            int triCount = _chIndexCount / 3;
+            if (triCount == 0) return;
+            Matrix wv = world * view;
+            float m13 = wv.M13, m23 = wv.M23, m33 = wv.M33, m43 = wv.M43;
+            var keys = ArrayPool<float>.Shared.Rent(triCount);
+            var order = ArrayPool<int>.Shared.Rent(triCount);
+            try
+            {
+                var original = _chOrigIdx;
+                var verts = _chVertsFlat;
+                System.Threading.Tasks.Parallel.For(0, triCount, t =>
+                {
+                    int i0 = original[t * 3], i1 = original[t * 3 + 1], i2 = original[t * 3 + 2];
+                    float cx = (verts[i0 * 3] + verts[i1 * 3] + verts[i2 * 3]) * (1f / 3f);
+                    float cy = (verts[i0 * 3 + 1] + verts[i1 * 3 + 1] + verts[i2 * 3 + 1]) * (1f / 3f);
+                    float cz = (verts[i0 * 3 + 2] + verts[i1 * 3 + 2] + verts[i2 * 3 + 2]) * (1f / 3f);
+                    keys[t] = cx * m13 + cy * m23 + cz * m33 + m43;
+                    order[t] = t;
+                });
+                Array.Sort(keys, order, 0, triCount);
+                var sorted = _chSortedIdx;
+                for (int t = 0; t < triCount; t++)
+                {
+                    int src = order[t] * 3, dst = t * 3;
+                    sorted[dst] = original[src];
+                    sorted[dst + 1] = original[src + 1];
+                    sorted[dst + 2] = original[src + 2];
+                }
+                _chIB.SetData(sorted, 0, _chIndexCount);
+                _chSorted = true;
+            }
+            finally
+            {
+                ArrayPool<float>.Shared.Return(keys);
+                ArrayPool<int>.Shared.Return(order);
+            }
+        }
+
+        private bool HasCameraRotatedForChannels()
+        {
+            var (yaw, pitch) = GetCameraAngles();
+            float dyaw = MathF.Abs(yaw - _chSortYaw), dpitch = MathF.Abs(pitch - _chSortPitch);
+            if (dyaw > MathF.PI) dyaw = 2 * MathF.PI - dyaw;
+            float thr = SORT_ANGLE_THRESHOLD_DEG * MathF.PI / 180f;
+            return dyaw > thr || dpitch > thr;
+        }
+
+        /// <summary>Channel volumes: CavitySurface shader as the cavity surfaces (BasicEffect only when it is missing).</summary>
+        private void DrawChannelVolumes(Matrix world, List<ChannelVolume> volumes, List<XnaVector3> offsets,
+                                        bool[] show, bool byWidth, float yellow, float alpha)
+        {
+            int key = ChannelBatchKey(show, byWidth, yellow, offsets);
+            if (key != _chBatchKey || _chVB == null)
+            {
+                BuildChannelBatch(volumes, offsets, byWidth, yellow);
+                _chBatchKey = key;
+            }
+            if (_chVB == null || _chIB == null || _chIndexCount == 0) return;
+
+            Matrix view = _camera.View, proj = _camera.Projection;
+            if (!_chSorted || _camera.IsActivelyMoving || HasCameraRotatedForChannels())
+            {
+                SortChannelTriangles(world, view);
+                (_chSortYaw, _chSortPitch) = GetCameraAngles();
+            }
+
+            _graphicsDevice.DepthStencilState = DepthStencilState.DepthRead;
+            _graphicsDevice.BlendState = BlendState.AlphaBlend;
+            _graphicsDevice.RasterizerState = RasterizerState.CullNone;
+            _graphicsDevice.SetVertexBuffer(_chVB);
+            _graphicsDevice.Indices = _chIB;
+
+            Effect fx;
+            float oldAlpha = 1f;
+            bool oldVc = false, oldLit = false;
+            if (_cavitySurfaceEffect != null)
+            {
+                EnsureLightingCacheValid();
+                fx = _cavitySurfaceEffect;
+                fx.Parameters["World"]?.SetValue(world);
+                fx.Parameters["View"]?.SetValue(view);
+                fx.Parameters["Projection"]?.SetValue(proj);
+                fx.Parameters["CameraPosition"]?.SetValue(_camera.g_cameraPos);
+                fx.Parameters["Light1Enabled"]?.SetValue(_lightingCache.Light1Enabled ? 1f : 0f);
+                fx.Parameters["LightDirection"]?.SetValue(XnaVector3.Normalize(_lightingCache.Light1Direction));
+                fx.Parameters["LightDiffuseColor"]?.SetValue(_lightingCache.Light1Diffuse);
+                fx.Parameters["LightSpecularColor"]?.SetValue(_lightingCache.Light1Specular);
+                fx.Parameters["Light2Enabled"]?.SetValue(_lightingCache.Light2Enabled ? 1f : 0f);
+                fx.Parameters["Light2Direction"]?.SetValue(XnaVector3.Normalize(_lightingCache.Light2Direction));
+                fx.Parameters["Light2DiffuseColor"]?.SetValue(_lightingCache.Light2Diffuse);
+                fx.Parameters["Light2SpecularColor"]?.SetValue(_lightingCache.Light2Specular);
+                XnaVector3 ambient = _lightingCache.AmbientColor;
+                if (_lightingCache.Light2Enabled) ambient += _lightingCache.Light2Ambient * 0.3f;
+                fx.Parameters["AmbientColor"]?.SetValue(ambient);
+                fx.Parameters["SpecularColor"]?.SetValue(_lightingCache.Light1Specular);
+                fx.Parameters["SpecularPower"]?.SetValue(_lightingCache.SpecularPower);
+                fx.Parameters["Alpha"]?.SetValue(alpha);
+            }
+            else if (_lightingEffect != null)
+            {
+                EnsureLightingCacheValid();
+                var be = _lightingEffect;
+                oldAlpha = be.Alpha; oldVc = be.VertexColorEnabled; oldLit = be.LightingEnabled;
+                be.World = world; be.View = view; be.Projection = proj;
+                be.Alpha = alpha; be.VertexColorEnabled = true; be.LightingEnabled = true;
+                ApplyLightingForDraw();
+                fx = be;
+            }
+            else return;
+
+            const int MAX_PRIMITIVES = 1_000_000;
+            int triCount = _chIndexCount / 3;
+            foreach (var pass in fx.CurrentTechnique.Passes)
+            {
+                pass.Apply();
+                for (int first = 0; first < triCount; first += MAX_PRIMITIVES)
+                    _graphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, _chVertCount,
+                        first * 3, Math.Min(MAX_PRIMITIVES, triCount - first));
+            }
+
+            if (fx == _lightingEffect && _lightingEffect != null)
+            {
+                _lightingEffect.Alpha = oldAlpha;
+                _lightingEffect.VertexColorEnabled = oldVc;
+                _lightingEffect.LightingEnabled = oldLit;
+                _lightingEffect.World = world;
+            }
+            _graphicsDevice.SetVertexBuffer(null);
+            _graphicsDevice.Indices = null;
         }
 
         /// <summary>Channel volumes and ribbons of the axes selected in the Cavity Settings window.</summary>
@@ -180,52 +398,10 @@ namespace Tal.Cavity
             var oldBlend = _graphicsDevice.BlendState;
             var oldRaster = _graphicsDevice.RasterizerState;
 
-            if (flags.ChannelShowVolume && _lightingEffect != null && volumes.Count > 0)
-            {
-                EnsureLightingCacheValid();
-                var effect = _lightingEffect;
-                float alpha = Math.Clamp(flags.ChannelOpacity, 0.1f, 1f);
-                bool opaque = alpha >= 0.95f;
-                float oldAlpha = effect.Alpha;
-                bool oldVertexColor = effect.VertexColorEnabled;
-                bool oldLighting = effect.LightingEnabled;
-
-                _graphicsDevice.DepthStencilState = opaque ? _depthStencilState : DepthStencilState.DepthRead;
-                _graphicsDevice.BlendState = opaque ? BlendState.Opaque : BlendState.AlphaBlend;
-                _graphicsDevice.RasterizerState = _cullNoneRasterizer ?? RasterizerState.CullNone;
-
-                effect.View = _camera.View;
-                effect.Projection = _camera.Projection;
-                effect.Alpha = alpha;
-                effect.VertexColorEnabled = true;
-                effect.LightingEnabled = true;
-                ApplyLightingForDraw();
-
-                const int MAX_PRIMITIVES = 1_000_000;
-                foreach (var vol in volumes)
-                {
-                    if (vol.Indices == null || vol.Indices.Length < 3 || vol.Vertices.Length == 0) continue;
-                    VertexPositionNormalColor4[] vdata;
-                    lock (_crystalChannelsLock) vdata = GetChannelVertices(vol, byWidth, yellow);
-                    int triCount = vol.Indices.Length / 3;
-                    foreach (var off in offsets)
-                    {
-                        effect.World = Matrix.CreateTranslation(off) * scaleRotate;
-                        foreach (var pass in effect.CurrentTechnique.Passes)
-                        {
-                            pass.Apply();
-                            for (int first = 0; first < triCount; first += MAX_PRIMITIVES)
-                                _graphicsDevice.DrawUserIndexedPrimitives(PrimitiveType.TriangleList, vdata, 0, vdata.Length,
-                                    vol.Indices, first * 3, Math.Min(MAX_PRIMITIVES, triCount - first));
-                        }
-                    }
-                }
-
-                effect.Alpha = oldAlpha;
-                effect.VertexColorEnabled = oldVertexColor;
-                effect.LightingEnabled = oldLighting;
-                effect.World = scaleRotate;
-            }
+            if (flags.ChannelShowVolume && volumes.Count > 0)
+                DrawChannelVolumes(scaleRotate, volumes, offsets, show, byWidth, yellow, Math.Clamp(flags.ChannelOpacity, 0.1f, 1f));
+            else if (_chVB != null)
+                DisposeChannelBatch();
 
             if (flags.ChannelShowRibbon && channels.Count > 0)
             {

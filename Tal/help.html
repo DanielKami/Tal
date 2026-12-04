@@ -2520,8 +2520,10 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                     ℓ · (1 + w · ½ (1/r<sub>1</sub> + 1/r<sub>2</sub>)), with r in Å (at least 0.1 Å).
                     <em>Centring</em> w = 0 gives the shortest path through the void, which cuts the corners along the walls;
                     w = 1 (default) keeps the path in the middle of the channel; larger values keep it further from the walls at the
-                    cost of a longer path. The heuristic (distance to the target plane × the smallest cost per Å) never overestimates,
-                    so the path is the cheapest one.</li>
+                    cost of a longer path. The heuristic adds, for every grid plane still to be crossed, the plane spacing ×
+                    (1 + w/r<sub>max</sub>) with r<sub>max</sub> the largest free radius in that plane; it never overestimates, so the
+                    path is the cheapest one, and in narrow channels the search goes almost straight. The three axes are searched in
+                    parallel.</li>
                 <li><strong>Minimum free diameter.</strong> Voxels with 2r below this value are treated as walls, so a channel keeps
                     at least this free diameter along its whole length; narrower passages do not count as channels. 0 = any free path.</li>
                 <li><strong>All channels.</strong> Openings crossed by a found path, or reached by a search that failed, are not tried
@@ -2579,7 +2581,10 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <tr><td>Centring (wall penalty)</td><td>1.0</td><td>w above, 0–5; new search.</td></tr>
             </table>
             <p>
-                <em>Recalculate channels</em> runs the search again (also after changing the structure window). The group lists, per axis,
+                The volumes of all shown axes and cells are drawn in one batch with the shader of the cavity surfaces, with the
+                triangles sorted back to front as the camera turns, so the transparent volumes show no stripes.
+                <em>Recalculate channels</em> runs the search again (also after changing the structure window); the progress is
+                shown in the status bar of the main window. The group lists, per axis,
                 the number of channels and branches and the limiting diameters of the channels; the Debug window and the exported cavity report (section
                 <em>CRYSTAL CHANNELS</em>) give for each channel the limiting and mean diameter, the length per period, the lattice
                 translation, the entry point on the face and the narrowest point in fractional coordinates. New cavity detection removes

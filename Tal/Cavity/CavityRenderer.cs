@@ -1316,6 +1316,7 @@ namespace Tal.Cavity
             _sphereMeshes = null;
 
             DisposeSceneBatch();
+            DisposeChannelBatch();
 
             GC.Collect();
             GC.WaitForPendingFinalizers();

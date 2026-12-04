@@ -324,6 +324,8 @@ namespace Tal.Forms
             var logLines = new List<string>();
             _btnChRecalc.Enabled = false;
             _lblChSummary.Text = "Searching channels along a, b and c...";
+            ProgressReporter.Reset();
+            ReportChannelProgress(0, "Channels: preparing the cell grid...");
             var sw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
@@ -331,7 +333,8 @@ namespace Tal.Forms
                 {
                     var fld = ChannelField.FromCavity(source);
                     if (fld == null) return ((ChannelField?)null, new ChannelTraceResult());
-                    var r = ChannelTracer.Trace(fld, opt, new[] { true, true, true }, cts.Token, line => { lock (logLines) logLines.Add(line); });
+                    var r = ChannelTracer.Trace(fld, opt, new[] { true, true, true }, cts.Token,
+                        line => { lock (logLines) logLines.Add(line); }, ReportChannelProgress);
                     return ((ChannelField?)fld, r);
                 }, cts.Token);
                 var channels = traced.Channels;
@@ -356,9 +359,13 @@ namespace Tal.Forms
                 foreach (var ch in channels) ProgressReporter.Log("[Channels] " + ch.Describe(), Color.LightGray);
                 if (channels.Count == 0)
                     foreach (var line in logLines) ProgressReporter.Log(line, Color.LightGray);
+                MainForm.Instance?.PostStatus(string.Format(CultureInfo.InvariantCulture,
+                    "Channels: {0} found, {1} branches ({2:0.0} s)", channels.Count(c => !c.IsBranch),
+                    channels.Count(c => c.IsBranch), sw.Elapsed.TotalSeconds), "", "✅");
                 RefreshChannelView();
             }
             catch (OperationCanceledException) { }
+            catch (AggregateException ae) when (ae.InnerExceptions.All(e => e is OperationCanceledException)) { }
             catch (Exception ex)
             {
                 _lblChSummary.Text = "Channel search failed: " + ex.Message;
@@ -367,6 +374,7 @@ namespace Tal.Forms
             finally
             {
                 if (!IsDisposed) _btnChRecalc.Enabled = true;
+                MainForm.Instance?.PostProgress(0);
             }
         }
 
@@ -389,17 +397,28 @@ namespace Tal.Forms
             var opt = ChannelOptionsFromFlags();
             try
             {
-                var volumes = await Task.Run(() => ChannelTracer.RebuildVolumes(field, channels, opt, cts.Token), cts.Token);
+                ProgressReporter.Reset();
+                var volumes = await Task.Run(() => ChannelTracer.RebuildVolumes(field, channels, opt, cts.Token, ReportChannelProgress), cts.Token);
                 if (cts.IsCancellationRequested || IsDisposed) return;
                 renderer.SetCrystalChannelVolumes(volumes);
+                MainForm.Instance?.PostStatus("Channels: volumes rebuilt", "", "✅");
                 RefreshChannelView();
             }
             catch (OperationCanceledException) { }
+            catch (AggregateException ae) when (ae.InnerExceptions.All(e => e is OperationCanceledException)) { }
             catch (Exception ex)
             {
                 _lblChSummary.Text = "Channel volume failed: " + ex.Message;
             }
+            finally
+            {
+                MainForm.Instance?.PostProgress(0);
+            }
         }
+
+        /// <summary>Progress of the channel search in the status bar of the main window (any thread, throttled).</summary>
+        private static void ReportChannelProgress(int percent, string message)
+            => ProgressReporter.Report(percent, message, logToDebug: false);
 
         private static string ChannelSummary(List<CrystalChannel> channels, ChannelTraceOptions opt)
         {
