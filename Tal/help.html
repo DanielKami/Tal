@@ -3207,6 +3207,7 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                         <em>Soft-min, 8 nearest atoms (current, default)</em> or <em>Nearest atoms (CrystalExplorer)</em>
                         (<code>Flags.HirshfeldDNormMode</code> 0 / 1, see <em>HirshfeldProperties</em> below).
                         Both are computed with the surface, so the effect is immediate (no regeneration needed).
+                        Since 3.7.8 the list is at the top of the <em>Advanced settings</em> (shown when they are ticked).
                     </td>
                 </tr>
                 <tr>
@@ -3607,8 +3608,8 @@ esp     = 0.529177 · Σ q_i·occ_i / |r − r_i|  over the target atoms (au, r 
                 (d − r)/r over its 8 nearest atoms, which in general differs from the value of the nearest atom alone.)
             </p>
             <p>
-                <strong>d_norm definition (since 3.7.6).</strong> The <em>d_norm definition</em> list below the
-                d_norm scale slider (<code>Flags.HirshfeldDNormMode</code>, saved with the settings) chooses between
+                <strong>d_norm definition (since 3.7.6).</strong> The <em>d_norm definition</em> list (in the
+                <em>Advanced settings</em> since 3.7.8; <code>Flags.HirshfeldDNormMode</code>, saved with the settings) chooses between
                 <em>Soft-min, 8 nearest atoms</em> — the value above, unchanged and the default — and
                 <em>Nearest atoms (CrystalExplorer)</em>: <code>(d_i − r_i)/r_i + (d_e − r_e)/r_e</code> with d_i, d_e
                 the distances to the nearest inner and outer atom and r_i, r_e their van der Waals radii, as defined by
@@ -3690,7 +3691,7 @@ esp     = 0.529177 · Σ q_i·occ_i / |r − r_i|  over the target atoms (au, r 
                 <tr>
                     <td><code>_numBinSize</code></td>
                     <td>
-                        Bin size in Å. Range 0.001 – 0.05, default <strong>0.005</strong>.
+                        Bin size in Å. Range 0.001 – 0.05, default <strong>0.01</strong> (as CrystalExplorer; 0.005 until 3.7.8).
                         Changing it triggers a live re-bucket.
                     </td>
                 </tr>
@@ -3786,7 +3787,7 @@ H···H         412.5    30.9     16840
             <ul>
                 <li>
                     Default range <code>[0.0 Å, 3.5 Å]</code>, default bin size
-                    <code>0.005 Å</code>. Both can be changed live from the side panel.
+                    <code>0.01 Å</code> (0.005 Å until 3.7.8). Both can be changed live from the side panel.
                 </li>
                 <li>
                     <code>RebuildHeatmapFromRaw()</code> recomputes a full histogram and a

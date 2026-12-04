@@ -160,32 +160,37 @@ namespace Tal.Hirshfeld
 
         #region d_norm definition
 
+        private System.Windows.Forms.Label _lblDNormMode;
+        private System.Windows.Forms.ComboBox _cmbDNormMode;
+
         /// <summary>
-        /// Adds the "d_norm definition" selector below the d_norm scale slider: soft-min over the
-        /// 8 nearest atoms on each side (smooth, default) or the nearest atoms only (CrystalExplorer).
-        /// Both are computed with the surface, so switching only recolours it.
+        /// Adds the "d_norm definition" selector: soft-min over the 8 nearest atoms on each side (smooth,
+        /// default) or the nearest atoms only (CrystalExplorer). Both are computed with the surface, so
+        /// switching only recolours it. Since 3.7.8 it sits at the top of the Advanced settings (hidden with
+        /// them) and its caption sizes itself, so it no longer overlaps the list at higher display scaling.
         /// </summary>
         private void CreateDNormModeSelector()
         {
             var title = new System.Windows.Forms.Label
             {
-                AutoSize = false,
-                Font = new System.Drawing.Font("Segoe UI", 8.5F),
-                Margin = new System.Windows.Forms.Padding(3, 4, 3, 0),
+                AutoSize = true,
+                Font = _cmbPropertyMode.Font,
+                Margin = new System.Windows.Forms.Padding(3, 8, 3, 2),
                 Name = "_lblDNormModeTitle",
-                Size = new System.Drawing.Size(260, 15),
                 Text = "d_norm definition:"
             };
 
             var cmb = new System.Windows.Forms.ComboBox
             {
                 DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList,
-                Font = new System.Drawing.Font("Segoe UI", 8.5F),
+                Font = _cmbPropertyMode.Font,
                 FormattingEnabled = true,
                 Margin = new System.Windows.Forms.Padding(3, 0, 3, 6),
                 Name = "_cmbDNormMode",
-                Size = new System.Drawing.Size(260, 21)
+                Width = _cmbPropertyMode.Width
             };
+            _lblDNormMode = title;
+            _cmbDNormMode = cmb;
             cmb.Items.AddRange(new object[]
             {
                 "Soft-min, 8 nearest atoms (current, default)",
@@ -193,7 +198,7 @@ namespace Tal.Hirshfeld
             });
             cmb.SelectedIndex = Flags.Instance.HirshfeldDNormMode == 1 ? 1 : 0;
 
-            int at = _controls.Controls.GetChildIndex(_trackDNormScale) + 1;
+            int at = _controls.Controls.GetChildIndex(_lblDensityModelTitle);
             _controls.Controls.Add(title);
             _controls.Controls.SetChildIndex(title, at);
             _controls.Controls.Add(cmb);
@@ -230,23 +235,24 @@ namespace Tal.Hirshfeld
         /// </summary>
         private void CreateColorMapSelector()
         {
+            // captions size themselves (AutoSize), with a gap below the list above: a fixed 15 px label was
+            // overlapped by the list at display scaling above 100 %
             var title = new System.Windows.Forms.Label
             {
-                AutoSize = false,
-                Font = new System.Drawing.Font("Segoe UI", 8.5F),
-                Margin = new System.Windows.Forms.Padding(3, 0, 3, 0),
+                AutoSize = true,
+                Font = _cmbPropertyMode.Font,
+                Margin = new System.Windows.Forms.Padding(3, 8, 3, 2),
                 Name = "_lblColorMapTitle",
-                Size = new System.Drawing.Size(260, 15),
                 Text = "Colour map:"
             };
             var cmb = new System.Windows.Forms.ComboBox
             {
                 DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList,
-                Font = new System.Drawing.Font("Segoe UI", 8.5F),
+                Font = _cmbPropertyMode.Font,
                 FormattingEnabled = true,
                 Margin = new System.Windows.Forms.Padding(3, 0, 3, 2),
                 Name = "_cmbColorMap",
-                Size = new System.Drawing.Size(260, 21)
+                Width = _cmbPropertyMode.Width
             };
             cmb.Items.AddRange(new object[]
             {
@@ -259,7 +265,7 @@ namespace Tal.Hirshfeld
             {
                 AutoSize = true,
                 Checked = _showLegend,
-                Font = new System.Drawing.Font("Segoe UI", 8.5F),
+                Font = _cmbPropertyMode.Font,
                 Margin = new System.Windows.Forms.Padding(3, 0, 3, 6),
                 Name = "_chkLegend",
                 Text = "Show colour legend in the view"
@@ -587,6 +593,7 @@ namespace Tal.Hirshfeld
             // STO table panel are hidden until "Advanced settings" is ticked (since 3.7.6).
             var advancedControls = new System.Windows.Forms.Control[]
             {
+                _lblDNormMode, _cmbDNormMode,
                 _lblDensityModelTitle, _cmbDensityModel,
                 _lblVoxelSizeTitle, _numVoxelSize,
                 _lblSigmaMultTitle, _numSigmaMult,
@@ -1143,7 +1150,7 @@ namespace Tal.Hirshfeld
         {
             const float RANGE_MIN = 0.0f;
             const float RANGE_MAX = 3.1f;
-            const float BIN_SIZE = 0.005f;
+            const float BIN_SIZE = 0.01f;   // 0.01 Å as CrystalExplorer (was 0.005 Å until 3.7.8)
 
             var result = new HirshfeldAnalysisResults
             {

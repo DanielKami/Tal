@@ -44,7 +44,7 @@ namespace Tal.Hirshfeld
         #region Constants
 
         private const float BASE_FONT_PT = 12f;
-        private const float BIN_SIZE_DEFAULT = 0.005f;
+        private const float BIN_SIZE_DEFAULT = 0.01f;   // since 3.7.8 (was 0.005 Å)
         private const float RANGE_MAX_DEFAULT = 3.4f;
 
         private const int DENSITY_MULT = 1;

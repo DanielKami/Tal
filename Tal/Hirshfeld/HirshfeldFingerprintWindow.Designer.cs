@@ -187,7 +187,7 @@ namespace Tal.Hirshfeld
             this._numBinSize.Name = "_numBinSize";
             this._numBinSize.Size = new System.Drawing.Size(100, 23);
             this._numBinSize.TabIndex = 4;
-            this._numBinSize.Value = new decimal(new int[] { 5, 0, 0, 196608 });
+            this._numBinSize.Value = new decimal(new int[] { 10, 0, 0, 196608 });
 
             // ═══════════════════════════════════════════════════════════
             // _lblRangeMinTitle
