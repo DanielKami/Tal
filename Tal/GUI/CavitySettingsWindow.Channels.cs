@@ -26,13 +26,18 @@ namespace Tal.Forms
         private CheckBox _chkChA = null!, _chkChB = null!, _chkChC = null!;
         private CheckBox _chkChVolume = null!, _chkChRibbon = null!, _chkChSurface = null!, _chkChByWidth = null!;
         private TrackBar _trkChOpacity = null!, _trkChYellow = null!;
+        private TrackBar _trkChSmooth = null!;
         private Label _lblChOpacity = null!, _lblChSummary = null!, _lblChYellow = null!;
+        private Label _lblChSmooth = null!;
         private NumericUpDown _numChEnvelope = null!, _numChDiameter = null!, _numChCentring = null!;
         private Button _btnChRecalc = null!;
         private readonly ToolTip _channelToolTip = new ToolTip { AutoPopDelay = 20000 };
         private readonly System.Windows.Forms.Timer _channelTimer = new System.Windows.Forms.Timer { Interval = 500 };
         private bool _channelTimerFullSearch;
         private bool _loadingChannels;
+
+        /// <summary>Live "Cavity surface as well" checkbox, not the last saved flag.</summary>
+        public bool ChannelSurfaceAsWell => _chkChSurface != null && _chkChSurface.Checked;
 
         private CancellationTokenSource? _channelCts;
         private ChannelField? _channelField;
@@ -118,6 +123,15 @@ namespace Tal.Forms
             };
             Row(_lblChYellow, _trkChYellow);
 
+            int smooth = Math.Clamp(flags.ChannelSmoothingIterations, 0, 20);
+            _lblChSmooth = Caption($"Smoothing iterations: {smooth}");
+            _trkChSmooth = new TrackBar
+            {
+                Minimum = 0, Maximum = 20, TickFrequency = 2, Value = smooth, AutoSize = false,
+                Height = LogicalToDeviceUnits(30), Width = LogicalToDeviceUnits(140), Anchor = AnchorStyles.Left
+            };
+            Row(_lblChSmooth, _trkChSmooth);
+
             _numChEnvelope = Num(1.00M, 4.00M, (decimal)flags.ChannelEnvelopeFactor, 2, 0.25M);
             Row(Caption("Envelope (× free radius):"), _numChEnvelope);
             _numChDiameter = Num(0.00M, 10.00M, (decimal)flags.ChannelMinFreeDiameter, 2, 0.10M);
@@ -145,6 +159,7 @@ namespace Tal.Forms
                 "The drawn channel is the empty space within this multiple of the local free radius around the path\n" +
                 "(at most 3 Å more than the free radius). 1 = only the largest free spheres along the path,\n" +
                 "larger values follow the real walls of the void.");
+            _channelToolTip.SetToolTip(_trkChSmooth, "Number of Laplacian smoothing passes on the channel centre line (0 = raw path). Higher values make the ribbon smoother but may deviate from the true void centre.");
             _channelToolTip.SetToolTip(_numChDiameter,
                 "Smallest free diameter (Å) a channel must keep along its whole length. Voxels with a smaller free\n" +
                 "diameter count as walls, so narrower passages are not channels. 0 = any free path.");
@@ -200,6 +215,7 @@ namespace Tal.Forms
             _numChEnvelope.ValueChanged += (s, e) => { if (!_loadingChannels) ScheduleChannelUpdate(false); };
             _numChDiameter.ValueChanged += (s, e) => { if (!_loadingChannels) ScheduleChannelUpdate(true); };
             _numChCentring.ValueChanged += (s, e) => { if (!_loadingChannels) ScheduleChannelUpdate(true); };
+            _trkChSmooth.ValueChanged += (s, e) => { if (!_loadingChannels) { _lblChSmooth.Text = $"Smoothing iterations: {_trkChSmooth.Value}"; ScheduleChannelUpdate(true); } };
             _btnChRecalc.Click += async (s, e) => { SaveChannelFlags(); await ComputeCrystalChannelsAsync(); };
             _channelTimer.Tick += async (s, e) =>
             {
@@ -223,6 +239,7 @@ namespace Tal.Forms
             var flags = Flags.Instance;
             flags.ChannelColorByWidth = _chkChByWidth.Checked;
             flags.ChannelYellowDiameter = _trkChYellow.Value / 10f;
+            flags.ChannelSmoothingIterations = _trkChSmooth.Value;
             flags.ChannelShowA = _chkChA.Checked;
             flags.ChannelShowB = _chkChB.Checked;
             flags.ChannelShowC = _chkChC.Checked;
@@ -242,7 +259,8 @@ namespace Tal.Forms
             {
                 MinFreeDiameter = Math.Max(0f, flags.ChannelMinFreeDiameter),
                 Centring = Math.Max(0f, flags.ChannelCentring),
-                EnvelopeFactor = Math.Clamp(flags.ChannelEnvelopeFactor, 1f, 4f)
+                EnvelopeFactor = Math.Clamp(flags.ChannelEnvelopeFactor, 1f, 4f),
+                SmoothingIterations = Math.Clamp(flags.ChannelSmoothingIterations, 0, 20)
             };
         }
 

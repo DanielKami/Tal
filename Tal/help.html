@@ -242,7 +242,7 @@
             <a href="https://dkami.umcs.pl/cavity-detector-in-cif-v1-82/">Cavity detector notes</a>
         </p>
         <p class="editorial-meta">
-            Version 3.7.8 · Last updated: 2026 · Help aligned with source
+            Version 3.7.9 · Last updated: 2026 · Help aligned with source
         </p>
 
         <nav>
@@ -423,7 +423,7 @@
             <h3>2.5. Export to POV-Ray...</h3>
             <p>
                 Exports the scene (atoms, bonds, unit cell, visible cavities, polyhedra, planes and, since 3.7.8, the crystal
-                channels and the molecular surface) to a <code>*.pov</code> file via <code>PovRayGenerator</code>. When the crystal
+                channels and the molecular surface; since 3.7.9 also the symmetry elements shown in the view) to a <code>*.pov</code> file via <code>PovRayGenerator</code>. When the crystal
                 morphology window is the active document, this command exports that view instead (faces, edges and the molecules in the
                 crystal), and <em>Save Screenshot...</em> saves a PNG of that view (since 3.7.8).
                 Uses current camera, lighting, background, and display flags. See <a href="#export">section 13</a>.
@@ -468,7 +468,7 @@
             <h3>Help menu</h3>
             <ul>
                 <li><code>Contents</code> (F1) — opens this <code>help.html</code> documentation.</li>
-                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.7.8</strong>), author, and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
+                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.7.9</strong>), author, and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
                 <li>Program home page: <a href="https://dkami.umcs.pl/tal/"><strong>https://dkami.umcs.pl/tal/</strong></a></li>
             </ul>
         </section>
@@ -976,9 +976,10 @@
                     unchecking it disables everything in the window but does not close the window.
                 </li>
                 <li>
-                    Symmetry elements are <em>not</em> exported to POV-Ray: the POV-Ray scene
-                    contains atoms, bonds, the unit cell, planes, polyhedra, and cavities, but not
-                    the auxiliary ITA markers.
+                    Since 3.7.9 the shown symmetry elements are exported to POV-Ray in a simplified form:
+                    axes as plain cylinders, mirror and glide planes as half-transparent polygons, inversion centres
+                    as spheres, in the colours of this window. Arrowheads, the dashes of the screw axes, the
+                    axis symbols, the plane edges and the glide arrows are drawn only on the screen.
                 </li>
                 <li>
                     Symmetry elements <em>are</em> affected by the unit-cell repetition settings.
@@ -2550,7 +2551,7 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                     finds loops (a channel that splits around an obstacle and joins again) and forks that have no opening of their own
                     on the face. Branches are listed as <em>a branch 1 (a1)</em>, with the channel they belong to (up to 24 per axis).
                     Dead-end side arms are not channels and are not drawn (they are seen with <em>Cavity surface as well</em>).</li>
-                <li><strong>Smoothing.</strong> The voxel path is smoothed (4 periodic Laplacian passes, the period closure is kept)
+                <li><strong>Smoothing.</strong> The voxel path is smoothed (periodic Laplacian passes, 4 by default, set with the <em>Smoothing iterations</em> slider since 3.7.9; the period closure is kept)
                     and the free radius is interpolated along it. The <em>limiting diameter</em> is twice the smallest free radius of
                     the voxel path (the largest sphere that passes the channel); the report also gives the mean diameter, the length per
                     period and the narrowest point.</li>
@@ -2583,13 +2584,17 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <tr><th>Option</th><th>Default</th><th>Effect</th></tr>
                 <tr><td>Show along a / b / c</td><td>all</td><td>Which channels are drawn (all three may cross each other). Display only.</td></tr>
                 <tr><td>Channel volume · Path ribbon</td><td>on · on</td><td>Parts drawn. Display only.</td></tr>
-                <tr><td>Cavity surface as well</td><td>off</td><td>Off draws only the channels instead of the whole cavity surface.</td></tr>
+                <tr><td>Cavity surface as well</td><td>off</td><td>Off draws only the channels instead of the whole cavity surface. On (since 3.7.9) the ribbons are drawn
+                    first with depth writing, so the cavity surface covers them where it is nearer. The POV-Ray export follows this option.</td></tr>
                 <tr><td>Opacity</td><td>60 %</td><td>Opacity of the channel volume; the ribbon stays visible inside.</td></tr>
                 <tr><td>Colour by free diameter · Yellow at Ø</td><td>off · 3.0 Å</td><td>Red–yellow–green colouring by width with a legend; the
                     slider moves the yellow point. Display only.</td></tr>
                 <tr><td>Envelope (× free radius)</td><td>2.0</td><td>k above, 1–4; the volumes are rebuilt without a new search.</td></tr>
                 <tr><td>Min. free diameter (Å)</td><td>0</td><td>New search.</td></tr>
                 <tr><td>Centring (wall penalty)</td><td>1.0</td><td>w above, 0–5; new search.</td></tr>
+                <tr><td>Smoothing iterations (since 3.7.9)</td><td>4</td><td>Laplacian passes on the centre line, 0–20 (0 = raw voxel path); new search.
+                    Many passes give a smoother ribbon that may leave the middle of the void
+                    (<code>Flags.ChannelSmoothingIterations</code>, saved with the settings).</td></tr>
             </table>
             <p>
                 The volumes of all shown axes and cells are drawn in one batch with the shader of the cavity surfaces, with the
@@ -6113,7 +6118,7 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
 
             <h3>13.10. PovRayGenerator</h3>
             <p>
-                <code>PovRayGenerator(Molecule)</code> produces a complete POV-Ray 3.7 scene file.
+                <code>PovRayGenerator(Molecule, MonoGameDocument)</code> produces a complete POV-Ray 3.7 scene file.
             </p>
 
             <h4>Scene structure</h4>
@@ -6131,9 +6136,14 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
                 <li><strong>Crystal planes:</strong> visible planes from <code>Molecule.Planes</code> are written as double-sided <code>mesh2</code> quads (two triangles) with thin cylinder edges. Corners are shifted by <code>−MoleculeShift</code> to align with the atom coordinates.</li>
                 <li><strong>Cavities:</strong> each rendered cavity with a valid marching-cubes mesh is written as a <code>mesh2</code>. If the draw mode is <code>CavityColorMap</code> and per-vertex colors are available, the mesh uses <code>texture_list</code> and per-face texture indices; otherwise a single transparent pigment is used. Since 3.7.8 the cavity surface is skipped when it is not on the screen
                     (Channel Paths Only mode, or crystal channels with the cavity surface switched off).</li>
-                <li><strong>Crystal channels</strong> (since 3.7.8): the volumes of the shown axes, repeated over the shown cells, as one
-                    <code>mesh2</code> with smooth normals, the axis tint or the colours by free diameter (quantised texture list) and the
-                    channel opacity; the ribbons as tubes (cylinders and joint spheres, colour per point).</li>
+                <li><strong>Crystal channels</strong> (since 3.7.8): the volumes of the shown axes, one <code>mesh2</code> per axis and shown cell,
+                    with smooth normals, the axis tint or the colours by free diameter (quantised texture list, 64 levels per channel) and the
+                    channel opacity; the ribbons as <code>sphere_sweep</code> tubes (one colour) or cylinders (colour by free diameter).
+                    Since 3.7.9 they have the finish of the cavity surface and <code>double_illuminate</code>, because the open
+                    surface is lit from both sides on the screen.</li>
+                <li><strong>Partial occupancy</strong> (since 3.7.9): the pigment transmit of an atom is 1 − occupancy (occupancy at least 5 %);
+                    transparent atoms and bonds are <code>hollow</code> with <code>interior { ior 1.0 }</code>, so they are not rendered black.</li>
+                <li><strong>Symmetry elements</strong> (since 3.7.9): when they are shown in the view, see section 4b.9.</li>
                 <li><strong>Molecular surface</strong> (since 3.7.8): every shown copy as a <code>mesh2</code> with smooth normals, the
                     property colours (quantised texture list, 48 levels per channel) or the base colour, and the surface opacity.</li>
                 <li><strong>Crystal morphology</strong> (since 3.7.8, <em>File &gt; Export to POV-Ray...</em> with the morphology window active): the faces with

@@ -644,7 +644,8 @@ namespace Tal.Forms
             renderer.CurrentDrawMode = mode;
             renderer.ForceRefresh();
 
-            Flags.Instance.CavityDrawMode = (int)mode;
+            // Keep the UI index (0..5). Casting the enum stored 8 for Channel Paths
+            // and the next load no longer matched rbChannelPaths.
 
             // ⭐ Reset Progressive AA + refresh documents 3D
             Flags.Instance.VisualRevision++;

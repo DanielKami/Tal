@@ -251,7 +251,8 @@ namespace Tal
                 return;
             }
 
-            var molecule = GetActiveMolecule();
+            var doc = GetActiveDocument();
+            var molecule = doc?.GetMolecule() ?? GetActiveMolecule();
             if (molecule == null || molecule.NumberOfAtoms == 0)
             {
                 MessageBox.Show("No molecule loaded.", "Export POV-Ray",
@@ -282,7 +283,7 @@ namespace Tal
 
             try
             {
-                var generator = new PovRayGenerator(molecule);
+                var generator = new PovRayGenerator(molecule, doc);
                 generator.SaveWithCavities(dialog.FileName);
 
                 SetStatus($"Exported: {System.IO.Path.GetFileName(dialog.FileName)}",

@@ -13,7 +13,9 @@ using System.Text;
 using Tal.Cavity;
 using Tal.Planes;
 using Tal.DrawMethods;
+using Tal.Forms;
 using Tal.GUI;
+using System.Windows.Forms;
 
 namespace Tal
 {
@@ -72,6 +74,9 @@ namespace Tal
 
         /// <summary>Camera of another view (morphology window); null = the active structure view.</summary>
         private readonly PovView? _view;
+
+        /// <summary>Structure window that is exported; null = the active one.</summary>
+        private readonly MonoGameDocument? _exportDoc;
         private readonly StringBuilder _sb = new StringBuilder(1 << 22);
 
         private readonly Vector3 _bgTop;
@@ -109,21 +114,22 @@ namespace Tal
 
         #region Konstruktor
 
-        public PovRayGenerator(Molecule molecule)
-            : this(molecule ?? throw new ArgumentNullException(nameof(molecule)), null)
+        public PovRayGenerator(Molecule molecule, MonoGameDocument? exportDoc = null)
+            : this(molecule ?? throw new ArgumentNullException(nameof(molecule)), null, exportDoc)
         {
         }
 
         /// <summary>Scene of another 3D view (camera, projection and world matrix given), with the TAL lights and background.</summary>
         public PovRayGenerator(PovView view)
-            : this(null, view ?? throw new ArgumentNullException(nameof(view)))
+            : this(null, view ?? throw new ArgumentNullException(nameof(view)), null)
         {
         }
 
-        private PovRayGenerator(Molecule? molecule, PovView? view)
+        private PovRayGenerator(Molecule? molecule, PovView? view, MonoGameDocument? exportDoc)
         {
             _molecule = molecule;
             _view = view;
+            _exportDoc = exportDoc;
 
             var f = Flags.Instance;
 
@@ -153,7 +159,7 @@ namespace Tal
 
             _globalTransmit = Math.Clamp(1.0f - f.transparency / 10.0f, 0f, 1f);
 
-            var activeDoc = MainForm.Instance?.GetActiveDocument();
+            var activeDoc = _exportDoc ?? MainForm.Instance?.GetActiveDocument();
             var renderer = activeDoc?.GetCavityRenderer();
             _cavityDrawMode = renderer != null
                 ? (int)renderer.CurrentDrawMode
@@ -250,6 +256,7 @@ namespace Tal
             if (Flags.Instance.Draw_cell) WriteUnitCell();
             if (Flags.Instance.Presentation == 4) WritePolyhedrals();
             WriteCrystalPlanes();
+            if (Flags.Instance.ShowSymmetryElements) WriteSymmetryElements();
             WriteWorldMatrixInline();
             _sb.AppendLine("}");
 
@@ -276,8 +283,8 @@ namespace Tal
             if (Flags.Instance.Draw_cell) WriteUnitCell();
             if (Flags.Instance.Presentation == 4) WritePolyhedrals();
             WriteCrystalPlanes();
+            if (Flags.Instance.ShowSymmetryElements) WriteSymmetryElements();
             WriteCavities();
-            WriteCrystalChannels();
             WriteMolecularSurfaces();
             WriteWorldMatrixInline();
             _sb.AppendLine("}");
@@ -795,6 +802,11 @@ namespace Tal
             _sb.AppendLine("        pigment {");
             _sb.AppendLine($"            color rgbt <{colStr}, {F(transmit)}>");
             _sb.AppendLine("        }");
+            if (transmit > 0.01f)
+            {
+                _sb.AppendLine("        hollow");
+                _sb.AppendLine("        interior { ior 1.0 }");
+            }
             WriteAtomFinish(color);
             _sb.AppendLine("    }");
         }
@@ -840,6 +852,11 @@ namespace Tal
             _sb.AppendLine("        pigment {");
             _sb.AppendLine($"            color rgbt <{colStr}, {F(transmit)}>");
             _sb.AppendLine("        }");
+            if (transmit > 0.01f)
+            {
+                _sb.AppendLine("        hollow");
+                _sb.AppendLine("        interior { ior 1.0 }");
+            }
             WriteAtomFinish(color);
             _sb.AppendLine("    }");
 
@@ -970,6 +987,11 @@ namespace Tal
             _sb.AppendLine("        pigment {");
             _sb.AppendLine($"            color rgbt <{colStr}, {F(transmit)}>");
             _sb.AppendLine("        }");
+            if (transmit > 0.01f)
+            {
+                _sb.AppendLine("        hollow");
+                _sb.AppendLine("        interior { ior 1.0 }");
+            }
             WriteAtomFinish(color);
             _sb.AppendLine("    }");
         }
@@ -1231,6 +1253,80 @@ namespace Tal
 
         #region Polyhedrals
 
+
+        #region Symmetry Elements
+
+        private void WriteSymmetryElements()
+        {
+            var doc = MainForm.Instance?.GetActiveDocument();
+            var renderer = doc?.GetSymmetryElementsRenderer();
+            if (renderer == null || renderer.Elements == null || renderer.Elements.Count == 0) return;
+
+            _sb.AppendLine("// ------------------------------------------------------------");
+            _sb.AppendLine("//  Symmetry elements");
+            _sb.AppendLine("// ------------------------------------------------------------");
+
+            float axisRadius = Flags.Instance.SymmetryAxisThickness * 0.5f;
+            if (axisRadius < 0.005f) axisRadius = 0.01f;
+            float centerRadius = Flags.Instance.SymmetryCenterRadius;
+            if (centerRadius < 0.01f) centerRadius = 0.05f;
+
+            foreach (var el in renderer.Elements)
+            {
+                if (!CellSymmetryRenderer.ShouldDraw(el)) continue;
+
+                var col = CellSymmetryRenderer.GetColorForElement(el.Kind, el.Order, el.ScrewSubscript);
+                Vector3 color = new Vector3(col.R / 255f, col.G / 255f, col.B / 255f);
+                color = Saturate(color, _saturationBoost);
+                string colStr = $"{F(color.X)}, {F(color.Y)}, {F(color.Z)}";
+
+                switch (el.Kind)
+                {
+                    case CellSymElementKind.RotationAxis:
+                    case CellSymElementKind.ScrewAxis:
+                    case CellSymElementKind.RotoinversionAxis:
+                        if (el.HasSegment)
+                        {
+                            _sb.AppendLine("    cylinder {");
+                            _sb.AppendLine($"        {V3(el.SegmentStart)}, {V3(el.SegmentEnd)}, {F(axisRadius)}");
+                            _sb.AppendLine($"        pigment {{ color rgb <{colStr}> }}");
+                            WriteLineFinish(color);
+                            _sb.AppendLine("    }");
+                        }
+                        break;
+
+                    case CellSymElementKind.MirrorPlane:
+                    case CellSymElementKind.GlidePlane:
+                        if (el.Polygon != null && el.Polygon.Length >= 3)
+                        {
+                            // simple triangle fan from first point
+                            _sb.AppendLine("    mesh {");
+                            for (int i = 1; i < el.Polygon.Length - 1; i++)
+                            {
+                                _sb.AppendLine("        triangle {");
+                                _sb.AppendLine($"            {V3(el.Polygon[0])}, {V3(el.Polygon[i])}, {V3(el.Polygon[i + 1])}");
+                                _sb.AppendLine("        }");
+                            }
+                            _sb.AppendLine($"        pigment {{ color rgbt <{colStr}, 0.5> }}");
+                            WriteCrystalPlaneFinish(color);
+                            _sb.AppendLine("    }");
+                        }
+                        break;
+
+                    case CellSymElementKind.InversionCenter:
+                        _sb.AppendLine("    sphere {");
+                        _sb.AppendLine($"        {V3(el.Point)}, {F(centerRadius)}");
+                        _sb.AppendLine($"        pigment {{ color rgb <{colStr}> }}");
+                        WriteAtomFinish(color);
+                        _sb.AppendLine("    }");
+                        break;
+                }
+            }
+            _sb.AppendLine();
+        }
+
+        #endregion
+
         private void WritePolyhedrals()
         {
             var polyhedrals = Polihedrals.VertexesList;
@@ -1348,38 +1444,81 @@ namespace Tal
 
         private void WriteCavities()
         {
-            var mainForm = MainForm.Instance;
-            if (mainForm == null) return;
-
-            var doc = mainForm.GetActiveDocument();
+            var doc = _exportDoc ?? MainForm.Instance?.GetActiveDocument();
             if (doc == null) return;
 
             var renderer = doc.GetCavityRenderer();
             if (renderer == null) return;
 
+            var mode = renderer.CurrentDrawMode;
+            if (mode == CavityRenderer.DrawMode.Hidden)
+            {
+                _sb.AppendLine("    // cavities: display is Hidden");
+                return;
+            }
+
+            // Channel Paths on the panel (radio), not "whatever mesh happens to be cached".
+            // "Cavity surface as well" off → the screen shows channels and not the cavity mesh.
+            bool channelMode = IsChannelPathsMode(renderer);
+            bool surfaceOn = ChannelSurfaceCheckbox();
+            bool drawSurface = !channelMode || (surfaceOn && mode != CavityRenderer.DrawMode.ChannelPathsOnly);
+
+            _sb.AppendLine($"    // channelMode={channelMode} cavitySurfaceAsWell={surfaceOn} drawCavityMesh={drawSurface} rendererMode={mode}");
+
+            if (drawSurface && mode != CavityRenderer.DrawMode.SphereFitsOnly)
+                WriteCavitySurfaces(renderer);
+
+            if (channelMode)
+                WriteChannels(renderer, renderer.HasCrystalChannels);
+        }
+
+        private static bool IsChannelPathsMode(CavityRenderer renderer)
+        {
+            var win = OpenCavitySettings();
+            if (win != null)
+            {
+                var selected = win.GetSelectedDrawMode();
+                if (selected == CavityRenderer.DrawMode.ChannelPathsOverlay
+                    || selected == CavityRenderer.DrawMode.ChannelPathsOnly)
+                    return true;
+            }
+
+            var mode = renderer.CurrentDrawMode;
+            if (mode == CavityRenderer.DrawMode.ChannelPathsOverlay
+                || mode == CavityRenderer.DrawMode.ChannelPathsOnly)
+                return true;
+
+            int flag = Flags.Instance.CavityDrawMode;
+            return flag == 4 || flag == (int)CavityRenderer.DrawMode.ChannelPathsOverlay;
+        }
+
+        private static bool ChannelSurfaceCheckbox()
+        {
+            var win = OpenCavitySettings();
+            if (win != null)
+                return win.ChannelSurfaceAsWell;
+            return Flags.Instance.ChannelShowCavitySurface;
+        }
+
+        private static CavitySettingsWindow OpenCavitySettings()
+        {
+            foreach (Form form in Application.OpenForms)
+            {
+                if (form is CavitySettingsWindow win && !win.IsDisposed)
+                    return win;
+            }
+            return null;
+        }
+
+        private void WriteCavitySurfaces(CavityRenderer renderer)
+        {
             // Match on-screen visibility:
             // - Clear Cavities → HasCavities == false
-            // - Draw mode "Hidden" (radio / CurrentDrawMode) → no mesh on screen
             // Previously POV always dumped mesh2 whenever meshes still lived in
             // the renderer, even after the user turned cavities off.
             if (!renderer.HasCavities)
             {
                 System.Diagnostics.Debug.WriteLine("[PovRay.Cav] Skip — no cavities on renderer");
-                return;
-            }
-
-            // Use LIVE renderer mode only. Flags.CavityDrawMode defaults to 0 (Hidden)
-            // and often lags behind the UI — that incorrectly skipped all cavity meshes.
-            if (renderer.CurrentDrawMode == CavityRenderer.DrawMode.Hidden)
-            {
-                System.Diagnostics.Debug.WriteLine("[PovRay.Cav] Skip — CurrentDrawMode is Hidden");
-                return;
-            }
-
-            // channels only, or crystal channels with the cavity surface switched off (since 3.7.8)
-            if (!renderer.IsCavitySurfaceShownForExport())
-            {
-                System.Diagnostics.Debug.WriteLine("[PovRay.Cav] Skip — cavity surface not shown");
                 return;
             }
 
@@ -1433,6 +1572,270 @@ namespace Tal
             }
 
             _sb.AppendLine();
+        }
+
+        /// <summary>
+        /// Crystal channels (volume + ribbon) or, if those were not computed, the older axis paths.
+        /// Independent of the cavity mesh: either, both, or channels alone.
+        /// </summary>
+        private void WriteChannels(CavityRenderer renderer, bool crystal)
+        {
+            var flags = Flags.Instance;
+            bool[] show = { flags.ChannelShowA, flags.ChannelShowB, flags.ChannelShowC };
+            if (!show[0] && !show[1] && !show[2]) return;
+
+            if (crystal)
+            {
+                renderer.CopyChannelsForPov(out var channels, out var volumes, out var offsets);
+                if (offsets == null || offsets.Count == 0)
+                    offsets = new List<Vector3> { Vector3.Zero };
+
+                bool byWidth = flags.ChannelColorByWidth;
+                float yellow = Math.Max(0.1f, flags.ChannelYellowDiameter);
+                float transmit = 1f - Math.Clamp(flags.ChannelOpacity, 0.1f, 1f);
+
+                if (flags.ChannelShowVolume)
+                {
+                    foreach (var vol in volumes)
+                    {
+                        if (vol == null || !show[Math.Clamp(vol.Axis, 0, 2)]) continue;
+                        WriteChannelVolume(vol, offsets, byWidth, yellow, transmit);
+                    }
+                }
+
+                if (flags.ChannelShowRibbon)
+                {
+                    foreach (var ch in channels)
+                    {
+                        if (ch == null || !show[Math.Clamp(ch.Axis, 0, 2)]) continue;
+                        WriteChannelRibbon(ch, offsets, byWidth, yellow);
+                    }
+                }
+                return;
+            }
+
+            // No crystal-channel search yet: the view still draws the older per-cavity paths.
+            var renderCavities = renderer.GetVisibleRenderCavitiesForExport();
+            if (renderCavities == null) return;
+
+            _sb.AppendLine("    // ------------------------------------------------------------");
+            _sb.AppendLine("    //  Channel paths");
+            _sb.AppendLine("    // ------------------------------------------------------------");
+
+            foreach (var rc in renderCavities)
+            {
+                if (rc.CrystalChannelBothPaths == null) continue;
+                foreach (var kvp in rc.CrystalChannelBothPaths)
+                {
+                    int axis = kvp.Key switch { "XX" => 0, "YY" => 1, "ZZ" => 2, _ => -1 };
+                    if (axis < 0 || !show[axis]) continue;
+                    var (minPath, maxPath) = kvp.Value;
+                    Vector3 axisCol = ChannelAxisColor(axis);
+                    if (minPath != null && minPath.Count > 1)
+                        WriteChannelTube(minPath, null, axisCol * 0.5f, 0.06f, Vector3.Zero);
+                    if (maxPath != null && maxPath.Count > 1)
+                        WriteChannelTube(maxPath, null, axisCol, 0.075f, Vector3.Zero);
+                }
+            }
+            _sb.AppendLine();
+        }
+
+        private static Vector3 ChannelAxisColor(int axis)
+        {
+            return axis switch
+            {
+                0 => new Vector3(0.90f, 0.10f, 0.10f),
+                1 => new Vector3(0.10f, 0.75f, 0.15f),
+                _ => new Vector3(0.15f, 0.35f, 0.95f)
+            };
+        }
+
+        private static Vector3 ChannelVolumeTint(int axis)
+        {
+            Vector3 c = ChannelAxisColor(axis);
+            return new Vector3(
+                c.X + (1f - c.X) * 0.25f,
+                c.Y + (1f - c.Y) * 0.25f,
+                c.Z + (1f - c.Z) * 0.25f);
+        }
+
+        private void WriteChannelVolume(ChannelVolume vol, List<Vector3> offsets,
+                                        bool byWidth, float yellow, float transmit)
+        {
+            var verts = vol.Vertices;
+            var inds = vol.Indices;
+            if (verts == null || inds == null || verts.Length < 3 || inds.Length < 3) return;
+
+            bool normalsOk = vol.Normals != null && vol.Normals.Length == verts.Length;
+            bool widthOk = byWidth && vol.FreeDiameter != null && vol.FreeDiameter.Length == verts.Length;
+            Vector3 tint = Saturate(ChannelVolumeTint(vol.Axis), _saturationBoost);
+            int triCount = inds.Length / 3;
+
+            // Colours by width: one texture per distinct colour (64 levels per channel), not per vertex,
+            // otherwise the file grows by a whole texture block for every vertex of every shown cell.
+            const int Levels = 64;
+            var texColors = new List<Vector3>();
+            int[] texOfVertex = Array.Empty<int>();
+            if (widthOk)
+            {
+                texOfVertex = new int[verts.Length];
+                var keyToTex = new Dictionary<int, int>();
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    var wc = CavityRenderer.ChannelWidthColor(vol.FreeDiameter[i], yellow);
+                    int r = (int)MathF.Round(Math.Clamp(wc.X, 0f, 1f) * (Levels - 1));
+                    int g = (int)MathF.Round(Math.Clamp(wc.Y, 0f, 1f) * (Levels - 1));
+                    int b = (int)MathF.Round(Math.Clamp(wc.Z, 0f, 1f) * (Levels - 1));
+                    int key = (r * Levels + g) * Levels + b;
+                    if (!keyToTex.TryGetValue(key, out int tex))
+                    {
+                        tex = texColors.Count;
+                        keyToTex[key] = tex;
+                        texColors.Add(new Vector3(r, g, b) / (Levels - 1));
+                    }
+                    texOfVertex[i] = tex;
+                }
+            }
+
+            foreach (var off in offsets)
+            {
+                _sb.AppendLine($"    // Channel volume axis {vol.Axis}");
+                _sb.AppendLine("    mesh2 {");
+                _sb.AppendLine("        vertex_vectors {");
+                _sb.AppendLine($"            {verts.Length},");
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    var v = verts[i] + off;
+                    string sep = (i == verts.Length - 1) ? "" : ",";
+                    _sb.AppendLine($"            <{F(v.X)}, {F(v.Y)}, {F(v.Z)}>{sep}");
+                }
+                _sb.AppendLine("        }");
+
+                if (normalsOk)
+                {
+                    _sb.AppendLine("        normal_vectors {");
+                    _sb.AppendLine($"            {verts.Length},");
+                    for (int i = 0; i < verts.Length; i++)
+                    {
+                        var n = vol.Normals[i];
+                        string sep = (i == verts.Length - 1) ? "" : ",";
+                        _sb.AppendLine($"            <{F(n.X)}, {F(n.Y)}, {F(n.Z)}>{sep}");
+                    }
+                    _sb.AppendLine("        }");
+                }
+
+                if (widthOk)
+                {
+                    _sb.AppendLine("        texture_list {");
+                    _sb.AppendLine($"            {texColors.Count},");
+                    for (int t = 0; t < texColors.Count; t++)
+                    {
+                        Vector3 cv = Saturate(texColors[t], _saturationBoost);
+                        string sep = (t == texColors.Count - 1) ? "" : ",";
+                        _sb.AppendLine("            texture {");
+                        _sb.AppendLine($"                pigment {{ color rgbt <{F(cv.X)}, {F(cv.Y)}, {F(cv.Z)}, {F(transmit)}> }}");
+                        WriteCavityFinish(cv);
+                        _sb.AppendLine("            }" + sep);
+                    }
+                    _sb.AppendLine("        }");
+                }
+
+                _sb.AppendLine("        face_indices {");
+                _sb.AppendLine($"            {triCount},");
+                for (int t = 0; t < triCount; t++)
+                {
+                    int i0 = inds[t * 3];
+                    int i1 = inds[t * 3 + 1];
+                    int i2 = inds[t * 3 + 2];
+                    string sep = (t == triCount - 1) ? "" : ",";
+                    if (widthOk)
+                        _sb.AppendLine($"            <{i0}, {i1}, {i2}>, {texOfVertex[i0]}, {texOfVertex[i1]}, {texOfVertex[i2]}{sep}");
+                    else
+                        _sb.AppendLine($"            <{i0}, {i1}, {i2}>{sep}");
+                }
+                _sb.AppendLine("        }");
+
+                if (!widthOk)
+                {
+                    _sb.AppendLine("        pigment {");
+                    _sb.AppendLine($"            color rgbt <{F(tint.X)}, {F(tint.Y)}, {F(tint.Z)}, {F(transmit)}>");
+                    _sb.AppendLine("        }");
+                    WriteCavityFinish(tint);
+                }
+                // open surface: the view shader flips the normal toward the camera
+                _sb.AppendLine("        double_illuminate");
+                _sb.AppendLine("    }");
+            }
+        }
+
+        private void WriteChannelRibbon(CrystalChannel ch, List<Vector3> offsets, bool byWidth, float yellow)
+        {
+            float radius = ch.IsBranch ? 0.055f : 0.075f;
+            Vector3 axisCol = Saturate(ChannelAxisColor(ch.Axis), _saturationBoost);
+            var pieces = ch.Pieces != null && ch.Pieces.Count > 0
+                ? ch.Pieces
+                : new List<ChannelPiece> { new ChannelPiece { Points = ch.Path, Radius = ch.Radius } };
+
+            foreach (var piece in pieces)
+            {
+                if (piece.Points == null || piece.Points.Count < 2) continue;
+                Vector3[] colors = null;
+                if (byWidth && piece.Radius != null && piece.Radius.Length > 0)
+                {
+                    colors = new Vector3[piece.Points.Count];
+                    for (int i = 0; i < colors.Length; i++)
+                    {
+                        float d = i < piece.Radius.Length ? 2f * piece.Radius[i] : 2f * piece.Radius[^1];
+                        var wc = CavityRenderer.ChannelWidthColor(d, yellow);
+                        colors[i] = Saturate(new Vector3(wc.X, wc.Y, wc.Z), _saturationBoost);
+                    }
+                }
+                foreach (var off in offsets)
+                    WriteChannelTube(piece.Points, colors, axisCol, radius, off);
+            }
+        }
+
+        private void WriteChannelTube(IList<Vector3> points, Vector3[] colors, Vector3 flatColor,
+                                      float radius, Vector3 offset)
+        {
+            if (points == null || points.Count < 2 || radius <= 1e-4f) return;
+
+            bool vary = colors != null && colors.Length > 0;
+            if (!vary)
+            {
+                _sb.AppendLine("    sphere_sweep {");
+                _sb.AppendLine("        linear_spline");
+                _sb.AppendLine($"        {points.Count},");
+                for (int i = 0; i < points.Count; i++)
+                {
+                    var p = points[i] + offset;
+                    string sep = (i == points.Count - 1) ? "" : ",";
+                    _sb.AppendLine($"        <{F(p.X)}, {F(p.Y)}, {F(p.Z)}>, {F(radius)}{sep}");
+                }
+                _sb.AppendLine("        tolerance 0.01");
+                _sb.AppendLine("        pigment {");
+                _sb.AppendLine($"            color rgb <{F(flatColor.X)}, {F(flatColor.Y)}, {F(flatColor.Z)}>");
+                _sb.AppendLine("        }");
+                WriteCavityFinish(flatColor);
+                _sb.AppendLine("        double_illuminate");
+                _sb.AppendLine("    }");
+                return;
+            }
+
+            for (int i = 0; i < points.Count - 1; i++)
+            {
+                Vector3 a = points[i] + offset;
+                Vector3 b = points[i + 1] + offset;
+                if (!IsValidSegment(a, b)) continue;
+                Vector3 ca = colors[Math.Min(i, colors.Length - 1)];
+                Vector3 cb = colors[Math.Min(i + 1, colors.Length - 1)];
+                Vector3 col = Saturate((ca + cb) * 0.5f, 1f);
+                _sb.AppendLine("    cylinder {");
+                _sb.AppendLine($"        {V3(a)}, {V3(b)}, {F(radius)}");
+                _sb.AppendLine($"        pigment {{ color rgb <{F(col.X)}, {F(col.Y)}, {F(col.Z)}> }}");
+                WriteCavityFinish(col);
+                _sb.AppendLine("    }");
+            }
         }
 
         private Vector3[] GetCavityNormals(CavityRenderer.RenderCavity rc)

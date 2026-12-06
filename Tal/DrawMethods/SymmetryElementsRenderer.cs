@@ -63,6 +63,7 @@ namespace Tal.DrawMethods
         #region Fields
 
         private readonly List<CellSymElement> _elements = new();
+        public IReadOnlyList<CellSymElement> Elements => _elements;
         private bool _disposed;
 
         // Backup rebuild
@@ -818,7 +819,7 @@ namespace Tal.DrawMethods
         /// Called every frame in Draw(), so a change in the
         /// Symmetry Elements window is visible immediately.
         /// </summary>
-        private static XnaColor GetColorForElement(CellSymElementKind kind, int order, int sub)
+        public static XnaColor GetColorForElement(CellSymElementKind kind, int order, int sub)
         {
             var f = Flags.Instance;
             switch (kind)
@@ -926,7 +927,7 @@ namespace Tal.DrawMethods
             }
         }
 
-        private static bool ShouldDraw(CellSymElement el)
+        public static bool ShouldDraw(CellSymElement el)
         {
             var f = Flags.Instance;
             switch (el.Kind)

@@ -4,7 +4,7 @@
 // Project: TAL
 // License: see license.txt (Academic / Non-Commercial)
 //
-// Screen capture / export: PovRayGenerator, surfaces added in 3.7.8 (crystal channels, molecular surface)
+// Screen capture / export: PovRayGenerator, surfaces added in 3.7.8 (molecular surface)
 // and scenes of other 3D views (crystal morphology).
 
 using Microsoft.Xna.Framework;
@@ -186,33 +186,6 @@ namespace Tal
             _sb.AppendLine();
         }
 
-        /// <summary>Tube along the points: cylinders between the points and spheres at the joints, colour per point.</summary>
-        public void AddTube(ExportTube tube)
-        {
-            if (tube.Points.Count < 2) return;
-            Vector3 Col(int i)
-            {
-                var c = tube.Colors.Length == 0 ? new Vector4(0.6f) : tube.Colors[Math.Min(i, tube.Colors.Length - 1)];
-                return Saturate(new Vector3(c.X, c.Y, c.Z), _saturationBoost);
-            }
-            string finish = $"finish {{ ambient {F(GetAmbient())} diffuse {F(GetDiffuse())} phong {F(GetPhong() * 0.4f)} phong_size {F(Math.Max(1f, GetPhongSize()))} }}";
-
-            _sb.AppendLine("    union {");
-            for (int i = 0; i + 1 < tube.Points.Count; i++)
-            {
-                Vector3 a = tube.Points[i], b = tube.Points[i + 1];
-                if (!IsValidSegment(a, b)) continue;
-                var c = (Col(i) + Col(i + 1)) * 0.5f;
-                _sb.AppendLine($"        cylinder {{ {V3(a)}, {V3(b)}, {F(tube.Radius)} texture {{ pigment {{ color rgb {V3(c)} }} {finish} }} }}");
-            }
-            for (int i = 0; i < tube.Points.Count; i++)
-            {
-                if (!IsFiniteVector(tube.Points[i])) continue;
-                _sb.AppendLine($"        sphere {{ {V3(tube.Points[i])}, {F(tube.Radius)} texture {{ pigment {{ color rgb {V3(Col(i))} }} {finish} }} }}");
-            }
-            _sb.AppendLine("    }");
-        }
-
         /// <summary>
         /// Ball-and-stick molecules (balls 0.22 × van der Waals radius, bonds split in the colours of both atoms),
         /// scaled by <paramref name="scale"/>; one declared texture per element keeps the file small.
@@ -266,24 +239,7 @@ namespace Tal
 
         #endregion
 
-        #region Structure view: crystal channels and molecular surface
-
-        private void WriteCrystalChannels()
-        {
-            var renderer = MainForm.Instance?.GetActiveDocument()?.GetCavityRenderer();
-            if (renderer == null) return;
-
-            var volumes = renderer.GetChannelVolumesForExport();
-            var tubes = renderer.GetChannelRibbonsForExport();
-            if (volumes.Count == 0 && tubes.Count == 0) return;
-
-            _sb.AppendLine("    // ------------------------------------------------------------");
-            _sb.AppendLine("    //  Crystal channels (volumes and ribbons)");
-            _sb.AppendLine("    // ------------------------------------------------------------");
-            foreach (var v in volumes) AddSurface(v);
-            foreach (var t in tubes) AddTube(t);
-            _sb.AppendLine();
-        }
+        #region Structure view: molecular surface
 
         private void WriteMolecularSurfaces()
         {

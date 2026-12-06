@@ -1265,6 +1265,14 @@ namespace Tal.Cavity
 
             // with crystal channels the cavity surface can be hidden (channels only)
             bool drawSurface = !crystalChannels || Flags.Instance.ChannelShowCavitySurface;
+
+            // Ribbons must be in the depth buffer before the cavity, or the cavity
+            // (DepthRead, no Z write) never occludes them and they float in front of it.
+            bool ribbonsBeforeCavity = drawSurface && crystalChannels && drawChannelsOverlay
+                                    && Flags.Instance.ChannelShowRibbon;
+            if (ribbonsBeforeCavity)
+                DrawCrystalChannels(scaleRotate, true, drawVolumes: false, drawRibbons: true);
+
             if (drawSurface)
             {
                 if (useShader)
@@ -1275,7 +1283,8 @@ namespace Tal.Cavity
 
             if (drawChannelsOverlay)
             {
-                if (crystalChannels) DrawCrystalChannels(scaleRotate, false);
+                if (crystalChannels)
+                    DrawCrystalChannels(scaleRotate, true, drawVolumes: true, drawRibbons: !ribbonsBeforeCavity);
                 else DrawChannelPaths(scaleRotate, false);
             }
         }

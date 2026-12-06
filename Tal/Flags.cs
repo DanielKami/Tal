@@ -19,7 +19,7 @@ namespace Tal
     /// </summary>
     public sealed class Flags
     {
-        public const string VERSION = "3.7.8";
+        public const string VERSION = "3.7.9";
         public static string Friend = "Symmetry replication · directional packing · cavity visibility";
 
         // ─────────────────────────────────────────────────────────────────
@@ -982,6 +982,8 @@ namespace Tal
         public bool ChannelColorByWidth { get; set; } = false;
         /// <summary>Free diameter (Å) shown yellow in the colouring by width (red up to 0.4×, green from 1.6× this value).</summary>
         public float ChannelYellowDiameter { get; set; } = 3.0f;
+        /// <summary>Laplacian smoothing iterations for channel paths (0 = none).</summary>
+        public int ChannelSmoothingIterations { get; set; } = 4;
 
         /// <summary>Distance weighting of atomic properties projected onto the cavity: 0 = 1/d, 1 = 1/d² (default, Eq. 15 of the article).</summary>
         public int CavityPropertyWeighting { get; set; } = 1;
@@ -1497,6 +1499,7 @@ namespace Tal
             ChannelCentring = other.ChannelCentring;
             ChannelColorByWidth = other.ChannelColorByWidth;
             ChannelYellowDiameter = other.ChannelYellowDiameter;
+            ChannelSmoothingIterations = other.ChannelSmoothingIterations;
             CavityPropertyWeighting = other.CavityPropertyWeighting;
             CavityColorContrastPercent = other.CavityColorContrastPercent;
             AtomColorContrastPercent = other.AtomColorContrastPercent;
@@ -1862,6 +1865,7 @@ namespace Tal
             ChannelCentring = 1.0f;
             ChannelColorByWidth = false;
             ChannelYellowDiameter = 3.0f;
+            ChannelSmoothingIterations = 4;
             CavityPropertyWeighting = 1;
             CavityColorContrastPercent = 100;
             AtomColorContrastPercent = 100;

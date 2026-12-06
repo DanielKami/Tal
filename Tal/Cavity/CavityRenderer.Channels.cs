@@ -117,6 +117,20 @@ namespace Tal.Cavity
             lock (_crystalChannelsLock) return new List<CrystalChannel>(_crystalChannels);
         }
 
+        /// <summary>Channels, volumes and cell offsets, as drawn (cavity frame).</summary>
+        public void CopyChannelsForPov(
+            out List<CrystalChannel> channels,
+            out List<ChannelVolume> volumes,
+            out List<XnaVector3> offsets)
+        {
+            lock (_crystalChannelsLock)
+            {
+                channels = _crystalChannels.Where(c => c != null).ToList();
+                volumes = _channelVolumes.Where(v => v != null).ToList();
+                offsets = ChannelInstanceOffsets();
+            }
+        }
+
         /// <summary>Legend of the colouring by free diameter, when it is shown in the view (else null).</summary>
         public SurfaceLegendInfo? GetChannelLegend()
         {
@@ -376,7 +390,8 @@ namespace Tal.Cavity
         }
 
         /// <summary>Channel volumes and ribbons of the axes selected in the Cavity Settings window.</summary>
-        private void DrawCrystalChannels(Matrix scaleRotate, bool ribbonsWithDepth)
+        private void DrawCrystalChannels(Matrix scaleRotate, bool ribbonsWithDepth,
+                                         bool drawVolumes = true, bool drawRibbons = true)
         {
             if (_camera == null || _graphicsDevice == null) return;
             var flags = Flags.Instance;
@@ -398,14 +413,14 @@ namespace Tal.Cavity
             var oldBlend = _graphicsDevice.BlendState;
             var oldRaster = _graphicsDevice.RasterizerState;
 
-            if (flags.ChannelShowVolume && volumes.Count > 0)
+            if (drawVolumes && flags.ChannelShowVolume && volumes.Count > 0)
                 DrawChannelVolumes(scaleRotate, volumes, offsets, show, byWidth, yellow, Math.Clamp(flags.ChannelOpacity, 0.1f, 1f));
-            else if (_chVB != null)
+            else if (drawVolumes && _chVB != null)
                 DisposeChannelBatch();
 
-            if (flags.ChannelShowRibbon && channels.Count > 0)
+            if (drawRibbons && flags.ChannelShowRibbon && channels.Count > 0)
             {
-                // as the former channel paths: on top of the surfaces in the overlay mode
+                // with depth testing so ribbons sit properly inside the channels
                 _graphicsDevice.DepthStencilState = ribbonsWithDepth ? DepthStencilState.Default : DepthStencilState.None;
                 _graphicsDevice.BlendState = ribbonsWithDepth ? BlendState.AlphaBlend : BlendState.Opaque;
                 _graphicsDevice.RasterizerState = RasterizerState.CullNone;
