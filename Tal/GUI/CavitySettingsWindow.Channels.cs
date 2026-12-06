@@ -34,10 +34,8 @@ namespace Tal.Forms
         private readonly ToolTip _channelToolTip = new ToolTip { AutoPopDelay = 20000 };
         private readonly System.Windows.Forms.Timer _channelTimer = new System.Windows.Forms.Timer { Interval = 500 };
         private bool _channelTimerFullSearch;
+        private int _channelSmoothing = 4;      // smoothing passes of the channels now shown
         private bool _loadingChannels;
-
-        /// <summary>Live "Cavity surface as well" checkbox, not the last saved flag.</summary>
-        public bool ChannelSurfaceAsWell => _chkChSurface != null && _chkChSurface.Checked;
 
         private CancellationTokenSource? _channelCts;
         private ChannelField? _channelField;
@@ -159,7 +157,9 @@ namespace Tal.Forms
                 "The drawn channel is the empty space within this multiple of the local free radius around the path\n" +
                 "(at most 3 Å more than the free radius). 1 = only the largest free spheres along the path,\n" +
                 "larger values follow the real walls of the void.");
-            _channelToolTip.SetToolTip(_trkChSmooth, "Number of Laplacian smoothing passes on the channel centre line (0 = raw path). Higher values make the ribbon smoother but may deviate from the true void centre.");
+            _channelToolTip.SetToolTip(_trkChSmooth, "Number of Laplacian smoothing passes on the channel centre line (0 = raw path).\n" +
+                "Higher values make the ribbon smoother but may deviate from the true void centre.\n" +
+                "The channels are not searched again.");
             _channelToolTip.SetToolTip(_numChDiameter,
                 "Smallest free diameter (Å) a channel must keep along its whole length. Voxels with a smaller free\n" +
                 "diameter count as walls, so narrower passages are not channels. 0 = any free path.");
@@ -215,7 +215,7 @@ namespace Tal.Forms
             _numChEnvelope.ValueChanged += (s, e) => { if (!_loadingChannels) ScheduleChannelUpdate(false); };
             _numChDiameter.ValueChanged += (s, e) => { if (!_loadingChannels) ScheduleChannelUpdate(true); };
             _numChCentring.ValueChanged += (s, e) => { if (!_loadingChannels) ScheduleChannelUpdate(true); };
-            _trkChSmooth.ValueChanged += (s, e) => { if (!_loadingChannels) { _lblChSmooth.Text = $"Smoothing iterations: {_trkChSmooth.Value}"; ScheduleChannelUpdate(true); } };
+            _trkChSmooth.ValueChanged += (s, e) => { if (!_loadingChannels) { _lblChSmooth.Text = $"Smoothing iterations: {_trkChSmooth.Value}"; ScheduleChannelUpdate(false); } };
             _btnChRecalc.Click += async (s, e) => { SaveChannelFlags(); await ComputeCrystalChannelsAsync(); };
             _channelTimer.Tick += async (s, e) =>
             {
@@ -264,7 +264,7 @@ namespace Tal.Forms
             };
         }
 
-        /// <summary>Envelope changes rebuild the volumes only; diameter and centring need a new search.</summary>
+        /// <summary>Envelope and smoothing reshape the found channels; diameter and centring need a new search.</summary>
         private void ScheduleChannelUpdate(bool fullSearch)
         {
             if (!this.rbChannelPaths.Checked) { SaveChannelFlags(); return; }
@@ -365,6 +365,7 @@ namespace Tal.Forms
 
                 _channelField = field;
                 _channels = channels;
+                _channelSmoothing = opt.SmoothingIterations;
                 _channelDoc = doc;
                 renderer.SetCrystalChannels(channels, traced.Volumes, field.CellA, field.CellB, field.CellC);
 
@@ -396,7 +397,7 @@ namespace Tal.Forms
             }
         }
 
-        /// <summary>New envelope: the same paths, new volumes.</summary>
+        /// <summary>New envelope or smoothing: the same channels, new paths (smoothing) and volumes, no search.</summary>
         private async Task RebuildChannelVolumesAsync()
         {
             var field = _channelField;
@@ -416,9 +417,20 @@ namespace Tal.Forms
             try
             {
                 ProgressReporter.Reset();
-                var volumes = await Task.Run(() => ChannelTracer.RebuildVolumes(field, channels, opt, cts.Token, ReportChannelProgress), cts.Token);
+                bool smooth = opt.SmoothingIterations != _channelSmoothing;
+                var (paths, volumes) = await Task.Run(() =>
+                {
+                    var ch = smooth ? ChannelTracer.Resmooth(field, channels, opt.SmoothingIterations) : channels;
+                    return (ch, ChannelTracer.RebuildVolumes(field, ch, opt, cts.Token, ReportChannelProgress));
+                }, cts.Token);
                 if (cts.IsCancellationRequested || IsDisposed) return;
-                renderer.SetCrystalChannelVolumes(volumes);
+                if (smooth)
+                {
+                    _channels = paths;
+                    _channelSmoothing = opt.SmoothingIterations;
+                    renderer.SetCrystalChannels(paths, volumes, field.CellA, field.CellB, field.CellC);
+                }
+                else renderer.SetCrystalChannelVolumes(volumes);
                 MainForm.Instance?.PostStatus("Channels: volumes rebuilt", "", "✅");
                 RefreshChannelView();
             }

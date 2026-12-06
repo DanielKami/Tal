@@ -976,10 +976,9 @@
                     unchecking it disables everything in the window but does not close the window.
                 </li>
                 <li>
-                    Since 3.7.9 the shown symmetry elements are exported to POV-Ray in a simplified form:
-                    axes as plain cylinders, mirror and glide planes as half-transparent polygons, inversion centres
-                    as spheres, in the colours of this window. Arrowheads, the dashes of the screw axes, the
-                    axis symbols, the plane edges and the glide arrows are drawn only on the screen.
+                    Since 3.7.9 the shown symmetry elements are exported to POV-Ray with the geometry of the view: axes with
+                    arrowheads and symbols (screw axes dashed), rotoinversion rings, mirror and glide planes with their
+                    opacity and edges, glide arrows and inversion centres, in the colours of this window.
                 </li>
                 <li>
                     Symmetry elements <em>are</em> affected by the unit-cell repetition settings.
@@ -2513,7 +2512,7 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 Since 3.7.8 the <em>Channel Paths</em> display mode searches the channels of the whole void of the cell
                 (<code>Cavity/ChannelTracer.cs</code>) and draws them with the options of the <em>Channels</em> group of the
                 Cavity Settings window. Until 3.7.8 one path per cavity and direction was drawn, found from start points inside
-                the cavity to the two opposite cell faces; that analysis is still made for the single-run report.
+                the cavity to the two opposite cell faces; that analysis is made only for the exported report, or when no crystal channels were found.
                 The free radius r of a point is the SDF of section 6.2, i.e. its distance to the exclusion surface
                 (r<sub>vdW</sub>·VdW + probe): the radius of the largest sphere centred there that touches no atom.
             </p>
@@ -2551,11 +2550,19 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                     finds loops (a channel that splits around an obstacle and joins again) and forks that have no opening of their own
                     on the face. Branches are listed as <em>a branch 1 (a1)</em>, with the channel they belong to (up to 24 per axis).
                     Dead-end side arms are not channels and are not drawn (they are seen with <em>Cavity surface as well</em>).</li>
-                <li><strong>Smoothing.</strong> The voxel path is smoothed (periodic Laplacian passes, 4 by default, set with the <em>Smoothing iterations</em> slider since 3.7.9; the period closure is kept)
-                    and the free radius is interpolated along it. The <em>limiting diameter</em> is twice the smallest free radius of
+                <li><strong>Smoothing.</strong> The voxel path is smoothed (periodic Laplacian passes, 4 by default, set with the <em>Smoothing iterations</em> slider since 3.7.9; the period closure is kept).
+                    Channels and branches are always told apart on the paths with 4 passes, so the slider changes only their shape,
+                    along which the free radius is interpolated. The <em>limiting diameter</em> is twice the smallest free radius of
                     the voxel path (the largest sphere that passes the channel); the report also gives the mean diameter, the length per
                     period and the narrowest point.</li>
             </ol>
+            <p>
+                <strong>Speed (since 3.7.9).</strong> The parts of the void that do not run through the crystal along an axis are recognised
+                beforehand and not searched. The further routes of step 5, which spread over nearly the whole void, are searched first on blocks of
+                2 × 2 × 2 voxels (the widest voxel of a block counts, so no passage is lost) and then on the full grid in a corridor of 3
+                blocks around that route; voids below 60 000 free voxels, and routes whose corridor does not connect, are searched
+                on the full grid. The channels of step 2 are always searched on the full grid. The volumes of the three axes are built in parallel.
+            </p>
             <h4>Channel volume</h4>
             <p>
                 The drawn channels of one axis form one surface (channels and branches together, so the junctions have no inner
@@ -2584,15 +2591,16 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <tr><th>Option</th><th>Default</th><th>Effect</th></tr>
                 <tr><td>Show along a / b / c</td><td>all</td><td>Which channels are drawn (all three may cross each other). Display only.</td></tr>
                 <tr><td>Channel volume · Path ribbon</td><td>on · on</td><td>Parts drawn. Display only.</td></tr>
-                <tr><td>Cavity surface as well</td><td>off</td><td>Off draws only the channels instead of the whole cavity surface. On (since 3.7.9) the ribbons are drawn
-                    first with depth writing, so the cavity surface covers them where it is nearer. The POV-Ray export follows this option.</td></tr>
+                <tr><td>Cavity surface as well</td><td>off</td><td>Off draws only the channels instead of the whole cavity surface. On, the
+                    cavity surface and the channel volumes are drawn together from far to near (since 3.7.9, in 96 depth slabs), so each covers the other
+                    where it is nearer. The POV-Ray export follows this option.</td></tr>
                 <tr><td>Opacity</td><td>60 %</td><td>Opacity of the channel volume; the ribbon stays visible inside.</td></tr>
                 <tr><td>Colour by free diameter · Yellow at Ø</td><td>off · 3.0 Å</td><td>Red–yellow–green colouring by width with a legend; the
                     slider moves the yellow point. Display only.</td></tr>
                 <tr><td>Envelope (× free radius)</td><td>2.0</td><td>k above, 1–4; the volumes are rebuilt without a new search.</td></tr>
                 <tr><td>Min. free diameter (Å)</td><td>0</td><td>New search.</td></tr>
                 <tr><td>Centring (wall penalty)</td><td>1.0</td><td>w above, 0–5; new search.</td></tr>
-                <tr><td>Smoothing iterations (since 3.7.9)</td><td>4</td><td>Laplacian passes on the centre line, 0–20 (0 = raw voxel path); new search.
+                <tr><td>Smoothing iterations (since 3.7.9)</td><td>4</td><td>Laplacian passes on the centre line, 0–20 (0 = raw voxel path); the paths and volumes are rebuilt without a new search.
                     Many passes give a smoother ribbon that may leave the middle of the void
                     (<code>Flags.ChannelSmoothingIterations</code>, saved with the settings).</td></tr>
             </table>
@@ -6123,9 +6131,9 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
 
             <h4>Scene structure</h4>
             <ul>
-                <li><strong>Header:</strong> commented metadata (author, date, molecule, atoms, cell, style), POV-Ray version, <code>global_settings { assumed_gamma 2.2; max_trace_level 10 }</code>.</li>
+                <li><strong>Header:</strong> commented metadata (author, date, molecule, atoms, cell, style), POV-Ray version, <code>global_settings { assumed_gamma 2.2; max_trace_level 64 }</code> (10 before 3.7.9, which gave black spots behind many transparent layers).</li>
                 <li><strong>Camera:</strong> position, look-at, up, fixed <code>right</code>, and an angle converted from XNA's <em>vertical</em> FOV to POV-Ray's <em>horizontal</em> angle via <code>angle = degrees(2·atan(tan(vFov/2)·aspect))</code>. The <code>CAMERA_FOV_STRETCH</code> constant (1.0) is applied after conversion.</li>
-                <li><strong>Lights:</strong> up to two parallel light sources with direction and diffuse intensity taken from <code>Flags</code>; a global ambient is declared as <code>#declare GlobalAmbient</code>.</li>
+                <li><strong>Lights:</strong> up to two parallel light sources with direction and diffuse intensity taken from <code>Flags</code>, since 3.7.9 placed outside the scene so that the whole crystal has the same shadows; a global ambient is declared as <code>#declare GlobalAmbient</code>.</li>
                 <li><strong>Background:</strong> a screen-aligned quad placed far behind the scene (quadDist = 500, halfSize = 400) with a vertical gradient between <code>color2</code> (bottom) and <code>color1</code> (top). A <code>sky_sphere</code> fallback is used if no camera is available.</li>
                 <li><strong>Atoms:</strong> style-dependent. CPK spheres scale with the vdW radius / <code>RuntimeIcosphere.BASE_RADIUS</code>. Balls &amp; sticks draw two cylinders per bond (each half colored by its atom). Ellipsoids are drawn as a unit sphere transformed by <code>Transformation · Un · Scale(probability) · Translation(position)</code>, with the model scaled by <code>rModel</code>.</li>
                 <li><strong>Ellipsoid disks:</strong> three thin ellipsoids aligned with the principal axes of the ADP tensor. Disk thickness is constant in Å; the radius scales with the ellipsoid.</li>
@@ -6137,15 +6145,21 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
                 <li><strong>Cavities:</strong> each rendered cavity with a valid marching-cubes mesh is written as a <code>mesh2</code>. If the draw mode is <code>CavityColorMap</code> and per-vertex colors are available, the mesh uses <code>texture_list</code> and per-face texture indices; otherwise a single transparent pigment is used. Since 3.7.8 the cavity surface is skipped when it is not on the screen
                     (Channel Paths Only mode, or crystal channels with the cavity surface switched off).</li>
                 <li><strong>Crystal channels</strong> (since 3.7.8): the volumes of the shown axes, one <code>mesh2</code> per axis and shown cell,
-                    with smooth normals, the axis tint or the colours by free diameter (quantised texture list, 64 levels per channel) and the
-                    channel opacity; the ribbons as <code>sphere_sweep</code> tubes (one colour) or cylinders (colour by free diameter).
+                    with smooth normals, the axis tint or the colours by free diameter (texture list with 256 levels per channel) and the
+                    channel opacity; the ribbons as <code>sphere_sweep</code> tubes (one colour) or cylinders with joint spheres (colour by free diameter).
                     Since 3.7.9 they have the finish of the cavity surface and <code>double_illuminate</code>, because the open
                     surface is lit from both sides on the screen.</li>
+                <li><strong>Light of the transparent surfaces</strong> (since 3.7.9): the cavity surface, the channel volumes and the molecular
+                    surface are lit from both sides by both lights, with the ambient of both, and cast no shadow (<code>double_illuminate</code>, <code>no_shadow</code>), as in the view.
+                    The Topology Map colours of the cavities are exported as well.</li>
+                <li><strong>Bonds, contacts and arrows</strong> (since 3.7.9): double and triple bonds, aromatic circles, short contacts and
+                    force arrows are written when they are shown in the view.</li>
                 <li><strong>Partial occupancy</strong> (since 3.7.9): the pigment transmit of an atom is 1 − occupancy (occupancy at least 5 %);
+                    a bond has the lower occupancy of its two atoms;
                     transparent atoms and bonds are <code>hollow</code> with <code>interior { ior 1.0 }</code>, so they are not rendered black.</li>
                 <li><strong>Symmetry elements</strong> (since 3.7.9): when they are shown in the view, see section 4b.9.</li>
                 <li><strong>Molecular surface</strong> (since 3.7.8): every shown copy as a <code>mesh2</code> with smooth normals, the
-                    property colours (quantised texture list, 48 levels per channel) or the base colour, and the surface opacity.</li>
+                    property colours (texture list with 256 levels per channel) or the base colour, and the surface opacity.</li>
                 <li><strong>Crystal morphology</strong> (since 3.7.8, <em>File &gt; Export to POV-Ray...</em> with the morphology window active): the faces with
                     their colours and the Alpha transparency, the edges as thin cylinders and the molecules in the crystal as balls and sticks
                     (one declared texture per element), with the camera of the morphology view (orthographic or perspective as shown) and the

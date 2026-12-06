@@ -72,6 +72,15 @@ namespace Tal.Cavity
         internal int[] Voxels = Array.Empty<int>();
         /// <summary>Lattice period in grid index coordinates.</summary>
         internal readonly float[] TranslationIndex = new float[3];
+        /// <summary>Unsmoothed voxel route of one period (index coordinates, without the closing point); a branch keeps the route it was cut from.</summary>
+        internal float[] RawRoute = Array.Empty<float>();
+        /// <summary>Branch: its points in the route, and whether its ends are joined to the network.</summary>
+        internal int[] RouteIndices = Array.Empty<int>();
+        internal bool JunctionAtStart, JunctionAtEnd;
+        /// <summary>Branch: channels and branches it was joined to.</summary>
+        internal List<CrystalChannel> Network = new List<CrystalChannel>();
+
+        internal CrystalChannel ShallowClone() => (CrystalChannel)MemberwiseClone();
 
         /// <summary>Lattice translation of one period (Cartesian, Å).</summary>
         public XnaVector3 Translation;
@@ -262,6 +271,11 @@ namespace Tal.Cavity
         private const float INSIDE_PENALTY = 4f;       // cost × (1 + 4) inside the found channels
         private const int ALTERNATIVE_ROUTES = 3;      // further searches per channel
         private const float SEPARATED_FRACTION = 0.3f;
+        // the search always uses this smoothing to tell channels and branches apart; another value set by the user
+        // only reshapes the found paths (Resmooth), so the result does not depend on it and no new search is needed
+        private const int SEARCH_SMOOTHING = 4;
+        private const int COARSE_MIN_FREE_VOXELS = 60_000;         // smaller voids: exact search of the alternative routes
+        private const int CORRIDOR_BLOCKS = 3;                     // half-width of the refinement corridor (blocks of 2 voxels)
 
         /// <summary>Finds the channels and branches along the requested axes and builds their volumes.</summary>
         public static ChannelTraceResult Trace(ChannelField field, ChannelTraceOptions opt, bool[] axes,
@@ -292,6 +306,15 @@ namespace Tal.Cavity
             var lin = new int[mc];
             for (int q = 0; q < n; q++) if (compact[q] >= 0) lin[compact[q]] = q;
 
+            // reciprocal free radius (cost of a step) and the directions in which each part of the void percolates
+            var invR = new float[n];
+            Parallel.For(0, res[0], i =>
+            {
+                int from = i * res[1] * res[2], to = from + res[1] * res[2];
+                for (int q = from; q < to; q++) invR[q] = 1f / Math.Max(field.S[q], 0.1f);
+            });
+            var perc = new Percolation(field, compact, lin, token);
+
             // the three axes are independent: searched in parallel when the search arrays fit in memory
             var axisList = Enumerable.Range(0, 3).Where(a => axes != null && a < axes.Length && axes[a]).ToList();
             var states = new AxisState?[3];
@@ -302,7 +325,7 @@ namespace Tal.Cavity
                 Parallel.ForEach(axisList, po, ax =>
                 {
                     var work = new SearchWork(3 * mc);
-                    states[ax] = TraceAxis(field, opt, ax, thr, compact, lin, work, token, log, sink);
+                    states[ax] = TraceAxis(field, opt, ax, thr, compact, lin, invR, perc, work, token, log, sink);
                 });
             }
             else
@@ -311,7 +334,7 @@ namespace Tal.Cavity
                 foreach (int ax in axisList)
                 {
                     token.ThrowIfCancellationRequested();
-                    states[ax] = TraceAxis(field, opt, ax, thr, compact, lin, work, token, log, sink);
+                    states[ax] = TraceAxis(field, opt, ax, thr, compact, lin, invR, perc, work, token, log, sink);
                 }
             }
             foreach (int ax in axisList)
@@ -322,7 +345,9 @@ namespace Tal.Cavity
                 result.Channels.AddRange(st.Branches);
             }
 
-            foreach (var ch in result.Channels) ch.Pieces = BuildPieces(field, ch);
+            int smoothing = Math.Max(0, opt.SmoothingIterations);
+            if (smoothing != SEARCH_SMOOTHING) result.Channels = Resmooth(field, result.Channels, smoothing);
+            else foreach (var ch in result.Channels) ch.Pieces = BuildPieces(field, ch);
             result.Volumes = RebuildVolumes(field, result.Channels, opt, token, sink);
             sink.Done();
             return result;
@@ -345,16 +370,33 @@ namespace Tal.Cavity
             var list = new List<ChannelVolume>();
             var axesWithPaths = Enumerable.Range(0, 3)
                 .Where(a => channels.Any(c => c.Axis == a && c.Radius.Length >= 2)).ToList();
-            for (int i = 0; i < axesWithPaths.Count; i++)
+            int parts = axesWithPaths.Count;
+            if (parts == 0) return list;
+            var built = new ChannelVolume?[parts];
+            var fractions = new float[parts];
+            void Build(int i)
             {
                 int ax = axesWithPaths[i];
                 token.ThrowIfCancellationRequested();
                 var polys = channels.Where(c => c.Axis == ax && c.Radius.Length >= 2).ToList();
-                int part = i, parts = axesWithPaths.Count;
-                var v = BuildAxisVolume(field, ax, polys, opt, token,
-                    frac => sink.Volume((part + frac) / parts, ax));
-                if (v != null) list.Add(v);
+                built[i] = BuildAxisVolume(field, ax, polys, opt, token, frac =>
+                {
+                    float total;
+                    lock (fractions)
+                    {
+                        fractions[i] = Math.Max(fractions[i], frac);
+                        total = fractions.Sum() / parts;
+                    }
+                    sink.Volume(total, ax);
+                });
             }
+            // the axes in parallel unless the grids are very large (one grid of floats per axis)
+            long nodes = (long)(field.Res[0] + 3) * (field.Res[1] + 3) * (field.Res[2] + 3);
+            if (parts > 1 && nodes <= 15_000_000L)
+                Parallel.For(0, parts, new ParallelOptions { CancellationToken = token }, Build);
+            else
+                for (int i = 0; i < parts; i++) Build(i);
+            foreach (var v in built) if (v != null) list.Add(v);
             return list;
         }
 
@@ -415,19 +457,81 @@ namespace Tal.Cavity
 
         private sealed class SearchWork
         {
-            public readonly float[] G;
-            public readonly int[] Parent;
-            public readonly int[] Stamp;
+            /// <summary>One array of structures: cost, parent and stamp of a state are used together.</summary>
+            public struct Node { public float G; public int Parent; public int Stamp; }
+
+            public readonly Node[] Nodes;
             public int Id;
             public readonly PriorityQueue<int, float> Queue = new PriorityQueue<int, float>();
             public readonly List<int> Closed = new List<int>();
 
-            public SearchWork(int states)
+            public SearchWork(int states) { Nodes = new Node[states]; }
+        }
+
+        /// <summary>
+        /// Connected parts of the free void (26 neighbours, periodic) with the lattice translations that join a part to itself.
+        /// A channel along an axis from a voxel exists only when these translations can be combined to one period along
+        /// the axis, so the hopeless searches (closed pockets, channels along another axis) are skipped.
+        /// </summary>
+        private sealed class Percolation
+        {
+            private readonly int[] _part;
+            private readonly List<int[]> _gcd = new List<int[]>();
+
+            public Percolation(ChannelField f, int[] compact, int[] lin, CancellationToken token)
             {
-                G = new float[states];
-                Parent = new int[states];
-                Stamp = new int[states];
+                int[] res = f.Res;
+                int mc = lin.Length;
+                _part = new int[mc];
+                Array.Fill(_part, -1);
+                var shift = new int[mc * 3];       // cell in which the voxel was reached
+                var queue = new int[mc];
+                for (int seed = 0; seed < mc; seed++)
+                {
+                    if (_part[seed] >= 0) continue;
+                    token.ThrowIfCancellationRequested();
+                    int id = _gcd.Count;
+                    var gcd = new int[3];
+                    _gcd.Add(gcd);
+                    _part[seed] = id;
+                    int head = 0, tail = 0;
+                    queue[tail++] = seed;
+                    while (head < tail)
+                    {
+                        if ((head & 0xFFFF) == 0) token.ThrowIfCancellationRequested();
+                        int c = queue[head++];
+                        int q = lin[c];
+                        int k = q % res[2], j = (q / res[2]) % res[1], i = q / (res[1] * res[2]);
+                        int sa = shift[c * 3], sb = shift[c * 3 + 1], sc = shift[c * 3 + 2];
+                        for (int d = 0; d < Dx.Length; d++)
+                        {
+                            int ni = i + Dx[d], nj = j + Dy[d], nk = k + Dz[d];
+                            int na = sa, nb = sb, nc = sc;
+                            if (ni < 0) { ni += res[0]; na--; } else if (ni >= res[0]) { ni -= res[0]; na++; }
+                            if (nj < 0) { nj += res[1]; nb--; } else if (nj >= res[1]) { nj -= res[1]; nb++; }
+                            if (nk < 0) { nk += res[2]; nc--; } else if (nk >= res[2]) { nk -= res[2]; nc++; }
+                            int m = compact[(ni * res[1] + nj) * res[2] + nk];
+                            if (m < 0) continue;
+                            if (_part[m] < 0)
+                            {
+                                _part[m] = id;
+                                shift[m * 3] = na; shift[m * 3 + 1] = nb; shift[m * 3 + 2] = nc;
+                                queue[tail++] = m;
+                                continue;
+                            }
+                            // reached again in another cell: the difference is a translation of this part
+                            int da = na - shift[m * 3], db = nb - shift[m * 3 + 1], dc = nc - shift[m * 3 + 2];
+                            if (da != 0) gcd[0] = Gcd(gcd[0], Math.Abs(da));
+                            if (db != 0) gcd[1] = Gcd(gcd[1], Math.Abs(db));
+                            if (dc != 0) gcd[2] = Gcd(gcd[2], Math.Abs(dc));
+                        }
+                    }
+                }
             }
+
+            private static int Gcd(int a, int b) { while (b != 0) (a, b) = (b, a % b); return a; }
+
+            public bool Along(int compactVoxel, int axis) => _gcd[_part[compactVoxel]][axis] == 1;
         }
 
         /// <summary>Channels, branches and the voxels inside them, for one axis.</summary>
@@ -441,10 +545,10 @@ namespace Tal.Cavity
         }
 
         private static AxisState TraceAxis(ChannelField f, ChannelTraceOptions opt, int ax, float thr,
-                                           int[] compact, int[] lin, SearchWork work,
+                                           int[] compact, int[] lin, float[] invR, Percolation perc, SearchWork work,
                                            CancellationToken token, Action<string>? log, ProgressSink sink)
         {
-            var heuristic = SliceHeuristic(f, opt, ax, thr);
+            var heuristic = SliceHeuristic(f, opt, ax, thr, null);
             int[] res = f.Res;
             int o1 = ax == 0 ? 1 : 0, o2 = ax == 2 ? 1 : 2;
             int r2 = res[o2];
@@ -476,16 +580,16 @@ namespace Tal.Cavity
                     if (done[op.id]) continue;
                     if (st.Mains.Count >= maxChannels || tried >= maxTries) break;
                     token.ThrowIfCancellationRequested();
-                    tried++;
                     done[op.id] = true;
                     touched[op.i1 * r2 + op.i2] = true;
 
                     var start = new int[3];
                     start[ax] = 0; start[o1] = op.i1; start[o2] = op.i2;
                     int startCompact = compact[f.Lin(start[0], start[1], start[2])];
-                    if (startCompact < 0) continue;
+                    if (startCompact < 0 || !perc.Along(startCompact, ax)) continue;
+                    tried++;
 
-                    var states = Search(f, opt, ax, compact, lin, work, startCompact, token, null, heuristic);
+                    var states = Search(f, opt, ax, compact, lin, invR, work, startCompact, token, null, heuristic, null);
 
                     // openings crossed by the path or reached by a failed search are not tried again
                     var reached = states ?? work.Closed;
@@ -516,7 +620,7 @@ namespace Tal.Cavity
                 {
                     if (st.Branches.Count >= opt.MaxBranchesPerAxis) break;
                     token.ThrowIfCancellationRequested();
-                    var states = Search(f, opt, ax, compact, lin, work, sc, token, st.Lumen, heuristic);
+                    var states = SearchAlternative(f, opt, ax, thr, compact, lin, invR, work, sc, token, st.Lumen);
                     if (states == null) break;
                     var cand = MakeChannel(f, opt, ax, states, lin);
                     if (cand == null || Consider(f, opt, ax, thr, cand, st, main) == 0) break;
@@ -604,31 +708,44 @@ namespace Tal.Cavity
         /// Admissible and consistent heuristic of the search along an axis, as a cumulative cost over the grid planes
         /// u = −W ... N + W: crossing from plane u to u + 1 costs at least spacing × (1 + w · ½ (1/r_u + 1/r_u+1)),
         /// with r_u the largest free radius in plane u. h(u) = |H[u + W] − H[N + W]|. Much closer to the true cost than
-        /// the global largest radius, so the search goes almost straight along narrow channels.
+        /// the global largest radius, so the search goes almost straight along narrow channels. With
+        /// <paramref name="penalty"/> a plane whose free voxels all lie in the found channels counts with the higher cost.
         /// </summary>
-        private static float[] SliceHeuristic(ChannelField f, ChannelTraceOptions opt, int ax, float thr)
+        private static float[] SliceHeuristic(ChannelField f, ChannelTraceOptions opt, int ax, float thr, byte[]? penalty)
+            => SliceHeuristic(f.S, f.Res, f.PlaneSpacing[ax], Math.Max(0f, opt.Centring), ax, thr, penalty);
+
+        private static float[] SliceHeuristic(float[] s, int[] res, float sp, float wgt, int ax, float thr, byte[]? penalty)
         {
-            int[] res = f.Res;
             int rax = res[ax];
             int window = Math.Max(2, rax / 2);
-            float wgt = Math.Max(0f, opt.Centring);
-            float sp = f.PlaneSpacing[ax];
-            var rmax = new float[rax];
-            for (int i = 0; i < res[0]; i++)
+            var rFree = new float[rax];     // largest free radius outside and inside the penalised voxels
+            var rPen = new float[rax];
+            for (int i = 0, q = 0; i < res[0]; i++)
                 for (int j = 0; j < res[1]; j++)
-                    for (int k = 0; k < res[2]; k++)
+                    for (int k = 0; k < res[2]; k++, q++)
                     {
-                        float v = f.S[f.Lin(i, j, k)];
+                        float v = s[q];
                         if (v < thr) continue;
                         int u = ax == 0 ? i : ax == 1 ? j : k;
-                        if (v > rmax[u]) rmax[u] = v;
+                        if (penalty != null && penalty[q] != 0) { if (v > rPen[u]) rPen[u] = v; }
+                        else if (v > rFree[u]) rFree[u] = v;
                     }
+
+            // smallest relative cost of a step from plane u into plane v
+            float Enter(int u, int v)
+            {
+                float iu = 1f / Math.Max(0.1f, Math.Max(rFree[u], rPen[u]));
+                float c = float.MaxValue;
+                if (rFree[v] > 0f) c = 1f + wgt * 0.5f * (iu + 1f / Math.Max(0.1f, rFree[v]));
+                if (rPen[v] > 0f) c = Math.Min(c, (1f + INSIDE_PENALTY) * (1f + wgt * 0.5f * (iu + 1f / Math.Max(0.1f, rPen[v]))));
+                return c < float.MaxValue ? c : 1f + wgt * 0.5f * (iu + 10f);
+            }
+
             var h = new float[rax + 2 * window + 1];
             for (int idx = 1; idx < h.Length; idx++)
             {
-                float r0 = Math.Max(0.1f, rmax[ChannelField.Wrap(idx - 1 - window, rax)]);
-                float r1 = Math.Max(0.1f, rmax[ChannelField.Wrap(idx - window, rax)]);
-                h[idx] = h[idx - 1] + sp * (1f + wgt * 0.5f * (1f / r0 + 1f / r1));
+                int u = ChannelField.Wrap(idx - 1 - window, rax), v = ChannelField.Wrap(idx - window, rax);
+                h[idx] = h[idx - 1] + sp * Math.Min(Enter(u, v), Enter(v, u));
             }
             return h;
         }
@@ -636,88 +753,202 @@ namespace Tal.Cavity
         /// <summary>
         /// Weighted A* over the states (free voxel, period p ∈ {−1, 0, 1}) from the start voxel (p = 0)
         /// to the same voxel in period 1. Steps into voxels marked in <paramref name="penalty"/> cost
-        /// (1 + <see cref="INSIDE_PENALTY"/>) times more. Returns the state sequence or null.
+        /// (1 + <see cref="INSIDE_PENALTY"/>) times more; with <paramref name="corridor"/> only the marked voxels are used.
+        /// Returns the state sequence or null.
         /// </summary>
         private static List<int>? Search(ChannelField f, ChannelTraceOptions opt, int ax,
-                                         int[] compact, int[] lin, SearchWork w, int startCompact,
-                                         CancellationToken token, byte[]? penalty, float[] heuristic)
+                                         int[] compact, int[] lin, float[] invR, SearchWork w, int startCompact,
+                                         CancellationToken token, byte[]? penalty, float[] heuristic, byte[]? corridor)
         {
-            int[] res = f.Res;
-            int rax = res[ax];
-            int window = Math.Max(2, rax / 2);
-            float wgt = Math.Max(0f, opt.Centring);
-            float hGoal = heuristic[rax + window];
-
             var stepLen = new float[Dx.Length];
             for (int d = 0; d < Dx.Length; d++) stepLen[d] = f.Vec(Dx[d], Dy[d], Dz[d]).Length();
+            return Search(f.Res, stepLen, Math.Max(0f, opt.Centring), ax, compact, lin, invR, w, startCompact, token,
+                          penalty, heuristic, corridor);
+        }
+
+        private static List<int>? Search(int[] res, float[] stepLen, float wgt, int ax,
+                                         int[] compact, int[] lin, float[] invR, SearchWork w, int startCompact,
+                                         CancellationToken token, byte[]? penalty, float[] heuristic, byte[]? corridor)
+        {
+            int r0 = res[0], r1 = res[1], r2 = res[2], r12 = r1 * r2;
+            int rax = res[ax];
+            int window = Math.Max(2, rax / 2);
+            float half = 0.5f * wgt;
+            float hGoal = heuristic[rax + window];
+            int nDir = Dx.Length;
+
+            var step = new int[nDir];       // change of the linear index and of the axial coordinate
+            var stepAx = new int[nDir];
+            for (int d = 0; d < nDir; d++)
+            {
+                step[d] = (Dx[d] * r1 + Dy[d]) * r2 + Dz[d];
+                stepAx[d] = ax == 0 ? Dx[d] : ax == 1 ? Dy[d] : Dz[d];
+            }
 
             w.Id++;
-            if (w.Id == int.MaxValue) { Array.Clear(w.Stamp); w.Id = 1; }
+            var nodes = w.Nodes;
+            if (w.Id == int.MaxValue) { Array.Clear(nodes); w.Id = 1; }
             int id = w.Id;
             w.Queue.Clear();
             w.Closed.Clear();
 
             int start = startCompact * 3 + 1;
             int goal = startCompact * 3 + 2;
-            w.Stamp[start] = id; w.G[start] = 0f; w.Parent[start] = -1;
+            nodes[start].Stamp = id; nodes[start].G = 0f; nodes[start].Parent = -1;
             w.Queue.Enqueue(start, Math.Abs(heuristic[window] - hGoal));
 
-            Span<int> nc = stackalloc int[3];
             int iter = 0;
             while (w.Queue.TryDequeue(out int s, out _))
             {
                 if ((++iter & 0xFFF) == 0) token.ThrowIfCancellationRequested();
-                if (w.Stamp[s] != id || w.G[s] < 0f) continue;      // closed already
-                float gs = w.G[s];
-                w.G[s] = -1f - gs;                                     // closed, keeps g as −1 − g
+                float gs = nodes[s].G;
+                if (gs < 0f) continue;                                 // closed already
+                nodes[s].G = -1f - gs;                                 // closed, keeps g as −1 − g
                 w.Closed.Add(s);
                 if (s == goal)
                 {
                     var path = new List<int>();
-                    for (int t = s; t >= 0; t = w.Parent[t]) path.Add(t);
+                    for (int t = s; t >= 0; t = nodes[t].Parent) path.Add(t);
                     path.Reverse();
                     return path;
                 }
 
-                int cid = s / 3, p = s % 3 - 1;
+                int cid = s / 3, p = s - cid * 3 - 1;
                 int q = lin[cid];
-                int k = q % res[2], j = (q / res[2]) % res[1], i = q / (res[1] * res[2]);
-                float invR = 1f / Math.Max(f.S[q], 0.1f);
+                int i = q / r12, rest = q - i * r12;
+                int j = rest / r2, k = rest - j * r2;
+                float invHere = invR[q];
+                int cAx = (ax == 0 ? i : ax == 1 ? j : k) + p * rax;
+                bool interior = i > 0 && j > 0 && k > 0 && i < r0 - 1 && j < r1 - 1 && k < r2 - 1;
 
-                for (int d = 0; d < Dx.Length; d++)
+                for (int d = 0; d < nDir; d++)
                 {
-                    int np = p;
-                    nc[0] = i + Dx[d]; nc[1] = j + Dy[d]; nc[2] = k + Dz[d];
-                    if (nc[ax] < 0) { nc[ax] += rax; np--; }
-                    else if (nc[ax] >= rax) { nc[ax] -= rax; np++; }
-                    if (np < -1 || np > 1) continue;
-                    int uAx = nc[ax] + np * rax;
+                    int uAx = cAx + stepAx[d];
                     if (uAx < -window || uAx > rax + window) continue;
-                    for (int a = 0; a < 3; a++)
+                    int np = p, nq;
+                    if (interior) nq = q + step[d];
+                    else
                     {
-                        if (a == ax) continue;
-                        if (nc[a] < 0) nc[a] += res[a];
-                        else if (nc[a] >= res[a]) nc[a] -= res[a];
+                        int ni = i + Dx[d], nj = j + Dy[d], nk = k + Dz[d];
+                        int cross = 0;
+                        if (ni < 0) { ni += r0; if (ax == 0) cross = -1; } else if (ni >= r0) { ni -= r0; if (ax == 0) cross = 1; }
+                        if (nj < 0) { nj += r1; if (ax == 1) cross = -1; } else if (nj >= r1) { nj -= r1; if (ax == 1) cross = 1; }
+                        if (nk < 0) { nk += r2; if (ax == 2) cross = -1; } else if (nk >= r2) { nk -= r2; if (ax == 2) cross = 1; }
+                        np += cross;
+                        if (np < -1 || np > 1) continue;
+                        nq = (ni * r1 + nj) * r2 + nk;
                     }
-                    int nq = f.Lin(nc[0], nc[1], nc[2]);
                     int ncid = compact[nq];
-                    if (ncid < 0) continue;
+                    if (ncid < 0 || (corridor != null && corridor[nq] == 0)) continue;
                     int ns = ncid * 3 + (np + 1);
-                    if (w.Stamp[ns] == id && w.G[ns] < 0f) continue;
-                    float cost = stepLen[d] * (1f + wgt * 0.5f * (invR + 1f / Math.Max(f.S[nq], 0.1f)));
+                    ref var node = ref nodes[ns];
+                    bool seen = node.Stamp == id;
+                    if (seen && node.G < 0f) continue;
+                    float cost = stepLen[d] * (1f + half * (invHere + invR[nq]));
                     if (penalty != null && penalty[nq] != 0) cost *= 1f + INSIDE_PENALTY;
                     float ng = gs + cost;
-                    if (w.Stamp[ns] != id || ng < w.G[ns])
+                    if (!seen || ng < node.G)
                     {
-                        w.Stamp[ns] = id;
-                        w.G[ns] = ng;
-                        w.Parent[ns] = s;
-                        float h = Math.Abs(heuristic[uAx + window] - hGoal);
-                        w.Queue.Enqueue(ns, ng + h);
+                        node.Stamp = id;
+                        node.G = ng;
+                        node.Parent = s;
+                        w.Queue.Enqueue(ns, ng + Math.Abs(heuristic[uAx + window] - hGoal));
                     }
                 }
             }
             return null;
+        }
+
+        /// <summary>
+        /// Further route from a channel, with the found channels made more expensive. This search spreads over nearly the
+        /// whole void, so it runs first on blocks of 2 × 2 × 2 voxels (the widest voxel of a block counts, so no passage is
+        /// lost) and then exactly, on the full grid, in a corridor around that route. When the corridor does not
+        /// connect, and in small voids, the whole grid is searched.
+        /// </summary>
+        private static List<int>? SearchAlternative(ChannelField f, ChannelTraceOptions opt, int ax, float thr,
+                                                    int[] compact, int[] lin, float[] invR, SearchWork w, int startCompact,
+                                                    CancellationToken token, byte[] penalty)
+        {
+            var heuristic = SliceHeuristic(f, opt, ax, thr, penalty);
+            int[] res = f.Res;
+            if (lin.Length >= COARSE_MIN_FREE_VOXELS && Math.Min(res[0], Math.Min(res[1], res[2])) >= 16)
+            {
+                var corridor = CoarseCorridor(f, opt, ax, thr, lin, startCompact, token, penalty);
+                if (corridor != null)
+                {
+                    var states = Search(f, opt, ax, compact, lin, invR, w, startCompact, token, penalty, heuristic, corridor);
+                    if (states != null) return states;
+                }
+            }
+            return Search(f, opt, ax, compact, lin, invR, w, startCompact, token, penalty, heuristic, null);
+        }
+
+        /// <summary>Voxels around the cheapest route on the blocks of 2 × 2 × 2 voxels; null when there is none.</summary>
+        private static byte[]? CoarseCorridor(ChannelField f, ChannelTraceOptions opt, int ax, float thr,
+                                              int[] lin, int startCompact, CancellationToken token, byte[] penalty)
+        {
+            int[] res = f.Res;
+            var cr = new[] { (res[0] + 1) / 2, (res[1] + 1) / 2, (res[2] + 1) / 2 };
+            int cn = cr[0] * cr[1] * cr[2];
+            int Block(int q)
+            {
+                int k = q % res[2], j = (q / res[2]) % res[1], i = q / (res[1] * res[2]);
+                return ((i >> 1) * cr[1] + (j >> 1)) * cr[2] + (k >> 1);
+            }
+
+            // a block with a free voxel outside the found channels counts as outside
+            var rFree = new float[cn];
+            var rPen = new float[cn];
+            foreach (int q in lin)
+            {
+                int b = Block(q);
+                float v = f.S[q];
+                if (penalty[q] != 0) { if (v > rPen[b]) rPen[b] = v; }
+                else if (v > rFree[b]) rFree[b] = v;
+            }
+            var cs = new float[cn];
+            var cPen = new byte[cn];
+            var cInv = new float[cn];
+            var cCompact = new int[cn];
+            var cLin = new List<int>();
+            for (int b = 0; b < cn; b++)
+            {
+                if (rFree[b] > 0f) cs[b] = rFree[b];
+                else if (rPen[b] > 0f) { cs[b] = rPen[b]; cPen[b] = 1; }
+                else cs[b] = -1f;
+                cInv[b] = 1f / Math.Max(cs[b], 0.1f);
+                cCompact[b] = -1;
+                if (cs[b] >= thr) { cCompact[b] = cLin.Count; cLin.Add(b); }
+            }
+            int cStart = cCompact[Block(lin[startCompact])];
+            if (cStart < 0) return null;
+
+            float wgt = Math.Max(0f, opt.Centring);
+            var scale = new float[3];
+            for (int a = 0; a < 3; a++) scale[a] = (float)res[a] / cr[a];
+            var stepLen = new float[Dx.Length];
+            for (int d = 0; d < Dx.Length; d++)
+                stepLen[d] = f.Vec(Dx[d] * scale[0], Dy[d] * scale[1], Dz[d] * scale[2]).Length();
+            var h = SliceHeuristic(cs, cr, f.PlaneSpacing[ax] * scale[ax], wgt, ax, thr, cPen);
+            var work = new SearchWork(3 * cLin.Count);
+            var cl = cLin.ToArray();
+            var route = Search(cr, stepLen, wgt, ax, cCompact, cl, cInv, work, cStart, token, cPen, h, null);
+            if (route == null) return null;
+
+            var near = new bool[cn];
+            foreach (int s in route)
+            {
+                int b = cl[s / 3];
+                int k = b % cr[2], j = (b / cr[2]) % cr[1], i = b / (cr[1] * cr[2]);
+                for (int di = -CORRIDOR_BLOCKS; di <= CORRIDOR_BLOCKS; di++)
+                    for (int dj = -CORRIDOR_BLOCKS; dj <= CORRIDOR_BLOCKS; dj++)
+                        for (int dk = -CORRIDOR_BLOCKS; dk <= CORRIDOR_BLOCKS; dk++)
+                            near[(ChannelField.Wrap(i + di, cr[0]) * cr[1] + ChannelField.Wrap(j + dj, cr[1])) * cr[2]
+                                 + ChannelField.Wrap(k + dk, cr[2])] = true;
+            }
+            var corridor = new byte[f.S.Length];
+            foreach (int q in lin) if (near[Block(q)]) corridor[q] = 1;
+            return corridor;
         }
 
         #endregion
@@ -759,23 +990,10 @@ namespace Tal.Cavity
             int na = (int)Math.Round(tu[0] / res[0]), nb = (int)Math.Round(tu[1] / res[1]), nc = (int)Math.Round(tu[2] / res[2]);
             tu[0] = na * res[0]; tu[1] = nb * res[1]; tu[2] = nc * res[2];
 
-            // periodic Laplacian smoothing of the m − 1 distinct points
+            // smoothed path of the m − 1 distinct points, closed by the period
             int nPts = m - 1;
-            var pts = new float[nPts * 3];
-            Array.Copy(u, pts, nPts * 3);
-            var tmp = new float[nPts * 3];
-            for (int it = 0; it < Math.Max(0, opt.SmoothingIterations); it++)
-            {
-                for (int t = 0; t < nPts; t++)
-                    for (int a = 0; a < 3; a++)
-                    {
-                        float pv = t > 0 ? pts[(t - 1) * 3 + a] : pts[(nPts - 1) * 3 + a] - tu[a];
-                        float nx = t < nPts - 1 ? pts[(t + 1) * 3 + a] : pts[a] + tu[a];
-                        float cur = pts[t * 3 + a];
-                        tmp[t * 3 + a] = cur + 0.5f * (0.5f * (pv + nx) - cur);
-                    }
-                Array.Copy(tmp, pts, pts.Length);
-            }
+            var raw = new float[nPts * 3];
+            Array.Copy(u, raw, nPts * 3);
 
             var ch = new CrystalChannel
             {
@@ -788,12 +1006,83 @@ namespace Tal.Cavity
             };
             for (int a = 0; a < 3; a++) ch.TranslationIndex[a] = tu[a];
 
-            ch.IndexPath = new float[(nPts + 1) * 3];
-            Array.Copy(pts, ch.IndexPath, nPts * 3);
-            for (int a = 0; a < 3; a++) ch.IndexPath[nPts * 3 + a] = pts[a] + tu[a];
+            ch.RawRoute = raw;
+            ch.IndexPath = SmoothRoute(raw, tu, SEARCH_SMOOTHING);
             FillGeometry(f, ch, nPts);
             ch.StartFractional = new XnaVector3(u[0] / res[0], u[1] / res[1], u[2] / res[2]);
             return ch;
+        }
+
+        /// <summary>Periodic Laplacian smoothing of a route of one period; the closing point is added at the end.</summary>
+        private static float[] SmoothRoute(float[] raw, float[] tu, int iterations)
+        {
+            int nPts = raw.Length / 3;
+            var pts = (float[])raw.Clone();
+            var tmp = new float[pts.Length];
+            for (int it = 0; it < iterations; it++)
+            {
+                for (int t = 0; t < nPts; t++)
+                    for (int a = 0; a < 3; a++)
+                    {
+                        float pv = t > 0 ? pts[(t - 1) * 3 + a] : pts[(nPts - 1) * 3 + a] - tu[a];
+                        float nx = t < nPts - 1 ? pts[(t + 1) * 3 + a] : pts[a] + tu[a];
+                        float cur = pts[t * 3 + a];
+                        tmp[t * 3 + a] = cur + 0.5f * (0.5f * (pv + nx) - cur);
+                    }
+                (pts, tmp) = (tmp, pts);
+            }
+            var path = new float[(nPts + 1) * 3];
+            Array.Copy(pts, path, nPts * 3);
+            for (int a = 0; a < 3; a++) path[nPts * 3 + a] = pts[a] + tu[a];
+            return path;
+        }
+
+        /// <summary>
+        /// The same channels and branches with another number of smoothing passes, without a new search. Returns copies
+        /// (the given objects may be on the screen); a branch is joined again to the smoothed network.
+        /// </summary>
+        public static List<CrystalChannel> Resmooth(ChannelField field, IReadOnlyList<CrystalChannel> channels, int iterations)
+        {
+            iterations = Math.Max(0, iterations);
+            var map = new Dictionary<CrystalChannel, CrystalChannel>();
+            var list = new List<CrystalChannel>(channels.Count);
+            // channels come before the branches of their axis, and a branch is joined only to what was found before it
+            foreach (var old in channels)
+            {
+                var ch = old.ShallowClone();
+                if (old.RawRoute.Length >= 6)
+                {
+                    var route = SmoothRoute(old.RawRoute, old.TranslationIndex, iterations);
+                    if (!old.IsBranch)
+                    {
+                        ch.IndexPath = route;
+                        FillGeometry(field, ch, old.RawRoute.Length / 3);
+                    }
+                    else
+                    {
+                        ch.Network = old.Network.Select(c => map.TryGetValue(c, out var mapped) ? mapped : c).ToList();
+                        ch.IndexPath = BranchPath(field, route, old.RouteIndices, old.JunctionAtStart, old.JunctionAtEnd, ch.Network);
+                        FillGeometry(field, ch, ch.IndexPath.Length / 3);
+                        ch.StartFractional = Frac3(field, ch.IndexPath[0], ch.IndexPath[1], ch.IndexPath[2]);
+                    }
+                }
+                ch.Pieces = BuildPieces(field, ch);
+                map[old] = ch;
+                list.Add(ch);
+            }
+            return list;
+        }
+
+        /// <summary>Points of a branch: the part of the route, joined at the chosen ends to the nearest network point.</summary>
+        private static float[] BranchPath(ChannelField f, float[] route, IReadOnlyList<int> idx,
+                                          bool junctionAtStart, bool junctionAtEnd, List<CrystalChannel> network)
+        {
+            float[] At(int t) => new[] { route[t * 3], route[t * 3 + 1], route[t * 3 + 2] };
+            var pts = new List<float>((idx.Count + 2) * 3);
+            if (junctionAtStart) pts.AddRange(NearestOn(f, network, At(idx[0])).point);
+            foreach (int t in idx) pts.AddRange(At(t));
+            if (junctionAtEnd) pts.AddRange(NearestOn(f, network, At(idx[idx.Count - 1])).point);
+            return pts.ToArray();
         }
 
         private static int WrapStep(int d, int n)
@@ -932,31 +1221,25 @@ namespace Tal.Cavity
                                      bool junctionAtStart, bool junctionAtEnd, CrystalChannel? source, List<CrystalChannel> network)
         {
             if (idx.Count == 0) return 0;
-            var pts = new List<float>();
-            if (junctionAtStart)
-            {
-                var (jp, _) = NearestOn(f, network, Point(cand, idx[0]));
-                pts.AddRange(jp);
-            }
             float minR = float.MaxValue; int minAt = 0;
-            foreach (int t in idx)
+            for (int n = 0; n < idx.Count; n++)
             {
-                pts.AddRange(Point(cand, t));
-                int v = cand.Voxels[Math.Min(t, cand.Voxels.Length - 1)];
-                if (f.S[v] < minR) { minR = f.S[v]; minAt = pts.Count / 3 - 1; }
+                int v = cand.Voxels[Math.Min(idx[n], cand.Voxels.Length - 1)];
+                if (f.S[v] < minR) { minR = f.S[v]; minAt = n + (junctionAtStart ? 1 : 0); }
             }
-            if (junctionAtEnd)
-            {
-                var (jp, _) = NearestOn(f, network, Point(cand, idx[^1]));
-                pts.AddRange(jp);
-            }
-            if (pts.Count < 6) return 0;
+            var branchPath = BranchPath(f, cand.IndexPath, idx, junctionAtStart, junctionAtEnd, network);
+            if (branchPath.Length < 6) return 0;
 
             var br = new CrystalChannel
             {
                 Axis = cand.Axis,
                 IsBranch = true,
-                IndexPath = pts.ToArray(),
+                IndexPath = branchPath,
+                RawRoute = cand.RawRoute,
+                RouteIndices = idx.ToArray(),
+                JunctionAtStart = junctionAtStart,
+                JunctionAtEnd = junctionAtEnd,
+                Network = network,
                 Translation = cand.Translation,
                 ShiftA = cand.ShiftA, ShiftB = cand.ShiftB, ShiftC = cand.ShiftC,
                 MinFreeRadius = Math.Max(0f, minR)
@@ -1154,6 +1437,7 @@ namespace Tal.Cavity
 
             var px = new XnaVector3[nPoints];
             for (int q = 0; q < nPoints; q++) px[q] = f.Vec(pu[q * 3], pu[q * 3 + 1], pu[q * 3 + 2]);
+            var prArr = pr.ToArray();
             var buckets = new PointBuckets(f, lo, hi, rMaxEnv, pu, nPoints);
 
             var F = new float[nodes];
@@ -1176,7 +1460,7 @@ namespace Tal.Cavity
                         if (s <= 0f) { F[li] = s < 0f ? wallValue : 0f; continue; }
                         var x = f.Vec(ui, uj, uk);
                         // the scan stops as soon as the envelope reaches the free radius (F = s then)
-                        float env = buckets.Envelope(ui, uj, uk, x, px, pr, out _, s);
+                        float env = buckets.Envelope(ui, uj, uk, x, px, prArr, out _, s);
                         F[li] = Math.Min(s, env);
                     }
             });
@@ -1185,7 +1469,12 @@ namespace Tal.Cavity
             var verts = new List<XnaVector3>();
             var vIdx = new List<float>();     // index coordinates of the vertices (3 per vertex)
             var idx = new List<int>();
-            var edgeMap = new Dictionary<long, int>();
+            // vertex ids of the lattice edges that start in the two planes of the current slab (3 directions per node)
+            int planeEdges = ny * nz * 3;
+            var edgeIds0 = new int[planeEdges];
+            var edgeIds1 = new int[planeEdges];
+            Array.Fill(edgeIds0, -1);
+            Array.Fill(edgeIds1, -1);
             var edgeTable = MarchingCubesTables.EdgeTable;
             var triTable = MarchingCubesTables.TriTable;
             var econ = MarchingCubesTables.EdgeConnections;
@@ -1199,16 +1488,27 @@ namespace Tal.Cavity
             for (int ii = 0; ii < nx - 1; ii++)
             {
                 token.ThrowIfCancellationRequested();
+                if (ii > 0)
+                {
+                    (edgeIds0, edgeIds1) = (edgeIds1, edgeIds0);
+                    Array.Fill(edgeIds1, -1);
+                }
                 if ((ii & 7) == 0) progress?.Invoke(0.7f + 0.25f * ii / nx);
                 for (int jj = 0; jj < ny - 1; jj++)
+                {
+                    // the upper four corners of a cube are the lower four of the next one along the row
+                    int c00 = (ii * ny + jj) * nz, c10 = c00 + ny * nz, c11 = c10 + nz, c01 = c00 + nz;
+                    int upper = 0;
+                    val[4] = F[c00]; val[5] = F[c10]; val[6] = F[c11]; val[7] = F[c01];
+                    for (int c = 4; c < 8; c++) if (val[c] > 0f) upper |= 1 << c;
                     for (int kk = 0; kk < nz - 1; kk++)
                     {
-                        int cube = 0;
-                        for (int c = 0; c < 8; c++)
-                        {
-                            val[c] = F[((long)(ii + cox[c]) * ny + (jj + coy[c])) * nz + (kk + coz[c])];
-                            if (val[c] > 0f) cube |= 1 << c;
-                        }
+                        int cube = upper >> 4;
+                        val[0] = val[4]; val[1] = val[5]; val[2] = val[6]; val[3] = val[7];
+                        val[4] = F[c00 + kk + 1]; val[5] = F[c10 + kk + 1]; val[6] = F[c11 + kk + 1]; val[7] = F[c01 + kk + 1];
+                        upper = 0;
+                        for (int c = 4; c < 8; c++) if (val[c] > 0f) upper |= 1 << c;
+                        cube |= upper;
                         if (cube == 0 || cube == 255) continue;
                         int edges = edgeTable[cube];
                         if (edges == 0) continue;
@@ -1220,8 +1520,10 @@ namespace Tal.Cavity
                             int bi = ii + cox[c1], bj = jj + coy[c1], bk = kk + coz[c1];
                             int dir = ai != bi ? 0 : aj != bj ? 1 : 2;
                             int mi = Math.Min(ai, bi), mj = Math.Min(aj, bj), mk = Math.Min(ak, bk);
-                            long key = (((long)mi * ny + mj) * nz + mk) * 3 + dir;
-                            if (!edgeMap.TryGetValue(key, out int vid))
+                            var edgeIds = mi == ii ? edgeIds0 : edgeIds1;
+                            int key = (mj * nz + mk) * 3 + dir;
+                            int vid = edgeIds[key];
+                            if (vid < 0)
                             {
                                 float va = val[c0], vb = val[c1];
                                 float t = Math.Abs(vb - va) > 1e-12f ? (0f - va) / (vb - va) : 0.5f;
@@ -1232,7 +1534,7 @@ namespace Tal.Cavity
                                 vid = verts.Count;
                                 verts.Add(f.Pos(uu, vv, ww));
                                 vIdx.Add(uu); vIdx.Add(vv); vIdx.Add(ww);
-                                edgeMap[key] = vid;
+                                edgeIds[key] = vid;
                             }
                             ids[e] = vid;
                         }
@@ -1254,6 +1556,7 @@ namespace Tal.Cavity
                             else { idx.Add(a2); idx.Add(a1); }
                         }
                     }
+                }
             }
 
             var normals = new XnaVector3[verts.Count];
@@ -1274,7 +1577,7 @@ namespace Tal.Cavity
             Parallel.For(0, vertsArr.Length, po, i =>
             {
                 float u = vIdx[i * 3], v = vIdx[i * 3 + 1], w = vIdx[i * 3 + 2];
-                buckets.Envelope((int)Math.Round(u), (int)Math.Round(v), (int)Math.Round(w), f.Vec(u, v, w), px, pr, out int best, float.MaxValue);
+                buckets.Envelope((int)Math.Round(u), (int)Math.Round(v), (int)Math.Round(w), f.Vec(u, v, w), px, prArr, out int best, float.MaxValue);
                 diam[i] = best >= 0 ? 2f * prad[best] : 0f;
             });
 
@@ -1475,34 +1778,29 @@ namespace Tal.Cavity
             /// max_i (R_i − |x − p_i|) over the points near the node; <paramref name="best"/> = its point. Returns as soon as
             /// a value reaches <paramref name="stopAt"/>.
             /// </summary>
-            public float Envelope(int ui, int uj, int uk, XnaVector3 x, XnaVector3[] px, List<float> pr, out int best, float stopAt)
+            public float Envelope(int ui, int uj, int uk, XnaVector3 x, XnaVector3[] px, float[] pr, out int best, float stopAt)
             {
                 best = -1;
                 float env = -1e6f;
                 int ca = (int)Math.Floor((float)(ui - _lo[0]) / _bs[0]);
                 int cb = (int)Math.Floor((float)(uj - _lo[1]) / _bs[1]);
                 int cc = (int)Math.Floor((float)(uk - _lo[2]) / _bs[2]);
-                for (int a = ca - 1; a <= ca + 1; a++)
+                // the bucket of the node first: it holds the points that usually decide, so the scan stops early
+                for (int n = 0; n < 27; n++)
                 {
-                    if (a < 0 || a >= _nb[0]) continue;
-                    for (int b = cb - 1; b <= cb + 1; b++)
+                    int o = n == 0 ? 13 : n <= 13 ? n - 1 : n;
+                    int a = ca + o / 9 - 1, b = cb + (o / 3) % 3 - 1, c = cc + o % 3 - 1;
+                    if (a < 0 || a >= _nb[0] || b < 0 || b >= _nb[1] || c < 0 || c >= _nb[2]) continue;
+                    int bucket = (a * _nb[1] + b) * _nb[2] + c;
+                    for (int s = _start[bucket]; s < _start[bucket + 1]; s++)
                     {
-                        if (b < 0 || b >= _nb[1]) continue;
-                        for (int c = cc - 1; c <= cc + 1; c++)
-                        {
-                            if (c < 0 || c >= _nb[2]) continue;
-                            int bucket = (a * _nb[1] + b) * _nb[2] + c;
-                            for (int s = _start[bucket]; s < _start[bucket + 1]; s++)
-                            {
-                                int q = _items[s];
-                                float v = pr[q] - (x - px[q]).Length();
-                                if (v > env)
-                                {
-                                    env = v; best = q;
-                                    if (env >= stopAt) return env;
-                                }
-                            }
-                        }
+                        int q = _items[s];
+                        float reach = pr[q] - env;             // a point further away than this cannot raise the envelope
+                        float d2 = XnaVector3.DistanceSquared(x, px[q]);
+                        if (reach <= 0f || d2 >= reach * reach) continue;
+                        env = pr[q] - MathF.Sqrt(d2);
+                        best = q;
+                        if (env >= stopAt) return env;
                     }
                 }
                 return env;

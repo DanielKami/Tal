@@ -422,6 +422,9 @@ namespace Tal.DrawMethods
 
         #region DrawCPKImpostors — ⭐ TIER 1 + TIER 2.1
 
+        /// <summary>Runs of CPK atoms with the same opacity: first vertex and alpha.</summary>
+        private readonly List<(int Start, float Alpha)> _cpkRuns = new List<(int Start, float Alpha)>();
+
         /// <summary>
         /// Draws all visible CPK atoms as screen-space quad impostors.
         ///
@@ -448,6 +451,7 @@ namespace Tal.DrawMethods
             float s = _camera.OneOverZoom * ImpostorZoomBoost;
 
             int count = 0;
+            _cpkRuns.Clear();
             int visibleCount = _visibleAtomCount;
             var visibleIndices = _visibleAtomIndices;
 
@@ -505,6 +509,11 @@ namespace Tal.DrawMethods
                     color = Vector3.Lerp(color, bgColor, cue);
                 }
 
+                // the opacity is a shader parameter: a new run starts where the occupancy changes
+                float alpha = isTransparent ? Math.Clamp(occ, 0.05f, 1f) : 1f;
+                if (_cpkRuns.Count == 0 || Math.Abs(_cpkRuns[^1].Alpha - alpha) > 0.002f)
+                    _cpkRuns.Add((count, alpha));
+
                 AddSphereQuad(ref count, pos, radius, color);
             }
 
@@ -545,24 +554,30 @@ namespace Tal.DrawMethods
             _sphereImpostorEffect.Parameters["SpecularColor"].SetValue(
                 new Vector3(0.25f));
             _sphereImpostorEffect.Parameters["SpecularPower"].SetValue(_effectCache.SpecularPower);
-            _sphereImpostorEffect.Parameters["Alpha"].SetValue(isTransparent ? 0.55f : 1f);
-
             var savedBlend = _graphicsDevice.BlendState;
             var savedDepth = _graphicsDevice.DepthStencilState;
             var savedRaster = _graphicsDevice.RasterizerState;
 
-            _graphicsDevice.BlendState = isTransparent ? BlendState.AlphaBlend : BlendState.Opaque;
+            _graphicsDevice.BlendState = isTransparent ? BlendState.NonPremultiplied : BlendState.Opaque;   // the shader returns plain colours
             _graphicsDevice.DepthStencilState = DepthStencilState.Default;
             _graphicsDevice.RasterizerState = GetCullNoneMSAA();
 
-            foreach (EffectPass pass in _sphereImpostorEffect.CurrentTechnique.Passes)
+            // atoms are ordered far to near; the opacity of each run is the occupancy of its atoms
+            for (int r = 0; r < _cpkRuns.Count; r++)
             {
-                pass.Apply();
-                _graphicsDevice.DrawUserPrimitives(
-                    PrimitiveType.TriangleList,
-                    _sphereVerts,
-                    0,
-                    count / 3);
+                int first = _cpkRuns[r].Start;
+                int end = r + 1 < _cpkRuns.Count ? _cpkRuns[r + 1].Start : count;
+                if (end <= first) continue;
+                _sphereImpostorEffect.Parameters["Alpha"].SetValue(_cpkRuns[r].Alpha);
+                foreach (EffectPass pass in _sphereImpostorEffect.CurrentTechnique.Passes)
+                {
+                    pass.Apply();
+                    _graphicsDevice.DrawUserPrimitives(
+                        PrimitiveType.TriangleList,
+                        _sphereVerts,
+                        first,
+                        (end - first) / 3);
+                }
             }
 
             _graphicsDevice.BlendState = savedBlend;

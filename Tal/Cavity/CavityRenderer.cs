@@ -1245,7 +1245,7 @@ namespace Tal.Cavity
 
             if (_currentDrawMode == DrawMode.ChannelPathsOnly)
             {
-                if (crystalChannels) DrawCrystalChannels(scaleRotate, true);
+                if (crystalChannels) DrawCrystalChannels(scaleRotate);
                 else DrawChannelPaths(scaleRotate, true);
                 return;
             }
@@ -1266,12 +1266,20 @@ namespace Tal.Cavity
             // with crystal channels the cavity surface can be hidden (channels only)
             bool drawSurface = !crystalChannels || Flags.Instance.ChannelShowCavitySurface;
 
-            // Ribbons must be in the depth buffer before the cavity, or the cavity
-            // (DepthRead, no Z write) never occludes them and they float in front of it.
-            bool ribbonsBeforeCavity = drawSurface && crystalChannels && drawChannelsOverlay
-                                    && Flags.Instance.ChannelShowRibbon;
-            if (ribbonsBeforeCavity)
-                DrawCrystalChannels(scaleRotate, true, drawVolumes: false, drawRibbons: true);
+            // Ribbons are opaque and must be in the depth buffer before the transparent surfaces,
+            // which test the depth but do not write it.
+            if (drawChannelsOverlay)
+            {
+                if (crystalChannels) DrawCrystalChannels(scaleRotate, drawVolumes: false, drawRibbons: true);
+                else DrawChannelPaths(scaleRotate, true);
+            }
+
+            // cavity surface and channel volumes: far to near together
+            if (drawSurface && crystalChannels && useShader && Flags.Instance.ChannelShowVolume)
+            {
+                DrawCavityAndChannelSlabs(scaleRotate);
+                return;
+            }
 
             if (drawSurface)
             {
@@ -1280,13 +1288,8 @@ namespace Tal.Cavity
                 else
                     DrawCavitiesFallback(scaleRotate);     // ← in CavityRenderer.Fallback.cs
             }
-
-            if (drawChannelsOverlay)
-            {
-                if (crystalChannels)
-                    DrawCrystalChannels(scaleRotate, true, drawVolumes: true, drawRibbons: !ribbonsBeforeCavity);
-                else DrawChannelPaths(scaleRotate, false);
-            }
+            if (crystalChannels)
+                DrawCrystalChannels(scaleRotate, drawVolumes: true, drawRibbons: false);
         }
 
         #endregion

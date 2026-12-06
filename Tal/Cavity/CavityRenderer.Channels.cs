@@ -254,6 +254,8 @@ namespace Tal.Cavity
             _chSorted = false;
         }
 
+        private float[] _chSortedZ = Array.Empty<float>();      // view depth of the sorted triangles (far to near)
+
         /// <summary>Back-to-front order of the channel triangles (view-space depth of the centres), as for the cavities.</summary>
         private void SortChannelTriangles(Matrix world, Matrix view)
         {
@@ -278,6 +280,8 @@ namespace Tal.Cavity
                     order[t] = t;
                 });
                 Array.Sort(keys, order, 0, triCount);
+                if (_chSortedZ.Length < triCount) _chSortedZ = new float[triCount];
+                Array.Copy(keys, _chSortedZ, triCount);
                 var sorted = _chSortedIdx;
                 for (int t = 0; t < triCount; t++)
                 {
@@ -305,9 +309,7 @@ namespace Tal.Cavity
             return dyaw > thr || dpitch > thr;
         }
 
-        /// <summary>Channel volumes: CavitySurface shader as the cavity surfaces (BasicEffect only when it is missing).</summary>
-        private void DrawChannelVolumes(Matrix world, List<ChannelVolume> volumes, List<XnaVector3> offsets,
-                                        bool[] show, bool byWidth, float yellow, float alpha)
+        private bool EnsureChannelBatch(List<ChannelVolume> volumes, List<XnaVector3> offsets, bool[] show, bool byWidth, float yellow)
         {
             int key = ChannelBatchKey(show, byWidth, yellow, offsets);
             if (key != _chBatchKey || _chVB == null)
@@ -315,7 +317,116 @@ namespace Tal.Cavity
                 BuildChannelBatch(volumes, offsets, byWidth, yellow);
                 _chBatchKey = key;
             }
-            if (_chVB == null || _chIB == null || _chIndexCount == 0) return;
+            return _chVB != null && _chIB != null && _chIndexCount > 0;
+        }
+
+        /// <summary>
+        /// Cavity surface and channel volumes together. Both are transparent and do not write depth, so drawing one
+        /// after the other puts the second always in front. Their triangles, sorted far to near, are drawn in
+        /// alternating slabs of the same depth instead, so every part is covered by what is really nearer.
+        /// </summary>
+        private void DrawCavityAndChannelSlabs(Matrix world)
+        {
+            var flags = Flags.Instance;
+            bool[] show = { flags.ChannelShowA, flags.ChannelShowB, flags.ChannelShowC };
+            float yellow = Math.Max(0.1f, flags.ChannelYellowDiameter);
+            List<ChannelVolume> volumes;
+            lock (_crystalChannelsLock)
+                volumes = _channelVolumes.Where(v => show[Math.Clamp(v.Axis, 0, 2)]).ToList();
+            var offsets = ChannelInstanceOffsets();
+            if (volumes.Count == 0 || !EnsureChannelBatch(volumes, offsets, show, flags.ChannelColorByWidth, yellow))
+            {
+                DrawCavitiesWithShader(world);
+                return;
+            }
+
+            // the cavity keeps its own colour in the Channel Paths mode
+            if (_sceneBatchUsesVertexColors || _sceneBatchUsesTopologyColors) _sceneBatchDirty = true;
+            if (_sceneBatchDirty) BuildSceneBatch(false);
+            if (_sceneVB == null || _sceneIB == null || _sceneIndexCount == 0)
+            {
+                DrawCrystalChannels(world, drawVolumes: true, drawRibbons: false);
+                return;
+            }
+
+            Matrix view = _camera.View, proj = _camera.Projection;
+            // both are sorted for the same view, otherwise their depths could not be compared
+            if (!_sceneIndicesSorted || !_chSorted || _camera.IsActivelyMoving
+                || HasCameraRotatedEnoughForScene() || HasCameraRotatedForChannels())
+            {
+                SortSceneTrianglesBackToFront(world, view);
+                SaveSceneSortAngles();
+                SortChannelTriangles(world, view);
+                (_chSortYaw, _chSortPitch) = GetCameraAngles();
+            }
+
+            var oldDepth = _graphicsDevice.DepthStencilState;
+            var oldBlend = _graphicsDevice.BlendState;
+            var oldRaster = _graphicsDevice.RasterizerState;
+            _graphicsDevice.DepthStencilState = DepthStencilState.DepthRead;
+            _graphicsDevice.BlendState = BlendState.AlphaBlend;
+            _graphicsDevice.RasterizerState = RasterizerState.CullNone;
+
+            var fx = _cavitySurfaceEffect;
+            float channelAlpha = Math.Clamp(flags.ChannelOpacity, 0.1f, 1f);
+            ApplyCavityShaderParameters(fx, world, view, proj, _transparency);
+
+            const int Slabs = 96;
+            int nCav = _sceneIndexCount / 3, nCh = _chIndexCount / 3;
+            float zFrom = Math.Min(_sceneSortedZ[0], _chSortedZ[0]);
+            float zTo = Math.Max(_sceneSortedZ[nCav - 1], _chSortedZ[nCh - 1]);
+            float dz = Math.Max(1e-6f, (zTo - zFrom) / Slabs);
+            int iCav = 0, iCh = 0;
+            for (int slab = 0; slab < Slabs; slab++)
+            {
+                bool last = slab == Slabs - 1;
+                float end = zFrom + (slab + 1) * dz;
+                int eCav = last ? nCav : FirstNotBelow(_sceneSortedZ, iCav, nCav, end);
+                int eCh = last ? nCh : FirstNotBelow(_chSortedZ, iCh, nCh, end);
+                DrawSlab(fx, _sceneVB, _sceneIB, iCav, eCav, _transparency);
+                DrawSlab(fx, _chVB!, _chIB!, iCh, eCh, channelAlpha);
+                iCav = eCav;
+                iCh = eCh;
+            }
+
+            _graphicsDevice.SetVertexBuffer(null);
+            _graphicsDevice.Indices = null;
+            _graphicsDevice.DepthStencilState = oldDepth;
+            _graphicsDevice.BlendState = oldBlend;
+            _graphicsDevice.RasterizerState = oldRaster;
+        }
+
+        /// <summary>First index from <paramref name="from"/> on whose value is not below <paramref name="limit"/> (ascending array).</summary>
+        private static int FirstNotBelow(float[] z, int from, int to, float limit)
+        {
+            while (from < to)
+            {
+                int mid = (from + to) >> 1;
+                if (z[mid] < limit) from = mid + 1; else to = mid;
+            }
+            return from;
+        }
+
+        private void DrawSlab(Effect fx, VertexBuffer vb, IndexBuffer ib, int from, int to, float alpha)
+        {
+            if (to <= from) return;
+            const int MaxPrimitives = 1_000_000;
+            fx.Parameters["Alpha"]?.SetValue(alpha);
+            _graphicsDevice.SetVertexBuffer(vb);
+            _graphicsDevice.Indices = ib;
+            foreach (var pass in fx.CurrentTechnique.Passes)
+            {
+                pass.Apply();
+                for (int first = from; first < to; first += MaxPrimitives)
+                    _graphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, first * 3, Math.Min(MaxPrimitives, to - first));
+            }
+        }
+
+        /// <summary>Channel volumes: CavitySurface shader as the cavity surfaces (BasicEffect only when it is missing).</summary>
+        private void DrawChannelVolumes(Matrix world, List<ChannelVolume> volumes, List<XnaVector3> offsets,
+                                        bool[] show, bool byWidth, float yellow, float alpha)
+        {
+            if (!EnsureChannelBatch(volumes, offsets, show, byWidth, yellow) || _chVB == null || _chIB == null) return;
 
             Matrix view = _camera.View, proj = _camera.Projection;
             if (!_chSorted || _camera.IsActivelyMoving || HasCameraRotatedForChannels())
@@ -390,8 +501,7 @@ namespace Tal.Cavity
         }
 
         /// <summary>Channel volumes and ribbons of the axes selected in the Cavity Settings window.</summary>
-        private void DrawCrystalChannels(Matrix scaleRotate, bool ribbonsWithDepth,
-                                         bool drawVolumes = true, bool drawRibbons = true)
+        private void DrawCrystalChannels(Matrix scaleRotate, bool drawVolumes = true, bool drawRibbons = true)
         {
             if (_camera == null || _graphicsDevice == null) return;
             var flags = Flags.Instance;
@@ -413,16 +523,12 @@ namespace Tal.Cavity
             var oldBlend = _graphicsDevice.BlendState;
             var oldRaster = _graphicsDevice.RasterizerState;
 
-            if (drawVolumes && flags.ChannelShowVolume && volumes.Count > 0)
-                DrawChannelVolumes(scaleRotate, volumes, offsets, show, byWidth, yellow, Math.Clamp(flags.ChannelOpacity, 0.1f, 1f));
-            else if (drawVolumes && _chVB != null)
-                DisposeChannelBatch();
-
             if (drawRibbons && flags.ChannelShowRibbon && channels.Count > 0)
             {
-                // with depth testing so ribbons sit properly inside the channels
-                _graphicsDevice.DepthStencilState = ribbonsWithDepth ? DepthStencilState.Default : DepthStencilState.None;
-                _graphicsDevice.BlendState = ribbonsWithDepth ? BlendState.AlphaBlend : BlendState.Opaque;
+                // opaque and first, with depth writing: the transparent walls in front of a ribbon (channel volume,
+                // cavity surface) are then blended over it, those behind it are hidden by it
+                _graphicsDevice.DepthStencilState = DepthStencilState.Default;
+                _graphicsDevice.BlendState = BlendState.Opaque;
                 _graphicsDevice.RasterizerState = RasterizerState.CullNone;
                 foreach (var ch in channels)
                 {
@@ -443,6 +549,11 @@ namespace Tal.Cavity
                     }
                 }
             }
+
+            if (drawVolumes && flags.ChannelShowVolume && volumes.Count > 0)
+                DrawChannelVolumes(scaleRotate, volumes, offsets, show, byWidth, yellow, Math.Clamp(flags.ChannelOpacity, 0.1f, 1f));
+            else if (drawVolumes && _chVB != null)
+                DisposeChannelBatch();
 
             _graphicsDevice.DepthStencilState = oldDepth;
             _graphicsDevice.BlendState = oldBlend;

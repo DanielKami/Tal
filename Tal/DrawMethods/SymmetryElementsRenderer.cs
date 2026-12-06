@@ -83,8 +83,8 @@ namespace Tal.DrawMethods
         private const float ARROW_LEN = 0.35f;        // arrowhead (cone) length
         private const float ARROW_RAD = 0.09f;        // arrowhead base radius
         private const float REF_AXIS_THICKNESS = 0.020f; // thickness the two values above are made for
-        private const float MARKER_GAP = 0.06f;       // gap between arrowhead and axis symbol
-        private const float GLIDE_ARROW_LEN = 0.8f;   // glide arrow length
+        internal const float MARKER_GAP = 0.06f;       // gap between arrowhead and axis symbol
+        internal const float GLIDE_ARROW_LEN = 0.8f;   // glide arrow length
 
         // ═══ LIVE READ — from Flags, every frame ═══
         private static float AxisThickness => Flags.Instance.SymmetryAxisThickness;
@@ -1019,7 +1019,7 @@ namespace Tal.DrawMethods
         /// Arrowhead length and base radius: ARROW_LEN / ARROW_RAD scaled with the axis thickness
         /// (thicker axes get proportionally larger heads), at most a third of the axis segment.
         /// </summary>
-        private static void ArrowHeadSize(float segLen, out float headLen, out float headRad)
+        internal static void ArrowHeadSize(float segLen, out float headLen, out float headRad)
         {
             float scale = Math.Max(1f, AxisThickness / REF_AXIS_THICKNESS);
             headLen = ARROW_LEN * scale;
@@ -1033,7 +1033,7 @@ namespace Tal.DrawMethods
             }
         }
 
-        private static float GetScrewDashLength(int order, int sub)
+        internal static float GetScrewDashLength(int order, int sub)
         {
             if (sub == 1) return 0.06f;
             if (order == 6 && sub == 3) return 0.18f;

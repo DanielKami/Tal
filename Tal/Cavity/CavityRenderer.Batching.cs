@@ -25,6 +25,7 @@ namespace Tal.Cavity
         private int _sceneIndexCount;
 
         private int[] _sceneSortedIndices;
+        private float[] _sceneSortedZ = Array.Empty<float>();   // view depth of the sorted triangles (far to near)
 
         private bool _sceneBatchDirty = true;
         private bool _sceneIndicesSorted = false;
@@ -356,6 +357,9 @@ namespace Tal.Cavity
 
                 // ═══ Phase 2: sort ascending by Z ═══
 Array.Sort(keys, order, 0, triCount);
+
+                if (_sceneSortedZ.Length < triCount) _sceneSortedZ = new float[triCount];
+                Array.Copy(keys, _sceneSortedZ, triCount);
 
                 // ═══ Phase 3: copy the indices in back-to-front order ═══
                 var sorted = _sceneSortedIndices;

@@ -488,8 +488,11 @@ namespace Tal.Forms
             }
             else if (this.rbChannelPaths.Checked)
             {
-                await CalculateChannelsForCavitiesAsync();
                 await EnsureCrystalChannelsAsync();
+                // the older paths of every cavity are drawn only when there are no crystal channels;
+                // otherwise they are needed by the report alone and calculated there (since 3.7.9)
+                var shown = (Application.OpenForms["MainForm"] as MainForm)?.GetActiveDocument()?.GetCavityRenderer();
+                if (shown == null || !shown.HasCrystalChannels) await CalculateChannelsForCavitiesAsync();
                 ApplyDisplayMode();
             }
             else
@@ -1274,7 +1277,7 @@ namespace Tal.Forms
             }
         }
 
-        private void BtnExportReport_Click(object sender, EventArgs e)
+        private async void BtnExportReport_Click(object sender, EventArgs e)
         {
             var mainForm = Application.OpenForms["MainForm"] as MainForm;
             if (mainForm == null) return;
@@ -1300,6 +1303,15 @@ namespace Tal.Forms
             {
                 this.lblStatus.Text = "⚠️ Missing molecule or detector";
                 return;
+            }
+
+            // channel directions of the single cavities (skipped when they are known already)
+            if (renderer.HasCrystalChannels)
+            {
+                this.btnExportReport.Enabled = false;
+                try { await CalculateChannelsForCavitiesAsync(); }
+                finally { if (!IsDisposed) this.btnExportReport.Enabled = true; }
+                if (IsDisposed) return;
             }
 
             string report = CavitySingleRunReport.Generate(molecule, detector, cavities, helpers);

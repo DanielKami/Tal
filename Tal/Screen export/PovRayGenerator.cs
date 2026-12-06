@@ -253,6 +253,9 @@ namespace Tal
             _sb.AppendLine("union {");
             WriteAtoms();
             if (Flags.Instance.ShowHBonds) WriteHydrogenBonds();
+            WriteShortContacts();
+            WriteAromaticRings();
+            WriteForceArrows();
             if (Flags.Instance.Draw_cell) WriteUnitCell();
             if (Flags.Instance.Presentation == 4) WritePolyhedrals();
             WriteCrystalPlanes();
@@ -280,6 +283,9 @@ namespace Tal
             _sb.AppendLine("union {");
             WriteAtoms();
             if (Flags.Instance.ShowHBonds) WriteHydrogenBonds();
+            WriteShortContacts();
+            WriteAromaticRings();
+            WriteForceArrows();
             if (Flags.Instance.Draw_cell) WriteUnitCell();
             if (Flags.Instance.Presentation == 4) WritePolyhedrals();
             WriteCrystalPlanes();
@@ -330,7 +336,7 @@ namespace Tal
             _sb.AppendLine("#version 3.7;");
             _sb.AppendLine("global_settings {");
             _sb.AppendLine("    assumed_gamma 2.2");
-            _sb.AppendLine("    max_trace_level 10");
+            _sb.AppendLine("    max_trace_level 64");
             _sb.AppendLine("}");
             _sb.AppendLine();
         }
@@ -443,6 +449,10 @@ namespace Tal
 
         #region Lights
 
+        // A parallel light must stand outside the scene: the shadows are tested only between the object and the plane
+        // of the light, so a light in the middle of the crystal shadows one half of it and not the other.
+        private const float LIGHT_DISTANCE = 5000f;
+
         private void WriteLights()
         {
             _sb.AppendLine("// ------------------------------------------------------------");
@@ -455,10 +465,10 @@ namespace Tal
             if (_light1Enabled)
             {
                 _sb.AppendLine("light_source {");
-                _sb.AppendLine("    <0, 0, 0>");
+                _sb.AppendLine($"    {V3(l0 * -LIGHT_DISTANCE)}");
                 _sb.AppendLine($"    color rgb <{F(diff0)}, {F(diff0)}, {F(diff0)}>");
                 _sb.AppendLine("    parallel");
-                _sb.AppendLine($"    point_at {V3(l0)}");
+                _sb.AppendLine("    point_at <0, 0, 0>");
                 _sb.AppendLine("}");
                 _sb.AppendLine();
             }
@@ -469,10 +479,10 @@ namespace Tal
                 float diff1 = _light2Diffuse * _globalBrightness;
 
                 _sb.AppendLine("light_source {");
-                _sb.AppendLine("    <0, 0, 0>");
+                _sb.AppendLine($"    {V3(l1 * -LIGHT_DISTANCE)}");
                 _sb.AppendLine($"    color rgb <{F(diff1)}, {F(diff1)}, {F(diff1)}>");
                 _sb.AppendLine("    parallel");
-                _sb.AppendLine($"    point_at {V3(l1)}");
+                _sb.AppendLine("    point_at <0, 0, 0>");
                 _sb.AppendLine("}");
                 _sb.AppendLine();
             }
@@ -635,12 +645,31 @@ namespace Tal
             _sb.AppendLine("    }");
         }
 
+        /// <summary>Ambient of the cavity and channel surfaces: both lights, as in the CavitySurface shader.</summary>
+        private float GetSurfaceAmbient()
+        {
+            float second = _light2Enabled
+                ? Flags.Instance.Light2AmbientIntensity * 0.3f * _contrastAmbientFactor * _globalBrightness
+                : 0f;
+            return (GetAmbient() + second) * 1.5f;
+        }
+
+        /// <summary>
+        /// Modifiers of a transparent open surface (cavity, channel volume, molecular surface): lit from both sides by both
+        /// lights, and it does not darken the atoms and walls behind it, as on the screen.
+        /// </summary>
+        private void WriteOpenSurfaceModifiers()
+        {
+            _sb.AppendLine("        double_illuminate");
+            _sb.AppendLine("        no_shadow");
+        }
+
         private void WriteCavityFinish(Vector3 cavityColor)
         {
             Vector3 emission = cavityColor * _emissionStrength * 0.6f;
 
             _sb.AppendLine("        finish {");
-            _sb.AppendLine($"            ambient {F(GetAmbient() * 1.5f)}");
+            _sb.AppendLine($"            ambient {F(GetSurfaceAmbient())}");
             _sb.AppendLine($"            diffuse {F(GetDiffuse() * 0.9f)}");
             _sb.AppendLine($"            phong {F(GetPhong() * 0.7f)}");
             _sb.AppendLine($"            phong_size {F(Math.Max(1f, GetPhongSize()))}");
@@ -763,19 +792,19 @@ namespace Tal
                             GetVdwRadiusForPov(atom.AtomicNumber) / RuntimeIcosphere.BASE_RADIUS);
                         break;
                     case 1:
-                        WriteCovalentBonds(i, transmit);
+                        WriteCovalentBonds(i);
                         break;
                     case 2:
-                        WriteCovalentBonds(i, transmit);
+                        WriteCovalentBonds(i);
                         WriteAtomSphere(i, pos, colStr, color, transmit,
                             GetBallRadius(atom.AtomicNumber));
                         break;
                     case 3:
-                        WriteCovalentBonds(i, transmit);
+                        WriteCovalentBonds(i);
                         WriteAtomEllipsoid(i, pos, colStr, color, transmit);
                         break;
                     case 4:
-                        WriteCovalentBonds(i, transmit);
+                        WriteCovalentBonds(i);
                         WriteAtomSphere(i, pos, colStr, color, transmit,
                             GetBallRadius(atom.AtomicNumber));
                         break;
@@ -936,7 +965,11 @@ namespace Tal
             }
         }
 
-        private void WriteCovalentBonds(int index, float transmit)
+        /// <summary>
+        /// Bonds of an atom, each half in the colour of its atom. As on the screen, a bond has the lower occupancy of its two
+        /// atoms, and double and triple bonds are drawn as parallel sticks when they are shown.
+        /// </summary>
+        private void WriteCovalentBonds(int index)
         {
             ref var atom = ref _molecule.atom[index];
             if (atom.NrBondedAtoms == 0) return;
@@ -972,8 +1005,31 @@ namespace Tal
 
                 _sb.AppendLine($"    // Bond {index}({atom.name})-{otherIdx}({other.name})");
 
-                WriteCylinderSegment(p1, mid, povStickRadius, colA, colorA, transmit);
-                WriteCylinderSegment(mid, p2, povStickRadius, colB, colorB, transmit);
+                float occupancy = Math.Clamp(Math.Min(atom.occupancy, other.occupancy), 0.05f, 1f);
+                float transmit = 1f - occupancy;
+
+                int order = Flags.Instance.ShowMultipleBonds && atom.BondOrder != null && j < atom.BondOrder.Length
+                    ? atom.BondOrder[j] : 1;
+                if (order != 2 && order != 3)
+                {
+                    WriteCylinderSegment(p1, mid, povStickRadius, colA, colorA, transmit);
+                    WriteCylinderSegment(mid, p2, povStickRadius, colB, colorB, transmit);
+                    continue;
+                }
+
+                // the same parallel sticks as in EnqueueMultipleBondSticks
+                Vector3 dir = Vector3.Normalize(p2 - p1);
+                Vector3 perp = Vector3.Cross(dir, Vector3.UnitY);
+                if (perp.LengthSquared() < 0.01f) perp = Vector3.Cross(dir, Vector3.UnitX);
+                perp.Normalize();
+                float shift = povStickRadius * 1.3f;
+                for (int side = -1; side <= 1; side++)
+                {
+                    if (side == 0 && order == 2) continue;
+                    Vector3 off = perp * (shift * side);
+                    WriteCylinderSegment(p1 + off, mid + off, povStickRadius, colA, colorA, transmit);
+                    WriteCylinderSegment(mid + off, p2 + off, povStickRadius, colB, colorB, transmit);
+                }
             }
         }
 
@@ -1251,14 +1307,92 @@ namespace Tal
 
         #endregion
 
-        #region Polyhedrals
+        #region Symmetry elements, contacts, aromatic rings, forces
 
+        private static string Rgb(Vector3 c) => $"<{F(c.X)}, {F(c.Y)}, {F(c.Z)}>";
 
-        #region Symmetry Elements
+        private void WriteSolidFinish()
+        {
+            _sb.AppendLine($"        finish {{ ambient {F(Math.Max(0.25f, GetAmbient()))} diffuse {F(GetDiffuse())} " +
+                           $"phong {F(GetPhong() * 0.4f)} phong_size {F(Math.Max(1f, GetPhongSize()))} }}");
+        }
 
+        private void WriteRod(Vector3 a, Vector3 b, float radius, Vector3 color)
+        {
+            if (radius <= 0f || !IsFiniteVector(a) || !IsFiniteVector(b) || !IsValidSegment(a, b)) return;
+            _sb.AppendLine("    cylinder {");
+            _sb.AppendLine($"        {V3(a)}, {V3(b)}, {F(radius)}");
+            _sb.AppendLine($"        pigment {{ color rgb {Rgb(color)} }}");
+            WriteSolidFinish();
+            _sb.AppendLine("    }");
+        }
+
+        private void WriteDashedRod(Vector3 a, Vector3 b, float radius, float dash, float gap, Vector3 color)
+        {
+            float total = Vector3.Distance(a, b);
+            if (total < 1e-4f) return;
+            dash = Math.Max(0.01f, dash);
+            gap = Math.Max(0.01f, gap);
+            Vector3 dir = (b - a) / total;
+            for (float t = 0f; t < total; t += dash + gap)
+                WriteRod(a + dir * t, a + dir * Math.Min(total, t + dash), radius, color);
+        }
+
+        private void WriteArrowHead(Vector3 basePos, Vector3 tip, float radius, Vector3 color)
+        {
+            if (radius <= 0f || !IsFiniteVector(basePos) || !IsFiniteVector(tip) || !IsValidSegment(basePos, tip)) return;
+            _sb.AppendLine("    cone {");
+            _sb.AppendLine($"        {V3(basePos)}, {F(radius)}, {V3(tip)}, 0");
+            _sb.AppendLine($"        pigment {{ color rgb {Rgb(color)} }}");
+            WriteSolidFinish();
+            _sb.AppendLine("    }");
+        }
+
+        /// <summary>Flat symbol of the order of an axis (triangle, square, hexagon), as DrawAxisMarker on the screen.</summary>
+        private void WriteAxisMarker(Vector3 pos, Vector3 dir, int order, Vector3 color)
+        {
+            if (order < 3) return;
+            float size = Flags.Instance.SymmetryMarkerSize;
+            Vector3 up = Math.Abs(Vector3.Dot(dir, Vector3.UnitY)) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
+            Vector3 s1 = Vector3.Normalize(Vector3.Cross(dir, up));
+            Vector3 s2 = Vector3.Normalize(Vector3.Cross(dir, s1));
+            float rot = order == 4 ? MathHelper.PiOver4 : -MathHelper.PiOver2;
+            Vector3 Corner(int i)
+            {
+                float a = rot + i * MathHelper.TwoPi / order;
+                return pos + (MathF.Cos(a) * s1 + MathF.Sin(a) * s2) * size;
+            }
+            _sb.AppendLine("    mesh {");
+            for (int i = 0; i < order; i++)
+                _sb.AppendLine($"        triangle {{ {V3(pos)}, {V3(Corner(i))}, {V3(Corner((i + 1) % order))} }}");
+            WriteFlatSymbolEnd(color);
+            if (order == 6) WriteRing(pos, dir, size * 0.45f, color);
+        }
+
+        private void WriteRing(Vector3 center, Vector3 axis, float radius, Vector3 color)
+        {
+            if (radius <= 0f || axis.LengthSquared() < 1e-9f) return;
+            _sb.AppendLine("    disc {");
+            _sb.AppendLine($"        {V3(center)}, {V3(Vector3.Normalize(axis))}, {F(radius)}, {F(radius * 0.75f)}");
+            WriteFlatSymbolEnd(color);
+        }
+
+        /// <summary>Plain colour without shading or shadow, as the symbols are drawn on the screen; closes the object.</summary>
+        private void WriteFlatSymbolEnd(Vector3 color)
+        {
+            _sb.AppendLine($"        pigment {{ color rgb {Rgb(color)} }}");
+            _sb.AppendLine("        finish { ambient 0 diffuse 0 emission 1 }");
+            _sb.AppendLine("        no_shadow");
+            _sb.AppendLine("    }");
+        }
+
+        /// <summary>
+        /// Symmetry elements with the same geometry and colours as in the view: axes with arrowheads and symbols (screw axes
+        /// dashed), planes with their opacity, edges and glide arrows, inversion centres.
+        /// </summary>
         private void WriteSymmetryElements()
         {
-            var doc = MainForm.Instance?.GetActiveDocument();
+            var doc = _exportDoc ?? MainForm.Instance?.GetActiveDocument();
             var renderer = doc?.GetSymmetryElementsRenderer();
             if (renderer == null || renderer.Elements == null || renderer.Elements.Count == 0) return;
 
@@ -1266,10 +1400,8 @@ namespace Tal
             _sb.AppendLine("//  Symmetry elements");
             _sb.AppendLine("// ------------------------------------------------------------");
 
-            float axisRadius = Flags.Instance.SymmetryAxisThickness * 0.5f;
-            if (axisRadius < 0.005f) axisRadius = 0.01f;
-            float centerRadius = Flags.Instance.SymmetryCenterRadius;
-            if (centerRadius < 0.01f) centerRadius = 0.05f;
+            var f = Flags.Instance;
+            float axisRadius = Math.Max(0.002f, f.SymmetryAxisThickness);
 
             foreach (var el in renderer.Elements)
             {
@@ -1277,55 +1409,193 @@ namespace Tal
 
                 var col = CellSymmetryRenderer.GetColorForElement(el.Kind, el.Order, el.ScrewSubscript);
                 Vector3 color = new Vector3(col.R / 255f, col.G / 255f, col.B / 255f);
-                color = Saturate(color, _saturationBoost);
-                string colStr = $"{F(color.X)}, {F(color.Y)}, {F(color.Z)}";
 
                 switch (el.Kind)
                 {
                     case CellSymElementKind.RotationAxis:
                     case CellSymElementKind.ScrewAxis:
                     case CellSymElementKind.RotoinversionAxis:
-                        if (el.HasSegment)
-                        {
-                            _sb.AppendLine("    cylinder {");
-                            _sb.AppendLine($"        {V3(el.SegmentStart)}, {V3(el.SegmentEnd)}, {F(axisRadius)}");
-                            _sb.AppendLine($"        pigment {{ color rgb <{colStr}> }}");
-                            WriteLineFinish(color);
-                            _sb.AppendLine("    }");
-                        }
+                        WriteSymmetryAxis(el, axisRadius, color);
                         break;
 
                     case CellSymElementKind.MirrorPlane:
                     case CellSymElementKind.GlidePlane:
-                        if (el.Polygon != null && el.Polygon.Length >= 3)
-                        {
-                            // simple triangle fan from first point
-                            _sb.AppendLine("    mesh {");
-                            for (int i = 1; i < el.Polygon.Length - 1; i++)
-                            {
-                                _sb.AppendLine("        triangle {");
-                                _sb.AppendLine($"            {V3(el.Polygon[0])}, {V3(el.Polygon[i])}, {V3(el.Polygon[i + 1])}");
-                                _sb.AppendLine("        }");
-                            }
-                            _sb.AppendLine($"        pigment {{ color rgbt <{colStr}, 0.5> }}");
-                            WriteCrystalPlaneFinish(color);
-                            _sb.AppendLine("    }");
-                        }
+                        WriteSymmetryPlane(el, axisRadius, color, el.Kind == CellSymElementKind.GlidePlane);
                         break;
 
                     case CellSymElementKind.InversionCenter:
+                        float r = Math.Max(0.01f, f.SymmetryCenterRadius);
                         _sb.AppendLine("    sphere {");
-                        _sb.AppendLine($"        {V3(el.Point)}, {F(centerRadius)}");
-                        _sb.AppendLine($"        pigment {{ color rgb <{colStr}> }}");
-                        WriteAtomFinish(color);
+                        _sb.AppendLine($"        {V3(el.Point)}, {F(r)}");
+                        _sb.AppendLine($"        pigment {{ color rgb {Rgb(color)} }}");
+                        WriteSolidFinish();
                         _sb.AppendLine("    }");
+                        foreach (var axis in new[] { Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ })
+                            WriteRod(el.Point - axis * (r * 1.6f), el.Point + axis * (r * 1.6f), axisRadius * 0.6f, color);
                         break;
                 }
             }
             _sb.AppendLine();
         }
 
+        private void WriteSymmetryAxis(CellSymElement el, float radius, Vector3 color)
+        {
+            Vector3 dir = el.Direction.LengthSquared() > 1e-9f ? Vector3.Normalize(el.Direction) : Vector3.UnitZ;
+            float length = Vector3.Distance(el.SegmentStart, el.SegmentEnd);
+            // only rotoinversion axes may come without a segment (the centre alone)
+            bool hasSegment = el.HasSegment || el.Kind != CellSymElementKind.RotoinversionAxis;
+            if (hasSegment && length > 1e-4f)
+            {
+                CellSymmetryRenderer.ArrowHeadSize(length, out float headLen, out float headRad);
+                Vector3 lineEnd = el.SegmentEnd - dir * headLen;
+                if (el.Kind == CellSymElementKind.ScrewAxis)
+                {
+                    float dash = CellSymmetryRenderer.GetScrewDashLength(el.Order, el.ScrewSubscript);
+                    WriteDashedRod(el.SegmentStart, lineEnd, radius, dash, dash * 0.6f, color);
+                }
+                else WriteRod(el.SegmentStart, lineEnd, radius, color);
+                WriteArrowHead(lineEnd, el.SegmentEnd, headRad, color);
+                WriteAxisMarker(el.SegmentEnd - dir * (headLen + CellSymmetryRenderer.MARKER_GAP + Flags.Instance.SymmetryMarkerSize * 0.8f),
+                    dir, el.Order, color);
+            }
+            if (el.Kind == CellSymElementKind.RotoinversionAxis && el.HasCenter)
+                WriteRing(el.CenterPoint, dir, Flags.Instance.SymmetryMarkerSize * 0.55f, color);
+        }
+
+        private void WriteSymmetryPlane(CellSymElement el, float radius, Vector3 color, bool glide)
+        {
+            var poly = el.Polygon;
+            if (poly == null || poly.Length < 3) return;
+            float alpha = Math.Clamp(glide ? Flags.Instance.SymmetryGlideAlpha : Flags.Instance.SymmetryMirrorAlpha, 0f, 1f);
+
+            _sb.AppendLine("    mesh {");
+            for (int i = 1; i < poly.Length - 1; i++)
+                _sb.AppendLine($"        triangle {{ {V3(poly[0])}, {V3(poly[i])}, {V3(poly[i + 1])} }}");
+            _sb.AppendLine($"        pigment {{ color rgbt <{F(color.X)}, {F(color.Y)}, {F(color.Z)}, {F(1f - alpha)}> }}");
+            _sb.AppendLine("        finish { ambient 0 diffuse 0 emission 1 }");
+            _sb.AppendLine("        no_shadow");
+            _sb.AppendLine("    }");
+
+            for (int i = 0; i < poly.Length; i++)
+                WriteRod(poly[i], poly[(i + 1) % poly.Length], radius * 0.8f, color);
+
+            if (!glide || el.Direction.LengthSquared() < 1e-8f) return;
+            Vector3 dir = Vector3.Normalize(el.Direction);
+            float len = CellSymmetryRenderer.GLIDE_ARROW_LEN;
+            Vector3 tail = el.Point - dir * (len * 0.5f), tip = el.Point + dir * (len * 0.5f);
+            CellSymmetryRenderer.ArrowHeadSize(len * 1.2f, out float headLen, out float headRad);
+            Vector3 lineEnd = tip - dir * (headLen * 0.8f);
+            WriteRod(tail, lineEnd, radius * 0.7f, color);
+            WriteArrowHead(lineEnd, tip, headRad * 0.8f, color);
+        }
+
+        /// <summary>Short contacts as red dashed lines (DrawContacts), every contact once.</summary>
+        private void WriteShortContacts()
+        {
+            var mol = _molecule;
+            if (mol == null) return;
+            var f = Flags.Instance;
+            var written = new HashSet<(int, int)>();
+            for (int i = 0; i < mol.NumberOfAtoms; i++)
+            {
+                ref var atom = ref mol.atom[i];
+                if (atom.ContactCount == 0 || !atom.show || !atom.UseForShortContacts || atom.ContactAtom == null) continue;
+                for (int j = 0; j < atom.ContactCount && j < atom.ContactAtom.Length; j++)
+                {
+                    int other = atom.ContactAtom[j];
+                    if (other < 0 || other >= mol.NumberOfAtoms) continue;
+                    if (!mol.atom[other].show || !mol.atom[other].UseForShortContacts) continue;
+                    if (!written.Add((Math.Min(i, other), Math.Max(i, other)))) continue;
+                    WriteDashedRod(atom.Coordinate, mol.atom[other].Coordinate, f.ExpandContactsLineThickness,
+                        f.ExpandContactsDashLength, f.ExpandContactsGapLength, new Vector3(1f, 0f, 0f));
+                }
+            }
+        }
+
+        /// <summary>Dashed circles in the aromatic rings (DrawAromaticRings).</summary>
+        private void WriteAromaticRings()
+        {
+            if (!Flags.Instance.ShowAromaticRings || _molecule?.AromaticRings == null) return;
+            const int Segments = 24;
+            float radius = Flags.Instance.StickRadius * 0.6f;
+            var gray = new Vector3(0.55f, 0.55f, 0.55f);
+            foreach (var ring in _molecule.AromaticRings)
+            {
+                if (ring.AtomIndices == null || ring.AtomIndices.Count < 5 || ring.Normal.LengthSquared() < 1e-8f) continue;
+                Vector3 n = Vector3.Normalize(ring.Normal);
+                Vector3 u = Vector3.Cross(n, Vector3.UnitY);
+                if (u.LengthSquared() < 0.01f) u = Vector3.Cross(n, Vector3.UnitX);
+                u.Normalize();
+                Vector3 v = Vector3.Normalize(Vector3.Cross(n, u));
+                float r = ring.Radius < 0.2f ? 0.8f : ring.Radius;
+                for (int s = 0; s < Segments; s += 2)
+                {
+                    float a1 = s * MathHelper.TwoPi / Segments, a2 = (s + 1) * MathHelper.TwoPi / Segments;
+                    WriteRod(ring.Center + (u * MathF.Cos(a1) + v * MathF.Sin(a1)) * r,
+                             ring.Center + (u * MathF.Cos(a2) + v * MathF.Sin(a2)) * r, radius, gray);
+                }
+            }
+        }
+
+        /// <summary>Force arrows of the atoms and between the molecules, with the lengths and colours of DrawForceArrows.</summary>
+        private void WriteForceArrows()
+        {
+            var f = Flags.Instance;
+            if (_molecule?.atom == null || (!f.ShowForces && !f.ShowIntermolecular)) return;
+            float headScale = f.ForceConePositionScale < 0.05f ? 50f / 30f : f.ForceConePositionScale;
+
+            void Arrow(Vector3 origin, Vector3 dir, float shaft, float radius, Vector3 color)
+            {
+                Vector3 end = origin + dir * shaft;
+                WriteRod(origin, end, radius, color);
+                WriteArrowHead(end, end + dir * (0.5f * headScale), radius * headScale, color);
+            }
+
+            if (f.ShowForces)
+            {
+                void Force(Vector3 origin, Vector3 force, bool enabled, Vector3 color)
+                {
+                    float mag = force.Length();
+                    if (!enabled || mag < 1e-5f) return;
+                    Arrow(origin, force / mag, Math.Clamp(mag * f.ForceArrowScale * 4f, 0.15f, 100f), f.StickRadius, color);
+                }
+                for (int i = 0; i < _molecule.NumberOfAtoms; i++)
+                {
+                    var a = _molecule.atom[i];
+                    if (!a.HasForce || !a.show) continue;
+                    Force(a.Coordinate, a.Force, f.ShowForceTotal, new Vector3(0.85f, 0.12f, 0.12f));
+                    Force(a.Coordinate, a.ForceElectro, f.ShowForceElectro, new Vector3(0.95f, 0.55f, 0.05f));
+                    Force(a.Coordinate, a.ForceDispersion, f.ShowForceDispersion, new Vector3(0.15f, 0.65f, 0.25f));
+                    Force(a.Coordinate, a.ForceRepulsion, f.ShowForceRepulsion, new Vector3(0.25f, 0.40f, 0.95f));
+                }
+            }
+
+            if (f.ShowIntermolecular && Tal.Calculate.ForceDecomposition.Intermolecular != null)
+            {
+                void Inter(Vector3 from, Vector3 to, Vector3 force, bool enabled, Vector3 color, float offset)
+                {
+                    Vector3 along = to - from;
+                    if (!enabled || along.LengthSquared() < 1e-12f) return;
+                    float mag = force.Length();
+                    if (mag < 1e-8f) { force = Vector3.Normalize(along) * 1e-4f; mag = force.Length(); }
+                    Vector3 side = Vector3.Cross(along, Vector3.UnitZ);
+                    if (side.LengthSquared() < 1e-6f) side = Vector3.Cross(along, Vector3.UnitY);
+                    side.Normalize();
+                    Arrow(from + side * offset, force / mag, Math.Clamp(mag * f.ForceArrowScale * 40f, 0.3f, 80f), f.StickRadius * 2.2f, color);
+                }
+                foreach (var p in Tal.Calculate.ForceDecomposition.Intermolecular)
+                {
+                    Inter(p.From, p.To, p.Total, f.ShowForceTotal, new Vector3(0.75f, 0.08f, 0.08f), 0f);
+                    Inter(p.From, p.To, p.Electro, f.ShowForceElectro, new Vector3(0.95f, 0.5f, 0.05f), 0.35f);
+                    Inter(p.From, p.To, p.Dispersion, f.ShowForceDispersion, new Vector3(0.1f, 0.7f, 0.3f), 0.7f);
+                    Inter(p.From, p.To, p.Repulsion, f.ShowForceRepulsion, new Vector3(0.2f, 0.35f, 0.95f), 1.05f);
+                }
+            }
+        }
+
         #endregion
+
+        #region Polyhedrals
 
         private void WritePolyhedrals()
         {
@@ -1457,57 +1727,18 @@ namespace Tal
                 return;
             }
 
-            // Channel Paths on the panel (radio), not "whatever mesh happens to be cached".
-            // "Cavity surface as well" off → the screen shows channels and not the cavity mesh.
-            bool channelMode = IsChannelPathsMode(renderer);
-            bool surfaceOn = ChannelSurfaceCheckbox();
-            bool drawSurface = !channelMode || (surfaceOn && mode != CavityRenderer.DrawMode.ChannelPathsOnly);
-
-            _sb.AppendLine($"    // channelMode={channelMode} cavitySurfaceAsWell={surfaceOn} drawCavityMesh={drawSurface} rendererMode={mode}");
+            // The mode of the exported window decides, exactly as in CavityRenderer.DrawCavitiesInternal. The Cavity Settings
+            // window is common to all structures, so its radio button may belong to another one.
+            bool channelsOnly = mode == CavityRenderer.DrawMode.ChannelPathsOnly;
+            bool channelMode = channelsOnly || mode == CavityRenderer.DrawMode.ChannelPathsOverlay;
+            bool crystal = channelMode && renderer.HasCrystalChannels;
+            bool drawSurface = !channelsOnly && (!crystal || Flags.Instance.ChannelShowCavitySurface);
 
             if (drawSurface && mode != CavityRenderer.DrawMode.SphereFitsOnly)
                 WriteCavitySurfaces(renderer);
 
-            if (channelMode)
-                WriteChannels(renderer, renderer.HasCrystalChannels);
-        }
-
-        private static bool IsChannelPathsMode(CavityRenderer renderer)
-        {
-            var win = OpenCavitySettings();
-            if (win != null)
-            {
-                var selected = win.GetSelectedDrawMode();
-                if (selected == CavityRenderer.DrawMode.ChannelPathsOverlay
-                    || selected == CavityRenderer.DrawMode.ChannelPathsOnly)
-                    return true;
-            }
-
-            var mode = renderer.CurrentDrawMode;
-            if (mode == CavityRenderer.DrawMode.ChannelPathsOverlay
-                || mode == CavityRenderer.DrawMode.ChannelPathsOnly)
-                return true;
-
-            int flag = Flags.Instance.CavityDrawMode;
-            return flag == 4 || flag == (int)CavityRenderer.DrawMode.ChannelPathsOverlay;
-        }
-
-        private static bool ChannelSurfaceCheckbox()
-        {
-            var win = OpenCavitySettings();
-            if (win != null)
-                return win.ChannelSurfaceAsWell;
-            return Flags.Instance.ChannelShowCavitySurface;
-        }
-
-        private static CavitySettingsWindow OpenCavitySettings()
-        {
-            foreach (Form form in Application.OpenForms)
-            {
-                if (form is CavitySettingsWindow win && !win.IsDisposed)
-                    return win;
-            }
-            return null;
+            if (channelMode && renderer.HasCavities)
+                WriteChannels(renderer, crystal);
         }
 
         private void WriteCavitySurfaces(CavityRenderer renderer)
@@ -1671,9 +1902,9 @@ namespace Tal
             Vector3 tint = Saturate(ChannelVolumeTint(vol.Axis), _saturationBoost);
             int triCount = inds.Length / 3;
 
-            // Colours by width: one texture per distinct colour (64 levels per channel), not per vertex,
-            // otherwise the file grows by a whole texture block for every vertex of every shown cell.
-            const int Levels = 64;
+            // Colours by width: one texture per distinct colour (256 levels per channel, as on the screen), not per
+            // vertex, otherwise the file grows by a whole texture block for every vertex of every shown cell.
+            const int Levels = 256;
             var texColors = new List<Vector3>();
             int[] texOfVertex = Array.Empty<int>();
             if (widthOk)
@@ -1762,8 +1993,7 @@ namespace Tal
                     _sb.AppendLine("        }");
                     WriteCavityFinish(tint);
                 }
-                // open surface: the view shader flips the normal toward the camera
-                _sb.AppendLine("        double_illuminate");
+                WriteOpenSurfaceModifiers();
                 _sb.AppendLine("    }");
             }
         }
@@ -1833,6 +2063,16 @@ namespace Tal
                 _sb.AppendLine("    cylinder {");
                 _sb.AppendLine($"        {V3(a)}, {V3(b)}, {F(radius)}");
                 _sb.AppendLine($"        pigment {{ color rgb <{F(col.X)}, {F(col.Y)}, {F(col.Z)}> }}");
+                WriteCavityFinish(col);
+                _sb.AppendLine("    }");
+            }
+            // joints, so that a bent ribbon has no gaps between its cylinders
+            for (int i = 0; i < points.Count; i++)
+            {
+                Vector3 col = colors[Math.Min(i, colors.Length - 1)];
+                _sb.AppendLine("    sphere {");
+                _sb.AppendLine($"        {V3(points[i] + offset)}, {F(radius)}");
+                _sb.AppendLine($"        pigment {{ color rgb {Rgb(col)} }}");
                 WriteCavityFinish(col);
                 _sb.AppendLine("    }");
             }
@@ -1907,14 +2147,17 @@ namespace Tal
             var normals = GetCavityNormals(rc);
             bool useNormals = normals != null && normals.Length == vCount;
 
-            bool useColorMap = (_cavityDrawMode == (int)CavityRenderer.DrawMode.CavityColorMap);
+            bool useColorMap = _cavityDrawMode == (int)CavityRenderer.DrawMode.CavityColorMap
+                            || _cavityDrawMode == (int)CavityRenderer.DrawMode.MarchingCubesMeshPerVertex;
 
             bool hasVertexColors = useColorMap
                                     && rc.HasVertexColors
                                     && rc.VertexColors4 != null
                                     && rc.VertexColors4.Length == vCount;
 
-            Vector4 baseCol = rc.BaseColor4;
+            Vector4 baseCol = _cavityDrawMode == (int)CavityRenderer.DrawMode.TopologyColorMap
+                ? CavityRenderer.GetTopologyColor4(rc.WallConnections)
+                : rc.BaseColor4;
             Vector3 cavCol = new Vector3(baseCol.X, baseCol.Y, baseCol.Z);
             cavCol = Saturate(cavCol, _saturationBoost);
             baseCol = new Vector4(cavCol.X, cavCol.Y, cavCol.Z, baseCol.W);
@@ -1962,7 +2205,7 @@ namespace Tal
                     _sb.AppendLine($"            texture {{");
                     _sb.AppendLine($"                pigment {{ color rgbt <{F(cv.X)}, {F(cv.Y)}, {F(cv.Z)}, {F(_globalTransmit)}> }}");
                     _sb.AppendLine($"                finish {{");
-                    _sb.AppendLine($"                    ambient {F(GetAmbient() * 1.5f)}");
+                    _sb.AppendLine($"                    ambient {F(GetSurfaceAmbient())}");
                     _sb.AppendLine($"                    diffuse {F(GetDiffuse() * 0.9f)}");
                     _sb.AppendLine($"                    phong {F(GetPhong() * 0.7f)}");
                     _sb.AppendLine($"                    phong_size {F(Math.Max(1f, GetPhongSize()))}");
@@ -2004,6 +2247,7 @@ namespace Tal
 
                 WriteCavityFinish(cavCol);
             }
+            WriteOpenSurfaceModifiers();
 
             _sb.AppendLine("    }");
             _sb.AppendLine();

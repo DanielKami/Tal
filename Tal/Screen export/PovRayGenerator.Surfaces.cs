@@ -93,14 +93,14 @@ namespace Tal
             if (plane)
                 sb.Append($"ambient {F(GetAmbient() * 1.3f)} diffuse {F(GetDiffuse() * 0.8f)} phong {F(GetPhong() * 0.5f)} ");
             else
-                sb.Append($"ambient {F(GetAmbient() * 1.5f)} diffuse {F(GetDiffuse() * 0.9f)} phong {F(GetPhong() * 0.7f)} ");
+                sb.Append($"ambient {F(GetSurfaceAmbient())} diffuse {F(GetDiffuse() * 0.9f)} phong {F(GetPhong() * 0.7f)} ");
             sb.Append($"phong_size {F(Math.Max(1f, GetPhongSize()))} brilliance {(plane ? "1.0" : "0.6")} }}");
             return sb.ToString();
         }
 
         /// <summary>
         /// Triangle mesh (mesh2) with smooth normals when given. Per-vertex colours are quantised to a small texture
-        /// list (48 levels per channel), so large coloured surfaces stay compact.
+        /// list (256 levels per channel, as on the screen), so large coloured surfaces stay compact.
         /// </summary>
         public void AddSurface(ExportSurface s, bool planeFinish = false)
         {
@@ -135,7 +135,7 @@ namespace Tal
             int[]? texOfVertex = null;
             if (useColors)
             {
-                const int Levels = 48;
+                const int Levels = 256;
                 var keyToTex = new Dictionary<int, int>();
                 var texColors = new List<Vector3>();
                 texOfVertex = new int[n];
@@ -182,6 +182,7 @@ namespace Tal
                 var cv = Saturate(new Vector3(s.Color.X, s.Color.Y, s.Color.Z), _saturationBoost);
                 _sb.AppendLine($"        texture {{ pigment {{ color rgbt <{F(cv.X)}, {F(cv.Y)}, {F(cv.Z)}, {F(transmit)}> }} {finish} }}");
             }
+            if (!planeFinish) WriteOpenSurfaceModifiers();
             _sb.AppendLine("    }");
             _sb.AppendLine();
         }
