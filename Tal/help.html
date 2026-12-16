@@ -242,7 +242,7 @@
             <a href="https://dkami.umcs.pl/cavity-detector-in-cif-v1-82/">Cavity detector notes</a>
         </p>
         <p class="editorial-meta">
-            Version 3.7.9 · Last updated: 2026 · Help aligned with source
+            Version 3.8.0 · Last updated: 2026 · Help aligned with source
         </p>
 
         <nav>
@@ -468,7 +468,7 @@
             <h3>Help menu</h3>
             <ul>
                 <li><code>Contents</code> (F1) — opens this <code>help.html</code> documentation.</li>
-                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.7.9</strong>), author, and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
+                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.8.0</strong>), author, and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
                 <li>Program home page: <a href="https://dkami.umcs.pl/tal/"><strong>https://dkami.umcs.pl/tal/</strong></a></li>
             </ul>
         </section>
@@ -576,6 +576,27 @@
                 <li><strong>Dashed ring inside aromatic rings</strong> — draws a fixed gray dashed circle in the plane of each detected 5- or 6-membered aromatic ring (C/N). Color does not change with rotation.</li>
                 <li><strong>Show double / triple bonds (parallel sticks)</strong> — draws 2 parallel sticks for double bonds and 3 for triple bonds. Bond order is estimated from hybridization (sp³ → single only; sp² → at most double; sp → at most triple) and typical bond lengths (C=C ~1.34 Å, C≡C ~1.20 Å, etc.). Each half of the bond keeps the color and transparency of its atom, matching single-bond behaviour.</li>
             </ul>
+
+            <h4>Bonds of hydrogen atoms (since 3.8.0)</h4>
+            <p>
+                Covalent bonds are found from the distance alone (<code>d &lt; (r<sub>vdW</sub>(i) + r<sub>vdW</sub>(j)) × BOND_FACTOR</code>).
+                A poorly refined hydrogen atom, or poorly placed neighbours, can therefore be within the bond distance of two atoms.
+                Since 3.8.0 such a hydrogen is bonded only to the nearer one (<code>Calculate/HydrogenPartners.cs</code>). "Nearer" is
+                relative to the expected bond length, <code>d / (r<sub>cov</sub>(H) + r<sub>cov</sub>(X))</code> with the covalent radii of
+                Cordero et al. (2008), so that C–H, N–H, O–H and other bonds can be compared. The extra bond is removed from both atoms.
+            </p>
+            <ul>
+                <li><strong>Bridging hydrogen</strong> keeps all its bonds when both partners can share it: B (the three-centre B–H–B
+                    "half" bonds of boranes and carboranes), Al, Ga, In, Tl, Be, Mg, the other s-block metals and the d- and f-block metals
+                    (M–H–M hydrides, M–H–B of a coordinated BH<sub>4</sub><sup>−</sup>).</li>
+                <li><strong>Disorder:</strong> partners in different disorder groups (neither 0) are alternatives, so the hydrogen keeps the
+                    nearest partner of each group.</li>
+                <li>A C–H group close to a metal (agostic contact) keeps only the C–H bond.</li>
+            </ul>
+            <p>
+                The same rule is used by the structure overlay and by the PEOE (Gasteiger) charges. The molecule search
+                (<code>MoleculeFinder</code>) keeps its own, more tolerant thresholds.
+            </p>
 
             <h3>4.4. Show Hydrogens / Show Unit Cell / Reset View</h3>
             <ul>

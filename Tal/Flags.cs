@@ -19,7 +19,7 @@ namespace Tal
     /// </summary>
     public sealed class Flags
     {
-        public const string VERSION = "3.7.9";
+        public const string VERSION = "3.8.0";
         public static string Friend = "Symmetry replication · directional packing · cavity visibility";
 
         // ─────────────────────────────────────────────────────────────────

@@ -29,6 +29,7 @@
     <Compile Include="..\Powder diffraction\CromerMannTable.cs" Link="Linked\CromerMannTable.cs" />
     <Compile Include="..\Powder diffraction\ReflectionGeometry.cs" Link="Linked\ReflectionGeometry.cs" />
     <Compile Include="..\Calculate\AromaticityMath.cs" Link="Linked\AromaticityMath.cs" />
+    <Compile Include="..\Calculate\HydrogenPartners.cs" Link="Linked\HydrogenPartners.cs" />
     <Compile Include="..\Cavity\MultiScaleDescriptors.cs" Link="Linked\MultiScaleDescriptors.cs" />
     <!-- setting-change test: TAL's transformer with its symmetry tables -->
     <Compile Include="..\Saver\SpaceGroupTransformer.cs" Link="Linked\SpaceGroupTransformer.cs" />

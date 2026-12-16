@@ -138,10 +138,72 @@ namespace Tal
                 atom[i].NrBondedAtoms = n;
             }
 
-            Debug.WriteLine($"[Bonds] Calculated for {NumberOfAtoms} atoms (cross-cell filtered, H-bonds excluded)");
+            int removed = PruneHydrogenBonds();
+
+            Debug.WriteLine($"[Bonds] Calculated for {NumberOfAtoms} atoms (cross-cell filtered, H-bonds excluded, {removed} extra H bonds removed)");
 
             // Bond orders + aromatic rings (used by Display → Bond Display)
             BondOrderAnalyzer.Analyze(this);
+        }
+
+        /// <summary>
+        /// A hydrogen atom within the bond distance of two or more atoms keeps only the bond to the nearer one,
+        /// except bridging hydrogen (boranes, hydrides) and partners in different disorder groups; see
+        /// <see cref="HydrogenPartners"/>. The dropped bond is removed from both atoms. Returns the number removed.
+        /// </summary>
+        private int PruneHydrogenBonds()
+        {
+            int removed = 0;
+            for (int h = 0; h < NumberOfAtoms; h++)
+            {
+                if (atom[h].AtomicNumber != 1 || atom[h].NrBondedAtoms < 2) continue;
+                int n = atom[h].NrBondedAtoms;
+                var z = new int[n];
+                var d = new float[n];
+                var g = new int[n];
+                var keep = new bool[n];
+                for (int k = 0; k < n; k++)
+                {
+                    int j = atom[h].BondedAtom[k];
+                    z[k] = atom[j].AtomicNumber;
+                    d[k] = atom[h].Distance[k];
+                    g[k] = atom[j].disorder_group;
+                }
+                HydrogenPartners.Select(z, d, g, keep);
+
+                for (int k = n - 1; k >= 0; k--)
+                {
+                    if (keep[k]) continue;
+                    int j = atom[h].BondedAtom[k];
+                    RemoveBondAt(ref atom[h], k);
+                    for (int m = atom[j].NrBondedAtoms - 1; m >= 0; m--)
+                        if (atom[j].BondedAtom[m] == h) RemoveBondAt(ref atom[j], m);
+                    removed++;
+                }
+            }
+            return removed;
+        }
+
+        /// <summary>Removes bond <paramref name="k"/> of an atom, keeping the order of the others.</summary>
+        private static void RemoveBondAt(ref Atom a, int k)
+        {
+            int n = a.NrBondedAtoms;
+            if (k < 0 || k >= n) return;
+            static void Shift<T>(T[] arr, int k, int n)
+            {
+                if (arr == null) return;
+                int last = Math.Min(n, arr.Length);
+                if (k >= last) return;
+                Array.Copy(arr, k + 1, arr, k, last - k - 1);
+            }
+            Shift(a.Distance, k, n);
+            Shift(a.BondOccupancy, k, n);
+            Shift(a.BondedAtom, k, n);
+            Shift(a.AngleZ, k, n);
+            Shift(a.AngleXY, k, n);
+            Shift(a.BondOrder, k, n);
+            Shift(a.PrecomputedBondMatrix, k, n);
+            a.NrBondedAtoms = n - 1;
         }
 
         #endregion

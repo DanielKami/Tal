@@ -594,6 +594,37 @@ namespace Tal.Calculate
                     }
                 }
             }
+
+            // one covalent bond per hydrogen, as in Molecule.Calculate_Bonds3D (since 3.8.0);
+            // disorder groups are not known here, the occupancy filter above has removed the empty parts
+            for (int h = 0; h < nAtoms; h++)
+            {
+                if (atomicNumbers[h] != 1 || neighbors[h].Count < 2) continue;
+                int n = neighbors[h].Count;
+                var z = new int[n];
+                var d = new float[n];
+                var g = new int[n];
+                var keep = new bool[n];
+                for (int k = 0; k < n; k++)
+                {
+                    z[k] = atomicNumbers[neighbors[h][k]];
+                    d[k] = neighborDistances[h][k];
+                }
+                HydrogenPartners.Select(z, d, g, keep);
+                for (int k = n - 1; k >= 0; k--)
+                {
+                    if (keep[k]) continue;
+                    int j = neighbors[h][k];
+                    neighbors[h].RemoveAt(k);
+                    neighborDistances[h].RemoveAt(k);
+                    int back = neighbors[j].IndexOf(h);
+                    if (back >= 0)
+                    {
+                        neighbors[j].RemoveAt(back);
+                        neighborDistances[j].RemoveAt(back);
+                    }
+                }
+            }
         }
 
         /// <summary>

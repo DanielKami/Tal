@@ -856,6 +856,64 @@ namespace Tal.Overlay
 
                 molData.WorkingAtoms[i] = atomI;
             }
+
+            PruneHydrogenBonds(molData.WorkingAtoms);
+        }
+
+        /// <summary>One covalent bond per hydrogen, as in Molecule.Calculate_Bonds3D (since 3.8.0).</summary>
+        private static void PruneHydrogenBonds(List<Molecule.Atom> atoms)
+        {
+            for (int h = 0; h < atoms.Count; h++)
+            {
+                var ah = atoms[h];
+                if (ah.AtomicNumber != 1 || ah.NrBondedAtoms < 2) continue;
+                int n = ah.NrBondedAtoms;
+                var z = new int[n];
+                var d = new float[n];
+                var g = new int[n];
+                var keep = new bool[n];
+                for (int k = 0; k < n; k++)
+                {
+                    var aj = atoms[ah.BondedAtom[k]];
+                    z[k] = aj.AtomicNumber;
+                    d[k] = ah.Distance[k];
+                    g[k] = aj.disorder_group;
+                }
+                Tal.Calculate.HydrogenPartners.Select(z, d, g, keep);
+
+                for (int k = n - 1; k >= 0; k--)
+                {
+                    if (keep[k]) continue;
+                    int j = ah.BondedAtom[k];
+                    RemoveBond(ref ah, k);
+                    var aj = atoms[j];
+                    for (int m = aj.NrBondedAtoms - 1; m >= 0; m--)
+                        if (aj.BondedAtom[m] == h) RemoveBond(ref aj, m);
+                    atoms[j] = aj;
+                }
+                atoms[h] = ah;
+            }
+        }
+
+        private static void RemoveBond(ref Molecule.Atom a, int k)
+        {
+            int n = a.NrBondedAtoms;
+            if (k < 0 || k >= n) return;
+            static void Shift<T>(T[] arr, int k, int n)
+            {
+                if (arr == null) return;
+                int last = Math.Min(n, arr.Length);
+                if (k >= last) return;
+                Array.Copy(arr, k + 1, arr, k, last - k - 1);
+            }
+            Shift(a.Distance, k, n);
+            Shift(a.BondOccupancy, k, n);
+            Shift(a.BondedAtom, k, n);
+            Shift(a.AngleZ, k, n);
+            Shift(a.AngleXY, k, n);
+            Shift(a.PrecomputedBondMatrix, k, n);
+            Shift(a.BondOrder, k, n);
+            a.NrBondedAtoms = n - 1;
         }
 
         private bool IsMetal(int atomicNumber)
