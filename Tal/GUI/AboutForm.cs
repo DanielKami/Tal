@@ -85,6 +85,8 @@ namespace Tal
                 "Created by\r\n" +
                 "  Daniel M. Kaminski\r\n" +
                 "  Lublin, Poland\r\n\r\n" +
+                "Tested by\r\n" +
+                "  dr Urszula Maciołek\r\n\r\n" +
                 "© 2026 Daniel M. Kaminski\r\n" +
                 "All rights reserved.\r\n" +
                 "Home: https://dkami.umcs.pl/tal/";
