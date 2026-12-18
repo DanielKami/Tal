@@ -1,13 +1,49 @@
 # TAL — Crystallographic Application
 
-**Version 3.7.7** · Home page: https://dkami.umcs.pl/tal/ · More details: https://zenodo.org/records/24380586
+**Version 3.8.0** · Home page: https://dkami.umcs.pl/tal/ · More details: https://zenodo.org/records/24380586
 
 TAL is a Windows program for viewing and analysing crystal structures (CIF, SHELX RES/INS, PDB, MOL/MOL2, XYZ, Gaussian):
-3D structure view, symmetry and packing, hydrogen bonds and contacts, Hirshfeld surfaces and fingerprint plots, cavities,
-powder diffraction, crystal morphology (BFDH) and MACE energies and forces. The full documentation is in
+3D structure view, symmetry and packing, hydrogen bonds and contacts, Hirshfeld surfaces and fingerprint plots, cavities
+and crystal channels, molecular surfaces, the reciprocal lattice, powder diffraction, crystal morphology (BFDH),
+structure and polymorph comparison, cell and symmetry checks, aromaticity (HOMA), structures from the Crystallography
+Open Database, POV-Ray figures and MACE energies and forces. The full documentation is in
 [`Tal/help.html`](Tal/help.html) (in the program: Help → Contents, F1).
 
-## What's new in 3.7.7
+## What's new in 3.8.0
+
+- **Bonds of hydrogen atoms.** A poorly refined hydrogen atom, or poorly placed neighbouring atoms, no longer gives a hydrogen bonded to two atoms: the hydrogen is bonded to the nearer atom only. Bridging hydrogen atoms in boranes (B–H–B) and in metal hydrides keep all their bonds, and disordered parts each keep their own bond. Unit tests added (`HydrogenPartnersTests`).
+- **About window:** testing by dr Urszula Maciołek.
+
+## What's new in 3.7.9
+
+Mainly a maintenance release with corrections to crystal channels, transparency and the POV-Ray export.
+
+- **Channels and cavities:** channel ribbons are drawn inside the channels, not in front of them; the cavity surface and the channel volumes shown together cover each other correctly from every direction.
+- **Partially occupied atoms:** in the space-filling (CPK) style the opacity of an atom follows its occupancy; in POV-Ray images these atoms are no longer black.
+- **POV-Ray, what you see is what you export:** channels and the cavity surface are exported according to the options selected in the view, also when several structures are open.
+- **POV-Ray lighting:** cavities, channels and molecular surfaces are lit from both sides by both lights, as on the screen; shadows are uniform across the whole crystal, and many transparent layers no longer give black spots.
+- **More complete POV-Ray export:** symmetry elements (axes with arrowheads and symbols, mirror and glide planes, inversion centres), double and triple bonds, aromatic rings, short contacts, force arrows and the topology colours of cavities.
+- **Faster channel search** (branches and loops, especially in large voids) and a new **channel smoothing** slider in Cavity Settings that works without repeating the search.
+
+## What's new in 3.7.8
+
+- **Reciprocal lattice in 3D** (Calculate → Reciprocal Lattice…): model intensities or measured SHELX .hkl data, resolution shells, a check of systematic absences and the first Brillouin zone.
+- **Crystal channels** (Cavity Settings → Channel Paths): all channels along a, b and c with their branches (forks, junctions, loops), limiting diameters and centred paths, drawn as volumes through the whole unit cell and coloured by the free diameter with an on-screen legend.
+- **Molecular surface** (Calculate → Molecular Surface…): a smooth surface over the van der Waals spheres, coloured by element, molecule, charge, hydrophobicity, electrostatic potential (ESP) and other atom properties.
+- **Molecules in the crystal morphology:** the predicted crystal can be filled with whole molecules to show which groups terminate each face; a slider sets the crystal size in unit cells.
+- **Comparing structures and polymorphs** (Calculate → Compare Structures…): crystal packing similarity (n of N molecules, RMSD, overlay view, PDB export) and Hirshfeld fingerprint difference plots.
+- **Cell and symmetry check** (Calculate → Cell and Symmetry Check…): Niggli reduced cell, lattice symmetry, search for missed symmetry and comparison of unit cells.
+- **Crystallography Open Database** (File → Open from COD…): open structures by COD ID or by a search (text, formula, elements, space group).
+- **Hirshfeld surfaces:** electrostatic potential from partial charges, a choice of colour maps and a colour legend; smooth charge and hydrophobicity maps, CrystalExplorer d_norm without seams.
+- **POV-Ray and screenshots:** channels and the molecular surface are exported; POV-Ray export and screenshots also work in the crystal morphology window.
+- **Progress bar:** all long calculations show their progress (0–100 % and the current stage) in the status bar.
+
+## Earlier versions
+
+<details>
+<summary>3.7.7 and 3.7.6</summary>
+
+### What's new in 3.7.7
 
 - **Cavity analysis aligned with the article (pl5058, Acta Cryst. A):** multi-scale descriptors f_collapse, I_frag, Ω_Q, Ψ_H, α_polar and Z̄_eff computed exactly as Eq. 17–22, from the surface points of the voids; one MinVoidVolume (1 Å³) everywhere, reports give N_void and V for V ≥ 1 Å³ and for all components.
 - **New report header:** TAL version, CCDC number from the CIF, space group and Hall symbol, all parameters of Table 1, grid N and actual steps, S_raw / S_smoothed; equation numbers next to every descriptor; no unsupported interpretations.
@@ -19,7 +55,7 @@ powder diffraction, crystal morphology (BFDH) and MACE energies and forces. The 
 - **Aromaticity (HOMA):** Advanced → Aromaticity, with TLS libration correction and fused ring systems.
 - **Unit tests** (Tal.Tests, in the solution) for HOMA, the multi-scale descriptors and setting invariance.
 
-## What's new in 3.7.6
+### What's new in 3.7.6
 
 - **No more freezing:** Hirshfeld surfaces, cavity detection, the VdW cavity report and MACE calculations run in the background; the Hirshfeld view can be rotated while a surface is being calculated.
 - **Lower CPU/GPU load:** the 3D views are redrawn only when something changes.
@@ -30,6 +66,8 @@ powder diffraction, crystal morphology (BFDH) and MACE energies and forces. The 
 - **Hirshfeld surfaces:** choice of d_norm definition (smooth soft-min or nearest atoms as in CrystalExplorer), density parameters under *Advanced settings*, molecule drawn as in the main window.
 - **Fixes:** Cavity smoothing kept after the VdW report, About window and startup screen, all interface texts in English.
 
+</details>
+
 ## Download and installation
 
 TAL is installed with a Windows installer, available in two editions:
@@ -38,7 +76,7 @@ TAL is installed with a Windows installer, available in two editions:
 |---|---|---|
 | **Full** (with MACE), about 4.2 GB | TAL + MACE worker `evaluate_energy.exe` + all five MACE models | Zenodo: [doi.org/10.5281/zenodo.24648018](https://doi.org/10.5281/zenodo.24648018) |
 | **Standard** (without MACE) | TAL without *Crystal Calculations* (MACE) — everything else works | [Dropbox](https://www.dropbox.com/scl/fo/2r3fplb8p72xr5dxe4yfc/AGp1jdmk6BRaP8CTFl6QrrI?rlkey=n53xvje8wt747aoo2kw9dpv6z&st=ubrbn1et&dl=0) |
-| **Microsoft Store** | standard edition (without MACE), installed from the Store | [TAL for crystallography](https://apps.microsoft.com/detail/9p5s7xtx025v) |
+| **Microsoft Store** | standard edition (without MACE), installed from the Store; the Store version may lag behind the installers | [TAL for crystallography](https://apps.microsoft.com/detail/9p5s7xtx025v) |
 
 **Full edition from Zenodo:** the installer is split into four files — `TAL_Setup.exe`, `TAL_Setup-1.bin`,
 `TAL_Setup-2.bin` and `TAL_Setup-3.bin`. Download **all four into the same folder** and run `TAL_Setup.exe`.
@@ -87,7 +125,8 @@ the MACE files).
    64-bit program (`PlatformTarget x64`), also with the solution platform *Any CPU*.
 6. The program is created in `Tal\bin\Release\net8.0-windows10.0.26100.0\Tal.exe` (Debug: `Tal\bin\Debug\...`).
 
-Unit tests (optional, xUnit): `dotnet test Tal\Tal.Tests\Tal.Tests.csproj`.
+Unit tests (optional, xUnit): `dotnet test Tal\Tal.Tests\Tal.Tests.csproj` (HOMA, multi-scale cavity descriptors,
+setting invariance, coordinate covariances, Cromer–Mann tables, reflection geometry, hydrogen bonding partners).
 
 ## Files to add next to Tal.exe
 
@@ -130,7 +169,12 @@ MACE: I. Batatia, D. P. Kovács, G. N. C. Simm, C. Ortner, G. Csányi, arXiv:220
 |---|---|
 | `Tal/Core` | symmetry operations and settings, SHELX LATT/SYMM, math helpers |
 | `Tal/Parsers`, `Tal/Saver` | file reading and writing (CIF, RES/INS, PDB, MOL, XYZ, …) |
-| `Tal/Calculate`, `Tal/Cavity`, `Tal/Hirshfeld`, `Tal/Morphology`, `Tal/Powder diffraction` | calculations |
+| `Tal/Calculate`, `Tal/Cavity`, `Tal/Hirshfeld`, `Tal/SurfaceMap`, `Tal/Morphology`, `Tal/Powder diffraction` | calculations |
+| `Tal/Reciprocal`, `Tal/Lattice` | reciprocal lattice; Niggli cell, lattice symmetry, missed symmetry |
+| `Tal/Compare`, `Tal/Overlay` | structure and polymorph comparison, molecule overlay |
+| `Tal/Database` | Crystallography Open Database client |
+| `Tal/Screen export` | POV-Ray export and screenshots |
+| `Tal/Diagnostics` | progress reporting, logging, setting invariance test |
 | `Tal/GUI`, `Tal/Info`, `Tal/DrawMethods` | windows and 3D drawing |
 | `Tal/Content` | MonoGame content (models, fonts, shaders) |
 | `Tal/Python` | source of the MACE worker |
