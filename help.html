@@ -4319,7 +4319,7 @@ H···H         412.5    30.9     16840
             <h4>Peak parameters (groupBoxPeak)</h4>
             <table class="param-table">
                 <tr><th>Control</th><th>Description</th></tr>
-                <tr><td><code>numericFWHM</code></td><td>Peak full-width at half-maximum (FWHM) in the units of the X axis. Range 0.01–10, default <strong>0.05</strong>.</td></tr>
+                <tr><td><code>numericFWHM</code></td><td>Peak full-width at half-maximum (FWHM) in degrees 2θ. Range 0.0001–10, default <strong>0.05</strong> (X-rays). When the radiation or the electron voltage changes, the FWHM is scaled with tanθ in the middle of the range (Δ2θ = 2 tanθ · Δd/d), so the relative peak width Δd/d stays the same: 0.05° for Cu Kα becomes about 0.0007° for 200 kV electrons. Electrons show four decimals.</td></tr>
                 <tr><td><code>comboProfile</code></td><td>Profile type: <code>Gaussian</code>, <code>Lorentzian</code>, <code>Pseudo-Voigt</code> (default).</td></tr>
                 <tr><td><code>numericResolution</code> (label <em>Points / pixel</em>)</td><td>Number of profile points calculated per screen pixel of the plot width. Range 1–10, default <strong>6</strong>. It only controls how smoothly the curve is drawn (higher = smoother, slower redraw); peak positions, intensities and FWHM are not affected, and it is <em>not</em> an instrumental resolution — use <code>numericFWHM</code> for the peak width.</td></tr>
             </table>

@@ -177,7 +177,7 @@ namespace Tal.Forms
             numericFWHM.Location = new Point(118, 26);
             numericFWHM.Margin = new Padding(3, 4, 3, 4);
             numericFWHM.Maximum = new decimal(new int[] { 10, 0, 0, 0 });
-            numericFWHM.Minimum = new decimal(new int[] { 1, 0, 0, 131072 });
+            numericFWHM.Minimum = new decimal(new int[] { 1, 0, 0, 262144 });
             numericFWHM.Name = "numericFWHM";
             numericFWHM.Size = new Size(114, 27);
             numericFWHM.Value = new decimal(new int[] { 5, 0, 0, 65536 });

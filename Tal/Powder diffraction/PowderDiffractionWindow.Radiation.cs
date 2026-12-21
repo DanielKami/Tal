@@ -107,8 +107,12 @@ namespace Tal.Forms
                         break;
                 }
 
-                // Electron patterns span a few degrees 2θ; three decimals keep the range editable.
-                int dec = _settings.Radiation == RadiationType.Electron ? 3 : 1;
+                // Electron patterns span a few degrees 2θ; three decimals keep the range editable,
+                // and the FWHM needs thousandths of a degree.
+                bool electron = _settings.Radiation == RadiationType.Electron;
+                numericFWHM.DecimalPlaces = electron ? 4 : 2;
+                numericFWHM.Increment = electron ? 0.0005m : 0.01m;
+                int dec = electron ? 3 : 1;
                 numericMinTheta.DecimalPlaces = dec;
                 numericMaxTheta.DecimalPlaces = dec;
                 numericMinTheta.Increment = dec == 3 ? 0.1m : 1m;
@@ -226,9 +230,25 @@ namespace Tal.Forms
                 return 2.0 * Math.Asin(sin) * 180.0 / Math.PI;
             }
 
-            double newMin = ConvertTwoTheta(_settings.MinTwoTheta);
-            double newMax = ConvertTwoTheta(_settings.MaxTwoTheta);
+            double oldMin = _settings.MinTwoTheta, oldMax = _settings.MaxTwoTheta;
+            double newMin = ConvertTwoTheta(oldMin);
+            double newMax = ConvertTwoTheta(oldMax);
             SetTwoThetaRange(newMin, newMax);
+
+            // FWHM is given in degrees 2θ. For the same relative peak width Δd/d the angular width is
+            // Δ2θ = 2 tanθ · Δd/d, so it scales with tanθ (in the middle of the range). Without this a
+            // 0.05° X-ray FWHM stayed 0.05° for 200 kV electrons, whose whole pattern spans ~1.3°,
+            // and the peaks merged into one broad hump.
+            double oldMid = 0.5 * (oldMin + oldMax), newMid = 0.5 * (newMin + newMax);
+            double tOld = Math.Tan(oldMid / 2.0 * Math.PI / 180.0);
+            double tNew = Math.Tan(newMid / 2.0 * Math.PI / 180.0);
+            if (tOld > 1e-9 && tNew > 1e-9 && double.IsFinite(tNew))
+            {
+                double fwhm = _settings.FWHM * tNew / tOld;
+                fwhm = Math.Clamp(fwhm, (double)numericFWHM.Minimum, (double)numericFWHM.Maximum);
+                _settings.FWHM = fwhm;
+                numericFWHM.Value = (decimal)fwhm;
+            }
         }
 
         /// <summary>Default range after a double click: 0–90° 2θ, for electrons down to d = 0.8 Å.</summary>
