@@ -365,7 +365,7 @@ namespace Tal.Forms
         {
             try
             {
-                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, SettingsFileName);
+                string path = Tal.Core.AppPaths.SettingsFileForRead(SettingsFileName);
                 if (!File.Exists(path)) return;
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
                 var root = doc.RootElement;
@@ -387,7 +387,7 @@ namespace Tal.Forms
         {
             try
             {
-                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, SettingsFileName);
+                string path = Tal.Core.AppPaths.SettingsFileForWrite(SettingsFileName);
                 var json = JsonSerializer.Serialize(new
                 {
                     mace_model = SelectedModel(),

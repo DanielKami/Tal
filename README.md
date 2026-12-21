@@ -97,6 +97,24 @@ the MACE files).
 **Adding MACE later:** copy `evaluate_energy.exe` and the `.pt` model files from the full edition (see
 [MACE](#mace-separate-add-on-about-4-gb)) into the TAL installation folder.
 
+## Microsoft Store package (MSIX)
+
+The folder `TAL.Package` is a Windows Application Packaging Project that builds the Store package of the
+standard edition (no MACE). It needs the Visual Studio component *MSIX Packaging Tools*.
+
+1. *File → Add → Existing Project…* → `TAL.Package\TAL.Package.wapproj` (once; then save the solution).
+2. Copy `sto_atoms_neutral.json`, `sto_atoms_cation.json`, `sto_atoms_anion.json` and `splash.png` into
+   `TAL.Package\AppFiles\` (`help.html` is taken from `Tal\help.html` automatically).
+3. Right-click `TAL.Package` → *Publish → Associate App with the Store…* → choose *TAL for crystallography*.
+   This writes the package identity (Name, Publisher) and the publisher display name (*Kamsoft*) into
+   `Package.appxmanifest`.
+4. Set the version in `Package.appxmanifest` (e.g. 3.8.1.0; the fourth number must be 0).
+5. *Publish → Create App Packages… → Microsoft Store*, platform **x64**, configuration Release → upload the
+   `.msixupload` to Partner Center.
+
+In the package the program folder is read-only, so TAL keeps `tal_settings.json` in `%LOCALAPPDATA%\Tal`
+when it runs from the Store package (`Core/AppPaths.cs`); a normal installation keeps it next to `Tal.exe`.
+
 ## Requirements
 
 - Windows 10 or 11, 64-bit, graphics card with DirectX 11.
@@ -145,7 +163,7 @@ or the folder where you install the program):
 
 | File | Needed for | Without it |
 |---|---|---|
-| `help.html` (copy of `Tal/help.html`) | Help → Contents (F1) | "Help file not found" |
+| `help.html` (copied by the build from `Tal/help.html`) | Help → Contents (F1) | "Help file not found" |
 | `sto_atoms_neutral.json`, `sto_atoms_cation.json`, `sto_atoms_anion.json` | Hirshfeld surfaces with the STO (Slater-type orbital) electron density; may also be in a subfolder `Data\` or `STO\` | Hirshfeld uses the simpler Gaussian density |
 | `splash.png` | picture on the startup screen and in the About window | dark background only |
 | MACE package (below) | *Advanced → Crystal Calculations* | the window reports that the model or `evaluate_energy.exe` is missing |

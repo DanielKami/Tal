@@ -55,6 +55,10 @@
     <None Update="Content\SpriteFont1.spritefont">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- Help, F1: copied next to Tal.exe by the build (also into the MSIX package) -->
+    <None Update="help.html">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>

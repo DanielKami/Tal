@@ -71,8 +71,13 @@ namespace Tal
 
         private static Flags _instance = null;
         private static readonly object _lock = new object();
-        private static readonly string CONFIG_FILE =
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tal_settings.json");
+        private const string CONFIG_FILE_NAME = "tal_settings.json";
+
+        /// <summary>Settings file to write: next to Tal.exe, or %LOCALAPPDATA%\Tal in the Store package.</summary>
+        private static string CONFIG_FILE => Tal.Core.AppPaths.SettingsFileForWrite(CONFIG_FILE_NAME);
+
+        /// <summary>Settings file to read (falls back to the file shipped next to Tal.exe).</summary>
+        private static string CONFIG_FILE_READ => Tal.Core.AppPaths.SettingsFileForRead(CONFIG_FILE_NAME);
         private bool _isLoading = false;
 
         /// <summary>Public ctor — required for JSON deserialization.</summary>
@@ -1314,9 +1319,10 @@ namespace Tal
             try
             {
                 _isLoading = true;
-                if (File.Exists(CONFIG_FILE))
+                string readPath = CONFIG_FILE_READ;
+                if (File.Exists(readPath))
                 {
-                    string json = File.ReadAllText(CONFIG_FILE);
+                    string json = File.ReadAllText(readPath);
                     var loaded = JsonSerializer.Deserialize<Flags>(json);
                     if (loaded != null)
                     {
@@ -1325,7 +1331,7 @@ namespace Tal
                         ApplyAtomColorOverrides();
 
                         System.Diagnostics.Debug.WriteLine($"[Flags] ========================================");
-                        System.Diagnostics.Debug.WriteLine($"[Flags] Loaded from: {CONFIG_FILE}");
+                        System.Diagnostics.Debug.WriteLine($"[Flags] Loaded from: {readPath}");
                         System.Diagnostics.Debug.WriteLine($"[Flags] UseThermalMotion: {UseThermalMotion}");
                         System.Diagnostics.Debug.WriteLine($"[Flags] VdWValue: {VdWValue:F2}");
                         System.Diagnostics.Debug.WriteLine($"[Flags] Resolution: {Resolution:F3}");
