@@ -225,9 +225,46 @@
             color: #666;
             margin-top: 0.2em;
         }
+
+        /* Quick navigation */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        h2, h3, h4, section {
+            scroll-margin-top: 1em;
+        }
+
+        .to-top {
+            position: fixed;
+            right: 1.5em;
+            bottom: 1.5em;
+            z-index: 100;
+            padding: 0.55em 0.9em;
+            border-radius: 6px;
+            background: var(--primary-color);
+            color: #fff;
+            font-size: 0.9em;
+            text-decoration: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            opacity: 0.85;
+        }
+
+        .to-top:hover {
+            opacity: 1;
+            color: #fff;
+        }
+
+        @media print {
+            .to-top {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
+
+    <a class="to-top" href="#toc" title="Back to the table of contents">&#8593; Contents</a>
 
     <div class="container">
 
@@ -245,7 +282,7 @@
             Version 3.8.0 · Last updated: 2026 · Help aligned with source
         </p>
 
-        <nav>
+        <nav id="toc">
             <h3>Table of Contents</h3>
             <ul>
                 <li><a href="#intro">1. Introduction</a></li>
@@ -279,13 +316,13 @@
                 <li><a href="#atomvis">16. Atom Visibility Manager</a></li>
                 <li><a href="#toolbars">17. Toolbars</a></li>
                 <li><a href="#hbonds">18. Hydrogen Bonds (H-Bond Settings)</a></li>
-                <li><a href="#symmetry-replication">19. Symmetry Replication (per-operation)</a></li>
-                <li><a href="#packing-box">20. Directional &amp; Fractional Packing</a></li>
-                <li><a href="#cavity-visibility">21. Per-Cavity Visibility</a></li>
                 <li><a href="#hnormalize">19. Hydrogen Normalization</a></li>
                 <li><a href="#displayoptions">20. Display Options, Depth Cue &amp; Auto-Rotate</a></li>
                 <li><a href="#menu-map">21. Complete Menu Map</a></li>
-                <li><a href="#license">22. License</a></li>
+                <li><a href="#symmetry-replication">22. Symmetry Replication (per-operation)</a></li>
+                <li><a href="#packing-box">23. Directional &amp; Fractional Packing</a></li>
+                <li><a href="#cavity-visibility">24. Per-Cavity Visibility</a></li>
+                <li><a href="#license">25. License</a></li>
             </ul>
         </nav>
 
@@ -2052,7 +2089,6 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <code>Min cavity volume</code> = 0.1 Å³, the default). The only difference is the
                 <code>Use Anisotropic VdW</code> flag.
             </p>
-            <!-- TODO(author): these numbers were computed before the correction of the ADP rotation of symmetry equivalents (Molecule.Symmetry.cs / VoxelScanner.cs). Re-run both detections and update the table, ℓ, κ_ADP and the text under "Reading the result with the erosion model". Confirm that Min cavity volume was the default 0.1 Å³. -->
             <table class="param-table">
                 <tr>
                     <th>Quantity</th>
@@ -3299,9 +3335,10 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                                 used, so most of the surface was pale yellow or white.
                             </li>
                             <li>
-                                <code>ESP from SQE partial charges</code> — electrostatic potential of the target from
-                                its point partial charges (<code>Esp = 6</code>, since 3.7.8); the entry names the charge
-                                model (SQE or Gasteiger) used for the last surface. It is the only partial-charge entry
+                                <code>ESP from partial charges</code> — electrostatic potential of the target from
+                                its point partial charges (<code>Esp = 6</code>, since 3.7.8). After a surface is calculated
+                                the entry names the charge model used, e.g. <code>ESP from SQE partial charges</code> or
+                                <code>ESP from Gasteiger partial charges</code>. It is the only partial-charge entry
                                 since 3.7.8 (the separate local-charge map, <code>Charge = 4</code>, was removed from the list).
                             </li>
                             <li>
@@ -7138,10 +7175,62 @@ s = sinθ / λ</code></pre>
             </div>
         </section>
 
-        <!-- 22. LICENSE -->
+        <!-- 22. SYMMETRY-REPLICATION -->
+        <section id="symmetry-replication">
+            <h2>22. Symmetry Replication (per-operation)</h2>
+            <p>
+                Right-click the <strong>Asymmetric Unit</strong> checkbox in Display Options to open the
+                <em>Symmetry Replication</em> dock (right side). Each space-group operation has its own checkbox.
+            </p>
+            <ul>
+                <li>Uncheck an operation → atoms generated by that operator disappear from the 3D view.</li>
+                <li>Check it again → they reappear.</li>
+                <li><strong>Select all / none / Identity only</strong> shortcuts are provided.</li>
+                <li>Turning on <strong>Packing</strong> forces all operations on and hides this panel
+                    (full unit-cell content × lattice repeats).</li>
+            </ul>
+            <p>Implementation: <code>Flags.EnabledSymmetryOps</code>,
+               <code>Molecule.IsSymmetryOperationEnabled</code>, filter in
+               <code>CalculateSymmetryEquivalents</code>.</p>
+        </section>
+
+        <!-- 23. PACKING-BOX -->
+        <section id="packing-box">
+            <h2>23. Directional &amp; Fractional Packing</h2>
+            <p>
+                The Packing window defines a half-open box in fractional coordinates:
+                <code>[minX, maxX) × [minY, maxY) × [minZ, maxZ)</code>.
+            </p>
+            <table>
+                <tr><th>Control</th><th>Effect</th></tr>
+                <tr><td>Min X = −1</td><td>Expand one cell to the left (−a)</td></tr>
+                <tr><td>Max X = 2</td><td>Base cell plus one cell to the right (+a)</td></tr>
+                <tr><td>Max X = 0.5</td><td>Only the lower half of the cell along a</td></tr>
+            </table>
+            <p>
+                Atom images are kept only when their fractional position after lattice translation
+                lies inside the box. Method: <code>Calculate_SymmetryAtoms3D_Packing</code>
+                in <code>Molecule.Presentation.cs</code>.
+            </p>
+        </section>
+
+        <!-- 24. CAVITY-VISIBILITY -->
+        <section id="cavity-visibility">
+            <h2>24. Per-Cavity Visibility</h2>
+            <p>
+                After cavity detection, the Cavity Settings window lists each cavity with a checkbox
+                (<code>#Id  V=… Å³</code>). Unchecking hides that cavity mesh in 3D without recomputing.
+            </p>
+            <ul>
+                <li><strong>Show all / Hide all</strong> batch actions</li>
+                <li>API: <code>Cavity.Visible</code>, <code>CavityRenderer.SetCavityVisible</code></li>
+            </ul>
+        </section>
+
+        <!-- 25. LICENSE -->
 
         <section id="license">
-            <h2>22. License</h2>
+            <h2>25. License</h2>
             <p>
                 <strong>TAL — Crystallographic Application</strong><br>
                 Copyright © 2026 Daniel M. Kamiński, Lublin, Poland<br>
@@ -7221,49 +7310,6 @@ Website: https://dkami.umcs.pl/tal/</pre>
                 executable.
             </div>
         </section>
-    
-            <h2 id="symmetry-replication">19. Symmetry Replication (per-operation)</h2>
-            <p>
-                Right-click the <strong>Asymmetric Unit</strong> checkbox in Display Options to open the
-                <em>Symmetry Replication</em> dock (right side). Each space-group operation has its own checkbox.
-            </p>
-            <ul>
-                <li>Uncheck an operation → atoms generated by that operator disappear from the 3D view.</li>
-                <li>Check it again → they reappear.</li>
-                <li><strong>Select all / none / Identity only</strong> shortcuts are provided.</li>
-                <li>Turning on <strong>Packing</strong> forces all operations on and hides this panel
-                    (full unit-cell content × lattice repeats).</li>
-            </ul>
-            <p>Implementation: <code>Flags.EnabledSymmetryOps</code>,
-               <code>Molecule.IsSymmetryOperationEnabled</code>, filter in
-               <code>CalculateSymmetryEquivalents</code>.</p>
-
-            <h2 id="packing-box">20. Directional &amp; Fractional Packing</h2>
-            <p>
-                The Packing window defines a half-open box in fractional coordinates:
-                <code>[minX, maxX) × [minY, maxY) × [minZ, maxZ)</code>.
-            </p>
-            <table>
-                <tr><th>Control</th><th>Effect</th></tr>
-                <tr><td>Min X = −1</td><td>Expand one cell to the left (−a)</td></tr>
-                <tr><td>Max X = 2</td><td>Base cell plus one cell to the right (+a)</td></tr>
-                <tr><td>Max X = 0.5</td><td>Only the lower half of the cell along a</td></tr>
-            </table>
-            <p>
-                Atom images are kept only when their fractional position after lattice translation
-                lies inside the box. Method: <code>Calculate_SymmetryAtoms3D_Packing</code>
-                in <code>Molecule.Presentation.cs</code>.
-            </p>
-
-            <h2 id="cavity-visibility">21. Per-Cavity Visibility</h2>
-            <p>
-                After cavity detection, the Cavity Settings window lists each cavity with a checkbox
-                (<code>#Id  V=… Å³</code>). Unchecking hides that cavity mesh in 3D without recomputing.
-            </p>
-            <ul>
-                <li><strong>Show all / Hide all</strong> batch actions</li>
-                <li>API: <code>Cavity.Visible</code>, <code>CavityRenderer.SetCavityVisible</code></li>
-            </ul>
 
 </div>
 
