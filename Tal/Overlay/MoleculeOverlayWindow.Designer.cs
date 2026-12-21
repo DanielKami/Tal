@@ -263,9 +263,10 @@ namespace Tal.Forms
             // 
             lblStatus.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
             lblStatus.ForeColor = Color.FromArgb(120, 120, 120);
+            lblStatus.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
             lblStatus.Location = new Point(5, 35);
             lblStatus.Name = "lblStatus";
-            lblStatus.Size = new Size(600, 53);
+            lblStatus.Size = new Size(422, 53);
             lblStatus.TabIndex = 17;
             lblStatus.Text = "Ready - select atoms and click 'Add Molecule' or load a structure";
             lblStatus.TextAlign = ContentAlignment.MiddleLeft;

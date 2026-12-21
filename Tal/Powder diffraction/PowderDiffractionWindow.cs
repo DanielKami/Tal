@@ -90,11 +90,13 @@ namespace Tal.Forms
             toolTip.SetToolTip(trackDebyeWaller, scaleTip);
 
             const string atomicUTip =
-                "Take U (Uiso, or Ueq for anisotropic atoms) of each atom from the structure file.\n" +
-                "Factor exp(-8π²·scale·U·s²). Atoms without U use the reference B scaled the same way.\n" +
+                "Take the displacement parameters of each atom from the structure file:\n" +
+                "isotropic Uiso / Ueq, exp(-8π²·scale·U·s²), or anisotropic Uij when 'Isotropic ADP' is off.\n" +
+                "Atoms without U use the reference B scaled the same way.\n" +
                 "Off = every atom uses the reference B = 0.50 Å², times the scale.";
             toolTip.SetToolTip(chkUseAtomicU, atomicUTip);
 
+            SetupRadiationControls();
             WireEvents();
             LoadSettingsToUI();
             CalculatePattern();
@@ -137,12 +139,7 @@ namespace Tal.Forms
                 if (_peaks.Count > 0) { _needsRedraw = true; panelPlot.Invalidate(); }
             };
 
-            comboSource.SelectedIndexChanged += (s, e) =>
-            {
-                _settings.Source = (XRaySource)comboSource.SelectedIndex;
-                _settings.Wavelength = XRaySourceHelper.GetWavelength(_settings.Source); // no-op setter, kept for clarity of intent
-                CalculatePattern();
-            };
+            // comboRadiation, comboSource, numericEnergy and chkIsotropicAdp: SetupRadiationControls()
 
             chkShowDScale.CheckedChanged += (s, e) =>
             {
@@ -167,6 +164,7 @@ namespace Tal.Forms
             chkUseAtomicU.CheckedChanged += (s, e) =>
             {
                 _settings.UseAtomicDisplacement = chkUseAtomicU.Checked;
+                chkIsotropicAdp.Enabled = chkUseAtomicU.Checked;
                 CalculatePattern();
             };
 
@@ -187,18 +185,20 @@ namespace Tal.Forms
 
         private void LoadSettingsToUI()
         {
-            numericMinTheta.Value = (decimal)_settings.MinTwoTheta;
-            numericMaxTheta.Value = (decimal)_settings.MaxTwoTheta;
+            numericMinTheta.Value = (decimal)Math.Clamp(_settings.MinTwoTheta, 0.0, 90.0);
+            numericMaxTheta.Value = (decimal)Math.Clamp(_settings.MaxTwoTheta, 0.0, 180.0);
             numericFWHM.Value = (decimal)_settings.FWHM;
             numericDebyeWaller.Value = (decimal)Math.Clamp(_settings.DisplacementScale, 0.0, 10.0);
             numericResolution.Value = _settings.ProfileResolution;
             trackDebyeWaller.Value = (int)Math.Clamp(Math.Round(_settings.DisplacementScale * 10), 0, 100);
             comboProfile.SelectedIndex = (int)_settings.ProfileType;
-            comboSource.SelectedIndex = (int)_settings.Source;
+            LoadRadiationToUI();
             chkShowDScale.Checked = _settings.XAxisMode == XAxisMode.DSpacing;
             chkShowBackground.Checked = _settings.ShowBackground;
             chkLPCorrection.Checked = _settings.UseLPCorrection;
             chkUseAtomicU.Checked = _settings.UseAtomicDisplacement;
+            chkIsotropicAdp.Checked = _settings.IsotropicAdp;
+            chkIsotropicAdp.Enabled = _settings.UseAtomicDisplacement;
         }
 
         private void SaveUIToSettings()
@@ -209,12 +209,12 @@ namespace Tal.Forms
             _settings.DisplacementScale = (double)numericDebyeWaller.Value;
             _settings.ProfileResolution = (int)numericResolution.Value;
             _settings.ProfileType = (PeakBroadening.ProfileType)comboProfile.SelectedIndex;
-            _settings.Source = (XRaySource)comboSource.SelectedIndex;
-            _settings.Wavelength = XRaySourceHelper.GetWavelength(_settings.Source);
+            // Radiation, source, wavelength / voltage: kept in _settings by their own handlers
             _settings.XAxisMode = chkShowDScale.Checked ? XAxisMode.DSpacing : XAxisMode.TwoTheta;
             _settings.ShowBackground = chkShowBackground.Checked;
             _settings.UseLPCorrection = chkLPCorrection.Checked;
             _settings.UseAtomicDisplacement = chkUseAtomicU.Checked;
+            _settings.IsotropicAdp = chkIsotropicAdp.Checked;
         }
 
         #endregion
@@ -317,19 +317,7 @@ namespace Tal.Forms
             double newMin = mouseTheta - mouseFraction * newSpan;
             double newMax = newMin + newSpan;
 
-            _settings.MinTwoTheta = Math.Max(0, newMin);
-            _settings.MaxTwoTheta = Math.Min(180, newMax);
-
-            _isUpdatingUI = true;
-            try
-            {
-                numericMinTheta.Value = (decimal)_settings.MinTwoTheta;
-                numericMaxTheta.Value = (decimal)_settings.MaxTwoTheta;
-            }
-            finally
-            {
-                _isUpdatingUI = false;
-            }
+            SetTwoThetaRange(Math.Max(0, newMin), Math.Min(180, newMax));
 
             CalculatePattern();
         }
@@ -371,29 +359,15 @@ namespace Tal.Forms
                 (newMinTheta, newMaxTheta) = (newMaxTheta, newMinTheta);
             }
 
-            _settings.MinTwoTheta = Math.Max(0, newMinTheta);
-            _settings.MaxTwoTheta = Math.Min(180, newMaxTheta);
-
-            _isUpdatingUI = true;
-            try
-            {
-                numericMinTheta.Value = (decimal)_settings.MinTwoTheta;
-                numericMaxTheta.Value = (decimal)_settings.MaxTwoTheta;
-            }
-            finally
-            {
-                _isUpdatingUI = false;
-            }
+            SetTwoThetaRange(Math.Max(0, newMinTheta), Math.Min(180, newMaxTheta));
 
             CalculatePattern();
         }
 
         private void ResetZoom()
         {
-            _settings.MinTwoTheta = 0.0;
-            _settings.MaxTwoTheta = 90.0;
-            numericMinTheta.Value = 0m;
-            numericMaxTheta.Value = 90m;
+            var (min, max) = DefaultTwoThetaRange();
+            SetTwoThetaRange(min, max);
             CalculatePattern();
         }
 
@@ -427,14 +401,22 @@ namespace Tal.Forms
             double dispScale = _settings.DisplacementScale;
             bool useLP = _settings.UseLPCorrection;
             bool useU = _settings.UseAtomicDisplacement;
+            bool anisotropic = useU && !_settings.IsotropicAdp;
+            RadiationType radiation = _settings.Radiation;
+            double gamma = _settings.ElectronGamma;
+
+            UpdateDRangeLabel();
 
             // A fresh engine per run: the engines of cancelled runs may still be finishing.
             var engine = new PowderDiffractionEngine(_molecule);
 
+            _calculationCaption = BuildCalculationCaption(engine.GetAdpUsage(useU, anisotropic),
+                                                          useU, !anisotropic, dispScale);
+
             // Warn before a huge calculation (large cell, high 2θ, many atoms).
             var work = engine.EstimateWork(minTT, maxTT, wavelength);
             double estimatedSeconds = work.StructureFactorTerms * 4e-8;   // ≈ 40 ns per sin/cos term
-            string rangeKey = $"{minTT:F3}|{maxTT:F3}|{wavelength:F5}";
+            string rangeKey = $"{minTT:F3}|{maxTT:F3}|{wavelength:F6}";
             if (estimatedSeconds > 15.0 && _largeCalcApprovedKey != rangeKey)
             {
                 var answer = MessageBox.Show(this,
@@ -464,19 +446,23 @@ namespace Tal.Forms
             {
                 var token = cts.Token;
                 List<DiffractionPeak> peaks = await Task.Run(
-                    () => engine.CalculatePeaks(minTT, maxTT, wavelength, debyeB, useLP, useU, dispScale, token), token);
+                    () => engine.CalculatePeaks(minTT, maxTT, wavelength, debyeB, useLP, useU, dispScale,
+                                                radiation, gamma, anisotropic, token), token);
 
                 if (version != _calcVersion || IsDisposed) return;   // superseded by a newer request
 
                 _peaks = peaks;   // CalculatePeaks already returns them sorted by 2θ (then by intensity)
 
-                toolTip.SetToolTip(labelStatus, string.Empty);
+                toolTip.SetToolTip(labelStatus, _calculationCaption.Replace("   |   ", "\n"));
                 _unsupportedWarningShownFor = null;
 
                 labelPeakCount.Text = $"Peaks: {_peaks.Count}";
-                labelStatus.Text = _peaks.Count > 0 ?
-                    $"Calculated {_peaks.Count} peaks" :
-                    "No peaks in range";
+                string kind = radiation == RadiationType.Neutron ? "Neutron"
+                            : radiation == RadiationType.Electron ? "Electron" : "X-ray";
+                string adpKind = !useU ? "reference B" : anisotropic ? "anisotropic ADP" : "isotropic ADP";
+                labelStatus.Text = _peaks.Count > 0
+                    ? $"{kind}, {adpKind}"
+                    : "No peaks in range";
                 labelStatus.ForeColor = _peaks.Count > 0 ? GdiColor.Green : GdiColor.Orange;
 
                 _needsRedraw = true;

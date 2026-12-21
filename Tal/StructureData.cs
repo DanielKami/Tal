@@ -113,6 +113,19 @@ namespace Tal
         /// <summary>Indicates whether the structure data is loaded.</summary>
         public bool IsLoaded { get; set; } = false;
 
+        /// <summary>
+        /// Block of a multi-structure CIF that is listed but not read yet (only its header is known).
+        /// The atoms are read from <see cref="FilePath"/> when the structure is opened
+        /// (StructureStorage.EnsureLoaded), so a file with hundreds of blocks costs almost no memory.
+        /// </summary>
+        public bool IsHeaderOnly => !IsLoaded && LazyBlockLength > 0;
+
+        /// <summary>Start (character index) of this data block in the file text; used while IsHeaderOnly.</summary>
+        public int LazyBlockStart { get; set; }
+
+        /// <summary>Length (characters) of this data block in the file text; 0 = not a lazy block.</summary>
+        public int LazyBlockLength { get; set; }
+
         /// <summary>File path to the source file.</summary>
         public string FilePath { get; set; } = "";
 

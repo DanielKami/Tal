@@ -29,9 +29,78 @@ namespace Tal.Parsers
             public string RawData { get; set; } = "";
         }
 
+        /// <summary>
+        /// Position of one data block inside the file text (no copy of the text).
+        /// </summary>
+        public readonly struct CifBlockRange
+        {
+            public CifBlockRange(string name, int start, int length)
+            {
+                Name = name;
+                Start = start;
+                Length = length;
+            }
+
+            /// <summary>Block name (without the "data_" prefix).</summary>
+            public string Name { get; }
+
+            /// <summary>Index of the first character ('d' of "data_") in the file text.</summary>
+            public int Start { get; }
+
+            /// <summary>Number of characters up to the next "data_" line or the end of the file.</summary>
+            public int Length { get; }
+        }
+
         #endregion
 
         #region Public Methods
+
+        /// <summary>
+        /// Finds the "data_" blocks of a CIF text and returns only their positions, so a file with
+        /// hundreds of structures can be listed without copying or parsing them. A line counts as a block
+        /// start exactly as in <see cref="Divide"/> (trimmed line starting with "data_").
+        /// A text without "data_" gives one block that covers everything.
+        /// </summary>
+        public static List<CifBlockRange> IndexBlocks(string content, string filePath = "")
+        {
+            var result = new List<CifBlockRange>();
+            if (string.IsNullOrEmpty(content))
+                return result;
+
+            int pos = 0;
+            int currentStart = -1;
+            string currentName = "";
+
+            while (pos < content.Length)
+            {
+                int lineEnd = content.IndexOf('\n', pos);
+                int next = lineEnd < 0 ? content.Length : lineEnd + 1;
+
+                // first non-blank character of the line
+                int p = pos;
+                while (p < next && (content[p] == ' ' || content[p] == '\t')) p++;
+
+                if (p + 5 <= content.Length && string.CompareOrdinal(content, p, "data_", 0, 5) == 0)
+                {
+                    if (currentStart >= 0)
+                        result.Add(new CifBlockRange(currentName, currentStart, pos - currentStart));
+
+                    currentStart = pos;
+                    int nameEnd = lineEnd < 0 ? content.Length : lineEnd;
+                    currentName = content.Substring(p + 5, nameEnd - (p + 5)).Trim();
+                }
+
+                pos = next;
+            }
+
+            if (currentStart >= 0)
+                result.Add(new CifBlockRange(currentName, currentStart, content.Length - currentStart));
+
+            if (result.Count == 0)
+                result.Add(new CifBlockRange(Path.GetFileNameWithoutExtension(filePath), 0, content.Length));
+
+            return result;
+        }
 
         /// <summary>
         /// Divides the content of a CIF file into individual data blocks.

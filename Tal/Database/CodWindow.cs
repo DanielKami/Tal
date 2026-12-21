@@ -28,11 +28,19 @@ namespace Tal.Database
 
         public CodWindow()
         {
+            // The positions and sizes below are 96-DPI pixels: scale them with the display (125 %, 150 %),
+            // otherwise the 9 pt text grows and runs into the next control.
+            SuspendLayout();
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
             Text = "Crystallography Open Database";
             DockAreas = DockAreas.Document | DockAreas.Float;
             Font = new Font("Segoe UI", 9F);
             BuildUi();
             FormClosing += (s, e) => _cts?.Cancel();
+
+            ResumeLayout(true);
         }
 
         private void BuildUi()

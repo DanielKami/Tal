@@ -112,6 +112,12 @@ namespace Tal.Reciprocal
 
         public ReciprocalLatticeWindow(Molecule molecule)
         {
+            // The positions and sizes below are 96-DPI pixels: scale them with the display (125 %, 150 %),
+            // otherwise the 9 pt text grows and runs into the next control.
+            SuspendLayout();
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
             _molecule = molecule;
             Text = "Reciprocal Lattice";
             DockAreas = DockAreas.Document | DockAreas.Float;
@@ -147,6 +153,8 @@ namespace Tal.Reciprocal
             _timer.Start();
 
             Disposed += (s, e) => CleanupAll();
+
+            ResumeLayout(true);
         }
 
         /// <summary>First calculation once the window has a handle (the result is posted back with BeginInvoke).</summary>

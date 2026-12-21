@@ -62,18 +62,39 @@ namespace Tal.Forms
 
             Color foreColor = isSelected ? Color.White : Color.FromArgb(51, 51, 51);
 
-            // ⭐ COLUMN 0 — STRUCTURE NAME
+            // ⭐ COLUMN 0 — STRUCTURE NAME (tree marker for multi-CIF records)
+            //    Header-only records (multi-CIF, not read yet) show the formula in grey.
             var nameBounds = e.Item.SubItems[0].Bounds;
+            string nameText = structure.Name;
             using (var brush = new SolidBrush(foreColor))
             using (var font = new Font("Segoe UI", 10F, FontStyle.Regular))
             {
                 e.Graphics.DrawString(
-                    structure.Name,
+                    nameText,
                     font,
                     brush,
                     nameBounds.Left + 6,
                     nameBounds.Top + 3
                 );
+
+                if (structure.IsHeaderOnly && !string.IsNullOrWhiteSpace(structure.Formula))
+                {
+                    float x0 = nameBounds.Left + 6 + e.Graphics.MeasureString(nameText, font).Width + 4;
+                    if (x0 < nameBounds.Right - 20)
+                    {
+                        using var greyBrush = new SolidBrush(isSelected
+                            ? Color.FromArgb(220, 230, 245)
+                            : Color.FromArgb(140, 140, 140));
+                        using var small = new Font("Segoe UI", 8.5F, FontStyle.Regular);
+                        var area = new RectangleF(x0, nameBounds.Top + 4, nameBounds.Right - x0 - 2, nameBounds.Height - 4);
+                        using var fmt = new StringFormat
+                        {
+                            Trimming = StringTrimming.EllipsisCharacter,
+                            FormatFlags = StringFormatFlags.NoWrap
+                        };
+                        e.Graphics.DrawString(structure.Formula, small, greyBrush, area, fmt);
+                    }
+                }
             }
 
             // ⭐ COLUMN 1 — SPACE GROUP (space symmetry)
@@ -293,6 +314,21 @@ namespace Tal.Forms
 
         private void BtnOpenAll_Click(object sender, EventArgs e)
         {
+            int count = _structureList.Items.Count;
+            if (count > MainForm.MaxStructuresToOpenAtOnce)
+            {
+                var answer = MessageBox.Show(
+                    $"Open all {count} structures, each in its own 3D window?\n\n" +
+                    "Every structure is read from its file and kept in memory; with many structures " +
+                    "this takes long and needs a lot of memory. To look through them, open them one " +
+                    "by one (double-click) instead.",
+                    "Open all structures",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button2);
+                if (answer != DialogResult.Yes) return;
+            }
+
             foreach (ListViewItem item in _structureList.Items)
             {
                 var structure = item.Tag as StructureData;
@@ -566,9 +602,11 @@ namespace Tal.Forms
 
             _structureList.EndUpdate();
 
+            int notRead = _storage.Structures.Count(st => st.IsHeaderOnly);
             _lblInfo.Text = grouped.Count == 0
                 ? "No structures"
-                : $"{_storage.StructureCount} structures in {grouped.Count} files";
+                : $"{_storage.StructureCount} structures in {grouped.Count} files" +
+                  (notRead > 0 ? $" ({notRead} not read yet)" : "");
 
             // Select first item if nothing is selected
             if (_structureList.Items.Count > 0 && _structureList.SelectedItems.Count == 0)

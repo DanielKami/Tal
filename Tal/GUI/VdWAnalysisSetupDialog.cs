@@ -64,6 +64,12 @@ namespace Tal.GUI
         /// <param name="hasAdp">The structure has anisotropic displacement parameters.</param>
         public VdWAnalysisSetupDialog(float currentH, long currentVoxels, bool hasAdp, bool thermalNow)
         {
+            // The positions and sizes below are 96-DPI pixels: scale them with the display (125 %, 150 %),
+            // otherwise the 9 pt text grows and runs into the next control.
+            SuspendLayout();
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
             _currentH = currentH;
             _currentVoxels = currentVoxels;
 
@@ -156,6 +162,8 @@ namespace Tal.GUI
                 Setup = Read();
                 _last = Setup;
             };
+
+            ResumeLayout(true);
         }
 
         private VdWAnalysisSetup Read() => new VdWAnalysisSetup

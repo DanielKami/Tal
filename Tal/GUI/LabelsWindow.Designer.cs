@@ -393,9 +393,9 @@ namespace Tal.Forms
             _panelPreview.BorderStyle = BorderStyle.FixedSingle;
             _panelPreview.Controls.Add(_labelPreviewShadow);
             _panelPreview.Controls.Add(_labelPreview);
-            _panelPreview.Location = new Point(12, 507);
+            _panelPreview.Location = new Point(12, 500);
             _panelPreview.Name = "_panelPreview";
-            _panelPreview.Size = new Size(296, 30);
+            _panelPreview.Size = new Size(296, 50);
             _panelPreview.TabIndex = 8;
             // 
             // _labelPreviewShadow
@@ -403,9 +403,9 @@ namespace Tal.Forms
             _labelPreviewShadow.BackColor = Color.Transparent;
             _labelPreviewShadow.Font = new Font("Segoe UI", 16F);
             _labelPreviewShadow.ForeColor = Color.Black;
-            _labelPreviewShadow.Location = new Point(118, 492);
+            _labelPreviewShadow.Location = new Point(90, 5);
             _labelPreviewShadow.Name = "_labelPreviewShadow";
-            _labelPreviewShadow.Size = new Size(50, 40);
+            _labelPreviewShadow.Size = new Size(120, 42);
             _labelPreviewShadow.TabIndex = 9;
             _labelPreviewShadow.Text = "Aa";
             _labelPreviewShadow.TextAlign = ContentAlignment.MiddleCenter;
@@ -415,9 +415,9 @@ namespace Tal.Forms
             _labelPreview.BackColor = Color.Transparent;
             _labelPreview.Font = new Font("Segoe UI", 16F);
             _labelPreview.ForeColor = Color.Aqua;
-            _labelPreview.Location = new Point(116, 490);
+            _labelPreview.Location = new Point(88, 3);
             _labelPreview.Name = "_labelPreview";
-            _labelPreview.Size = new Size(50, 40);
+            _labelPreview.Size = new Size(120, 42);
             _labelPreview.TabIndex = 10;
             _labelPreview.Text = "Aa";
             _labelPreview.TextAlign = ContentAlignment.MiddleCenter;
@@ -426,7 +426,7 @@ namespace Tal.Forms
             // 
             _lblPreview.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
             _lblPreview.ForeColor = Color.Gray;
-            _lblPreview.Location = new Point(12, 542);
+            _lblPreview.Location = new Point(12, 552);
             _lblPreview.Name = "_lblPreview";
             _lblPreview.Size = new Size(296, 20);
             _lblPreview.TabIndex = 11;

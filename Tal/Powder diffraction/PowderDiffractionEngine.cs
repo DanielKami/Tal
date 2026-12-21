@@ -38,10 +38,20 @@ namespace Tal.Core.PowderDiffraction
             _structureFactor = new StructureFactorCalculator(molecule);
         }
 
+        /// <summary>
+        /// Atoms of the asymmetric unit that enter F(hkl) with anisotropic Uij, isotropic U, or the reference B.
+        /// </summary>
+        public AdpUsage GetAdpUsage(bool useAtomicDisplacement, bool anisotropicAdp)
+        {
+            _structureFactor.AnisotropicAdp = anisotropicAdp;
+            return _structureFactor.GetAdpUsage(useAtomicDisplacement);
+        }
+
         /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
         /// <exception cref="UnsupportedElementException">
         /// The structure contains an element without tabulated X-ray scattering factors.
         /// </exception>
+        /// <remarks>X-ray pattern with isotropic displacement parameters.</remarks>
         public List<DiffractionPeak> CalculatePeaks(
             double minTwoTheta,
             double maxTwoTheta,
@@ -52,7 +62,35 @@ namespace Tal.Core.PowderDiffraction
             double displacementScale = 1.0,
             CancellationToken cancellationToken = default)
         {
+            return CalculatePeaks(minTwoTheta, maxTwoTheta, wavelength, debyeWallerB, useLPCorrection,
+                                  useAtomicDisplacement, displacementScale,
+                                  RadiationType.XRay, 1.0, false, cancellationToken);
+        }
+
+        /// <summary>
+        /// Peaks for X-rays, neutrons or electrons. anisotropicAdp = Uij of the file instead of Uiso / Ueq;
+        /// electronGamma = relativistic factor of the electrons. The polarization factor (1 + cos²2θ)/2
+        /// applies to unpolarized X-rays only; neutrons and electrons get the Lorentz factor alone.
+        /// </summary>
+        /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+        /// <exception cref="UnsupportedElementException">An element has no scattering factor for this radiation.</exception>
+        public List<DiffractionPeak> CalculatePeaks(
+            double minTwoTheta,
+            double maxTwoTheta,
+            double wavelength,
+            double debyeWallerB,
+            bool useLPCorrection,
+            bool useAtomicDisplacement,
+            double displacementScale,
+            RadiationType radiation,
+            double electronGamma,
+            bool anisotropicAdp,
+            CancellationToken cancellationToken = default)
+        {
             _wavelength = wavelength;
+            _structureFactor.Radiation = radiation;
+            _structureFactor.ElectronGamma = electronGamma;
+            _structureFactor.AnisotropicAdp = anisotropicAdp;
             var peaks = new List<DiffractionPeak>();
 
             if (_molecule.AsymmetricPart.Count == 0 || wavelength <= 0)
@@ -113,7 +151,7 @@ namespace Tal.Core.PowderDiffraction
                     continue;
 
                 double F = _structureFactor.Calculate(h, k, l, theta, wavelength, debyeWallerB, useAtomicDisplacement, displacementScale);
-                double lp = useLPCorrection ? LorentzPolarizationCorrection(theta) : 1.0;
+                double lp = useLPCorrection ? LorentzPolarizationCorrection(theta, radiation == RadiationType.XRay) : 1.0;
 
                 // I = m · |F|² · LP   (F already contains the Debye-Waller factor)
                 double intensity = multiplicity * F * F * lp;
@@ -246,7 +284,11 @@ namespace Tal.Core.PowderDiffraction
                 : 'P';
         }
 
-        private double LorentzPolarizationCorrection(double theta)
+        /// <summary>
+        /// Lorentz factor of a powder, 1 / (2 sin²θ cosθ), times the polarization factor (1 + cos²2θ)/2
+        /// of unpolarized X-rays when <paramref name="polarized"/> is set (neutrons and electrons: none).
+        /// </summary>
+        private static double LorentzPolarizationCorrection(double theta, bool polarized)
         {
             double thetaRad = theta * Math.PI / 180;
             double cos2Theta = Math.Cos(2 * thetaRad);
@@ -256,8 +298,8 @@ namespace Tal.Core.PowderDiffraction
             // Lorentz factor: 1 / (2 sin²θ cosθ)
             double lorentz = 1.0 / (2 * sinTheta * sinTheta * cosTheta);
 
-            // Polarization factor for unpolarized radiation
-            double polarization = (1 + cos2Theta * cos2Theta) / 2;
+            // Polarization factor for unpolarized X-rays
+            double polarization = polarized ? (1 + cos2Theta * cos2Theta) / 2 : 1.0;
 
             return lorentz * polarization;
         }

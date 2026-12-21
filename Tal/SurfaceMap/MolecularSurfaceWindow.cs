@@ -45,11 +45,19 @@ namespace Tal.SurfaceMap
 
         public MolecularSurfaceWindow()
         {
+            // The positions and sizes below are 96-DPI pixels: scale them with the display (125 %, 150 %),
+            // otherwise the 9 pt text grows and runs into the next control.
+            SuspendLayout();
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
             DockWindowConfig.SetupWindow(this, "Molecular Surface");
             Font = new Font("Segoe UI", 9F);
             BuildUi();
             ChargeModelSwitch.Changed += OnChargeModelChanged;
             Disposed += (s, e) => { ChargeModelSwitch.Changed -= OnChargeModelChanged; _cts?.Cancel(); };
+
+            ResumeLayout(true);
         }
 
         #region UI

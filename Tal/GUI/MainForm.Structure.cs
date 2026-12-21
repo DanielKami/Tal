@@ -71,6 +71,24 @@ namespace Tal
                     return;
                 }
 
+                // Multi-structure CIF: the list holds only the header; read the atoms now.
+                if (structure.IsHeaderOnly)
+                {
+                    SetStatus($"Reading {structure.Name}...",
+                        $"Structures: {StructureStorage.Instance.StructureCount}", "⏳");
+                    _statusStrip?.Refresh();
+
+                    if (!StructureStorage.Instance.EnsureLoaded(structure, out string loadError))
+                    {
+                        SetStatus($"Could not read {structure.Name}",
+                            $"Structures: {StructureStorage.Instance.StructureCount}", "❌");
+                        MessageBox.Show(loadError, "Open structure",
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    _structureListWindow?.RefreshList();
+                }
+
                 // ⭐ RESET VIEW MODE BEFORE LOADING A NEW STRUCTURE
                 //    So that Molecule.AsignXYZ → Presentation() will use:
                 //      p=0 (Asymmetric), style from Presentation

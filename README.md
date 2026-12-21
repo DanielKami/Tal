@@ -1,13 +1,22 @@
 # TAL — Crystallographic Application
 
-**Version 3.8.0** · Home page: https://dkami.umcs.pl/tal/ · More details: https://zenodo.org/records/24380586
+**Version 3.8.1** · Home page: https://dkami.umcs.pl/tal/ · More details: https://zenodo.org/records/24380586
 
 TAL is a Windows program for viewing and analysing crystal structures (CIF, SHELX RES/INS, PDB, MOL/MOL2, XYZ, Gaussian):
 3D structure view, symmetry and packing, hydrogen bonds and contacts, Hirshfeld surfaces and fingerprint plots, cavities
-and crystal channels, molecular surfaces, the reciprocal lattice, powder diffraction, crystal morphology (BFDH),
+and crystal channels, molecular surfaces, the reciprocal lattice, powder diffraction (X-ray, neutron, electron), crystal morphology (BFDH),
 structure and polymorph comparison, cell and symmetry checks, aromaticity (HOMA), structures from the Crystallography
 Open Database, POV-Ray figures and MACE energies and forces. The full documentation is in
 [`Tal/help.html`](Tal/help.html) (in the program: Help → Contents, F1).
+
+## What's new in 3.8.1
+
+- **Large multi-structure CIFs:** a file with many `data_` blocks is listed from the block headers only (cell, space group, formula, name); a structure is read when it is opened. Files with about a hundred structures no longer freeze TAL. With more than 10 structures the Structures window lists them and TAL offers to open the first one instead of opening all.
+- **Powder diffraction for neutrons and electrons:** radiation switch X-ray / Neutron / Electron. Neutrons use the coherent scattering lengths (Sears 1992 / NIST; D for atoms labelled D…) with a wavelength comparable to X-rays (presets 1.5406 Å = Cu Kα, 0.7107 Å = Mo Kα, 1.594, 1.798 Å …, or any value); electrons use Mott–Bethe scattering factors, the relativistic wavelength of the accelerating voltage (60–300 kV presets) and keep the same d range. No polarization factor for neutrons and electrons.
+- **Isotropic / anisotropic ADP:** new check box *Isotropic ADP (Uiso / Ueq)*; when it is off, the anisotropic Uij of the CIF are used, rotated for every symmetry image. The plot, the status line and the CSV export state the radiation, wavelength / energy and the ADP model with atom counts.
+- **No overlapping controls:** new layout of the Powder Diffraction window; fixes in the Lighting, Atom Display, Unit Cell, Auto-Rotate, Cavity Settings, Display Options, H-Bond Settings, Labels and Overlay windows; windows built in code (COD, Crystal Calculations, Aromaticity, Morphology, Compare Structures, Cell and Symmetry Check, Reciprocal Lattice, Molecular Surface, Setting Invariance, VdW analysis setup, Symmetry Replication) now scale with the display (125 %, 150 %).
+- **About:** testing also by dr Armand Budzianowski (NCBJ).
+- **Unit tests** for the radiation types, the anisotropic structure factor and the CIF header reader.
 
 ## What's new in 3.8.0
 
@@ -126,7 +135,8 @@ the MACE files).
 6. The program is created in `Tal\bin\Release\net8.0-windows10.0.26100.0\Tal.exe` (Debug: `Tal\bin\Debug\...`).
 
 Unit tests (optional, xUnit): `dotnet test Tal\Tal.Tests\Tal.Tests.csproj` (HOMA, multi-scale cavity descriptors,
-setting invariance, coordinate covariances, Cromer–Mann tables, reflection geometry, hydrogen bonding partners).
+setting invariance, coordinate covariances, Cromer–Mann tables, reflection geometry, hydrogen bonding partners,
+X-ray / neutron / electron scattering with anisotropic ADPs, CIF header reader).
 
 ## Files to add next to Tal.exe
 

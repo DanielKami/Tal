@@ -36,6 +36,12 @@ namespace Tal.Forms
 
         public AromaticityWindow()
         {
+            // The positions and sizes below are 96-DPI pixels: scale them with the display (125 %, 150 %),
+            // otherwise the 9 pt text grows and runs into the next control.
+            SuspendLayout();
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
             DockWindowConfig.SetupWindow(this, "⬡ Aromaticity (HOMA)");
             AutoScroll = true;
 
@@ -158,6 +164,8 @@ namespace Tal.Forms
                 Text = "Ready."
             };
             Controls.Add(_lblStatus);
+
+            ResumeLayout(true);
         }
 
         #region Calculation

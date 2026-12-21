@@ -182,9 +182,9 @@ namespace Tal.Forms
             // 
             _lblLight1Group.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             _lblLight1Group.ForeColor = Color.FromArgb(0, 122, 204);
-            _lblLight1Group.Location = new Point(10, 72);
+            _lblLight1Group.Location = new Point(10, 74);
             _lblLight1Group.Name = "_lblLight1Group";
-            _lblLight1Group.Size = new Size(200, 20);
+            _lblLight1Group.Size = new Size(250, 20);
             _lblLight1Group.TabIndex = 3;
             _lblLight1Group.Text = "▶ LIGHT 1 DIRECTION";
             _lblLight1Group.TextAlign = ContentAlignment.MiddleLeft;
@@ -192,7 +192,7 @@ namespace Tal.Forms
             // 
             // _lblX
             // 
-            _lblX.Location = new Point(10, 96);
+            _lblX.Location = new Point(10, 107);
             _lblX.Name = "_lblX";
             _lblX.Size = new Size(20, 22);
             _lblX.TabIndex = 4;
@@ -201,17 +201,18 @@ namespace Tal.Forms
             // 
             // _trackDirectionX
             // 
-            _trackDirectionX.Location = new Point(32, 96);
+            _trackDirectionX.AutoSize = false;
+            _trackDirectionX.Location = new Point(32, 98);
             _trackDirectionX.Maximum = 100;
             _trackDirectionX.Minimum = -100;
             _trackDirectionX.Name = "_trackDirectionX";
-            _trackDirectionX.Size = new Size(190, 56);
+            _trackDirectionX.Size = new Size(190, 40);
             _trackDirectionX.TabIndex = 5;
             _trackDirectionX.TickFrequency = 10;
             // 
             // _labelDirectionX
             // 
-            _labelDirectionX.Location = new Point(225, 96);
+            _labelDirectionX.Location = new Point(225, 107);
             _labelDirectionX.Name = "_labelDirectionX";
             _labelDirectionX.Size = new Size(45, 22);
             _labelDirectionX.TabIndex = 6;
@@ -220,7 +221,7 @@ namespace Tal.Forms
             // 
             // _lblY
             // 
-            _lblY.Location = new Point(10, 144);
+            _lblY.Location = new Point(10, 153);
             _lblY.Name = "_lblY";
             _lblY.Size = new Size(20, 22);
             _lblY.TabIndex = 7;
@@ -229,18 +230,19 @@ namespace Tal.Forms
             // 
             // _trackDirectionY
             // 
+            _trackDirectionY.AutoSize = false;
             _trackDirectionY.Location = new Point(32, 144);
             _trackDirectionY.Maximum = 100;
             _trackDirectionY.Minimum = -100;
             _trackDirectionY.Name = "_trackDirectionY";
-            _trackDirectionY.Size = new Size(190, 56);
+            _trackDirectionY.Size = new Size(190, 40);
             _trackDirectionY.TabIndex = 8;
             _trackDirectionY.TickFrequency = 10;
             _trackDirectionY.Scroll += _trackDirectionY_Scroll;
             // 
             // _labelDirectionY
             // 
-            _labelDirectionY.Location = new Point(225, 145);
+            _labelDirectionY.Location = new Point(225, 153);
             _labelDirectionY.Name = "_labelDirectionY";
             _labelDirectionY.Size = new Size(45, 22);
             _labelDirectionY.TabIndex = 9;
@@ -249,7 +251,7 @@ namespace Tal.Forms
             // 
             // _lblZ
             // 
-            _lblZ.Location = new Point(10, 193);
+            _lblZ.Location = new Point(10, 199);
             _lblZ.Name = "_lblZ";
             _lblZ.Size = new Size(20, 22);
             _lblZ.TabIndex = 10;
@@ -258,18 +260,19 @@ namespace Tal.Forms
             // 
             // _trackDirectionZ
             // 
-            _trackDirectionZ.Location = new Point(29, 192);
+            _trackDirectionZ.AutoSize = false;
+            _trackDirectionZ.Location = new Point(32, 190);
             _trackDirectionZ.Maximum = 100;
             _trackDirectionZ.Minimum = -100;
             _trackDirectionZ.Name = "_trackDirectionZ";
-            _trackDirectionZ.Size = new Size(190, 56);
+            _trackDirectionZ.Size = new Size(190, 40);
             _trackDirectionZ.TabIndex = 11;
             _trackDirectionZ.TickFrequency = 10;
             _trackDirectionZ.Value = -100;
             // 
             // _labelDirectionZ
             // 
-            _labelDirectionZ.Location = new Point(225, 192);
+            _labelDirectionZ.Location = new Point(225, 199);
             _labelDirectionZ.Name = "_labelDirectionZ";
             _labelDirectionZ.Size = new Size(45, 22);
             _labelDirectionZ.TabIndex = 12;
@@ -280,18 +283,18 @@ namespace Tal.Forms
             // 
             _sep1.BackColor = Color.LightGray;
             _sep1.ForeColor = Color.LightGray;
-            _sep1.Location = new Point(10, 236);
+            _sep1.Location = new Point(10, 240);
             _sep1.Name = "_sep1";
-            _sep1.Size = new Size(280, 2);
+            _sep1.Size = new Size(540, 2);
             _sep1.TabIndex = 13;
             // 
             // _lblIntensity
             // 
             _lblIntensity.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             _lblIntensity.ForeColor = Color.FromArgb(192, 64, 0);
-            _lblIntensity.Location = new Point(288, 251);
+            _lblIntensity.Location = new Point(288, 250);
             _lblIntensity.Name = "_lblIntensity";
-            _lblIntensity.Size = new Size(200, 20);
+            _lblIntensity.Size = new Size(250, 20);
             _lblIntensity.TabIndex = 14;
             _lblIntensity.Text = "▶ LIGHT 2 INTENSITY";
             _lblIntensity.TextAlign = ContentAlignment.MiddleLeft;
@@ -300,18 +303,19 @@ namespace Tal.Forms
             // 
             _lblSpecPower.Location = new Point(10, 285);
             _lblSpecPower.Name = "_lblSpecPower";
-            _lblSpecPower.Size = new Size(120, 22);
+            _lblSpecPower.Size = new Size(108, 22);
             _lblSpecPower.TabIndex = 15;
             _lblSpecPower.Text = "Specular Power:";
             _lblSpecPower.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // _trackSpecularPower
             // 
-            _trackSpecularPower.Location = new Point(122, 285);
+            _trackSpecularPower.AutoSize = false;
+            _trackSpecularPower.Location = new Point(120, 276);
             _trackSpecularPower.Maximum = 100;
             _trackSpecularPower.Minimum = 1;
             _trackSpecularPower.Name = "_trackSpecularPower";
-            _trackSpecularPower.Size = new Size(114, 56);
+            _trackSpecularPower.Size = new Size(118, 40);
             _trackSpecularPower.TabIndex = 16;
             _trackSpecularPower.TickFrequency = 5;
             _trackSpecularPower.Value = 10;
@@ -329,24 +333,25 @@ namespace Tal.Forms
             // 
             _lblSpecIntensity.Location = new Point(10, 331);
             _lblSpecIntensity.Name = "_lblSpecIntensity";
-            _lblSpecIntensity.Size = new Size(106, 26);
+            _lblSpecIntensity.Size = new Size(108, 22);
             _lblSpecIntensity.TabIndex = 18;
             _lblSpecIntensity.Text = "Specular:";
             _lblSpecIntensity.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // _trackSpecularIntensity
             // 
-            _trackSpecularIntensity.Location = new Point(122, 331);
+            _trackSpecularIntensity.AutoSize = false;
+            _trackSpecularIntensity.Location = new Point(120, 322);
             _trackSpecularIntensity.Maximum = 100;
             _trackSpecularIntensity.Name = "_trackSpecularIntensity";
-            _trackSpecularIntensity.Size = new Size(114, 56);
+            _trackSpecularIntensity.Size = new Size(118, 40);
             _trackSpecularIntensity.TabIndex = 19;
             _trackSpecularIntensity.TickFrequency = 10;
             _trackSpecularIntensity.Value = 90;
             // 
             // _labelSpecularIntensity
             // 
-            _labelSpecularIntensity.Location = new Point(242, 335);
+            _labelSpecularIntensity.Location = new Point(242, 331);
             _labelSpecularIntensity.Name = "_labelSpecularIntensity";
             _labelSpecularIntensity.Size = new Size(45, 22);
             _labelSpecularIntensity.TabIndex = 20;
@@ -355,26 +360,27 @@ namespace Tal.Forms
             // 
             // _lblDiffIntensity
             // 
-            _lblDiffIntensity.Location = new Point(10, 376);
+            _lblDiffIntensity.Location = new Point(10, 377);
             _lblDiffIntensity.Name = "_lblDiffIntensity";
-            _lblDiffIntensity.Size = new Size(106, 28);
+            _lblDiffIntensity.Size = new Size(108, 22);
             _lblDiffIntensity.TabIndex = 21;
             _lblDiffIntensity.Text = "Diffuse:";
             _lblDiffIntensity.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // _trackDiffuseIntensity
             // 
-            _trackDiffuseIntensity.Location = new Point(122, 376);
+            _trackDiffuseIntensity.AutoSize = false;
+            _trackDiffuseIntensity.Location = new Point(120, 368);
             _trackDiffuseIntensity.Maximum = 100;
             _trackDiffuseIntensity.Name = "_trackDiffuseIntensity";
-            _trackDiffuseIntensity.Size = new Size(114, 56);
+            _trackDiffuseIntensity.Size = new Size(118, 40);
             _trackDiffuseIntensity.TabIndex = 22;
             _trackDiffuseIntensity.TickFrequency = 10;
             _trackDiffuseIntensity.Value = 90;
             // 
             // _labelDiffuseIntensity
             // 
-            _labelDiffuseIntensity.Location = new Point(242, 385);
+            _labelDiffuseIntensity.Location = new Point(242, 377);
             _labelDiffuseIntensity.Name = "_labelDiffuseIntensity";
             _labelDiffuseIntensity.Size = new Size(45, 22);
             _labelDiffuseIntensity.TabIndex = 23;
@@ -383,26 +389,27 @@ namespace Tal.Forms
             // 
             // _lblAmbIntensity
             // 
-            _lblAmbIntensity.Location = new Point(10, 428);
+            _lblAmbIntensity.Location = new Point(10, 423);
             _lblAmbIntensity.Name = "_lblAmbIntensity";
-            _lblAmbIntensity.Size = new Size(95, 22);
+            _lblAmbIntensity.Size = new Size(108, 22);
             _lblAmbIntensity.TabIndex = 24;
             _lblAmbIntensity.Text = "Ambient:";
             _lblAmbIntensity.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // _trackAmbientIntensity
             // 
-            _trackAmbientIntensity.Location = new Point(122, 428);
+            _trackAmbientIntensity.AutoSize = false;
+            _trackAmbientIntensity.Location = new Point(120, 414);
             _trackAmbientIntensity.Maximum = 100;
             _trackAmbientIntensity.Name = "_trackAmbientIntensity";
-            _trackAmbientIntensity.Size = new Size(114, 56);
+            _trackAmbientIntensity.Size = new Size(118, 40);
             _trackAmbientIntensity.TabIndex = 25;
             _trackAmbientIntensity.TickFrequency = 10;
             _trackAmbientIntensity.Value = 20;
             // 
             // _labelAmbientIntensity
             // 
-            _labelAmbientIntensity.Location = new Point(242, 426);
+            _labelAmbientIntensity.Location = new Point(242, 423);
             _labelAmbientIntensity.Name = "_labelAmbientIntensity";
             _labelAmbientIntensity.Size = new Size(45, 22);
             _labelAmbientIntensity.TabIndex = 26;
@@ -413,34 +420,34 @@ namespace Tal.Forms
             // 
             _sep2.BackColor = Color.LightGray;
             _sep2.ForeColor = Color.LightGray;
-            _sep2.Location = new Point(7, 480);
+            _sep2.Location = new Point(10, 464);
             _sep2.Name = "_sep2";
-            _sep2.Size = new Size(280, 2);
+            _sep2.Size = new Size(540, 2);
             _sep2.TabIndex = 27;
             // 
             // _lblLight2Group
             // 
             _lblLight2Group.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             _lblLight2Group.ForeColor = Color.FromArgb(200, 100, 50);
-            _lblLight2Group.Location = new Point(288, 72);
+            _lblLight2Group.Location = new Point(288, 74);
             _lblLight2Group.Name = "_lblLight2Group";
-            _lblLight2Group.Size = new Size(207, 20);
+            _lblLight2Group.Size = new Size(250, 20);
             _lblLight2Group.TabIndex = 28;
             _lblLight2Group.Text = "▶ LIGHT 2 DIRECTION";
             _lblLight2Group.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // _chkLight2Enabled
             // 
-            _chkLight2Enabled.Location = new Point(288, 45);
+            _chkLight2Enabled.Location = new Point(288, 44);
             _chkLight2Enabled.Name = "_chkLight2Enabled";
-            _chkLight2Enabled.Size = new Size(70, 20);
+            _chkLight2Enabled.Size = new Size(120, 22);
             _chkLight2Enabled.TabIndex = 29;
             _chkLight2Enabled.Text = "Enable";
             _chkLight2Enabled.UseVisualStyleBackColor = true;
             // 
             // _lblLight2X
             // 
-            _lblLight2X.Location = new Point(288, 96);
+            _lblLight2X.Location = new Point(288, 107);
             _lblLight2X.Name = "_lblLight2X";
             _lblLight2X.Size = new Size(20, 22);
             _lblLight2X.TabIndex = 31;
@@ -449,18 +456,19 @@ namespace Tal.Forms
             // 
             // _trackLight2DirectionX
             // 
-            _trackLight2DirectionX.Location = new Point(314, 97);
+            _trackLight2DirectionX.AutoSize = false;
+            _trackLight2DirectionX.Location = new Point(314, 98);
             _trackLight2DirectionX.Maximum = 100;
             _trackLight2DirectionX.Minimum = -100;
             _trackLight2DirectionX.Name = "_trackLight2DirectionX";
-            _trackLight2DirectionX.Size = new Size(190, 56);
+            _trackLight2DirectionX.Size = new Size(190, 40);
             _trackLight2DirectionX.TabIndex = 32;
             _trackLight2DirectionX.TickFrequency = 10;
             _trackLight2DirectionX.Value = -50;
             // 
             // _labelLight2DirectionX
             // 
-            _labelLight2DirectionX.Location = new Point(506, 96);
+            _labelLight2DirectionX.Location = new Point(506, 107);
             _labelLight2DirectionX.Name = "_labelLight2DirectionX";
             _labelLight2DirectionX.Size = new Size(45, 22);
             _labelLight2DirectionX.TabIndex = 33;
@@ -469,7 +477,7 @@ namespace Tal.Forms
             // 
             // _lblLight2Y
             // 
-            _lblLight2Y.Location = new Point(288, 144);
+            _lblLight2Y.Location = new Point(288, 153);
             _lblLight2Y.Name = "_lblLight2Y";
             _lblLight2Y.Size = new Size(20, 22);
             _lblLight2Y.TabIndex = 34;
@@ -478,18 +486,19 @@ namespace Tal.Forms
             // 
             // _trackLight2DirectionY
             // 
+            _trackLight2DirectionY.AutoSize = false;
             _trackLight2DirectionY.Location = new Point(314, 144);
             _trackLight2DirectionY.Maximum = 100;
             _trackLight2DirectionY.Minimum = -100;
             _trackLight2DirectionY.Name = "_trackLight2DirectionY";
-            _trackLight2DirectionY.Size = new Size(190, 56);
+            _trackLight2DirectionY.Size = new Size(190, 40);
             _trackLight2DirectionY.TabIndex = 35;
             _trackLight2DirectionY.TickFrequency = 10;
             _trackLight2DirectionY.Value = -50;
             // 
             // _labelLight2DirectionY
             // 
-            _labelLight2DirectionY.Location = new Point(506, 144);
+            _labelLight2DirectionY.Location = new Point(506, 153);
             _labelLight2DirectionY.Name = "_labelLight2DirectionY";
             _labelLight2DirectionY.Size = new Size(45, 22);
             _labelLight2DirectionY.TabIndex = 36;
@@ -498,7 +507,7 @@ namespace Tal.Forms
             // 
             // _lblLight2Z
             // 
-            _lblLight2Z.Location = new Point(288, 193);
+            _lblLight2Z.Location = new Point(288, 199);
             _lblLight2Z.Name = "_lblLight2Z";
             _lblLight2Z.Size = new Size(20, 22);
             _lblLight2Z.TabIndex = 37;
@@ -507,18 +516,19 @@ namespace Tal.Forms
             // 
             // _trackLight2DirectionZ
             // 
-            _trackLight2DirectionZ.Location = new Point(314, 182);
+            _trackLight2DirectionZ.AutoSize = false;
+            _trackLight2DirectionZ.Location = new Point(314, 190);
             _trackLight2DirectionZ.Maximum = 100;
             _trackLight2DirectionZ.Minimum = -100;
             _trackLight2DirectionZ.Name = "_trackLight2DirectionZ";
-            _trackLight2DirectionZ.Size = new Size(190, 56);
+            _trackLight2DirectionZ.Size = new Size(190, 40);
             _trackLight2DirectionZ.TabIndex = 38;
             _trackLight2DirectionZ.TickFrequency = 10;
             _trackLight2DirectionZ.Value = 100;
             // 
             // _labelLight2DirectionZ
             // 
-            _labelLight2DirectionZ.Location = new Point(506, 182);
+            _labelLight2DirectionZ.Location = new Point(506, 199);
             _labelLight2DirectionZ.Name = "_labelLight2DirectionZ";
             _labelLight2DirectionZ.Size = new Size(45, 22);
             _labelLight2DirectionZ.TabIndex = 39;
@@ -527,26 +537,27 @@ namespace Tal.Forms
             // 
             // _lblLight2DiffIntensity
             // 
-            _lblLight2DiffIntensity.Location = new Point(302, 383);
+            _lblLight2DiffIntensity.Location = new Point(288, 377);
             _lblLight2DiffIntensity.Name = "_lblLight2DiffIntensity";
-            _lblLight2DiffIntensity.Size = new Size(80, 26);
+            _lblLight2DiffIntensity.Size = new Size(74, 22);
             _lblLight2DiffIntensity.TabIndex = 41;
             _lblLight2DiffIntensity.Text = "Diffuse:";
             _lblLight2DiffIntensity.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // _trackLight2DiffuseIntensity
             // 
-            _trackLight2DiffuseIntensity.Location = new Point(365, 385);
+            _trackLight2DiffuseIntensity.AutoSize = false;
+            _trackLight2DiffuseIntensity.Location = new Point(365, 368);
             _trackLight2DiffuseIntensity.Maximum = 100;
             _trackLight2DiffuseIntensity.Name = "_trackLight2DiffuseIntensity";
-            _trackLight2DiffuseIntensity.Size = new Size(130, 56);
+            _trackLight2DiffuseIntensity.Size = new Size(138, 40);
             _trackLight2DiffuseIntensity.TabIndex = 42;
             _trackLight2DiffuseIntensity.TickFrequency = 10;
             _trackLight2DiffuseIntensity.Value = 60;
             // 
             // _labelLight2DiffuseIntensity
             // 
-            _labelLight2DiffuseIntensity.Location = new Point(506, 382);
+            _labelLight2DiffuseIntensity.Location = new Point(506, 377);
             _labelLight2DiffuseIntensity.Name = "_labelLight2DiffuseIntensity";
             _labelLight2DiffuseIntensity.Size = new Size(45, 22);
             _labelLight2DiffuseIntensity.TabIndex = 43;
@@ -555,26 +566,27 @@ namespace Tal.Forms
             // 
             // _lblLight2AmbIntensity
             // 
-            _lblLight2AmbIntensity.Location = new Point(302, 426);
+            _lblLight2AmbIntensity.Location = new Point(288, 423);
             _lblLight2AmbIntensity.Name = "_lblLight2AmbIntensity";
-            _lblLight2AmbIntensity.Size = new Size(80, 24);
+            _lblLight2AmbIntensity.Size = new Size(74, 22);
             _lblLight2AmbIntensity.TabIndex = 44;
             _lblLight2AmbIntensity.Text = "Ambient:";
             _lblLight2AmbIntensity.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // _trackLight2AmbientIntensity
             // 
-            _trackLight2AmbientIntensity.Location = new Point(365, 426);
+            _trackLight2AmbientIntensity.AutoSize = false;
+            _trackLight2AmbientIntensity.Location = new Point(365, 414);
             _trackLight2AmbientIntensity.Maximum = 100;
             _trackLight2AmbientIntensity.Name = "_trackLight2AmbientIntensity";
-            _trackLight2AmbientIntensity.Size = new Size(130, 56);
+            _trackLight2AmbientIntensity.Size = new Size(138, 40);
             _trackLight2AmbientIntensity.TabIndex = 45;
             _trackLight2AmbientIntensity.TickFrequency = 10;
             _trackLight2AmbientIntensity.Value = 10;
             // 
             // _labelLight2AmbientIntensity
             // 
-            _labelLight2AmbientIntensity.Location = new Point(506, 426);
+            _labelLight2AmbientIntensity.Location = new Point(506, 423);
             _labelLight2AmbientIntensity.Name = "_labelLight2AmbientIntensity";
             _labelLight2AmbientIntensity.Size = new Size(45, 22);
             _labelLight2AmbientIntensity.TabIndex = 46;
@@ -583,26 +595,27 @@ namespace Tal.Forms
             // 
             // _lblLight2SpecIntensity
             // 
-            _lblLight2SpecIntensity.Location = new Point(302, 339);
+            _lblLight2SpecIntensity.Location = new Point(288, 331);
             _lblLight2SpecIntensity.Name = "_lblLight2SpecIntensity";
-            _lblLight2SpecIntensity.Size = new Size(80, 22);
+            _lblLight2SpecIntensity.Size = new Size(74, 22);
             _lblLight2SpecIntensity.TabIndex = 47;
             _lblLight2SpecIntensity.Text = "Specular:";
             _lblLight2SpecIntensity.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // _trackLight2SpecularIntensity
             // 
-            _trackLight2SpecularIntensity.Location = new Point(365, 335);
+            _trackLight2SpecularIntensity.AutoSize = false;
+            _trackLight2SpecularIntensity.Location = new Point(365, 322);
             _trackLight2SpecularIntensity.Maximum = 100;
             _trackLight2SpecularIntensity.Name = "_trackLight2SpecularIntensity";
-            _trackLight2SpecularIntensity.Size = new Size(130, 56);
+            _trackLight2SpecularIntensity.Size = new Size(138, 40);
             _trackLight2SpecularIntensity.TabIndex = 48;
             _trackLight2SpecularIntensity.TickFrequency = 10;
             _trackLight2SpecularIntensity.Value = 50;
             // 
             // _labelLight2SpecularIntensity
             // 
-            _labelLight2SpecularIntensity.Location = new Point(506, 339);
+            _labelLight2SpecularIntensity.Location = new Point(506, 331);
             _labelLight2SpecularIntensity.Name = "_labelLight2SpecularIntensity";
             _labelLight2SpecularIntensity.Size = new Size(45, 22);
             _labelLight2SpecularIntensity.TabIndex = 49;
@@ -613,14 +626,14 @@ namespace Tal.Forms
             // 
             _colorPreviewPanel.BackColor = Color.Black;
             _colorPreviewPanel.BorderStyle = BorderStyle.FixedSingle;
-            _colorPreviewPanel.Location = new Point(232, 499);
+            _colorPreviewPanel.Location = new Point(116, 476);
             _colorPreviewPanel.Name = "_colorPreviewPanel";
             _colorPreviewPanel.Size = new Size(28, 28);
             _colorPreviewPanel.TabIndex = 50;
             // 
             // _labelPreview
             // 
-            _labelPreview.Location = new Point(10, 499);
+            _labelPreview.Location = new Point(10, 476);
             _labelPreview.Name = "_labelPreview";
             _labelPreview.Size = new Size(100, 28);
             _labelPreview.TabIndex = 51;
@@ -632,7 +645,7 @@ namespace Tal.Forms
             // 
             _btnReset.BackColor = Color.FromArgb(230, 230, 235);
             _btnReset.FlatStyle = FlatStyle.Flat;
-            _btnReset.Location = new Point(10, 548);
+            _btnReset.Location = new Point(10, 516);
             _btnReset.Name = "_btnReset";
             _btnReset.Size = new Size(85, 32);
             _btnReset.TabIndex = 52;
@@ -644,7 +657,7 @@ namespace Tal.Forms
             _btnApply.BackColor = Color.FromArgb(0, 122, 204);
             _btnApply.FlatStyle = FlatStyle.Flat;
             _btnApply.ForeColor = Color.White;
-            _btnApply.Location = new Point(175, 548);
+            _btnApply.Location = new Point(105, 516);
             _btnApply.Name = "_btnApply";
             _btnApply.Size = new Size(85, 32);
             _btnApply.TabIndex = 53;
@@ -655,9 +668,9 @@ namespace Tal.Forms
             // 
             label1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             label1.ForeColor = Color.FromArgb(0, 122, 204);
-            label1.Location = new Point(10, 251);
+            label1.Location = new Point(10, 250);
             label1.Name = "label1";
-            label1.Size = new Size(200, 20);
+            label1.Size = new Size(250, 20);
             label1.TabIndex = 54;
             label1.Text = "▶ LIGHT 1 INTENSITY";
             label1.TextAlign = ContentAlignment.MiddleLeft;

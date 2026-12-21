@@ -266,9 +266,10 @@ namespace Tal.Forms
             // 
             // trackTransparency
             // 
+            trackTransparency.AutoSize = false;
             trackTransparency.Location = new Point(125, 26);
             trackTransparency.Name = "trackTransparency";
-            trackTransparency.Size = new Size(104, 56);
+            trackTransparency.Size = new Size(104, 40);
             trackTransparency.TabIndex = 5;
             trackTransparency.Value = 5;
             trackTransparency.ValueChanged += TrackTransparency_ValueChanged;
@@ -392,7 +393,7 @@ namespace Tal.Forms
             grpProjection.Controls.Add(lblColorContrast);
             grpProjection.Controls.Add(trkColorContrast);
             grpProjection.Controls.Add(lblColorContrastValue);
-            grpProjection.Location = new Point(12, 578);
+            grpProjection.Location = new Point(12, 594);
             grpProjection.Name = "grpProjection";
             grpProjection.Size = new Size(301, 132);
             grpProjection.TabIndex = 9;
@@ -476,7 +477,7 @@ namespace Tal.Forms
             grpCavityList.Controls.Add(lstCavityVisibility);
             grpCavityList.Controls.Add(btnCavitiesAll);
             grpCavityList.Controls.Add(btnCavitiesNone);
-            grpCavityList.Location = new Point(12, 718);
+            grpCavityList.Location = new Point(12, 734);
             grpCavityList.Name = "grpCavityList";
             grpCavityList.Size = new Size(301, 160);
             grpCavityList.TabIndex = 8;
@@ -517,7 +518,7 @@ namespace Tal.Forms
             // 
             // btnExportReport
             // 
-            btnExportReport.Location = new Point(12, 886);
+            btnExportReport.Location = new Point(12, 902);
             btnExportReport.Name = "btnExportReport";
             btnExportReport.Size = new Size(301, 30);
             btnExportReport.TabIndex = 5;
@@ -528,7 +529,7 @@ namespace Tal.Forms
             // grpVoxelEdges
             // 
             grpVoxelEdges.Controls.Add(lblVoxelEdges);
-            grpVoxelEdges.Location = new Point(12, 924);
+            grpVoxelEdges.Location = new Point(12, 940);
             grpVoxelEdges.Name = "grpVoxelEdges";
             grpVoxelEdges.Size = new Size(301, 80);
             grpVoxelEdges.TabIndex = 7;
@@ -549,9 +550,9 @@ namespace Tal.Forms
             // 
             lblStatus.AutoSize = true;
             lblStatus.ForeColor = Color.Gray;
-            lblStatus.Location = new Point(12, 1012);
+            lblStatus.Location = new Point(12, 1028);
             lblStatus.Name = "lblStatus";
-            lblStatus.Size = new Size(50, 20);
+            lblStatus.Size = new Size(200, 20);
             lblStatus.TabIndex = 6;
             lblStatus.Text = "Ready";
             // 
@@ -559,9 +560,9 @@ namespace Tal.Forms
             // 
             lblCavityCount.AutoSize = true;
             lblCavityCount.ForeColor = Color.Gray;
-            lblCavityCount.Location = new Point(227, 976);
+            lblCavityCount.Location = new Point(12, 1052);
             lblCavityCount.Name = "lblCavityCount";
-            lblCavityCount.Size = new Size(75, 20);
+            lblCavityCount.Size = new Size(93, 20);
             lblCavityCount.TabIndex = 7;
             lblCavityCount.Text = "Cavities: 0";
             lblCavityCount.TextAlign = ContentAlignment.MiddleRight;
@@ -572,7 +573,7 @@ namespace Tal.Forms
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(248, 248, 250);
             AutoScroll = true;
-            AutoScrollMinSize = new Size(325, 1008);
+            AutoScrollMinSize = new Size(325, 1080);
             ClientSize = new Size(340, 1044);
             Controls.Add(lblCavityCount);
             Controls.Add(grpVoxelEdges);

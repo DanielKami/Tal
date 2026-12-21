@@ -32,6 +32,12 @@ namespace Tal.Forms
 
         public SymmetryReplicationWindow()
         {
+            // The positions and sizes below are 96-DPI pixels: scale them with the display (125 %, 150 %),
+            // otherwise the 9 pt text grows and runs into the next control.
+            SuspendLayout();
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
             Text = "Symmetry Replication";
             DockAreas = DockAreas.DockRight | DockAreas.DockLeft | DockAreas.Float;
             ShowHint = DockState.DockRight;
@@ -43,6 +49,8 @@ namespace Tal.Forms
             MinimumSize = new Size(260, 300);
 
             BuildUi();
+
+            ResumeLayout(true);
         }
 
         private void BuildUi()

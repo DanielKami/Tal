@@ -266,6 +266,14 @@ namespace Tal.Forms
             cmbVdWPlusOp.Enabled = vdw;
             numVdWPlus.Enabled = vdw;
             lblVdWSum.Enabled = vdw;
+
+            // Both sets of controls sit on the same two rows of the group box: show only the active
+            // set (until 3.8.0 both were visible and drawn over each other).
+            lblActualMin.Visible = numActualMin.Visible = actual;
+            lblActualMax.Visible = numActualMax.Visible = actual;
+            lblVdWMinus.Visible = cmbVdWMinusOp.Visible = numVdWMinus.Visible = !actual;
+            lblVdWPlus.Visible = cmbVdWPlusOp.Visible = numVdWPlus.Visible = !actual;
+            lblVdWSum.Visible = !actual;
         }
 
         /// <summary>

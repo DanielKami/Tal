@@ -96,6 +96,11 @@ namespace Tal.Forms
                 try
                 {
                     var sb = new StringBuilder();
+                    if (!string.IsNullOrEmpty(_calculationCaption))
+                    {
+                        foreach (var part in _calculationCaption.Split("   |   "))
+                            sb.AppendLine("# " + part);
+                    }
                     sb.AppendLine("# 2θ(°), d(Å), Q(Å⁻¹), h, k, l, Intensity, Multiplicity, |F|");
 
                     // Invariant culture: with a comma decimal separator (e.g. pl-PL) the current-culture

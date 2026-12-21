@@ -100,12 +100,14 @@ namespace Tal.Forms
             _lblThickness.Text = "Thickness:";
             _lblThickness.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
 
+            _trackThickness.AutoSize = false;
+
             _trackThickness.Location = new System.Drawing.Point(110, 24);
             _trackThickness.Minimum = 1;
             _trackThickness.Maximum = 100;
             _trackThickness.TickFrequency = 5;
             _trackThickness.Value = 15;
-            _trackThickness.Size = new System.Drawing.Size(120, 45);
+            _trackThickness.Size = new System.Drawing.Size(120, 42);
 
             _lblThicknessVal.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
             _lblThicknessVal.Location = new System.Drawing.Point(235, 28);
@@ -119,12 +121,14 @@ namespace Tal.Forms
             _lblFactor.Text = "Length factor:";
             _lblFactor.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
 
+            _trackFactor.AutoSize = false;
+
             _trackFactor.Location = new System.Drawing.Point(110, 68);
             _trackFactor.Minimum = 50;
             _trackFactor.Maximum = 200;
             _trackFactor.TickFrequency = 10;
             _trackFactor.Value = 127;
-            _trackFactor.Size = new System.Drawing.Size(120, 45);
+            _trackFactor.Size = new System.Drawing.Size(120, 42);
 
             _lblFactorVal.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
             _lblFactorVal.Location = new System.Drawing.Point(235, 72);

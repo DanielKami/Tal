@@ -162,7 +162,7 @@ namespace Tal
                 {
                     structure.SourceFileName = fileName;
                     structure.FilePath = filePath;
-                    structure.IsLoaded = true;
+                    structure.IsLoaded = structure.LazyBlockLength == 0;   // multi-CIF blocks: header only
 
                     Structures.Add(structure);
 
@@ -180,11 +180,11 @@ namespace Tal
                 System.Diagnostics.Debug.WriteLine(
                     $"[StructureStorage] ✅ Added {structures.Count} structures from {fileName}");
 
-                for (int i = 0; i < structures.Count; i++)
+                for (int i = 0; i < Math.Min(structures.Count, 20); i++)
                 {
                     System.Diagnostics.Debug.WriteLine(
                         $"[StructureStorage]   [{i}] {structures[i].Name} " +
-                        $"({structures[i].Atoms.Count} atoms, " +
+                        (structures[i].IsHeaderOnly ? "(header only, " : $"({structures[i].Atoms.Count} atoms, ") +
                         $"SG #{structures[i].SpaceGroup})");
                 }
 
@@ -281,6 +281,13 @@ namespace Tal
             if (string.IsNullOrEmpty(content))
                 return result;
 
+            // Multi-structure file: list the blocks from their headers only. Parsing every block
+            // (and keeping all atoms) froze the program for files with ~100 structures; a block is
+            // now read when it is opened (EnsureLoaded).
+            var ranges = CifDivider.IndexBlocks(content, filePath);
+            if (ranges.Count > 1)
+                return IndexCifBlocks(content, filePath, ranges);
+
             // Step 1: Split file into 'data_...' blocks
             var blocks = CifDivider.Divide(content, filePath);
 
@@ -356,6 +363,131 @@ namespace Tal
                 $"[StructureStorage] CIF: parsed {result.Count}/{blocks.Count} blocks");
 
             return result;
+        }
+
+        /// <summary>
+        /// Header-only entries for the data blocks of a multi-structure CIF: cell, space group, formula
+        /// and names from <see cref="CifHeaderReader"/>, plus the position of the block in the file.
+        /// Blocks without atom sites (e.g. a journal's "data_global" block) are left out.
+        /// </summary>
+        private List<StructureData> IndexCifBlocks(string content, string filePath,
+                                                   List<CifDivider.CifBlockRange> ranges)
+        {
+            var result = new List<StructureData>(ranges.Count);
+
+            foreach (var range in ranges)
+            {
+                var header = CifHeaderReader.Read(content, range.Start, range.Length);
+                if (!header.HasAtomSites)
+                    continue;
+
+                var s = new StructureData
+                {
+                    Name = !string.IsNullOrEmpty(range.Name) ? range.Name : $"Structure_{result.Count + 1}",
+                    FilePath = filePath,
+                    a = header.A,
+                    b = header.B,
+                    c = header.C,
+                    alpha = header.Alpha,
+                    beta = header.Beta,
+                    gamma = header.Gamma,
+                    Volume = header.Volume,
+                    SpaceGroup = header.SpaceGroupNumber,
+                    SpaceGroupName = header.SpaceGroupName,
+                    SpaceGroupHall = header.SpaceGroupHall,
+                    Formula = header.Formula,
+                    ChemicalName = header.ChemicalName,
+                    CcdcCode = header.CcdcCode,
+                    Temperature = header.Temperature,
+                    RFactor = header.RFactor,
+                    LazyBlockStart = range.Start,
+                    LazyBlockLength = range.Length,
+                    IsLoaded = false
+                };
+                result.Add(s);
+            }
+
+            System.Diagnostics.Debug.WriteLine(
+                $"[StructureStorage] CIF: {ranges.Count} blocks, {result.Count} with atoms listed " +
+                $"(header only) in {Path.GetFileName(filePath)}");
+
+            return result;
+        }
+
+        /// <summary>Text of the last multi-CIF read on demand (weak: the GC may drop it).</summary>
+        private WeakReference<string> _lazyText;
+        private string _lazyTextPath;
+        private DateTime _lazyTextTime;
+
+        /// <summary>
+        /// Reads the atoms of a structure that was listed from its header only (multi-structure CIF).
+        /// Already loaded structures return true at once. On failure the structure stays header-only
+        /// and <paramref name="error"/> says why (file moved or changed, block cannot be parsed).
+        /// </summary>
+        public bool EnsureLoaded(StructureData structure, out string error)
+        {
+            error = null;
+            if (structure == null) { error = "No structure."; return false; }
+            if (!structure.IsHeaderOnly) return true;
+
+            try
+            {
+                string path = structure.FilePath;
+                if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                {
+                    error = $"The file is no longer available:\n{path}";
+                    return false;
+                }
+
+                DateTime time = File.GetLastWriteTimeUtc(path);
+                string content = null;
+                if (_lazyText != null && _lazyTextPath == path && _lazyTextTime == time)
+                    _lazyText.TryGetTarget(out content);
+                if (content == null)
+                {
+                    content = File.ReadAllText(path);
+                    _lazyText = new WeakReference<string>(content);
+                    _lazyTextPath = path;
+                    _lazyTextTime = time;
+                }
+
+                int start = structure.LazyBlockStart, length = structure.LazyBlockLength;
+                if (start < 0 || start + length > content.Length ||
+                    !content.AsSpan(start, length).TrimStart().StartsWith("data_".AsSpan(), StringComparison.Ordinal))
+                {
+                    error = $"The file has changed since it was opened; open it again:\n{path}";
+                    return false;
+                }
+
+                // keep the list entry's name and file data; ConvertCifToStructure fills the rest
+                string name = structure.Name;
+                var cifData = new CifData { FileName = name };
+                if (!CifParser.Parse(content.Substring(start, length), cifData) || !cifData.completed)
+                {
+                    error = $"Data block '{name}' could not be parsed.";
+                    return false;
+                }
+
+                ConvertCifToStructure(cifData, path, structure);
+                structure.Name = name;
+
+                if (structure.Atoms.Count == 0)
+                {
+                    error = $"Data block '{name}' has no atoms.";
+                    return false;
+                }
+
+                structure.IsLoaded = true;
+                structure.LazyBlockLength = 0;
+                System.Diagnostics.Debug.WriteLine(
+                    $"[StructureStorage] Read block '{name}' on demand: {structure.Atoms.Count} atoms");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = $"Error reading '{structure.Name}': {ex.Message}";
+                return false;
+            }
         }
 
         /// <summary>
@@ -525,36 +657,36 @@ namespace Tal
         /// Copies all metadata: unit cell, symmetry, atoms, refinement,
         /// reflections, experiment details, and publication metadata.
         /// </summary>
-        private StructureData ConvertCifToStructure(CifData cifData, string filePath)
+        private StructureData ConvertCifToStructure(CifData cifData, string filePath, StructureData target = null)
         {
-            var structure = new StructureData
-            {
-                Name = cifData.FileName,
-                FilePath = filePath,
-                a = cifData.a,
-                b = cifData.b,
-                c = cifData.c,
-                alpha = cifData.alp,
-                beta = cifData.bet,
-                gamma = cifData.gam,
-                a_Error = cifData.a_e,
-                b_Error = cifData.b_e,
-                c_Error = cifData.c_e,
-                alpha_Error = cifData.alp_e,
-                beta_Error = cifData.bet_e,
-                gamma_Error = cifData.gam_e,
-                Volume = cifData.cell_volume,
-                SpaceGroup = cifData.space_group_IT_number,
-                SpaceGroupName = cifData.space_group_name_HM ?? "",
-                SpaceGroupHall = cifData.space_group_name_hall ?? "",
-                CcdcCode = cifData.database_code_ccdc ?? "",
-                ChemicalName = cifData.chemical_name_common ?? "",
-                Formula = cifData.formula_sum ?? "",
-                FormulaWeight = cifData.formula_weight,
-                FormulaUnitsZ = cifData.formula_units_Z,
-                Temperature = cifData.measurement_temperature,
-                RFactor = cifData.s_R_factor_gt
-            };
+            var structure = target ?? new StructureData();
+            structure.SymmetryOperations.Clear();
+            structure.Atoms.Clear();
+            structure.Name = cifData.FileName;
+            structure.FilePath = filePath;
+            structure.a = cifData.a;
+            structure.b = cifData.b;
+            structure.c = cifData.c;
+            structure.alpha = cifData.alp;
+            structure.beta = cifData.bet;
+            structure.gamma = cifData.gam;
+            structure.a_Error = cifData.a_e;
+            structure.b_Error = cifData.b_e;
+            structure.c_Error = cifData.c_e;
+            structure.alpha_Error = cifData.alp_e;
+            structure.beta_Error = cifData.bet_e;
+            structure.gamma_Error = cifData.gam_e;
+            structure.Volume = cifData.cell_volume;
+            structure.SpaceGroup = cifData.space_group_IT_number;
+            structure.SpaceGroupName = cifData.space_group_name_HM ?? "";
+            structure.SpaceGroupHall = cifData.space_group_name_hall ?? "";
+            structure.CcdcCode = cifData.database_code_ccdc ?? "";
+            structure.ChemicalName = cifData.chemical_name_common ?? "";
+            structure.Formula = cifData.formula_sum ?? "";
+            structure.FormulaWeight = cifData.formula_weight;
+            structure.FormulaUnitsZ = cifData.formula_units_Z;
+            structure.Temperature = cifData.measurement_temperature;
+            structure.RFactor = cifData.s_R_factor_gt;
 
             // ⭐ Copy symmetry operations
             if (cifData.SymmetryOperations != null)

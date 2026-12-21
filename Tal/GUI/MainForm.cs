@@ -433,6 +433,12 @@ namespace Tal
         ///
         /// Returns true when the file was loaded (regardless of how many structures).
         /// </summary>
+        /// <summary>
+        /// Above this number of structures in one file, "open all" is not offered: the structures are
+        /// listed (header only) and opened one by one from the Structures window.
+        /// </summary>
+        public const int MaxStructuresToOpenAtOnce = 10;
+
         public bool OpenFileInternal(string filePath, bool askWhenMultiple = true)
         {
             if (string.IsNullOrWhiteSpace(filePath))
@@ -492,6 +498,30 @@ namespace Tal
                     OpenStructureInNewWindow(structures[0]);
                     SetStatus($"Opened: {structures[0].Name}",
                               $"Structures: {storage.StructureCount}", "🔬");
+                    return true;
+                }
+
+                // ⭐ Many structures (multi-CIF): they are listed in the Structures window from
+                //    their headers only; a 3D window for each of them would freeze the program.
+                if (structures.Count > MaxStructuresToOpenAtOnce)
+                {
+                    ShowStructureListWindow();
+
+                    var open = !askWhenMultiple ? DialogResult.Yes : MessageBox.Show(
+                        $"Found {structures.Count} structures in file:\n{Path.GetFileName(filePath)}\n\n" +
+                        "They are listed in the Structures window. A structure is read only when you open it " +
+                        "(double-click, or Open).\n\n" +
+                        "YES — open the first structure now\n" +
+                        "NO  — only list them",
+                        "Multiple structures in file",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Information);
+
+                    if (open == DialogResult.Yes)
+                        OpenStructureInNewWindow(structures[0]);
+
+                    SetStatus($"Listed {structures.Count} structures from {Path.GetFileName(filePath)}",
+                              $"Structures: {storage.StructureCount}", "📋");
                     return true;
                 }
 

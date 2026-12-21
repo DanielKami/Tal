@@ -37,6 +37,12 @@ namespace Tal.Forms
 
         public SettingInvarianceWindow()
         {
+            // The positions and sizes below are 96-DPI pixels: scale them with the display (125 %, 150 %),
+            // otherwise the 9 pt text grows and runs into the next control.
+            SuspendLayout();
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
             DockWindowConfig.SetupWindow(this, "🧪 Setting Invariance Test");
             AutoScroll = true;
             int y = 8;
@@ -123,6 +129,8 @@ namespace Tal.Forms
             Controls.Add(_lblStatus);
 
             RefreshSource();
+
+            ResumeLayout(true);
         }
 
         private StructureData? Source()

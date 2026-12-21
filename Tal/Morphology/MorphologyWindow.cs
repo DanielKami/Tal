@@ -46,6 +46,12 @@ namespace Tal.Forms
 
         public MorphologyWindow()
         {
+            // The positions and sizes below are 96-DPI pixels: scale them with the display (125 %, 150 %),
+            // otherwise the 9 pt text grows and runs into the next control.
+            SuspendLayout();
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
             Text = "Crystal Morphology (BFDH)";
             DockAreas = DockAreas.DockLeft | DockAreas.DockRight | DockAreas.Float;
             BackColor = System.Drawing.Color.FromArgb(248, 248, 250);
@@ -54,6 +60,8 @@ namespace Tal.Forms
             ShowHint = DockState.DockRight;
 
             BuildUI();
+
+            ResumeLayout(true);
         }
 
         #endregion

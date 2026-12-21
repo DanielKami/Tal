@@ -106,6 +106,12 @@ namespace Tal.Morphology
 
         public WulffPlotDocument(string title = "Wulff Plot")
         {
+            // The positions and sizes below are 96-DPI pixels: scale them with the display (125 %, 150 %),
+            // otherwise the 9 pt text grows and runs into the next control.
+            SuspendLayout();
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
             Text = title;
             DockAreas = DockAreas.Document | DockAreas.Float;
             BackColor = XnaToGdi(Flags.Instance.color1);   // ⭐ background from Flags
@@ -147,6 +153,8 @@ namespace Tal.Morphology
             _timer.Start();
 
             Disposed += (s, e) => CleanupAll();
+
+            ResumeLayout(true);
         }
 
         #endregion

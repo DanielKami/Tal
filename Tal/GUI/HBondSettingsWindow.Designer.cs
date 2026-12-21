@@ -174,9 +174,9 @@ namespace Tal.Forms
             lblVdWMinus.Font = new Font("Segoe UI", 9F);
             lblVdWMinus.Location = new Point(10, 60);
             lblVdWMinus.Name = "lblVdWMinus";
-            lblVdWMinus.Size = new Size(203, 20);
+            lblVdWMinus.Size = new Size(140, 20);
             lblVdWMinus.TabIndex = 6;
-            lblVdWMinus.Text = "Minimum = sum of vdW radii";
+            lblVdWMinus.Text = "Min = Σ vdW radii";
             // 
             // cmbVdWMinusOp
             // 
@@ -207,9 +207,9 @@ namespace Tal.Forms
             lblVdWPlus.Font = new Font("Segoe UI", 9F);
             lblVdWPlus.Location = new Point(10, 93);
             lblVdWPlus.Name = "lblVdWPlus";
-            lblVdWPlus.Size = new Size(206, 20);
+            lblVdWPlus.Size = new Size(140, 20);
             lblVdWPlus.TabIndex = 9;
-            lblVdWPlus.Text = "Maximum = sum of vdW radii";
+            lblVdWPlus.Text = "Max = Σ vdW radii";
             // 
             // cmbVdWPlusOp
             // 

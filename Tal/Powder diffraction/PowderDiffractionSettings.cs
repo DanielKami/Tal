@@ -36,6 +36,10 @@ namespace Tal.Forms
         public const double DefaultMinIntensityFraction = 0.01;
         public const int DefaultMaxLabelsToShow = 25;
         public const int DefaultProfileResolution = 6;
+        public const RadiationType DefaultRadiation = RadiationType.XRay;
+        public const double DefaultNeutronWavelength = 1.5406;
+        public const double DefaultElectronKilovolts = 200.0;
+        public const bool DefaultIsotropicAdp = true;
 
         #endregion
 
@@ -51,23 +55,39 @@ namespace Tal.Forms
 
         #region Źródło promieniowania
 
-        /// <summary>Selected X-ray source.</summary>
+        /// <summary>X-ray, neutron or electron diffraction.</summary>
+        public RadiationType Radiation { get; set; } = DefaultRadiation;
+
+        /// <summary>Selected X-ray source (anode), used when <see cref="Radiation"/> is X-ray.</summary>
         public XRaySource Source { get; set; } = DefaultSource;
 
+        /// <summary>Neutron wavelength (Å), used when <see cref="Radiation"/> is Neutron.</summary>
+        public double NeutronWavelength { get; set; } = DefaultNeutronWavelength;
+
+        /// <summary>Accelerating voltage (kV), used when <see cref="Radiation"/> is Electron.</summary>
+        public double ElectronKilovolts { get; set; } = DefaultElectronKilovolts;
+
         /// <summary>
-        /// Wavelength in Ångström.
-        /// 
-        /// ⚠️ Setter is intentionally empty: wavelength is always computed
-        /// from the current <see cref="Source"/> through the getter. This keeps
-        /// compatibility with code that does <c>settings.Wavelength = ...</c>
-        /// (e.g. in event handlers) without accidentally getting the
-        /// values out of step with the selected source.
+        /// Wavelength in Ångström, always derived from the radiation: the X-ray anode, the neutron
+        /// wavelength or the relativistic electron wavelength of the accelerating voltage.
+        /// The setter is intentionally empty (kept for code that assigns it) so the value can never
+        /// get out of step with the selected radiation.
         /// </summary>
         public double Wavelength
         {
-            get => XRaySourceHelper.GetWavelength(Source);
-            set { /* no-op: value is derived from Source */ }
+            get => Radiation switch
+            {
+                RadiationType.Neutron => NeutronWavelength,
+                RadiationType.Electron => Tal.Core.PowderDiffraction.Radiation.ElectronWavelength(ElectronKilovolts),
+                _ => XRaySourceHelper.GetWavelength(Source)
+            };
+            set { /* no-op: value is derived from the radiation */ }
         }
+
+        /// <summary>Relativistic factor γ of the electrons (1 for X-rays and neutrons).</summary>
+        public double ElectronGamma => Radiation == RadiationType.Electron
+            ? Tal.Core.PowderDiffraction.Radiation.ElectronGamma(ElectronKilovolts)
+            : 1.0;
 
         #endregion
 
@@ -134,6 +154,13 @@ namespace Tal.Forms
         /// </summary>
         public bool UseAtomicDisplacement { get; set; } = DefaultUseAtomicDisplacement;
 
+        /// <summary>
+        /// True = isotropic displacement (Uiso, or Ueq for anisotropic atoms);
+        /// false = anisotropic Uij from the file (atoms refined isotropically keep Uiso).
+        /// Only used with <see cref="UseAtomicDisplacement"/>.
+        /// </summary>
+        public bool IsotropicAdp { get; set; } = DefaultIsotropicAdp;
+
         /// <summary>Minimum peak intensity to display (as a fraction of the maximum).</summary>
         public double MinIntensityFraction { get; set; } = DefaultMinIntensityFraction;
 
@@ -158,7 +185,11 @@ namespace Tal.Forms
             {
                 MinTwoTheta = MinTwoTheta,
                 MaxTwoTheta = MaxTwoTheta,
+                Radiation = Radiation,
                 Source = Source,
+                NeutronWavelength = NeutronWavelength,
+                ElectronKilovolts = ElectronKilovolts,
+                IsotropicAdp = IsotropicAdp,
                 FWHM = FWHM,
                 ProfileType = ProfileType,
                 PseudoVoigtEta = PseudoVoigtEta,
@@ -183,7 +214,11 @@ namespace Tal.Forms
         {
             MinTwoTheta = DefaultMinTwoTheta;
             MaxTwoTheta = DefaultMaxTwoTheta;
+            Radiation = DefaultRadiation;
             Source = DefaultSource;
+            NeutronWavelength = DefaultNeutronWavelength;
+            ElectronKilovolts = DefaultElectronKilovolts;
+            IsotropicAdp = DefaultIsotropicAdp;
             FWHM = DefaultFWHM;
             ProfileType = DefaultProfileType;
             PseudoVoigtEta = DefaultPseudoVoigtEta;
@@ -230,6 +265,35 @@ namespace Tal.Forms
     #endregion
 
     #region Helpers
+
+    /// <summary>Preset wavelengths (neutrons) and voltages (electrons) offered in the Source list.</summary>
+    public static class RadiationPresets
+    {
+        /// <summary>
+        /// Neutron wavelengths (Å): the two common X-ray anodes for a direct comparison, typical
+        /// monochromator wavelengths of reactor powder diffractometers, and 1.798 Å (25.3 meV, 2200 m/s).
+        /// </summary>
+        public static readonly double[] NeutronWavelengths = { 1.5406, 0.7107, 1.0, 1.2, 1.594, 1.798, 2.0, 2.41 };
+
+        /// <summary>Accelerating voltages (kV) of transmission electron microscopes.</summary>
+        public static readonly double[] ElectronKilovolts = { 60, 80, 100, 120, 200, 300 };
+
+        public static string NeutronLabel(double wavelength)
+        {
+            string note = Math.Abs(wavelength - 1.5406) < 1e-4 ? " (= Cu Kα)"
+                        : Math.Abs(wavelength - 0.7107) < 1e-4 ? " (= Mo Kα)"
+                        : Math.Abs(wavelength - 1.798) < 1e-4 ? " (thermal)"
+                        : "";
+            return string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"{wavelength:0.0###} Å · {Radiation.NeutronEnergyMeV(wavelength):0.0} meV{note}");
+        }
+
+        public static string ElectronLabel(double kilovolts)
+        {
+            return string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"{kilovolts:0} kV · λ = {Radiation.ElectronWavelength(kilovolts):0.00000} Å");
+        }
+    }
 
     /// <summary>Helper methods for the X-ray sources.</summary>
     public static class XRaySourceHelper

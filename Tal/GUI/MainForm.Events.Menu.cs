@@ -642,6 +642,23 @@ namespace Tal
                       $"Structures: {StructureStorage.Instance.StructureCount}", "✅");
         }
 
+        /// <summary>
+        /// Shows the Structures list (creates or un-hides it) without toggling it off when it is visible.
+        /// Used after a multi-structure file is listed.
+        /// </summary>
+        internal void ShowStructureListWindow()
+        {
+            var existing = GetStructureListWindow();
+            if (existing != null && !existing.IsHidden)
+            {
+                existing.UpdateList();
+                existing.Activate();
+                return;
+            }
+            OnToggleStructureList(this, EventArgs.Empty);
+            _structureListWindow?.UpdateList();
+        }
+
         // ⭐ Toggle Structure List from the Window menu
         private void OnToggleStructureList(object sender, EventArgs e)
         {

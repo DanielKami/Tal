@@ -97,7 +97,7 @@ namespace Tal.Forms
             _chkPacking.ForeColor = Color.FromArgb(51, 51, 51);
             _chkPacking.Location = new Point(8, 22);
             _chkPacking.Name = "_chkPacking";
-            _chkPacking.Size = new Size(100, 32);
+            _chkPacking.Size = new Size(100, 28);
             _chkPacking.TabIndex = 0;
             _chkPacking.Text = "Packing";
             // 
@@ -281,7 +281,7 @@ namespace Tal.Forms
             // 
             _grpInfo.BackColor = Color.FromArgb(248, 248, 250);
             _grpInfo.Controls.Add(_lblStatus);
-            _grpInfo.Location = new Point(8, 184);
+            _grpInfo.Location = new Point(8, 180);
             _grpInfo.Name = "_grpInfo";
             _grpInfo.Size = new Size(483, 28);
             _grpInfo.TabIndex = 2;

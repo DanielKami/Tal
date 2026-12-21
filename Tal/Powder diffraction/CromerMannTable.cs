@@ -146,6 +146,18 @@ namespace Tal.Core.PowderDiffraction
                 : "Z=" + atomicNumber;
         }
 
+        /// <summary>
+        /// The nine coefficients { a1, b1, a2, b2, a3, b3, a4, b4, c } of a tabulated element
+        /// (used by the Mott-Bethe electron scattering factor).
+        /// </summary>
+        public static double[] Coefficients(int atomicNumber)
+        {
+            if (!_coefficients.TryGetValue(atomicNumber, out var k))
+                throw new InvalidOperationException(
+                    "No X-ray scattering factor tabulated for " + Symbol(atomicNumber) + ".");
+            return (double[])k.Clone();
+        }
+
         /// <summary>f0 for a tabulated element; s2 = (sin(theta)/lambda)^2.</summary>
         public static double FormFactor(int atomicNumber, double s2)
         {

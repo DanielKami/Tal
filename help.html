@@ -279,7 +279,7 @@
             <a href="https://dkami.umcs.pl/cavity-detector-in-cif-v1-82/">Cavity detector notes</a>
         </p>
         <p class="editorial-meta">
-            Version 3.8.0 · Last updated: 2026 · Help aligned with source
+            Version 3.8.1 · Last updated: 2026 · Help aligned with source
         </p>
 
         <nav id="toc">
@@ -365,7 +365,7 @@
             <h3>2.1. Open... (Ctrl+O)</h3>
             <p>Opens a structure file. TAL supports:</p>
             <ul>
-                <li><strong>CIF</strong> (<code>*.cif</code>) — multi-block via <code>CifDivider</code> / <code>CifParser.ParseMultiBlock</code></li>
+                <li><strong>CIF</strong> (<code>*.cif</code>) — also files with many <code>data_</code> blocks (see 2.1a)</li>
                 <li><strong>SHELX</strong> (<code>*.res</code>, <code>*.ins</code>)</li>
                 <li><strong>XYZ</strong> (<code>*.xyz</code>)</li>
                 <li><strong>PDB</strong> (<code>*.pdb</code>, <code>*.ent</code>)</li>
@@ -374,9 +374,31 @@
                 <li><strong>Gaussian</strong> (<code>*.gjf</code>, <code>*.com</code>, <code>*.gau</code>)</li>
             </ul>
             <p>
-                If a file contains multiple structures (e.g. multi-record CIF), TAL prompts to open all, only the first, or none.
-                Loaded structures are added to <code>StructureStorage</code> / Structure List.
+                Loaded structures are added to <code>StructureStorage</code> and listed in the Structures window
+                (<code>Window → Structure List</code>).
             </p>
+
+            <h3>2.1a. Files with many structures (multi-CIF)</h3>
+            <p>
+                Since 3.8.1 a CIF with more than one <code>data_</code> block is <strong>listed, not read</strong>:
+                <code>CifDivider.IndexBlocks</code> finds the blocks (only their positions in the file are kept) and
+                <code>CifHeaderReader</code> reads from each block the few items shown in the list: cell, space group,
+                formula, chemical name, CCDC number, temperature and R1. Blocks without atom sites (for example a
+                journal's <code>data_global</code> block) are left out. Atoms, symmetry operations and ADPs are read only
+                when a structure is opened (<code>StructureStorage.EnsureLoaded</code>): double-click it in the
+                Structures window or press <em>Open selected</em>. Until 3.8.0 every block was parsed at once and kept in
+                memory, and "open all" created one 3D window per structure, so a file with about a hundred structures froze
+                the program.
+            </p>
+            <ul>
+                <li><strong>Up to 10 structures:</strong> TAL asks whether to open all, only the first, or none (as before).</li>
+                <li><strong>More than 10</strong> (<code>MainForm.MaxStructuresToOpenAtOnce</code>): the Structures window is shown
+                    with the list, and TAL offers to open the first structure; "open all" is not offered. The
+                    <em>Open all</em> button of the Structures window asks for confirmation above this number.</li>
+                <li>Structures that are listed but not read yet show their formula in grey next to the name; the line
+                    under the list counts them ("… not read yet").</li>
+                <li>If the file was moved or changed after it was listed, opening a structure reports it; open the file again.</li>
+            </ul>
 
             <h3>2.2. Open Recent</h3>
             <p>Recent files are managed by the singleton <code>RecentFilesManager</code> and persisted to <code>%LocalAppData%\Tal\RecentFiles.json</code>.</p>
@@ -505,7 +527,7 @@
             <h3>Help menu</h3>
             <ul>
                 <li><code>Contents</code> (F1) — opens this <code>help.html</code> documentation.</li>
-                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.8.0</strong>), author, tester (dr Urszula Maciołek, since 3.8.0), and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
+                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.8.1</strong>), author, testers (dr Urszula Maciołek, since 3.8.0; dr Armand Budzianowski, NCBJ, since 3.8.1), and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
                 <li>Program home page: <a href="https://dkami.umcs.pl/tal/"><strong>https://dkami.umcs.pl/tal/</strong></a></li>
             </ul>
         </section>
@@ -4271,14 +4293,18 @@ H···H         412.5    30.9     16840
         <section id="powder">
             <h2>8. Powder Diffraction</h2>
             <p>
-                The <code>Powder Diffraction</code> window simulates the theoretical powder X-ray diffraction pattern for the loaded crystal structure. It is opened from <code>Calculate → Powder Pattern...</code>.
+                The <code>Powder Diffraction</code> window simulates the theoretical powder diffraction pattern of the loaded crystal structure for
+                <strong>X-rays, neutrons or electrons</strong> (since 3.8.1), with isotropic or anisotropic displacement parameters.
+                It is opened from <code>Calculate → Powder Pattern...</code>. The first line of the plot always states what was calculated, e.g.
+                <em>Neutron diffraction · λ = 1.5406 Å (34.5 meV) | ADP from file: anisotropic Uij (24 atoms), Uiso (16 atoms)</em>;
+                the same text is written at the top of the CSV export and shown in the tooltip of the status line.
             </p>
             <p>
-                The underlying engine (<code>PowderDiffractionEngine</code>) enumerates allowed <em>hkl</em> reflections in the 2θ range, computes the structure factor <code>F(hkl)</code> from the full unit cell, applies Lorentz–polarization and Debye–Waller corrections, treats each symmetry-independent reflection once with its true multiplicity, and renders the resulting profile in a WinForms plot. If the structure contains an element without tabulated scattering factors, no pattern is calculated and the window says so (see 8.4, item 5).
+                The underlying engine (<code>PowderDiffractionEngine</code>) enumerates allowed <em>hkl</em> reflections in the 2θ range, computes the structure factor <code>F(hkl)</code> from the full unit cell, applies the Lorentz (and for X-rays polarization) and Debye–Waller corrections, treats each symmetry-independent reflection once with its true multiplicity, and renders the resulting profile in a WinForms plot. If the structure contains an element without tabulated scattering factors, no pattern is calculated and the window says so (see 8.4, item 5).
             </p>
 
             <h3>8.1. Window Layout</h3>
-            <p>The window is a <code>DockContent</code> composed of a large plot panel (<code>panelPlot</code>, a <code>BufferedPanel</code>) and a bottom control strip (<code>panelControls</code>) divided into group boxes.</p>
+            <p>The window is a <code>DockContent</code> composed of a large plot panel (<code>panelPlot</code>, a <code>BufferedPanel</code>) and a bottom control strip (<code>panelControls</code>) of six group boxes side by side: Range 2θ, Peak parameters, Radiation, Displacement (ADP), Display options and Info (with the Copy and Export buttons). The strip scrolls horizontally when the window is narrower than the boxes. Since 3.8.1 no control overlaps another (until 3.8.0 the displacement slider covered the <em>Use atomic U</em> check box and two display check boxes touched).</p>
 
             <h3>8.2. Controls and Parameters</h3>
 
@@ -4286,7 +4312,8 @@ H···H         412.5    30.9     16840
             <table class="param-table">
                 <tr><th>Control</th><th>Description</th></tr>
                 <tr><td><code>numericMinTheta</code></td><td>Minimum 2θ in degrees. Range 0–90, default <strong>5.0</strong>.</td></tr>
-                <tr><td><code>numericMaxTheta</code></td><td>Maximum 2θ in degrees. Range 0–180, default <strong>90.0</strong>.</td></tr>
+                <tr><td><code>numericMaxTheta</code></td><td>Maximum 2θ in degrees. Range 0–180, default <strong>90.0</strong>. For electrons both fields show three decimals.</td></tr>
+                <tr><td><code>labelRangeD</code></td><td>The d-spacing range (Å) covered by the 2θ range at the current wavelength.</td></tr>
             </table>
 
             <h4>Peak parameters (groupBoxPeak)</h4>
@@ -4297,21 +4324,17 @@ H···H         412.5    30.9     16840
                 <tr><td><code>numericResolution</code> (label <em>Points / pixel</em>)</td><td>Number of profile points calculated per screen pixel of the plot width. Range 1–10, default <strong>6</strong>. It only controls how smoothly the curve is drawn (higher = smoother, slower redraw); peak positions, intensities and FWHM are not affected, and it is <em>not</em> an instrumental resolution — use <code>numericFWHM</code> for the peak width.</td></tr>
             </table>
 
-            <h4>Debye-Waller (groupBoxDebye)</h4>
+            <h4>Radiation (groupBoxSource)</h4>
             <table class="param-table">
                 <tr><th>Control</th><th>Description</th></tr>
-                <tr><td><code>numericDebyeWaller</code> (label <em>Scale ×</em>)</td><td>Global multiplier of all atomic displacement parameters, range 0–10, default <strong>1.00</strong>: <code>U<sub>used</sub> = scale × U</code> (1 = values as given, 0 = no thermal damping). Atoms without U in the file use the reference B = 0.50 Å² (U = B / 8π² = 0.0063 Å²), also multiplied by the scale. The slider next to it controls the same value.</td></tr>
-                <tr><td><code>chkUseAtomicU</code> (<em>Use atomic U from file</em>)</td><td>On (default): each atom with U<sub>iso</sub> (or U<sub>eq</sub> for anisotropic atoms) in the file uses <code>exp(−8π²·scale·U·s²)</code>; atoms without U use the reference B times the scale. Off: all atoms use the reference B times the scale. Anisotropic ADPs enter only through U<sub>eq</sub>.</td></tr>
-                <tr><td><code>trackDebyeWaller</code></td><td>Slider linked to the numeric box (value = B × 10). Range 0–200, default 5.</td></tr>
+                <tr><td><code>comboRadiation</code> (<em>Type</em>)</td><td><code>X-ray</code> (default), <code>Neutron</code> or <code>Electron</code>.</td></tr>
+                <tr><td><code>comboSource</code></td><td>X-ray: anode (table below). Neutron: wavelength preset. Electron: accelerating voltage. A value typed into the field below that is not a preset appears as <em>Custom</em>.</td></tr>
+                <tr><td><code>numericEnergy</code></td><td>X-ray: λ of the anode (read only). Neutron: λ in Å, 0.3–10, default <strong>1.5406</strong> (the Cu Kα wavelength, so that X-ray and neutron patterns can be compared peak by peak). Electron: accelerating voltage U in kV, 10–3000, default <strong>200</strong>.</td></tr>
+                <tr><td><code>labelEnergyInfo</code></td><td>Photon energy (keV), neutron energy E = 81.804 / λ² (meV) or relativistic electron wavelength (Å).</td></tr>
+                <tr><td><code>labelRadiationNote</code></td><td>Scattering model and the corrections used for the chosen radiation.</td></tr>
             </table>
 
-            <h4>Radiation source (groupBoxSource)</h4>
-            <table class="param-table">
-                <tr><th>Control</th><th>Description</th></tr>
-                <tr><td><code>comboSource</code></td><td>X-ray source. The wavelength is derived automatically from the source (the <code>Wavelength</code> setter is intentionally a no-op to prevent desynchronization).</td></tr>
-            </table>
-
-            <p>Available sources (from <code>XRaySource</code> enum):</p>
+            <p>X-ray sources (<code>XRaySource</code>):</p>
             <table class="param-table">
                 <tr><th>Source</th><th>Wavelength (Å)</th><th>Energy (keV)</th></tr>
                 <tr><td>Cu Kα</td><td>1.5406</td><td>8.05</td></tr>
@@ -4321,19 +4344,42 @@ H···H         412.5    30.9     16840
                 <tr><td>Cr Kα</td><td>2.2910</td><td>5.41</td></tr>
                 <tr><td>Ag Kα</td><td>0.5609</td><td>22.10</td></tr>
             </table>
+            <p>
+                Neutron presets (<code>RadiationPresets.NeutronWavelengths</code>): 1.5406 Å and 0.7107 Å (the Cu and Mo Kα wavelengths,
+                for a direct comparison with X-rays), 1.0, 1.2, 1.594, 1.798 Å (25.3 meV, thermal neutrons of 2200 m/s), 2.0 and 2.41 Å;
+                any other λ can be typed. Electron presets (<code>RadiationPresets.ElectronKilovolts</code>): 60, 80, 100, 120, 200 and
+                300 kV (λ = 0.04866, 0.04176, 0.03701, 0.03349, 0.02508, 0.01969 Å).
+            </p>
+            <p>
+                When the radiation type (or the electron voltage) changes, the 2θ range is recalculated so that it covers the
+                <em>same d-spacings</em> (d = λ / 2 sinθ): an X-ray range of 5–90° becomes about 0.08–1.3° for 200 kV electrons.
+                A double click on the plot resets the range to 0–90° 2θ (electrons: 0° to the angle of d = 0.8 Å).
+            </p>
+
+            <h4>Displacement (ADP) (groupBoxDebye)</h4>
+            <table class="param-table">
+                <tr><th>Control</th><th>Description</th></tr>
+                <tr><td><code>numericDebyeWaller</code> (label <em>Scale ×</em>)</td><td>Global multiplier of all atomic displacement parameters, range 0–10, default <strong>1.00</strong>: <code>U<sub>used</sub> = scale × U</code> (1 = values as given, 0 = no thermal damping). Atoms without U in the file use the reference B = 0.50 Å² (U = B / 8π² = 0.0063 Å²), also multiplied by the scale. The slider below it controls the same value (value × 10).</td></tr>
+                <tr><td><code>chkUseAtomicU</code> (<em>Use atomic U from file</em>)</td><td>On (default): each atom uses its own displacement parameters from the file (see the next row). Off: all atoms use the reference B times the scale.</td></tr>
+                <tr><td><code>chkIsotropicAdp</code> (<em>Isotropic ADP (Uiso / Ueq)</em>)</td><td>On (default): every atom enters with one isotropic U, <code>exp(−8π²·scale·U·s²)</code>, where U is U<sub>iso</sub>, or U<sub>eq</sub> for atoms refined anisotropically (when the file gives no U<sub>eq</sub>, it is computed from U<sub>ij</sub> as ⅓ Σ U<sup>ij</sup> a*<sub>i</sub> a*<sub>j</sub> <b>a</b><sub>i</sub>·<b>a</b><sub>j</sub>). Off: <strong>anisotropic U<sub>ij</sub> from the CIF/RES</strong> for every atom refined anisotropically, <code>exp(−2π²·scale·hᵀU*h)</code>; atoms refined isotropically keep U<sub>iso</sub>. Disabled when <em>Use atomic U</em> is off.</td></tr>
+            </table>
+            <p>
+                The ADP model actually used is listed in the plot caption with the number of atoms of the asymmetric unit in each
+                class: <em>anisotropic Uij (n atoms)</em>, <em>isotropic Uiso/Ueq (n atoms)</em>, <em>reference B (n atoms)</em>.
+            </p>
 
             <h4>Display options (groupBoxDisplay)</h4>
             <table class="param-table">
                 <tr><th>Control</th><th>Description</th></tr>
                 <tr><td><code>chkShowDScale</code></td><td>Draw a secondary top axis in d-spacing (Å) and switch the hover readout to d. Default: <strong>off</strong>.</td></tr>
                 <tr><td><code>chkShowBackground</code></td><td>Fill the area under the pattern curve with a translucent brush. Default: <strong>on</strong>.</td></tr>
-                <tr><td><code>chkLPCorrection</code></td><td>Apply Lorentz-polarization correction. Default: <strong>on</strong>.</td></tr>
+                <tr><td><code>chkLPCorrection</code> (<em>LP correction</em>)</td><td>Apply the Lorentz factor and, for X-rays, the polarization factor. Default: <strong>on</strong>.</td></tr>
             </table>
 
             <h4>Info and actions (groupBoxHover, buttons)</h4>
             <table class="param-table">
                 <tr><th>Control</th><th>Description</th></tr>
-                <tr><td><code>labelStatus</code></td><td>Status text ("Calculating…", "Calculated N peaks", "No peaks in range", errors).</td></tr>
+                <tr><td><code>labelStatus</code></td><td>Status text: "Calculating…", the radiation and ADP model of the finished calculation (e.g. "Neutron, anisotropic ADP"; the full caption is in its tooltip), "No peaks in range", errors.</td></tr>
                 <tr><td><code>labelPeakCount</code></td><td>Number of peaks in the current range.</td></tr>
                 <tr><td><code>labelHoverInfo</code></td><td>2θ or d value under the cursor.</td></tr>
                 <tr><td><code>labelHoverDetail</code></td><td>Nearest peak details: 2θ, d, (hkl), intensity.</td></tr>
@@ -4345,7 +4391,7 @@ H···H         412.5    30.9     16840
             <ul>
                 <li><strong>Wheel:</strong> Zooms the 2θ range about the cursor position (factor 0.8 in, 1.25 out).</li>
                 <li><strong>Left drag:</strong> Rubber-band zoom. The selected pixel range is converted into a new 2θ range.</li>
-                <li><strong>Double-click:</strong> Resets the range to 0–90°.</li>
+                <li><strong>Double-click:</strong> Resets the range to 0–90° (electrons: 0° to the angle of d = 0.8 Å).</li>
                 <li><strong>Hover:</strong> Updates the readout labels. The "closest peak" tolerance is 2% of the current 2θ span. Distinct reflections that coincide in 2θ are all listed (strongest first, as <code>(h k l)×multiplicity</code>) and the intensity shown is their sum.</li>
             </ul>
 
@@ -4361,13 +4407,20 @@ H···H         412.5    30.9     16840
                     <strong>Centering prefilter:</strong> Determined from the first letter of the actual Hermann–Mauguin symbol (P/A/B/C/F/I/R), not from the space-group number. This is only a fast performance filter — systematic absences from screw axes and glide planes are handled naturally by F(hkl).
                 </li>
                 <li>
-                    <strong>Structure factor:</strong> F(hkl) = Σ<sub>j</sub> f<sub>j</sub>(s) · exp(−B·s²) · occ<sub>j</sub> · exp(2πi(h·x<sub>j</sub> + k·y<sub>j</sub> + l·z<sub>j</sub>)), summed over <em>all</em> atoms of the unit cell. The cell is built from the asymmetric unit and <em>all</em> space-group operations, independently of the symmetry operations that are switched on or off in the 3D view; images that coincide on special positions (closer than 0.1 Å) are counted once.
+                    <strong>Structure factor:</strong> F(hkl) = Σ<sub>j</sub> c<sub>j</sub>(s) · T<sub>j</sub>(h) · occ<sub>j</sub> · exp(2πi(h·x<sub>j</sub> + k·y<sub>j</sub> + l·z<sub>j</sub>)), summed over <em>all</em> atoms of the unit cell (<code>StructureFactorModel</code>), with the scattering factor c<sub>j</sub> of the chosen radiation (next item) and the displacement factor
+                    T<sub>j</sub> = exp(−8π²U s²) (isotropic) or T<sub>j</sub> = exp(−2π² hᵀU*<sub>j</sub>h) (anisotropic), U*<sub>ij</sub> = U<sup>ij</sup> a*<sub>i</sub> a*<sub>j</sub>. For each symmetry image x′ = R x + t the tensor is rotated, U*′ = R U* Rᵀ, so every image carries its own ellipsoid orientation. The cell is built from the asymmetric unit and <em>all</em> space-group operations, independently of the symmetry operations that are switched on or off in the 3D view; images that coincide on special positions (closer than 0.1 Å) are counted once.
                 </li>
                 <li>
-                    <strong>Scattering factors:</strong> f<sub>j</sub>(s) uses the Cromer–Mann 4-Gaussian + constant approximation, International Tables Vol. C, Table 6.1.1.4, for H to Cf (Z = 1–98). The table (<code>CromerMannTable</code>) was checked against the IUCr core CIF dictionary and by the sum rule Σa<sub>i</sub> + c = Z for every element. For elements without coefficients (Z &gt; 98, unknown Z) there is <strong>no silent fallback</strong>: <code>UnsupportedElementException</code> is thrown, the pattern is not calculated, and the window shows <em>No scattering factors: …</em> (details in the tooltip and a one-time message box). Neutral-atom factors are used; anomalous dispersion f′, f″ is not included.
+                    <strong>Scattering factors</strong> (<code>Radiation</code>):
+                    <ul>
+                        <li><em>X-ray:</em> f<sub>j</sub>(s) uses the Cromer–Mann 4-Gaussian + constant approximation, International Tables Vol. C, Table 6.1.1.4, for H to Cf (Z = 1–98). The table (<code>CromerMannTable</code>) was checked against the IUCr core CIF dictionary and by the sum rule Σa<sub>i</sub> + c = Z for every element. Neutral-atom factors are used; anomalous dispersion f′, f″ is not included.</li>
+                        <li><em>Neutron:</em> bound coherent scattering length b<sub>c</sub> (fm), independent of the angle (<code>NeutronScatteringLengths</code>: V. F. Sears, Neutron News 3 (1992) 26, with the NIST corrections). Hydrogen has a negative b (−3.74 fm), so H positions weaken reflections in which they are in phase with the other atoms. A hydrogen atom whose label starts with <code>D</code> (D, D1, D12A …) is treated as deuterium, b = 6.671 fm. For the strong absorbers (B, Cd, Sm, Eu, Gd, Dy) b depends on the neutron energy; the 2200 m/s value is used. Po, At, Rn, Fr, Ac, Bk and Cf have no measured value and are reported as unsupported.</li>
+                        <li><em>Electron:</em> Mott–Bethe formula f<sub>e</sub>(s) = 0.023934 Å · (Z − f<sub>X</sub>(s)) / s², evaluated with the Cromer–Mann coefficients as 0.023934 · Σ a<sub>i</sub>(1 − exp(−b<sub>i</sub>s²)) / s², which is finite at s = 0 (f<sub>e</sub>(0) = 0.023934 · Σ a<sub>i</sub>b<sub>i</sub>; 2.49 Å for C, 1.98 Å for O). The X-ray table describes bonded hydrogen, so f<sub>e</sub>(0) of H is 0.39 Å, below the free-atom 0.53 Å. Multiplied by the relativistic factor γ = 1 + eU / m<sub>0</sub>c² (1.391 at 200 kV), which scales all atoms equally. The wavelength is relativistic: λ = h / √(2m<sub>0</sub>eU(1 + eU/2m<sub>0</sub>c²)). The pattern is <strong>kinematical</strong> (single scattering); dynamical effects of real electron diffraction are not modelled.</li>
+                    </ul>
+                    For elements without a scattering factor of the chosen radiation (Z &gt; 98, unknown Z, the neutron gaps above) there is <strong>no silent fallback</strong>: <code>UnsupportedElementException</code> is thrown, the pattern is not calculated, and the window shows <em>No scattering factors: …</em> (details in the tooltip and a one-time message box).
                 </li>
                 <li>
-                    <strong>Lorentz-polarization correction:</strong> L·P = (1 / (2 sin²θ cosθ)) · ((1 + cos²2θ) / 2).
+                    <strong>Lorentz-polarization correction:</strong> L·P = (1 / (2 sin²θ cosθ)) · ((1 + cos²2θ) / 2) for unpolarized X-rays. Neutrons and electrons are not polarized by scattering in this sense: they get the Lorentz factor 1 / (2 sin²θ cosθ) alone.
                 </li>
                 <li>
                     <strong>Symmetry-equivalent reflections:</strong> the Laue group is built from the rotation parts <code>R</code> of all space-group operations plus inversion (Friedel). Since <code>|F(h)| = |F(Rᵀh)|</code>, the equivalent indices are the row vectors <code>h·R</code>. Each orbit is processed exactly once (its lexicographically largest member is the representative) and the multiplicity <em>m</em> is the orbit size. Equivalence is decided by symmetry, <em>not</em> by rounding 2θ.
@@ -4391,7 +4444,7 @@ H···H         412.5    30.9     16840
             <h3>8.5. Export</h3>
             <p>The <code>ExportData()</code> dialog offers two paths:</p>
             <ul>
-                <li><strong>📊 CSV data</strong> — one row per peak: 2θ(°), d(Å), Q(Å⁻¹), h, k, l, Intensity, Multiplicity, |F|. Written as UTF-8 with a leading comment line; numbers always use a decimal point (invariant culture), independent of the Windows regional settings.</li>
+                <li><strong>📊 CSV data</strong> — one row per peak: 2θ(°), d(Å), Q(Å⁻¹), h, k, l, Intensity, Multiplicity, |F|. Written as UTF-8; the comment lines at the top give the radiation, wavelength and ADP model, then the column names; numbers always use a decimal point (invariant culture), independent of the Windows regional settings.</li>
                 <li><strong>🖼️ Image</strong> — saves the current plot bitmap as PNG, JPEG (quality 95, via <code>EncoderParameters</code>), or BMP.</li>
             </ul>
             <p><code>btnCopy</code> places the bitmap on the clipboard as both a <code>DataFormats.Bitmap</code> and a raw PNG stream.</p>
@@ -4402,7 +4455,7 @@ H···H         412.5    30.9     16840
             </p>
 
             <div class="note">
-                <strong>Note:</strong> The wavelength setter on <code>PowderDiffractionSettings</code> is a no-op. The wavelength is always derived from the currently selected <code>Source</code>. Code that assigns <code>settings.Wavelength = …</code> is kept for compatibility but has no effect.
+                <strong>Note:</strong> The wavelength setter on <code>PowderDiffractionSettings</code> is a no-op. The wavelength is always derived from the radiation: the X-ray <code>Source</code>, <code>NeutronWavelength</code> or the relativistic wavelength of <code>ElectronKilovolts</code>. Code that assigns <code>settings.Wavelength = …</code> is kept for compatibility but has no effect.
             </div>
         </section>
 
@@ -6969,8 +7022,9 @@ s = sinθ / λ</code></pre>
                 <tr><th>Control</th><th>Meaning</th></tr>
                 <tr><td>Actual distance</td><td>Use absolute D⋯A (or H⋯A) limits in Å (<code>numActualMin</code> / <code>numActualMax</code>).</td></tr>
                 <tr><td>VdW distance</td><td>Limits relative to sum of donor and acceptor van der Waals radii.</td></tr>
-                <tr><td>Min/Max = r_vdW ± value</td><td>Operators <code>minus</code> / <code>plus</code> with numeric offsets (<code>numVdWMinus</code>, <code>numVdWPlus</code>).</td></tr>
+                <tr><td>Min / Max = Σ vdW radii ± value</td><td>Operators <code>minus</code> / <code>plus</code> with numeric offsets (<code>numVdWMinus</code>, <code>numVdWPlus</code>).</td></tr>
             </table>
+            <p>Only the controls of the selected mode are shown; both modes use the same two rows of the group box (until 3.8.0 both sets were visible and drawn over each other).</p>
 
             <h3>18.2. D–H⋯A angle</h3>
             <ul>

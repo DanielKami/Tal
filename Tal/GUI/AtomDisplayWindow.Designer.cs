@@ -163,11 +163,12 @@ namespace Tal.Forms
             // 
             // _trackHydrogen
             // 
+            _trackHydrogen.AutoSize = false;
             _trackHydrogen.Location = new Point(120, 104);
             _trackHydrogen.Maximum = 100;
             _trackHydrogen.Minimum = 10;
             _trackHydrogen.Name = "_trackHydrogen";
-            _trackHydrogen.Size = new Size(120, 45);
+            _trackHydrogen.Size = new Size(120, 38);
             _trackHydrogen.TabIndex = 7;
             _trackHydrogen.TickFrequency = 5;
             _trackHydrogen.Value = 70;
@@ -175,11 +176,12 @@ namespace Tal.Forms
             // 
             // _trackMetal
             // 
+            _trackMetal.AutoSize = false;
             _trackMetal.Location = new Point(120, 64);
             _trackMetal.Maximum = 100;
             _trackMetal.Minimum = 1;
             _trackMetal.Name = "_trackMetal";
-            _trackMetal.Size = new Size(120, 45);
+            _trackMetal.Size = new Size(120, 38);
             _trackMetal.TabIndex = 4;
             _trackMetal.TickFrequency = 5;
             _trackMetal.Value = 12;
@@ -198,11 +200,12 @@ namespace Tal.Forms
             // 
             // _trackNonMetal
             // 
+            _trackNonMetal.AutoSize = false;
             _trackNonMetal.Location = new Point(120, 24);
             _trackNonMetal.Maximum = 100;
             _trackNonMetal.Minimum = 1;
             _trackNonMetal.Name = "_trackNonMetal";
-            _trackNonMetal.Size = new Size(120, 45);
+            _trackNonMetal.Size = new Size(120, 38);
             _trackNonMetal.TabIndex = 1;
             _trackNonMetal.TickFrequency = 5;
             _trackNonMetal.Value = 8;
@@ -294,11 +297,12 @@ namespace Tal.Forms
             // 
             // _trackStickFactor
             // 
+            _trackStickFactor.AutoSize = false;
             _trackStickFactor.Location = new Point(120, 64);
             _trackStickFactor.Maximum = 200;
             _trackStickFactor.Minimum = 50;
             _trackStickFactor.Name = "_trackStickFactor";
-            _trackStickFactor.Size = new Size(120, 45);
+            _trackStickFactor.Size = new Size(120, 38);
             _trackStickFactor.TabIndex = 4;
             _trackStickFactor.TickFrequency = 10;
             _trackStickFactor.Value = 127;
@@ -317,11 +321,12 @@ namespace Tal.Forms
             // 
             // _trackStickRadius
             // 
+            _trackStickRadius.AutoSize = false;
             _trackStickRadius.Location = new Point(120, 26);
             _trackStickRadius.Maximum = 100;
             _trackStickRadius.Minimum = 1;
             _trackStickRadius.Name = "_trackStickRadius";
-            _trackStickRadius.Size = new Size(120, 45);
+            _trackStickRadius.Size = new Size(120, 38);
             _trackStickRadius.TabIndex = 1;
             _trackStickRadius.TickFrequency = 5;
             _trackStickRadius.Value = 3;
@@ -432,11 +437,12 @@ namespace Tal.Forms
             // 
             // _trackEllipsoidBaseRadius
             // 
+            _trackEllipsoidBaseRadius.AutoSize = false;
             _trackEllipsoidBaseRadius.Location = new Point(120, 154);
             _trackEllipsoidBaseRadius.Maximum = 200;
             _trackEllipsoidBaseRadius.Minimum = 50;
             _trackEllipsoidBaseRadius.Name = "_trackEllipsoidBaseRadius";
-            _trackEllipsoidBaseRadius.Size = new Size(120, 45);
+            _trackEllipsoidBaseRadius.Size = new Size(120, 38);
             _trackEllipsoidBaseRadius.TabIndex = 8;
             _trackEllipsoidBaseRadius.TickFrequency = 10;
             _trackEllipsoidBaseRadius.Value = 105;
@@ -444,11 +450,12 @@ namespace Tal.Forms
             // 
             // _trackEllipsoidDiskThickness
             // 
+            _trackEllipsoidDiskThickness.AutoSize = false;
             _trackEllipsoidDiskThickness.Location = new Point(120, 114);
             _trackEllipsoidDiskThickness.Maximum = 50;
             _trackEllipsoidDiskThickness.Minimum = 1;
             _trackEllipsoidDiskThickness.Name = "_trackEllipsoidDiskThickness";
-            _trackEllipsoidDiskThickness.Size = new Size(120, 45);
+            _trackEllipsoidDiskThickness.Size = new Size(120, 38);
             _trackEllipsoidDiskThickness.TabIndex = 5;
             _trackEllipsoidDiskThickness.TickFrequency = 5;
             _trackEllipsoidDiskThickness.Value = 5;
@@ -467,11 +474,12 @@ namespace Tal.Forms
             // 
             // _trackEllipsoidProbability
             // 
+            _trackEllipsoidProbability.AutoSize = false;
             _trackEllipsoidProbability.Location = new Point(120, 74);
             _trackEllipsoidProbability.Maximum = 100;
             _trackEllipsoidProbability.Minimum = 1;
             _trackEllipsoidProbability.Name = "_trackEllipsoidProbability";
-            _trackEllipsoidProbability.Size = new Size(120, 45);
+            _trackEllipsoidProbability.Size = new Size(120, 38);
             _trackEllipsoidProbability.TabIndex = 2;
             _trackEllipsoidProbability.TickFrequency = 5;
             _trackEllipsoidProbability.Value = 50;

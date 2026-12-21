@@ -46,6 +46,12 @@ namespace Tal.Forms
 
         public CrystalCalculationsWindow()
         {
+            // The positions and sizes below are 96-DPI pixels: scale them with the display (125 %, 150 %),
+            // otherwise the 9 pt text grows and runs into the next control.
+            SuspendLayout();
+            AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+
             Text = "Crystal Calculations";
             DockWindowConfig.SetupWindow(this, "⚡ Crystal Calculations");
             ClientSize = new System.Drawing.Size(368, 720);
@@ -286,6 +292,8 @@ namespace Tal.Forms
             LoadSettings();
             UpdateWarning();
             UpdateModelLabel();
+
+            ResumeLayout(true);
         }
 
         private void UpdateWarning()

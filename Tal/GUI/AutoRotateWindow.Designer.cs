@@ -212,6 +212,7 @@ namespace Tal.Forms
             // 
             // _grpAmplitude
             // 
+            _grpAmplitude.Controls.Add(_trackAmplitude);
             _grpAmplitude.Controls.Add(_labelAmplitudeValue);
             _grpAmplitude.Controls.Add(_lblAmplitudeDeg);
             _grpAmplitude.Controls.Add(_lblAmplitude);
@@ -226,7 +227,7 @@ namespace Tal.Forms
             // _trackAmplitude
             // 
             _trackAmplitude.AutoSize = false;
-            _trackAmplitude.Location = new Point(20, 332);
+            _trackAmplitude.Location = new Point(8, 45);
             _trackAmplitude.Maximum = 90;
             _trackAmplitude.Name = "_trackAmplitude";
             _trackAmplitude.Size = new Size(240, 28);
@@ -300,7 +301,6 @@ namespace Tal.Forms
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(280, 557);
-            Controls.Add(_trackAmplitude);
             Controls.Add(_labelWobbleInfo);
             Controls.Add(_labelRotateInfo);
             Controls.Add(_btnReset);

@@ -75,6 +75,25 @@ namespace Tal.Forms
             DrawGrid(g, rect);
             DrawPattern(g, rect);
             DrawAxes(g, rect);
+            DrawCaption(g);
+        }
+
+        /// <summary>
+        /// First header line of the plot: radiation, wavelength / energy and the displacement model
+        /// (the hover read-out sits on the second line, right side).
+        /// </summary>
+        private void DrawCaption(GdiGraphics g)
+        {
+            if (string.IsNullOrEmpty(_calculationCaption)) return;
+            using var font = new GdiFont("Segoe UI", 8.5f);
+            using var brush = new GdiSolidBrush(AxisColor);
+            var area = new System.Drawing.RectangleF(8, 4, Math.Max(10, panelPlot.Width - 16), 20);
+            using var format = new System.Drawing.StringFormat
+            {
+                Trimming = System.Drawing.StringTrimming.EllipsisCharacter,
+                FormatFlags = System.Drawing.StringFormatFlags.NoWrap
+            };
+            g.DrawString(_calculationCaption, font, brush, area, format);
         }
 
         private GdiRectangle GetPlotRectangle()
