@@ -40,6 +40,8 @@ namespace Tal.Cavity
         public double MinVoidVolume = MultiScaleDescriptors.DefaultMinVoidVolume;
         public float DetectorMinComponentVolume;
         public bool UseAdp;
+        public bool UseIsotropicAdp;
+        public string DefaultAdpNote = "";
 
         // grid
         public int NA, NB, NC;
@@ -54,6 +56,14 @@ namespace Tal.Cavity
         // surface
         public string SmoothingDescription = "";
         public bool HasSmoothing;
+
+        /// <summary>Thermally expanded van der Waals model: static, isotropic (U_eq) or anisotropic (U_ij).</summary>
+        public string ModelText()
+        {
+            if (!UseAdp) return "static: R = f_vdw·r_vdw + r_probe";
+            if (UseIsotropicAdp) return "thermally expanded, isotropic: R = f_vdw·r_vdw + √U_eq + r_probe, U_eq = tr(U_cart)/3";
+            return "thermally expanded, anisotropic: R_k = f_vdw·r_vdw + σ_k + r_probe, σ_k = 1σ r.m.s. displacement along k (U_iso for isotropic atoms)";
+        }
 
         /// <summary>Reads everything from the molecule, the detector and the global settings.</summary>
         public static CavityReportContext Capture(Molecule molecule, CavityDetector detector, float fVdw)
@@ -75,6 +85,8 @@ namespace Tal.Cavity
                 DMax = detector?.Scanner != null && detector.Scanner.MaxDistFine > 0 ? detector.Scanner.MaxDistFine : 5.0f,
                 DetectorMinComponentVolume = CavityDetector.MinCavityVolume,
                 UseAdp = flags.UseThermalMotion,
+                UseIsotropicAdp = flags.UseThermalMotion && flags.UseIsotropicAdp,
+                DefaultAdpNote = molecule?.DefaultAdpSummary ?? "",
                 WeightDescription = PropertyWeighting.Describe(PropertyWeighting.CurrentMode),
                 ChargeModel = flags.ChargeModel == 1 ? "Gasteiger (PEOE)" : "SQE"
             };
@@ -151,9 +163,9 @@ namespace Tal.Cavity
             sb.AppendLine(F("  V_ref                    {0:F0} Å³", VRef));
             sb.AppendLine(F("  MinVoidVolume            {0:F2} Å³ (components below it are listed only as 'all components')", MinVoidVolume));
             sb.AppendLine(F("  Detector minimum         {0:F2} Å³ (smallest component kept by the flood fill)", DetectorMinComponentVolume));
-            sb.AppendLine(F("  Exclusion model          {0}", UseAdp
-                ? "ADP: R_k = f_vdw·r_vdw + σ_k + r_probe, σ_k = 1σ r.m.s. displacement along k"
-                : "static: R = f_vdw·r_vdw + r_probe"));
+            sb.AppendLine(F("  Exclusion model          {0}", ModelText()));
+            if (UseAdp && DefaultAdpNote.Length > 0)
+                sb.AppendLine(F("  Atoms without U          {0}", DefaultAdpNote));
             sb.AppendLine(F("  Property weights         {0}, neighbours within {1:F1} Å", WeightDescription, SearchRadius));
             sb.AppendLine(F("  Charge model             {0}", ChargeModel));
             sb.AppendLine();
@@ -199,7 +211,9 @@ namespace Tal.Cavity
             Row("τ_V", F("{0:F2}", TauV));
             Row("V_ref", F("{0:F0} Å³", VRef));
             Row("MinVoidVolume", F("{0:F2} Å³", MinVoidVolume));
-            Row("Exclusion model", UseAdp ? "ADP: R_k = f_vdw·r_vdw + σ_k + r_probe (σ_k at 1σ)" : "static: R = f_vdw·r_vdw + r_probe");
+            Row("Exclusion model", ModelText());
+            if (UseAdp && DefaultAdpNote.Length > 0)
+                Row("Atoms without U", DefaultAdpNote);
             Row("Property weights", F("{0}, neighbours within {1:F1} Å", WeightDescription, SearchRadius));
             Row("Charge model", ChargeModel);
             if (NA > 0)

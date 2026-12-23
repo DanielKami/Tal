@@ -91,6 +91,7 @@ namespace Tal.Forms
             this.numSmoothing.Value = smoothing;
 
             this.chkUseThermalMotion.Checked = flags.UseThermalMotion;
+            this.chkIsotropicAdp.Checked = flags.UseIsotropicAdp;
             this.chkMicroTuneVoxel.Checked = flags.MicroTuneVoxelSize;
             this.numMicroTuneRange.Value = (decimal)Math.Clamp(flags.MicroTuneRangePercent, 0f, 20f);
 
@@ -103,6 +104,10 @@ namespace Tal.Forms
                 "voxel; once the best combination fits inside the range, widening it further changes nothing.\n" +
                 "The panel 'Voxel edges' below shows the resulting edges and N for the current settings.";
             _voxelToolTip.SetToolTip(this.chkMicroTuneVoxel, microTip);
+            _voxelToolTip.SetToolTip(this.chkIsotropicAdp,
+                "Thermally expanded model, isotropic variant: every atom is a sphere of radius\n" +
+                "f·r_vdW + √U_eq + r_probe with U_eq = tr(U_cart)/3, also atoms with full Uij.\n" +
+                "Off: anisotropic variant (ellipsoids from Uij, spheres from Uiso).");
             _voxelToolTip.SetToolTip(this.numMicroTuneRange, rangeTip);
             _voxelToolTip.SetToolTip(this.lblMicroTuneRange, rangeTip);
 
@@ -177,6 +182,7 @@ namespace Tal.Forms
             flags.smuth = ValidateSmoothing(smoothing);
 
             flags.UseThermalMotion = this.chkUseThermalMotion.Checked;
+            flags.UseIsotropicAdp = this.chkIsotropicAdp.Checked;
             flags.MicroTuneVoxelSize = this.chkMicroTuneVoxel.Checked;
             flags.MicroTuneRangePercent = (float)this.numMicroTuneRange.Value;
             flags.ShowCavities = this.chkEnableCavity.Checked;
@@ -205,6 +211,7 @@ namespace Tal.Forms
             this.trackTransparency.Enabled = enabled;
             this.numSmoothing.Enabled = enabled;
             this.chkUseThermalMotion.Enabled = enabled;
+            this.chkIsotropicAdp.Enabled = enabled && this.chkUseThermalMotion.Checked;
             this.chkMicroTuneVoxel.Enabled = enabled;
             this.numMicroTuneRange.Enabled = enabled && this.chkMicroTuneVoxel.Checked;
             this.lblMicroTuneRange.Enabled = this.numMicroTuneRange.Enabled;
@@ -440,9 +447,20 @@ namespace Tal.Forms
             var flags = Flags.Instance;
             flags.UseThermalMotion = this.chkUseThermalMotion.Checked;
             flags.SDFNeedsRebuild = true;
+            this.chkIsotropicAdp.Enabled = this.chkEnableCavity.Checked && this.chkUseThermalMotion.Checked;
             this.lblStatus.Text = this.chkUseThermalMotion.Checked ?
                 "Thermal motion enabled (rebuild needed)" :
                 "Thermal motion disabled (rebuild needed)";
+        }
+
+        private void ChkIsotropicAdp_CheckedChanged(object sender, EventArgs e)
+        {
+            var flags = Flags.Instance;
+            flags.UseIsotropicAdp = this.chkIsotropicAdp.Checked;
+            flags.SDFNeedsRebuild = true;
+            this.lblStatus.Text = this.chkIsotropicAdp.Checked ?
+                "Isotropic U_eq for all atoms (rebuild needed)" :
+                "Anisotropic Uij where available (rebuild needed)";
         }
 
         private void NumMicroTuneRange_ValueChanged(object sender, EventArgs e)

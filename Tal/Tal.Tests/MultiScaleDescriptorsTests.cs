@@ -169,9 +169,9 @@ namespace Tal.Tests
             Assert.Equal(1.0, sample.SigmaQ2, 12);      // mean 0, values ±1
             Assert.Equal(0.25, sample.SigmaH2, 12);
             Assert.Equal(7.0, sample.MeanZEff, 12);
-            // centroid (1,0,0): μ_x = 1·(0 − 1) + (−1)·(2 − 1) = −2
-            Assert.Equal(-2.0, sample.MuX, 12);
-            Assert.Equal(2.0, sample.MuNorm, 12);
+            // centroid (1,0,0): Σ q (x − 1) = 1·(0 − 1) + (−1)·(2 − 1) = −2; mean over 2 points: μ̄_x = −1
+            Assert.Equal(-1.0, sample.MuX, 12);
+            Assert.Equal(1.0, sample.MuNorm, 12);
         }
 
         [Fact]

@@ -56,7 +56,7 @@ namespace Tal
                 for (int run = 0; run < runs.Length; run++)
                 {
                     bool thermal = runs[run];
-                    string model = thermal ? "thermal ellipsoids (ADP)" : "VdW spheres";
+                    string model = thermal ? (Flags.Instance.UseIsotropicAdp ? "isotropic U_eq spheres (ADP)" : "thermal ellipsoids (ADP)") : "VdW spheres";
                     Flags.Instance.UseThermalMotion = thermal;
 
                     debugWin.Log("═══════════════════════════════════════════════════════════════", System.Drawing.Color.Cyan);
@@ -152,7 +152,7 @@ namespace Tal
                     for (int i = 0; i < finished.Count; i++)
                     {
                         var f = finished[i];
-                        string tag = f.thermal ? "ADP" : "VdW";
+                        string tag = f.thermal ? (Flags.Instance.UseIsotropicAdp ? "ISO" : "ADP") : "VdW";
                         string title = finished.Count > 1
                             ? $"Save report {i + 1}/{finished.Count} – {(f.thermal ? "thermal ellipsoids (ADP)" : "VdW spheres")}"
                             : "Save VdW Analysis Report";

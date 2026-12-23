@@ -448,7 +448,7 @@ namespace Tal.Cavity
                 LogToDebug($"_atomsForScanning is null: {_atomsForScanning == null}", System.Drawing.Color.LightGray);
             }
 
-            LogToDebug($"UseAnisotropicVdW: {Flags.Instance.UseThermalMotion}", System.Drawing.Color.LightGray);
+            LogToDebug($"UseAnisotropicVdW: {Flags.Instance.UseThermalMotion}, isotropic U_eq: {Flags.Instance.UseIsotropicAdp}", System.Drawing.Color.LightGray);
 
             lock (_atomsLock)
             {
@@ -513,11 +513,11 @@ namespace Tal.Cavity
             int atomCounter = 0;
             foreach (var atom in asymAtoms)
             {
-                int atomicNumber = VdwParameters.GetAtomicNumber(atom.name);
-                if (atomicNumber <= 0) atomicNumber = 6;
-
-                float radius = VdwParameters.GetRadius(atom.name);
-                if (radius <= 0) radius = VdwParameters.GetRadius(atomicNumber);
+                // PATCH (element from _atom_site_type_symbol): atom.name is the CIF label (H10A, C5B, O1A),
+                // not the element. Looking the label up in the radius table failed for every label that ends
+                // in a letter, and the fallback gave r = 1.70 Å and Z = 6 (hydrogen H10A treated as carbon).
+                int atomicNumber = VdwParameters.ElementOf(atom.AtomicNumber, atom.name);
+                float radius = VdwParameters.GetRadius(atomicNumber);
 
                 float effRadius = radius * RadiusMultiplier + probeRad;
                 float effRadiusSq = effRadius * effRadius;
@@ -531,6 +531,13 @@ namespace Tal.Cavity
 
                 Matrix un_physical = atom.Un;
                 Matrix ue_physical = atom.Ue;
+
+                // Isotropic variant: the same U_eq = tr(U_cart)/3 in every direction (sphere of radius r + √U_eq).
+                if (Flags.Instance.UseThermalMotion && Flags.Instance.UseIsotropicAdp)
+                {
+                    un_physical = DefaultAdp.IsotropicAxes(atom.Un);
+                    ue_physical = un_physical;
+                }
 
                 bool hasAnisotropicData = Flags.Instance.UseThermalMotion;
 

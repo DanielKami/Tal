@@ -435,6 +435,8 @@ namespace Tal.Parsers
 
         /// <summary>Isotropic atomic displacement parameter (U_iso or B_iso).</summary>
         public float iso;
+        /// <summary>True when the CIF gives no U_iso for this atom (missing column, '?' or '.'); iso then holds a default.</summary>
+        public bool iso_missing;
         /// <summary>Standard uncertainty for isotropic displacement.</summary>
         public float iso_e;
 

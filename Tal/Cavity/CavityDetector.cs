@@ -81,6 +81,7 @@ namespace Tal.Cavity
 
         private float _lastAppliedResolution = 0.10f;
         private bool _lastUseThermalMotion = false;
+        private bool _lastUseIsotropicAdp = false;
         private float _lastAppliedVdw = BASE_SDF_RADIUS;
         private float _lastAppliedProbe = 0f;
 
@@ -484,6 +485,7 @@ namespace Tal.Cavity
             // ⭐ Reset state tracking
             _lastAppliedResolution = 0.10f;
             _lastUseThermalMotion = false;
+            _lastUseIsotropicAdp = false;
             _lastAppliedVdw = BASE_SDF_RADIUS;
             _lastAppliedProbe = 0f;
         }
@@ -605,7 +607,8 @@ namespace Tal.Cavity
             // SDF cannot be converted between multipliers by a constant shift (each element's surface
             // moves by r_i * delta). Any change below therefore forces a rebuild for the requested multiplier.
             bool resolutionChanged = Math.Abs(_lastAppliedResolution - Flags.Instance.Resolution) > 0.001f;
-            bool anisotropicChanged = _lastUseThermalMotion != Flags.Instance.UseThermalMotion;
+            bool anisotropicChanged = _lastUseThermalMotion != Flags.Instance.UseThermalMotion
+                                      || (Flags.Instance.UseThermalMotion && _lastUseIsotropicAdp != Flags.Instance.UseIsotropicAdp);
             bool vdwChanged = Math.Abs(_lastAppliedVdw - targetVdwRadius) > 0.001f;
             bool probeChanged = Math.Abs(_lastAppliedProbe - ProbeRadius) > 0.001f;
             bool forced = Flags.Instance.SDFNeedsRebuild || Flags.Instance.ForceSDFRecalculation;
@@ -642,6 +645,7 @@ namespace Tal.Cavity
 
                 _lastAppliedResolution = Flags.Instance.Resolution;
                 _lastUseThermalMotion = Flags.Instance.UseThermalMotion;
+                _lastUseIsotropicAdp = Flags.Instance.UseIsotropicAdp;
                 _lastAppliedVdw = targetVdwRadius;
                 _lastAppliedProbe = ProbeRadius;
 
@@ -1187,6 +1191,7 @@ namespace Tal.Cavity
             // ⭐ Reset tracking state
             _lastAppliedResolution = 0.10f;
             _lastUseThermalMotion = false;
+            _lastUseIsotropicAdp = false;
             _lastAppliedVdw = BASE_SDF_RADIUS;
             _lastAppliedProbe = 0f;
 

@@ -18,6 +18,9 @@ namespace Tal
     {
         #region CIF Loading
 
+        /// <summary>How atoms without U in the file were treated (DefaultAdp.Summary); empty when none.</summary>
+        public string DefaultAdpSummary = "";
+
         /// <summary>
         /// Loads atom data from a StructureData object (CIF).
         /// Sets cell parameters, space group, symmetry operations,
@@ -82,8 +85,19 @@ namespace Tal
                     Transformation = Matrix.Identity
                 };
 
+                // U from the file is used as it is. Atoms without any U (no Uani, no Uiso) get the Debye
+                // value for the measurement temperature; hydrogen atoms among them ride on their parent
+                // (DefaultAdp.ApplyRiding below). Until 3.8.1 every U below 0.05 Å² was raised to 0.05 Å².
                 float isoValue = simpleAtom.iso;
-                if (isoValue < 0.05f) isoValue = 0.05f;
+                bool uMissing = !(simpleAtom.isAnisotropic && simpleAtom.U11 > 0)
+                                && (structureAtom.UisoMissing || isoValue <= 0f);
+                if (uMissing)
+                {
+                    isoValue = DefaultAdp.ForTemperature(structure.Temperature);
+                    simpleAtom.iso = isoValue;
+                    simpleAtom.UDefault = DefaultAdp.FromDebye;
+                }
+                else if (isoValue < DefaultAdp.MinimumU) isoValue = DefaultAdp.MinimumU;
 
                 if (simpleAtom.isAnisotropic && simpleAtom.U11 > 0)
                 {
@@ -97,12 +111,10 @@ namespace Tal
                     simpleAtom.Ue = Amatrix * Nmatrix * simpleAtom.Ue * Matrix.Transpose(Nmatrix) * Matrix.Transpose(Amatrix);
                     simpleAtom.Un = Eigen.main(ref simpleAtom.Ue);
 
-                    if (simpleAtom.Ue.M11 < 0.001f) simpleAtom.Ue.M11 += 0.001f;
-                    if (simpleAtom.Ue.M22 < 0.001f) simpleAtom.Ue.M22 += 0.001f;
-                    if (simpleAtom.Ue.M33 < 0.001f) simpleAtom.Ue.M33 += 0.001f;
-                    if (simpleAtom.Un.M11 < 0.001f) simpleAtom.Un.M11 += 0.001f;
-                    if (simpleAtom.Un.M22 < 0.001f) simpleAtom.Un.M22 += 0.001f;
-                    if (simpleAtom.Un.M33 < 0.001f) simpleAtom.Un.M33 += 0.001f;
+                    // Rows of Un (and of the overwritten Ue) are σ_k·e_k. Only rows that vanish are repaired;
+                    // the former "+0.001 on a negative diagonal element" changed the axes themselves.
+                    DefaultAdp.EnsureNonDegenerate(ref simpleAtom.Un);
+                    DefaultAdp.EnsureNonDegenerate(ref simpleAtom.Ue);
                 }
                 else
                 {
@@ -127,6 +139,11 @@ namespace Tal
 
                 AsymmetricPart.Add(simpleAtom);
             }
+
+            DefaultAdp.ApplyRiding(AsymmetricPart, a, b, c, alpha, beta, gamma);
+            DefaultAdpSummary = DefaultAdp.Summary(AsymmetricPart, structure.Temperature);
+            if (DefaultAdpSummary.Length > 0)
+                Debug.WriteLine($"[Molecule] Default ADP: {DefaultAdpSummary}");
 
             Debug.WriteLine($"[Molecule] AsymmetricPart.Count: {AsymmetricPart.Count}");
 
@@ -189,8 +206,11 @@ namespace Tal
                                 $"sfacType={resAtom.type} element='{resAtom.element}' " +
                                 $"→ atomicNumber={atomicNumber}");
 
+                // Riding hydrogens (negative U in SHELX) were already converted by ResParser.
+                // Atoms still without U get the Debye value (see DefaultAdp); until 3.8.1 they got 0.05 Å².
                 float isoValue = resAtom.iso;
-                if (isoValue < 0.001f) isoValue = 0.05f;
+                bool uMissing = !resAtom.has_aniso && isoValue < 0.001f;
+                if (uMissing) isoValue = DefaultAdp.ForTemperature(resData.measurement_temperature);
 
                 atom.name = resAtom.name;
                 atom.AtomicNumber = atomicNumber;
@@ -210,6 +230,7 @@ namespace Tal
                 CalculateError(ref atom.x_e, ref atom.y_e, ref atom.z_e);
 
                 atom.iso = isoValue;
+                atom.UDefault = uMissing ? DefaultAdp.FromDebye : DefaultAdp.FromFile;
 
                 atom.occupancy = resAtom.occ;
                 atom.Transformation = Matrix.Identity;
@@ -228,12 +249,9 @@ namespace Tal
                     atom.Ue = Amatrix * Nmatrix * atom.Ue * Matrix.Transpose(Nmatrix) * Matrix.Transpose(Amatrix);
                     atom.Un = Eigen.main(ref atom.Ue);
 
-                    if (atom.Ue.M11 < 0.01f) atom.Ue.M11 += 0.01f;
-                    if (atom.Ue.M22 < 0.01f) atom.Ue.M22 += 0.01f;
-                    if (atom.Ue.M33 < 0.01f) atom.Ue.M33 += 0.01f;
-                    if (atom.Un.M11 < 0.01f) atom.Un.M11 += 0.01f;
-                    if (atom.Un.M22 < 0.01f) atom.Un.M22 += 0.01f;
-                    if (atom.Un.M33 < 0.01f) atom.Un.M33 += 0.01f;
+                    // Rows are σ_k·e_k; the former "+0.01 on a negative diagonal element" distorted the axes.
+                    DefaultAdp.EnsureNonDegenerate(ref atom.Un);
+                    DefaultAdp.EnsureNonDegenerate(ref atom.Ue);
                 }
                 else
                 {
@@ -251,6 +269,9 @@ namespace Tal
 
                 AsymmetricPart.Add(atom);
             }
+
+            DefaultAdp.ApplyRiding(AsymmetricPart, a, b, c, alpha, beta, gamma);
+            DefaultAdpSummary = DefaultAdp.Summary(AsymmetricPart, resData.measurement_temperature);
 
             // ⭐ Copy refinement / experiment metadata from ResData
             CopyMetadataFromRes(resData);

@@ -842,6 +842,7 @@ namespace Tal.Parsers
                     if (atom.adp_type == "Uiso" && atom.iso < 0.0001f)
                     {
                         atom.iso = 0.05f;
+                        atom.iso_missing = true;
                     }
                 }
             }
@@ -924,11 +925,13 @@ namespace Tal.Parsers
                 else
                 {
                     atom.iso = 0.0f;
+                    atom.iso_missing = true;
                 }
             }
             else
             {
                 atom.iso = 0.05f;
+                atom.iso_missing = true;
             }
 
             // Occupancy

@@ -42,6 +42,7 @@ namespace Tal.Forms
             lblVdwMultiplier = new Label();
             numResolution = new NumericUpDown();
             chkUseThermalMotion = new CheckBox();
+            chkIsotropicAdp = new CheckBox();
             chkMicroTuneVoxel = new CheckBox();
             numMicroTuneRange = new NumericUpDown();
             lblMicroTuneRange = new Label();
@@ -109,6 +110,7 @@ namespace Tal.Forms
             grpDetection.Controls.Add(lblVdwMultiplier);
             grpDetection.Controls.Add(numResolution);
             grpDetection.Controls.Add(chkUseThermalMotion);
+            grpDetection.Controls.Add(chkIsotropicAdp);
             grpDetection.Controls.Add(chkMicroTuneVoxel);
             grpDetection.Controls.Add(numMicroTuneRange);
             grpDetection.Controls.Add(lblMicroTuneRange);
@@ -117,7 +119,7 @@ namespace Tal.Forms
             grpDetection.Controls.Add(btnDetectCavities);
             grpDetection.Location = new Point(12, 41);
             grpDetection.Name = "grpDetection";
-            grpDetection.Size = new Size(301, 253);
+            grpDetection.Size = new Size(301, 279);
             grpDetection.TabIndex = 1;
             grpDetection.TabStop = false;
             grpDetection.Text = "🔬 Detection Parameters";
@@ -168,10 +170,21 @@ namespace Tal.Forms
             chkUseThermalMotion.UseVisualStyleBackColor = true;
             chkUseThermalMotion.CheckedChanged += ChkUseThermalMotion_CheckedChanged;
             // 
+            // chkIsotropicAdp
+            // 
+            chkIsotropicAdp.AutoSize = true;
+            chkIsotropicAdp.Location = new Point(30, 145);
+            chkIsotropicAdp.Name = "chkIsotropicAdp";
+            chkIsotropicAdp.Size = new Size(250, 24);
+            chkIsotropicAdp.TabIndex = 10;
+            chkIsotropicAdp.Text = "Isotropic: U_eq for all atoms";
+            chkIsotropicAdp.UseVisualStyleBackColor = true;
+            chkIsotropicAdp.CheckedChanged += ChkIsotropicAdp_CheckedChanged;
+            // 
             // chkMicroTuneVoxel
             // 
             chkMicroTuneVoxel.AutoSize = true;
-            chkMicroTuneVoxel.Location = new Point(10, 148);
+            chkMicroTuneVoxel.Location = new Point(10, 174);
             chkMicroTuneVoxel.Name = "chkMicroTuneVoxel";
             chkMicroTuneVoxel.Size = new Size(247, 24);
             chkMicroTuneVoxel.TabIndex = 10;
@@ -182,7 +195,7 @@ namespace Tal.Forms
             // lblMicroTuneRange
             // 
             lblMicroTuneRange.AutoSize = true;
-            lblMicroTuneRange.Location = new Point(30, 180);
+            lblMicroTuneRange.Location = new Point(30, 206);
             lblMicroTuneRange.Name = "lblMicroTuneRange";
             lblMicroTuneRange.Size = new Size(106, 20);
             lblMicroTuneRange.TabIndex = 11;
@@ -192,7 +205,7 @@ namespace Tal.Forms
             // 
             numMicroTuneRange.DecimalPlaces = 1;
             numMicroTuneRange.Increment = new decimal(new int[] { 5, 0, 0, 65536 });
-            numMicroTuneRange.Location = new Point(170, 178);
+            numMicroTuneRange.Location = new Point(170, 204);
             numMicroTuneRange.Maximum = new decimal(new int[] { 20, 0, 0, 0 });
             numMicroTuneRange.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
             numMicroTuneRange.Name = "numMicroTuneRange";
@@ -215,7 +228,7 @@ namespace Tal.Forms
             btnClearCavities.BackColor = Color.FromArgb(200, 50, 50);
             btnClearCavities.FlatStyle = FlatStyle.Flat;
             btnClearCavities.ForeColor = Color.White;
-            btnClearCavities.Location = new Point(155, 216);
+            btnClearCavities.Location = new Point(155, 242);
             btnClearCavities.Name = "btnClearCavities";
             btnClearCavities.Size = new Size(135, 30);
             btnClearCavities.TabIndex = 11;
@@ -228,7 +241,7 @@ namespace Tal.Forms
             btnDetectCavities.BackColor = Color.FromArgb(0, 120, 215);
             btnDetectCavities.FlatStyle = FlatStyle.Flat;
             btnDetectCavities.ForeColor = Color.White;
-            btnDetectCavities.Location = new Point(10, 216);
+            btnDetectCavities.Location = new Point(10, 242);
             btnDetectCavities.Name = "btnDetectCavities";
             btnDetectCavities.Size = new Size(135, 30);
             btnDetectCavities.TabIndex = 10;
@@ -297,7 +310,7 @@ namespace Tal.Forms
             grpDisplayMode.Controls.Add(rbPropertyMap);
             grpDisplayMode.Controls.Add(rbNormal);
             grpDisplayMode.Controls.Add(rbHidden);
-            grpDisplayMode.Location = new Point(12, 300);
+            grpDisplayMode.Location = new Point(12, 326);
             grpDisplayMode.Name = "grpDisplayMode";
             grpDisplayMode.Size = new Size(301, 286);
             grpDisplayMode.TabIndex = 2;
@@ -393,7 +406,7 @@ namespace Tal.Forms
             grpProjection.Controls.Add(lblColorContrast);
             grpProjection.Controls.Add(trkColorContrast);
             grpProjection.Controls.Add(lblColorContrastValue);
-            grpProjection.Location = new Point(12, 594);
+            grpProjection.Location = new Point(12, 620);
             grpProjection.Name = "grpProjection";
             grpProjection.Size = new Size(301, 132);
             grpProjection.TabIndex = 9;
@@ -477,7 +490,7 @@ namespace Tal.Forms
             grpCavityList.Controls.Add(lstCavityVisibility);
             grpCavityList.Controls.Add(btnCavitiesAll);
             grpCavityList.Controls.Add(btnCavitiesNone);
-            grpCavityList.Location = new Point(12, 734);
+            grpCavityList.Location = new Point(12, 760);
             grpCavityList.Name = "grpCavityList";
             grpCavityList.Size = new Size(301, 160);
             grpCavityList.TabIndex = 8;
@@ -518,7 +531,7 @@ namespace Tal.Forms
             // 
             // btnExportReport
             // 
-            btnExportReport.Location = new Point(12, 902);
+            btnExportReport.Location = new Point(12, 928);
             btnExportReport.Name = "btnExportReport";
             btnExportReport.Size = new Size(301, 30);
             btnExportReport.TabIndex = 5;
@@ -529,7 +542,7 @@ namespace Tal.Forms
             // grpVoxelEdges
             // 
             grpVoxelEdges.Controls.Add(lblVoxelEdges);
-            grpVoxelEdges.Location = new Point(12, 940);
+            grpVoxelEdges.Location = new Point(12, 966);
             grpVoxelEdges.Name = "grpVoxelEdges";
             grpVoxelEdges.Size = new Size(301, 80);
             grpVoxelEdges.TabIndex = 7;
@@ -550,7 +563,7 @@ namespace Tal.Forms
             // 
             lblStatus.AutoSize = true;
             lblStatus.ForeColor = Color.Gray;
-            lblStatus.Location = new Point(12, 1028);
+            lblStatus.Location = new Point(12, 1054);
             lblStatus.Name = "lblStatus";
             lblStatus.Size = new Size(200, 20);
             lblStatus.TabIndex = 6;
@@ -560,7 +573,7 @@ namespace Tal.Forms
             // 
             lblCavityCount.AutoSize = true;
             lblCavityCount.ForeColor = Color.Gray;
-            lblCavityCount.Location = new Point(12, 1052);
+            lblCavityCount.Location = new Point(12, 1078);
             lblCavityCount.Name = "lblCavityCount";
             lblCavityCount.Size = new Size(93, 20);
             lblCavityCount.TabIndex = 7;
@@ -573,8 +586,8 @@ namespace Tal.Forms
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(248, 248, 250);
             AutoScroll = true;
-            AutoScrollMinSize = new Size(325, 1080);
-            ClientSize = new Size(340, 1044);
+            AutoScrollMinSize = new Size(325, 1106);
+            ClientSize = new Size(340, 1070);
             Controls.Add(lblCavityCount);
             Controls.Add(grpVoxelEdges);
             Controls.Add(lblStatus);
@@ -613,6 +626,7 @@ namespace Tal.Forms
         private System.Windows.Forms.Button btnClearCavities;
         private System.Windows.Forms.Button btnDetectCavities;
         private System.Windows.Forms.CheckBox chkUseThermalMotion;
+        private System.Windows.Forms.CheckBox chkIsotropicAdp;
         private System.Windows.Forms.CheckBox chkMicroTuneVoxel;
         private System.Windows.Forms.GroupBox grpVoxelEdges;
         private System.Windows.Forms.Label lblVoxelEdges;

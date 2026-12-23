@@ -19,7 +19,7 @@ namespace Tal
     /// </summary>
     public sealed class Flags
     {
-        public const string VERSION = "3.8.1";
+        public const string VERSION = "3.8.2";
         public static string Friend = "Symmetry replication · directional packing · cavity visibility";
 
         // ─────────────────────────────────────────────────────────────────
@@ -1019,6 +1019,14 @@ namespace Tal
         [JsonPropertyName("UseAnisotropicVdW")]
         public bool UseThermalMotion { get; set; } = false;
 
+        /// <summary>
+        /// Only with UseThermalMotion: every atom is a sphere of radius f·r_vdw + √U_eq + r_probe,
+        /// U_eq = tr(U_cart)/3 (mean of the three eigenvalues), also for atoms with full Uij.
+        /// Isotropic variant of the thermally expanded model; separates the effect of thermal
+        /// displacement as such from the effect of its anisotropy.
+        /// </summary>
+        public bool UseIsotropicAdp { get; set; } = false;
+
         public bool ForceSDFRecalculation { get; set; } = false;
         public bool SDFNeedsRebuild { get; set; } = false;
 
@@ -1478,6 +1486,7 @@ namespace Tal
 
             // ── SDF / Cavity ──
             UseThermalMotion = other.UseThermalMotion;
+            UseIsotropicAdp = other.UseIsotropicAdp;
             ForceSDFRecalculation = other.ForceSDFRecalculation;
             SDFNeedsRebuild = other.SDFNeedsRebuild;
             ShowCavities = other.ShowCavities;
@@ -1848,6 +1857,7 @@ namespace Tal
 
             ShowCavities = true;
             UseThermalMotion = false;
+            UseIsotropicAdp = false;
             ForceSDFRecalculation = false;
             VdWValue = 1.0f;
             Resolution = 0.10f;

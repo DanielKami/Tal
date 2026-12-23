@@ -44,6 +44,7 @@
     <Compile Include="..\StructureData.cs" Link="Linked\StructureData.cs" />
     <Compile Include="..\Cavity\VdwParameters.cs" Link="Linked\VdwParameters.cs" />
     <Compile Include="..\Diagnostics\SettingInvarianceCheck.cs" Link="Linked\SettingInvarianceCheck.cs" />
+    <Compile Include="..\DefaultAdp.Debye.cs" Link="Linked\DefaultAdp.Debye.cs" />
   </ItemGroup>
 
 </Project>

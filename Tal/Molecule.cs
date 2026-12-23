@@ -283,6 +283,8 @@ namespace Tal
             public float Hydrophobicity;
             public bool isAnisotropic;
             public float U11, U22, U33, U12, U13, U23;
+            /// <summary>Origin of Ue/Un: DefaultAdp.FromFile (0), FromDebye (1, no U in the file), FromRiding (2, H riding on its parent).</summary>
+            public byte UDefault;
 
             public int CellShiftX;
             public int CellShiftY;

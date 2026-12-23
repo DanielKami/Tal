@@ -652,7 +652,7 @@ namespace Tal.Diagnostics
                 c.Atoms.Add(new SimpleAtom
                 {
                     Name = a.Name, Symbol = a.Symbol, AtomicNumber = a.AtomicNumber,
-                    X = a.X, Y = a.Y, Z = a.Z, Occupancy = a.Occupancy, iso = a.iso, AdpType = a.AdpType,
+                    X = a.X, Y = a.Y, Z = a.Z, Occupancy = a.Occupancy, iso = a.iso, UisoMissing = a.UisoMissing, AdpType = a.AdpType,
                     U11 = a.U11, U22 = a.U22, U33 = a.U33, U12 = a.U12, U13 = a.U13, U23 = a.U23,
                     DisorderGroup = a.DisorderGroup
                 });

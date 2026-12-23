@@ -365,6 +365,16 @@ namespace Tal
             return _settingInvarianceWindow;
         }
 
+        public ArticleTablesWindow GetArticleTablesWindow()
+        {
+            if (_articleTablesWindow == null || _articleTablesWindow.IsDisposed)
+            {
+                _articleTablesWindow = new ArticleTablesWindow();
+                _articleTablesWindow.FormClosed += (s, e) => _articleTablesWindow = null;
+            }
+            return _articleTablesWindow;
+        }
+
         public void ShowToolWindow(DockContent window, string title = null)
         {
             if (window == null || window.IsDisposed) return;

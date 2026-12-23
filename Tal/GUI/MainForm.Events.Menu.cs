@@ -1194,6 +1194,14 @@ namespace Tal
                       $"Structures: {StructureStorage.Instance.StructureCount}", "🧪");
         }
 
+        private void OnArticleTables(object sender, EventArgs e)
+        {
+            var win = GetArticleTablesWindow();
+            ShowToolWindow(win, "📑 Article Tables");
+            SetStatus("Article tables — load the structure, choose grid steps and models, press Compute tables",
+                      $"Structures: {StructureStorage.Instance.StructureCount}", "📑");
+        }
+
         /// <summary>StructureData of the active document (falls back to the list selection).</summary>
         public StructureData GetActiveStructureData() => GetStructureOfDocument(GetActiveDocument());
 

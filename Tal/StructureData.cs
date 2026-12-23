@@ -60,6 +60,9 @@ namespace Tal
         /// <summary>Isotropic atomic displacement parameter.</summary>
         public float iso { get; set; } = 0.05f;
 
+        /// <summary>True when the file gives no U for this atom (iso then holds the parser default, not a measured value).</summary>
+        public bool UisoMissing { get; set; }
+
         /// <summary>Type of ADP: "Uiso" or "Uani".</summary>
         public string AdpType { get; set; } = "Uiso";
 

@@ -2196,8 +2196,7 @@ namespace Tal.Cavity
 
             foreach (var atom in asymAtoms)
             {
-                int atomicNumber = VdwParameters.GetAtomicNumber(atom.name);
-                if (atomicNumber <= 0) atomicNumber = 6;
+                int atomicNumber = VdwParameters.ElementOf(atom.AtomicNumber, atom.name);
                 float weight = GetAtomicWeight(atomicNumber);
 
                 for (int s = 0; s < maxSym; s++)

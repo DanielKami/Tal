@@ -120,7 +120,8 @@ namespace Tal.Cavity
             sb.AppendLine(F("α_polar = {0} e·Å (Eq. 22{1})", Fx(d.AlphaPolar, "F4"),
                 double.IsNaN(d.AlphaPolarFrom) ? "" : F(", between f = {0:F2} and {1:F2}", d.AlphaPolarFrom, d.AlphaPolarTo)));
             sb.AppendLine("  Largest |Δ‖μ‖/Δf| between consecutive scale steps (both with V(f) > 0);");
-            sb.AppendLine("  μ(f) = Σ_m q_m (p_m − r_centroid) over the surface points.");
+            sb.AppendLine("  μ̄(f) = (1/N_pts) Σ_m q_m (p_m − r_centroid): mean over the surface points (first moment of");
+            sb.AppendLine("  the mapped surface charge, not a molecular dipole; α_polar is not a polarizability).");
             sb.AppendLine();
 
             sb.AppendLine(F("Z̄_eff = {0} (Eq. 17, f = {1}, {2} surface points)", Fx(d.ZEffMean, "F3"), Fx(d.FReference, "F2"), d.ZEffPoints));
@@ -221,7 +222,7 @@ namespace Tal.Cavity
             Row("Ψ_H", Fx(d.PsiH, "F5"), "—", "21",
                 F("Mean of σ_H(f) over the M = {0} steps with V(f) > 0.", d.MPsi));
             Row("α_polar", Fx(d.AlphaPolar, "F4"), "e·Å", "22",
-                "Largest |Δ‖μ‖/Δf| between consecutive steps; μ(f) = Σ_m q_m (p_m − r_centroid)." +
+                "Largest |Δ‖μ̄‖/Δf| between consecutive steps; μ̄(f) = (1/N_pts) Σ_m q_m (p_m − r_centroid), mean over the surface points (not a polarizability)." +
                 (double.IsNaN(d.AlphaPolarFrom) ? "" : F(" Between f = {0:F2} and {1:F2}.", d.AlphaPolarFrom, d.AlphaPolarTo)));
             Row("Z̄_eff", Fx(d.ZEffMean, "F3"), "—", "17",
                 F("Mean over {0} surface points of Z_eff(p) = Σ w_i Z_i / Σ w_i, w_i = 1/(‖p − r_i‖² + ε).", d.ZEffPoints));

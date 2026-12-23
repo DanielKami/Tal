@@ -708,6 +708,7 @@ namespace Tal
                     Z_Error = cifAtom.z_e,
                     Occupancy = cifAtom.occ,
                     iso = cifAtom.iso,
+                    UisoMissing = cifAtom.iso_missing && cifAtom.adp_type != "Uani",
                     AdpType = cifAtom.adp_type ?? "Uiso",
                     DisorderGroup = cifAtom.disorder_group,
                     U11 = cifAtom.u11,

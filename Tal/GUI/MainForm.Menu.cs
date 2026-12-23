@@ -154,7 +154,11 @@ namespace Tal
             windowMenu.DropDownItems.Add(new ToolStripMenuItem("🎨 Display Options", null, OnToggleDisplayOptions));
             windowMenu.DropDownItems.Add(new ToolStripSeparator());
             windowMenu.DropDownItems.Add(new ToolStripMenuItem("🐞 Debug — Symmetry", null, OnShowDebug));
-            windowMenu.DropDownItems.Add(new ToolStripMenuItem("🧪 Setting Invariance Test", null, OnSettingInvarianceTest));
+            // Tests: validation runs and the tables of the article
+            var testsMenu = new ToolStripMenuItem("🧪 Tests");
+            testsMenu.DropDownItems.Add(new ToolStripMenuItem("🧪 Setting Invariance Test", null, OnSettingInvarianceTest));
+            testsMenu.DropDownItems.Add(new ToolStripMenuItem("📑 Article Tables (static / isotropic / anisotropic)", null, OnArticleTables));
+            windowMenu.DropDownItems.Add(testsMenu);
             _menuStrip.Items.Add(windowMenu);
 
             // Help menu — without "Show Debug" (moved to Window)

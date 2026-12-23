@@ -279,7 +279,7 @@
             <a href="https://dkami.umcs.pl/cavity-detector-in-cif-v1-82/">Cavity detector notes</a>
         </p>
         <p class="editorial-meta">
-            Version 3.8.1 · Last updated: 2026 · Help aligned with source
+            Version 3.8.2 · Last updated: 2026 · Help aligned with source
         </p>
 
         <nav id="toc">
@@ -521,13 +521,15 @@
                 <li><code>📋 Structure List</code> — toggles the structure list dock window.</li>
                 <li><code>🎨 Display Options</code> — toggles <code>DisplayOptionsWindow</code> (moved here from the Display menu).</li>
                 <li><code>🐞 Debug — Symmetry</code> — opens the debug / symmetry log window (moved here from Help).</li>
-                <li><code>🧪 Setting Invariance Test</code> — transforms a structure to another setting of its space group and checks that nothing physical changes (section <a href="#setting-invariance">15.12</a>).</li>
+                <li><code>🧪 Tests</code> —
+                    <code>🧪 Setting Invariance Test</code> transforms a structure to another setting of its space group and checks that nothing physical changes (section <a href="#setting-invariance">15.12</a>);
+                    <code>📑 Article Tables</code> computes, for the loaded structure, all tables of the cavity article: static, isotropic and anisotropic models at several grid steps and the multi-scale descriptors (section <a href="#article-tables">15.13</a>).</li>
             </ul>
 
             <h3>Help menu</h3>
             <ul>
                 <li><code>Contents</code> (F1) — opens this <code>help.html</code> documentation.</li>
-                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.8.1</strong>), author, testers (dr Urszula Maciołek, since 3.8.0; dr Armand Budzianowski, NCBJ, since 3.8.1), and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
+                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.8.2</strong>), author, testers (dr Urszula Maciołek, since 3.8.0; dr Armand Budzianowski, NCBJ, since 3.8.1), and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
                 <li>Program home page: <a href="https://dkami.umcs.pl/tal/"><strong>https://dkami.umcs.pl/tal/</strong></a></li>
             </ul>
         </section>
@@ -1322,6 +1324,17 @@
                     (see <a href="#cavity-adp-conventions">ADP conventions</a>).
                 </li>
                 <li>
+                    <strong>Isotropic: U<sub>eq</sub> for all atoms</strong> (<code>chkIsotropicAdp</code>, <code>Flags.UseIsotropicAdp</code>;
+                    active only with thermal motion) — isotropic variant of the thermally expanded model: every atom,
+                    also one with full <code>U<sub>ij</sub></code>, is a sphere of radius
+                    <code>f·r<sub>vdW</sub> + √U<sub>eq</sub> + r<sub>probe</sub></code>, with
+                    <code>U<sub>eq</sub> = tr(U<sub>cart</sub>)/3 = (λ₁ + λ₂ + λ₃)/3</code> — the mean of the three
+                    eigenvalues (squared semi-axes), not the mean of the three amplitudes. Comparing the static, isotropic
+                    and anisotropic results separates the effect of thermal displacement as such from the effect of its
+                    anisotropy. Off: anisotropic variant (ellipsoids from <code>U<sub>ij</sub></code>, spheres from
+                    <code>U<sub>iso</sub></code>). The report header names the variant.
+                </li>
+                <li>
                     <strong>Transparency</strong> (<code>trackTransparency</code>, <code>Flags.transparency</code>) — cavity mesh opacity.
                 </li>
                 <li>
@@ -1614,9 +1627,41 @@ R_cart = A · R_frac · A⁻¹</code></pre>
                     </li>
                     <li>
                         <strong>Atoms without anisotropic ADPs</strong> (for example riding hydrogens) are treated as
-                        spheres of half-axis <code>√U<sub>iso</sub></code>. The CIF reader raises
-                        <code>U<sub>iso</sub></code> to at least 0.05 Å² (0.22 Å); the RES reader replaces only missing
-                        values (below 0.001 Å²) by 0.05 Å².
+                        spheres of half-axis <code>√U<sub>iso</sub></code>, with <code>U<sub>iso</sub></code> as given in
+                        the file (versions up to 3.8.1 raised every value below 0.05 Å² to 0.05 Å²).
+                        Riding hydrogens of a RES file (negative U) get <code>|U| × U<sub>eq</sub>(parent)</code>.
+                    </li>
+                    <li id="cavity-missing-u">
+                        <strong>Atoms without any U in the file</strong> (no <code>U<sub>ij</sub></code>, no
+                        <code>U<sub>iso</sub></code>, or <code>?</code>): non-hydrogen atoms get the Debye value
+                        <code>U(T) = 3ħ²/(m k<sub>B</sub> Θ<sub>D</sub>) · [(T/Θ<sub>D</sub>) Φ(Θ<sub>D</sub>/T) + 1/4]</code>,
+                        <code>Φ(x) = (1/x)∫₀ˣ y/(eʸ − 1) dy</code>, with <code>m = 12.011 u</code> and
+                        <code>Θ<sub>D</sub> = 266 K</code>, chosen to reproduce typical <code>U<sub>eq</sub></code> of carbon
+                        atoms in molecular crystals: 0.012 Å² at 20 K (zero-point motion), 0.020 Å² at 100 K, 0.036 Å² at 200 K,
+                        0.051 Å² at 293 K. <code>T</code> is the measurement temperature of the file
+                        (<code>_diffrn_ambient_temperature</code> / <code>_cell_measurement_temperature</code>), 293 K when none is given.
+                        Hydrogen atoms without U ride on the nearest non-hydrogen atom within 1.3 Å:
+                        <code>1.2 × U<sub>eq</sub>(parent)</code>, 1.5 for O–H. The report states how many atoms were treated
+                        this way (<code>DefaultAdp</code>, <code>Molecule.DefaultAdpSummary</code>).
+                    </li>
+                    <li id="cavity-element">
+                        <strong>Element of an atom</strong> (radius <code>r<sub>vdw</sub></code> and atomic number <code>Z</code>)
+                        is taken from <code>_atom_site_type_symbol</code>; when the file gives none, from the leading letters
+                        of the label (two letters only when the second is lower case: <code>Cl1</code> → Cl,
+                        <code>H10A</code> → H, <code>CA</code> → C) (<code>VdwParameters.ElementOf</code>).
+                        Versions up to 3.8.1 looked the <em>label</em> up in the radius table; labels ending in a letter
+                        (<code>H10A</code>, <code>H23B</code>, <code>C5A</code>, <code>O1B</code>) were not found and fell back
+                        to carbon (<code>r = 1.70 Å</code>, <code>Z = 6</code>). Hydrogen atoms of CH₂ and CH₃ groups were
+                        therefore treated as carbon, and void volumes, surfaces and descriptors computed with those versions
+                        are too small, by an amount that depends on the number of such atoms (static, isotropic and
+                        anisotropic models alike). Hydrogen atoms with a digit at the end of the label (<code>H1</code>,
+                        <code>H2</code>) were not affected.
+                    </li>
+                    <li>
+                        <strong>Principal axes.</strong> The rows of the axis matrix are <code>σ<sub>k</sub>·e<sub>k</sub></code>.
+                        Only rows shorter than 10⁻³ Å are repaired (replaced by a perpendicular vector of that length);
+                        versions up to 3.8.1 added 0.001 Å (CIF) or 0.01 Å (RES) to any negative diagonal element, which
+                        slightly changed the length and direction of the axes.
                     </li>
                 </ul>
             </div>
@@ -2208,9 +2253,9 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                         <strong>What ADPs contain.</strong> Refined ADPs include libration, internal vibrations,
                         static disorder and the errors of the model (e.g. absorption). Hydrogen atoms usually
                         have only a riding isotropic <code>U<sub>iso</sub></code>.
-                        In ADP mode such atoms are spheres of half-axis <code>√U<sub>iso</sub></code>; the CIF reader
-                        raises <code>U<sub>iso</sub></code> to at least 0.05 Å² (see the ADP conventions in section 6.2),
-                        so for low-temperature data the hydrogen atoms may be inflated slightly.
+                        In ADP mode such atoms are spheres of half-axis <code>√U<sub>iso</sub></code>, with the value of the
+                        file; atoms without any U get the temperature-dependent default of section 6.2
+                        (<a href="#cavity-missing-u">atoms without any U</a>).
                     </li>
                     <li>
                         <strong>Non-positive-definite tensors.</strong> TAL uses <code>√|λ<sub>i</sub>|</code>.
@@ -6641,7 +6686,7 @@ s = sinθ / λ</code></pre>
                 <tr><td>I<sub>frag</sub></td><td>19</td><td>(max<sub>f</sub> N<sub>void</sub>(f) − N<sub>void</sub>(1.0)) / (V(1.0)/V<sub>ref</sub>), with N<sub>void</sub> and V counting voids ≥ MinVoidVolume. The report also gives the value for all components.</td><td>—</td></tr>
                 <tr><td>Ω<sub>Q</sub></td><td>20</td><td>(1/M) Σ<sub>s</sub> σ<sub>Q</sub>(f<sub>s</sub>), σ<sub>Q</sub> = √σ<sub>Q</sub>²; M is the number of scale steps with V(f) &gt; 0 (printed).</td><td>e</td></tr>
                 <tr><td>Ψ<sub>H</sub></td><td>21</td><td>(1/M) Σ<sub>s</sub> σ<sub>H</sub>(f<sub>s</sub>) over the same steps.</td><td>hydrophobicity units</td></tr>
-                <tr><td>α<sub>polar</sub></td><td>22</td><td>max<sub>f</sub> |d‖μ(f)‖/df|, finite differences between consecutive steps that both have V(f) &gt; 0; μ(f) = Σ<sub>m</sub> q<sub>m</sub> (p<sub>m</sub> − r<sub>centroid</sub>), r<sub>centroid</sub> = mean of the surface points.</td><td>e·Å</td></tr>
+                <tr><td>α<sub>polar</sub></td><td>22</td><td>max<sub>f</sub> |d‖μ(f)‖/df|, finite differences between consecutive steps that both have V(f) &gt; 0; μ̄(f) = (1/N<sub>pts</sub>) Σ<sub>m</sub> q<sub>m</sub> (p<sub>m</sub> − r<sub>centroid</sub>), r<sub>centroid</sub> = mean of the surface points. The mean (not the sum, as up to 3.8.1) makes μ̄ independent of the grid step; μ̄ is the first moment of the mapped surface charge, not a molecular dipole moment, and α<sub>polar</sub> is not a polarizability.</td><td>e·Å</td></tr>
             </table>
 
             <h4>Counting voids</h4>
@@ -6858,7 +6903,7 @@ s = sinθ / λ</code></pre>
                 <li>Channel analysis (channel summary, statistics per direction, network type: 1D / 2D / 3D).</li>
             </ul>
 
-            <h3 id="setting-invariance">15.12. Setting invariance test (Window → 🧪 Setting Invariance Test)</h3>
+            <h3 id="setting-invariance">15.12. Setting invariance test (Window → 🧪 Tests → 🧪 Setting Invariance Test)</h3>
             <p>
                 A structure described in two settings of the same space group (e.g. P2₁/c and P2₁/n) is the same
                 crystal, so every physical quantity must agree. The window transforms a structure with the same code
@@ -6887,6 +6932,34 @@ s = sinθ / λ</code></pre>
                 tests (<code>Tal.Tests/SettingInvarianceTests.cs</code>, class <code>Tal.Diagnostics.SettingInvarianceCheck</code>).
                 Expected for the synthetic structure, P2₁/c → P2₁/n: cell 11.857 / 9.600 / 7.400 Å, β = 112.67°,
                 V = 777.18 Å³ in both settings, one void at f = 1.0 and 1.3 and two at f = 1.7, volumes within 0.15 %.
+            </p>
+
+            <h3 id="article-tables">15.13. Article tables (Window → 🧪 Tests → 📑 Article Tables)</h3>
+            <p>
+                Computes, for the structure of the active document, the tables of the cavity article in one run, with the
+                same pipeline as <code>Export Report</code> (<code>VdWScaleAnalyzer</code>):
+            </p>
+            <ul>
+                <li><strong>Table A</strong> — static, isotropic (<code>U<sub>eq</sub></code>) and anisotropic
+                    (<code>U<sub>ij</sub></code>) models at the chosen grid step (default 0.10 Å), f = 1.00: total void volume
+                    <code>V</code> and surface <code>S</code> of the voids with <code>V ≥ MinVoidVolume</code>, their changes
+                    relative to the static model, <code>V/S</code>, <code>N<sub>void</sub></code> (and all components), the largest
+                    inscribed sphere <code>D<sub>max</sub></code>, and per direction a, b, c the effective channel diameter with
+                    the limiting (minimum) diameter in parentheses.</li>
+                <li><strong>Table B</strong> — grid resolution study: every model at every grid step (default 0.05, 0.10, 0.15,
+                    0.20 Å) with the grid <code>N<sub>a</sub> × N<sub>b</sub> × N<sub>c</sub></code>, deviations of <code>V</code>
+                    and <code>S</code> from the finest grid, <code>N<sub>void</sub></code>, <code>D<sub>max</sub></code> and the
+                    computing time.</li>
+                <li><strong>Table C</strong> — multi-scale descriptors per model from the scale sweep f = 1.00–2.00 (step 0.05):
+                    <code>f<sub>collapse</sub></code>, <code>I<sub>frag</sub></code>, <code>Ω<sub>Q</sub></code>,
+                    <code>Ψ<sub>H</sub></code>, <code>α<sub>polar</sub></code>, <code>Z̄<sub>eff</sub></code>.</li>
+            </ul>
+            <p>
+                The header gives the structure, space group, temperature, cell volume, how many atoms have
+                <code>U<sub>ij</sub></code>, <code>U<sub>iso</sub></code> or no U in the file and how the latter were treated.
+                <strong>Copy tables</strong> puts the text on the clipboard; <strong>Save TXT + CSV…</strong> writes the tables and
+                a CSV file with one row per run. Every run builds its own SDF; the user's grid step and atom model are restored
+                afterwards. A grid step of 0.05 Å needs about eight times the memory and time of 0.10 Å.
             </p>
         </section>
 
@@ -7214,7 +7287,7 @@ s = sinθ / λ</code></pre>
 
             <h3>Window</h3>
             <ul>
-                <li>Structure List · Display Options · Debug — Symmetry · Setting Invariance Test</li>
+                <li>Structure List · Display Options · Debug — Symmetry · Tests (Setting Invariance Test, Article Tables)</li>
             </ul>
 
             <h3>Help</h3>

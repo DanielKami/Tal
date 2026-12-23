@@ -710,6 +710,25 @@ namespace Tal
 
         #region Helper Methods
 
+        /// <summary>
+        /// Element of an atom for radius and Z lookups. The atomic number from _atom_site_type_symbol is used
+        /// when present; otherwise the element is read from the leading letters of the label: two letters only
+        /// when the second one is lower case (Cl1, Br2), else one letter (H10A gives H, C5B gives C, O1A gives O).
+        /// A label is never looked up as it stands (H10A is not in the table and used to fall back to carbon).
+        /// </summary>
+        public static int ElementOf(int atomicNumberFromFile, string label)
+        {
+            if (atomicNumberFromFile > 0) return atomicNumberFromFile;
+            if (string.IsNullOrEmpty(label)) return 6;
+            string s = label.Trim().TrimStart('\'', '"');
+            if (s.Length == 0 || !char.IsLetter(s[0])) return 6;
+            if (s.Length >= 2 && char.IsLower(s[1]) && _nameToNumber.TryGetValue(s.Substring(0, 2), out int z2))
+                return z2;
+            if (_nameToNumber.TryGetValue(s.Substring(0, 1), out int z1))
+                return z1;
+            return 6;
+        }
+
         private static string TrimEndDigits(string input)
         {
             if (string.IsNullOrEmpty(input)) return input;

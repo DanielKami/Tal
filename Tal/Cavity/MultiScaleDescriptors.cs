@@ -60,7 +60,7 @@ namespace Tal.Cavity
         /// <summary>Mean mapped hydrophobicity over the surface points.</summary>
         public double MeanH = double.NaN;
 
-        /// <summary>μ(f) = Σ_m q_m (p_m − r_centroid), e·Å.</summary>
+        /// <summary>μ̄(f) = (1/N_pts) Σ_m q_m (p_m − r_centroid), e·Å (mean over the surface points).</summary>
         public double MuX, MuY, MuZ;
 
         /// <summary>‖μ(f)‖, e·Å.</summary>
@@ -320,7 +320,7 @@ namespace Tal.Cavity
         /// Fills σ_Q², σ_H², mean Z_eff and μ of <paramref name="sample"/> from the surface points
         /// p_m with mapped values q_m, H_m, Z_eff,m. Points with valid[m] = false (no atom in the
         /// search radius) are excluded. σ² is the population variance (1/N).
-        /// μ = Σ_m q_m (p_m − r_centroid), r_centroid = mean of the used points.
+        /// μ̄ = (1/N) Σ_m q_m (p_m − r_centroid), r_centroid = mean of the used points (e·Å).
         /// </summary>
         public static void FillSurfaceStatistics(
             ScaleSample sample,
@@ -365,7 +365,10 @@ namespace Tal.Cavity
             sample.MeanQ = mq;
             sample.MeanH = mh;
             sample.MeanZEff = sz / used;
-            sample.MuX = mx; sample.MuY = my; sample.MuZ = mz;
+            // Mean over the surface points (e·Å): the sum grew with the number of points (≈ S/h²), so the
+            // former μ = Σ q_m (p_m − r_c) depended on the grid step. μ̄ is the first moment of the mapped
+            // surface charge, not a molecular dipole moment; α_polar is not a polarizability.
+            sample.MuX = mx / used; sample.MuY = my / used; sample.MuZ = mz / used;
         }
 
         /// <summary>
