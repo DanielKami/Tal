@@ -1667,6 +1667,14 @@ R_cart = A · R_frac · A⁻¹</code></pre>
                         atoms of the first ring, so a point inside a large atom but near the centre of a hydrogen atom was
                         counted as void; static void volumes were about 8 % too large.
                     </li>
+                    <li id="cavity-dmax">
+                        <strong>Largest inscribed sphere (D<sub>max</sub>).</strong> <code>R<sub>max</sub></code> is the largest
+                        value of the SDF at the grid nodes of the void and <code>D<sub>max</sub> = 2·R<sub>max</sub></code>; every node
+                        of the void is tested (<code>SphereFitAnalyzer</code>). Earlier versions tested only every n-th node in
+                        two directions (n = smallest grid dimension / 15) and accepted a sampled node only if it was itself a
+                        local maximum, so the global maximum could be missed: D<sub>max</sub> was too small by up to about 0.5 Å
+                        and depended on the grid step. Void volumes, surface areas and channel widths were not affected.
+                    </li>
                     <li>
                         <strong>Principal axes.</strong> The rows of the axis matrix are <code>σ<sub>k</sub>·e<sub>k</sub></code>.
                         Only rows shorter than 10⁻³ Å are repaired (replaced by a perpendicular vector of that length);

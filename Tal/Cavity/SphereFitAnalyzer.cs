@@ -285,7 +285,11 @@ namespace Tal.Cavity
             float maxVal = 0;
             int maxX = ox, maxY = oy, maxZ = oz;
 
-            int step = Math.Max(1, Math.Min(resX, Math.Min(resY, resZ)) / 20);
+            // Full scan of the nodes of this cavity (3.8.2). The former search sampled every step-th
+            // node and refined only around the best sample, so the global maximum of the SDF
+            // (the largest inscribed sphere) could be missed, depending on the grid.
+            const int step = 1;
+            var mask = cavity.VoxelMask;
 
             for (int x = ox; x < ox + resX; x += step)
             {
@@ -294,6 +298,7 @@ namespace Tal.Cavity
                     for (int z = oz; z < oz + resZ; z += step)
                     {
                         if (x >= nx || y >= ny || z >= nz) continue;
+                        if (mask != null && !mask[x, y, z]) continue;
                         float val = grid[x, y, z];
                         if (val > maxVal)
                         {
@@ -308,7 +313,7 @@ namespace Tal.Cavity
 
             if (maxVal < MIN_SDF_VALUE_SMALL) return null;
 
-            int radius = Math.Max(3, step * 2);
+            int radius = 1;
             for (int x = Math.Max(ox, maxX - radius); x < Math.Min(ox + resX, maxX + radius); x++)
             {
                 for (int y = Math.Max(oy, maxY - radius); y < Math.Min(oy + resY, maxY + radius); y++)
@@ -482,7 +487,12 @@ namespace Tal.Cavity
         {
             var result = new ConcurrentBag<LocalMaximum>();
 
-            int step = Math.Max(1, Math.Min(resX, Math.Min(resY, resZ)) / 15);
+            // Every node of this cavity is tested (3.8.2). The former search tested only every
+            // step-th node in y and z (step = min(res)/15) and accepted a sampled node only if it was
+            // itself a local maximum, so the largest inscribed sphere was found or missed depending on
+            // the grid (D_max varied by up to 0.5 Å between grid steps).
+            const int step = 1;
+            var mask = cavity.VoxelMask;
             int maxParallel = Math.Min(Environment.ProcessorCount, resX);
 
             Parallel.For(ox, ox + resX, new ParallelOptions { MaxDegreeOfParallelism = maxParallel }, x =>
@@ -492,6 +502,7 @@ namespace Tal.Cavity
                     for (int z = oz; z < oz + resZ; z += step)
                     {
                         if (x >= nx || y >= ny || z >= nz) continue;
+                        if (mask != null && !mask[x, y, z]) continue;
 
                         if (!IsLocalMaximumFast(densityGrid, nx, ny, nz, x, y, z))
                             continue;
