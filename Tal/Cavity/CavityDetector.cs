@@ -1991,7 +1991,7 @@ namespace Tal.Cavity
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var localVoxels = new List<SysVector3>(total / nx / 3);
-                int[] atomBuffer = new int[64];
+                int[] atomBuffer = new int[512]; // R + spread may hold more than 64 atoms at large f
 
                 for (int y = 0; y < ny; y++)
                 {

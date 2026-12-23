@@ -1657,6 +1657,16 @@ R_cart = A · R_frac · A⁻¹</code></pre>
                         anisotropic models alike). Hydrogen atoms with a digit at the end of the label (<code>H1</code>,
                         <code>H2</code>) were not affected.
                     </li>
+                    <li id="cavity-neighbours">
+                        <strong>Atoms entering the signed distance.</strong> The SDF at a grid point is
+                        <code>min<sub>i</sub>(d<sub>i</sub> − R<sub>i</sub>)</code>. The search first finds the smallest ring
+                        <code>R</code> (0.5, 1.0, … 5.0 Å) that contains an atom centre and then takes every atom within
+                        <code>R + ΔR</code>, where <code>ΔR</code> is the largest minus the smallest exclusion extent of the
+                        structure (radius plus longest or shortest displacement semi-axis); no atom whose surface is nearer
+                        can be missed (<code>VoxelScanner.FindAtomsGradualFast</code>). Versions up to 3.8.1 used only the
+                        atoms of the first ring, so a point inside a large atom but near the centre of a hydrogen atom was
+                        counted as void; static void volumes were about 8 % too large.
+                    </li>
                     <li>
                         <strong>Principal axes.</strong> The rows of the axis matrix are <code>σ<sub>k</sub>·e<sub>k</sub></code>.
                         Only rows shorter than 10⁻³ Å are repaired (replaced by a perpendicular vector of that length);

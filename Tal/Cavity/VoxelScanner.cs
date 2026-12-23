@@ -90,6 +90,8 @@ namespace Tal.Cavity
             public AtomData[] Atoms;
             public int[] SortedIndicesX;
             public float[] SortedX;
+            /// <summary>Largest minus smallest exclusion extent over all atoms (Å); see FindAtomsGradualFast.</summary>
+            public float ExtentSpread;
         }
 
         private volatile SpatialSnapshot _spatialSnapshot;
@@ -1372,12 +1374,33 @@ namespace Tal.Cavity
                 // ⭐ OPT: Publish the lock-free snapshot atomically (volatile write).
                 // From this point on, FindAtomsGradualFast can read all spatial data
                 // without acquiring any lock.
+                // Extent of an atom = radius plus its longest (or shortest) displacement semi-axis.
+                float maxExt = 0f, minExt = float.MaxValue;
+                for (int i = 0; i < count; i++)
+                {
+                    float r = atoms[i].Radius, sMax = 0f, sMin = 0f;
+                    if (atoms[i].HasAnisotropicData)
+                    {
+                        var u = atoms[i].Un;
+                        float l0 = new XnaVector3(u.M11, u.M12, u.M13).Length();
+                        float l1 = new XnaVector3(u.M21, u.M22, u.M23).Length();
+                        float l2 = new XnaVector3(u.M31, u.M32, u.M33).Length();
+                        sMax = Math.Max(l0, Math.Max(l1, l2));
+                        sMin = Math.Min(l0, Math.Min(l1, l2));
+                    }
+                    if (r + sMax > maxExt) maxExt = r + sMax;
+                    if (r + sMin < minExt) minExt = r + sMin;
+                }
+                float spread = (minExt == float.MaxValue) ? 0f : Math.Max(0f, maxExt - minExt);
+
                 _spatialSnapshot = new SpatialSnapshot
                 {
                     Atoms = atoms,
                     SortedIndicesX = _sortedIndicesX,
-                    SortedX = _sortedX
+                    SortedX = _sortedX,
+                    ExtentSpread = spread
                 };
+                LogToDebug($"  Exclusion extent spread: {spread:F3} A", System.Drawing.Color.LightGray);
 
                 LogToDebug($"Spatial data prepared: {count} atoms sorted by X", System.Drawing.Color.LightGreen);
                 LogToDebug($"  X: min={_sortedX[0]:F3}, max={_sortedX[count - 1]:F3}", System.Drawing.Color.LightGray);
@@ -1395,60 +1418,68 @@ namespace Tal.Cavity
             if (output == null)
                 return 0;
 
-            // ⭐ OPT: Lock-free read of the immutable snapshot. The snapshot is published
-            // atomically once PrepareSpatialData() completes, so no lock is needed here
-            // even when called from millions of parallel voxel-scanning threads.
+            // Lock-free read of the immutable snapshot (published once PrepareSpatialData completes).
             var snap = _spatialSnapshot;
-            if (snap == null)
+            if (snap == null || snap.Atoms == null || snap.Atoms.Length == 0)
                 return 0;
 
-            int[] sortedIndicesX = snap.SortedIndicesX;
-            float[] sortedX = snap.SortedX;
-            AtomData[] atoms = snap.Atoms;
-
-            if (atoms == null || atoms.Length == 0)
-                return 0;
-
-            int count = atoms.Length;
-            int outIdx = 0;
-
+            // PATCH (complete neighbour list for the SDF): the signed distance is min_i (d_i - R_i), and the
+            // atom with the nearest centre is not necessarily the atom with the nearest surface. Up to 3.8.2
+            // only the atoms inside the first search ring that contained any centre were returned, so a point
+            // inside a large atom (C, Cl) but close to the centre of a small one (H) was treated as void, and
+            // the static void volume came out about 8 % too large. Now the first ring R that contains a centre
+            // is found, and all atoms within R + spread are returned, spread = max extent minus min extent over
+            // all atoms. Any atom b with d_b - R_b smaller than d_a - R_a of the nearest centre a satisfies
+            // d_b < d_a + R_b - R_a <= R + spread, so no candidate is missed.
             for (int rIdx = 0; rIdx < _searchRadii.Length; rIdx++)
             {
-                float radius = _searchRadii[rIdx];
-                float radius2 = _searchRadii2[rIdx];
-
-                int startX = Array.BinarySearch(sortedX, px - radius);
-                if (startX < 0) startX = ~startX;
-                int endX = Array.BinarySearch(sortedX, px + radius);
-                if (endX < 0) endX = ~endX;
-                endX = Math.Min(count, endX);
-
-                if (startX >= endX)
-                    continue;
-
-                for (int si = startX; si < endX; si++)
-                {
-                    int i = sortedIndicesX[si];
-
-                    if (py < atoms[i].MinY || py > atoms[i].MaxY) continue;
-                    if (pz < atoms[i].MinZ || pz > atoms[i].MaxZ) continue;
-                    if (atoms[i].IsInternal) continue;
-
-                    float dx = px - atoms[i].X;
-                    float dy = py - atoms[i].Y;
-                    float dz = pz - atoms[i].Z;
-                    float dist2 = dx * dx + dy * dy + dz * dz;
-
-                    if (dist2 > radius2) continue;
-
-                    if (outIdx < output.Length)
-                        output[outIdx++] = i;
-                }
-
-                if (outIdx > 0)
-                    return outIdx;
+                if (CountWithin(snap, px, py, pz, _searchRadii[rIdx]) > 0)
+                    return CollectWithin(snap, px, py, pz, _searchRadii[rIdx] + snap.ExtentSpread, output);
             }
+            return 0;
+        }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static int CountWithin(SpatialSnapshot snap, float px, float py, float pz, float radius)
+        {
+            var atoms = snap.Atoms;
+            float radius2 = radius * radius;
+            int startX = Array.BinarySearch(snap.SortedX, px - radius);
+            if (startX < 0) startX = ~startX;
+            int endX = Array.BinarySearch(snap.SortedX, px + radius);
+            if (endX < 0) endX = ~endX;
+            endX = Math.Min(atoms.Length, endX);
+            for (int si = startX; si < endX; si++)
+            {
+                int i = snap.SortedIndicesX[si];
+                if (atoms[i].IsInternal) continue;
+                float dx = px - atoms[i].X, dy = py - atoms[i].Y, dz = pz - atoms[i].Z;
+                if (dx * dx + dy * dy + dz * dz <= radius2) return 1;
+            }
+            return 0;
+        }
+
+        private static int CollectWithin(SpatialSnapshot snap, float px, float py, float pz, float radius, int[] output)
+        {
+            var atoms = snap.Atoms;
+            float radius2 = radius * radius;
+            int startX = Array.BinarySearch(snap.SortedX, px - radius);
+            if (startX < 0) startX = ~startX;
+            int endX = Array.BinarySearch(snap.SortedX, px + radius);
+            if (endX < 0) endX = ~endX;
+            endX = Math.Min(atoms.Length, endX);
+            int outIdx = 0;
+            for (int si = startX; si < endX; si++)
+            {
+                int i = snap.SortedIndicesX[si];
+                if (py < atoms[i].MinY || py > atoms[i].MaxY) continue;
+                if (pz < atoms[i].MinZ || pz > atoms[i].MaxZ) continue;
+                if (atoms[i].IsInternal) continue;
+                float dx = px - atoms[i].X, dy = py - atoms[i].Y, dz = pz - atoms[i].Z;
+                if (dx * dx + dy * dy + dz * dz > radius2) continue;
+                if (outIdx < output.Length) output[outIdx++] = i;
+                else break;
+            }
             return outIdx;
         }
 
