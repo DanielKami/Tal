@@ -5,12 +5,12 @@
 // License: see license.txt (Academic / Non-Commercial)
 //
 // Multi-scale cavity descriptors exactly as defined in the article (pl5058, Acta Cryst. A):
-//   Eq. 17  Z̄_eff   — mean over surface points of the Shepard-weighted Z_eff(p)
-//   Eq. 18  f_collapse — smallest f with V(f)/V(1.0) ≤ τ_V
-//   Eq. 19  I_frag   — (max_f N_void(f) − N_void(1.0)) / (V(1.0)/V_ref)
-//   Eq. 20  Ω_Q      — (1/M) Σ_s σ_Q(f_s)
-//   Eq. 21  Ψ_H      — (1/M) Σ_s σ_H(f_s)
-//   Eq. 22  α_polar  — max_f |d‖μ(f)‖/df|  (finite differences between consecutive steps)
+//   Eq. 10  Z̄_eff   — mean over surface points of the Shepard-weighted Z_eff(p)
+//   the f_collapse definition (SI)  f_collapse — smallest f with V(f)/V(1.0) ≤ τ_V
+//   Eq. 12  I_frag   — (max_f N_void(f) − N_void(1.0)) / (V(1.0)/V_ref)
+//   Eq. 13  Ω_Q      — (1/M) Σ_s σ_Q(f_s)
+//   Eq. 11  Ψ_H      — (1/M) Σ_s σ_H(f_s)
+//   Eq. 14  α_polar  — max_f |d‖μ(f)‖/df|  (finite differences between consecutive steps)
 //
 // The file has no WinForms / MonoGame / Molecule dependency so it can be linked into
 // Tal.Tests and tested on synthetic series. All numbers are double; the caller fills
@@ -87,29 +87,29 @@ namespace Tal.Cavity
         /// <summary>V(1.0), all components (Å³).</summary>
         public double V1All = double.NaN;
 
-        // Eq. 18
+        // the f_collapse definition (SI)
         public double FCollapse = double.NaN;
         public bool FCollapseReached;
 
-        // Eq. 19
+        // Eq. 12
         public double IFrag = double.NaN;
         public int NMax, N1;
         public double FAtNMax = double.NaN;
         public double IFragAll = double.NaN;
         public int NMaxAll, N1All;
 
-        // Eq. 20, 21
+        // Eqs. 11, 13
         public double OmegaQ = double.NaN;
         public int MOmega;
         public double PsiH = double.NaN;
         public int MPsi;
 
-        // Eq. 22
+        // Eq. 14
         public double AlphaPolar = double.NaN;
         public double AlphaPolarFrom = double.NaN, AlphaPolarTo = double.NaN;
         public int AlphaPolarPairs;
 
-        // Eq. 17 (at f = 1.0)
+        // Eq. 10 (at f = 1.0)
         public double ZEffMean = double.NaN;
         public int ZEffPoints;
 
@@ -118,11 +118,11 @@ namespace Tal.Cavity
 
     public static class MultiScaleDescriptors
     {
-        #region Defaults (Table 1 of the article)
+        #region Defaults (the parameters of the article)
 
-        /// <summary>τ_V of Eq. 18.</summary>
+        /// <summary>τ_V of the f_collapse definition (SI).</summary>
         public const double DefaultTauV = 0.05;
-        /// <summary>V_ref of Eq. 19 (Å³).</summary>
+        /// <summary>V_ref of Eq. 12 (Å³).</summary>
         public const double DefaultVRef = 100.0;
         /// <summary>Voids smaller than this (Å³) are not counted in N_void, V(f), S(f), I_frag.</summary>
         public const double DefaultMinVoidVolume = 1.0;
@@ -198,7 +198,7 @@ namespace Tal.Cavity
 
         #endregion
 
-        #region Eq. 18
+        #region the f_collapse definition (SI)
 
         /// <summary>
         /// f_collapse = min { f : V(f)/V(1.0) ≤ τ_V }. If the threshold is never reached
@@ -229,7 +229,7 @@ namespace Tal.Cavity
 
         #endregion
 
-        #region Eq. 19
+        #region Eq. 12
 
         /// <summary>
         /// I_frag = (max_f N_void(f) − N_void(1.0)) / (V(1.0)/V_ref).
@@ -258,7 +258,7 @@ namespace Tal.Cavity
 
         #endregion
 
-        #region Eq. 20, 21
+        #region Eqs. 11, 13
 
         /// <summary>
         /// (1/M) Σ_s sqrt(σ²(f_s)) over the steps with V(f) > 0 and defined σ²;
@@ -281,7 +281,7 @@ namespace Tal.Cavity
 
         #endregion
 
-        #region Eq. 22
+        #region Eq. 14
 
         /// <summary>
         /// α_polar = max over consecutive steps of |‖μ(f_{i+1})‖ − ‖μ(f_i)‖| / (f_{i+1} − f_i).
@@ -314,7 +314,7 @@ namespace Tal.Cavity
 
         #endregion
 
-        #region Surface-point statistics (input of Eq. 17, 20–22)
+        #region Surface-point statistics (input of Eqs. 10, 11, 13, 14)
 
         /// <summary>
         /// Fills σ_Q², σ_H², mean Z_eff and μ of <paramref name="sample"/> from the surface points
@@ -372,7 +372,7 @@ namespace Tal.Cavity
         }
 
         /// <summary>
-        /// Shepard average of Eq. 15 / 17: Σ w_i v_i / Σ w_i with w_i = 1/(d_i² + ε).
+        /// Shepard average of Eq. 9a / 17: Σ w_i v_i / Σ w_i with w_i = 1/(d_i² + ε).
         /// Returns NaN when there are no neighbours.
         /// </summary>
         public static double ShepardAverage(IReadOnlyList<double> distances, IReadOnlyList<double> values, double epsilon = 1e-6)

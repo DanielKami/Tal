@@ -6,7 +6,7 @@
 //
 // Cavity module: report header shared by the multi-scale (VdW scan) report and the
 // single-run report — program version, structure identifier, space group, parameters
-// of Table 1 of the article, grid and surface information. Every number is written with
+// of the parameters of the article, grid and surface information. Every number is written with
 // CultureInfo.InvariantCulture so the report is identical on any Windows locale.
 
 using System.Globalization;
@@ -56,6 +56,12 @@ namespace Tal.Cavity
         // surface
         public string SmoothingDescription = "";
         public bool HasSmoothing;
+
+        // disorder (DisorderModel / DisorderAnalysis)
+        public bool HasDisorder;
+        public List<string> DisorderLines = new List<string>();
+        public string DisorderTreatment = "";
+        public List<DisorderCombined> DisorderResults = new List<DisorderCombined>();
 
         /// <summary>Thermally expanded van der Waals model: static, isotropic (U_eq) or anisotropic (U_ij).</summary>
         public string ModelText()
@@ -108,6 +114,18 @@ namespace Tal.Cavity
             if (ctx.NB > 0) eps = Math.Min(eps, 0.5f / ctx.NB);
             if (ctx.NC > 0) eps = Math.Min(eps, 0.5f / ctx.NC);
             ctx.EpsWall = eps;
+
+            if (molecule != null)
+            {
+                var dm = DisorderModel.Build(molecule);
+                ctx.HasDisorder = dm.HasDisorder;
+                ctx.DisorderLines = DisorderModel.Describe(dm);
+                var act = DisorderModel.Active;
+                ctx.DisorderTreatment = act == null
+                    ? "every site occupied: the void common to all configurations (lower bound)"
+                    : string.Format(Inv, "configuration {0} only (groups {1}, weight {2:F4})", act.Index, act.Label, act.Weight);
+                ctx.DisorderResults = DisorderAnalysis.Last.Where(c => c.StructureName == molecule.Name).ToList();
+            }
             return ctx;
         }
 
@@ -151,7 +169,7 @@ namespace Tal.Cavity
                 string.IsNullOrEmpty(SpaceGroupHM) ? "?" : SpaceGroupHM, SpaceGroupNumber, hall, SymmetryOperations));
             sb.AppendLine();
 
-            sb.AppendLine("PARAMETERS (Table 1 of the article):");
+            sb.AppendLine("PARAMETERS (symbols as in the article):");
             sb.AppendLine(F("  f_vdw                    {0:F2}", FVdw));
             if (scanRange != null)
                 sb.AppendLine(F("  Scale scan f             {0}", scanRange));
@@ -169,6 +187,21 @@ namespace Tal.Cavity
             sb.AppendLine(F("  Property weights         {0}, neighbours within {1:F1} Å", WeightDescription, SearchRadius));
             sb.AppendLine(F("  Charge model             {0}", ChargeModel));
             sb.AppendLine();
+
+            if (HasDisorder)
+            {
+                sb.AppendLine("DISORDER:");
+                foreach (var l in DisorderLines) sb.AppendLine("  " + l);
+                sb.AppendLine("  Treatment in this report: " + DisorderTreatment);
+                if (DisorderResults.Count > 0)
+                {
+                    sb.AppendLine("  Occupancy-weighted results (last Article Tables run with the Disorder option):");
+                    foreach (var c in DisorderResults) DisorderAnalysis.AppendTxt(sb, c, "    ");
+                }
+                else
+                    sb.AppendLine("  Occupancy-weighted results: Window → Tests → Article tables, option Disorder.");
+                sb.AppendLine();
+            }
 
             sb.AppendLine("GRID:");
             if (NA > 0)
@@ -216,6 +249,11 @@ namespace Tal.Cavity
                 Row("Atoms without U", DefaultAdpNote);
             Row("Property weights", F("{0}, neighbours within {1:F1} Å", WeightDescription, SearchRadius));
             Row("Charge model", ChargeModel);
+            if (HasDisorder)
+            {
+                Row("Disorder", string.Join(" ", DisorderLines));
+                Row("Disorder treatment", DisorderTreatment);
+            }
             if (NA > 0)
             {
                 Row("Grid N_a × N_b × N_c", F("{0} × {1} × {2}", NA, NB, NC));
@@ -226,6 +264,11 @@ namespace Tal.Cavity
             Row("S_smoothed", HasSmoothing ? SmoothingDescription : "not computed (no smoothing)");
             sb.AppendLine("</table>");
             sb.AppendLine("<p>S depends on the orientation of the grid relative to the void; V does not.</p>");
+            if (HasDisorder && DisorderResults.Count > 0)
+            {
+                sb.AppendLine("<h2>Disorder: configurations combined by occupancy</h2>");
+                foreach (var c in DisorderResults) DisorderAnalysis.AppendHtml(sb, c);
+            }
         }
 
         private static string F(string format, params object[] args) => string.Format(Inv, format, args);

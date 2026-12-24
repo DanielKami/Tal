@@ -431,6 +431,19 @@ namespace Tal.Calculate
             if (_molecule.AsymmetricPart == null || _molecule.AsymmetricPart.Count == 0) return;
 
             var asymAtoms = _molecule.AsymmetricPart;
+
+            // preferred: every copy knows its asymmetric atom (AsymmetricIndexPlusOne); mean over the copies (3.8.3).
+            // The position lookup below needs an unchanged copy at the asymmetric position and stays as a fallback.
+            var sum = new double[asymAtoms.Count];
+            var cnt = new int[asymAtoms.Count];
+            for (int j = 0; j < nAtoms; j++)
+            {
+                int k = symAtoms[j].AsymmetricIndexPlusOne - 1;
+                if (k < 0 || k >= asymAtoms.Count) continue;
+                sum[k] += _finalCharges[j];
+                cnt[k]++;
+            }
+
             var symDict = new Dictionary<long, float>(nAtoms);
             for (int j = 0; j < nAtoms; j++)
             {
@@ -442,7 +455,14 @@ namespace Tal.Calculate
             for (int i = 0; i < asymAtoms.Count; i++)
             {
                 var a = asymAtoms[i];
-                if (symDict.TryGetValue(GetPositionKey(a.x, a.y, a.z), out float charge))
+                if (cnt[i] > 0)
+                {
+                    float mean = (float)(sum[i] / cnt[i]);
+                    _asymmetricCharges[i] = mean;
+                    a.charge = mean;
+                    asymAtoms[i] = a;
+                }
+                else if (symDict.TryGetValue(GetPositionKey(a.x, a.y, a.z), out float charge))
                 {
                     _asymmetricCharges[i] = charge;
                     a.charge = charge;

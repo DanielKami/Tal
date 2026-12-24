@@ -58,25 +58,31 @@ namespace Tal
             _sb.AppendLine("// ------------------------------------------------------------");
             _sb.AppendLine($"//  Camera of the view: {v.Title}");
             _sb.AppendLine("// ------------------------------------------------------------");
-            _sb.AppendLine("camera {");
+            // The whole view must fit in the render whatever its aspect (see WriteCamera).
+            _sb.AppendLine($"#declare TalAspectView = {F(aspect)};");
             if (v.Orthographic)
             {
+                _sb.AppendLine("#declare TalOrtho = 1;");
+                _sb.AppendLine($"#declare TalOrthoHH = {F(v.OrthoHalfHeight)} * max(1, TalAspectView / (image_width/image_height));");
+                _sb.AppendLine("#declare TalCamAngle = 0;");
+                _sb.AppendLine("camera {");
                 _sb.AppendLine("    orthographic");
                 _sb.AppendLine($"    location {V3(v.CameraPos)}");
                 _sb.AppendLine($"    look_at  {V3(v.Target)}");
-                _sb.AppendLine($"    up <0, {F(2f * v.OrthoHalfHeight)}, 0>");
-                _sb.AppendLine($"    right <{F(-2f * v.OrthoHalfHeight)} * image_width/image_height, 0, 0>");
+                _sb.AppendLine("    up <0, 2 * TalOrthoHH, 0>");
+                _sb.AppendLine("    right <-2 * TalOrthoHH * image_width/image_height, 0, 0>");
             }
             else
             {
-                float halfV = MathHelper.ToRadians(Math.Max(0.1f, v.FovVerticalDeg)) * 0.5f;
-                float angle = MathHelper.ToDegrees(2f * MathF.Atan(MathF.Tan(halfV) * aspect));
-                angle = Math.Clamp(angle * CAMERA_FOV_STRETCH, 0.1f, 170f);
+                _sb.AppendLine("#declare TalOrtho = 0;");
+                _sb.AppendLine($"#declare TalHalfV = radians({F(Math.Max(0.1f, v.FovVerticalDeg))} / 2);");
+                _sb.AppendLine($"#declare TalCamAngle = min(170, {F(CAMERA_FOV_STRETCH)} * degrees(2 * atan(tan(TalHalfV) * max(TalAspectView, image_width/image_height))));");
+                _sb.AppendLine("camera {");
                 _sb.AppendLine($"    location {V3(v.CameraPos)}");
                 _sb.AppendLine($"    look_at  {V3(v.Target)}");
                 _sb.AppendLine("    up <0, 1, 0>");
                 _sb.AppendLine("    right <-image_width/image_height, 0, 0>");
-                _sb.AppendLine($"    angle {F(angle)}");
+                _sb.AppendLine("    angle TalCamAngle");
             }
             _sb.AppendLine("}");
             _sb.AppendLine();

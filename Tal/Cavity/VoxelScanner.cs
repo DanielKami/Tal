@@ -360,7 +360,8 @@ namespace Tal.Cavity
             _maxCorner = new FastVec3(new SysVector3(maxXna.X, maxXna.Y, maxXna.Z));
 
             var v1 = (SysVector3)_maxCorner - (SysVector3)_minCorner;
-            _cellVolume = Math.Abs(v1.X * v1.Y * v1.Z);
+            // cell volume = |det| of the frac → Cartesian matrix (the product of the body-diagonal components is correct only for orthogonal cells)
+            _cellVolume = Math.Abs(_sysFracToCart.GetDeterminant());
             _cellSize = v1;
 
             LogToDebug($"Cell volume: {_cellVolume:F2} A^3", System.Drawing.Color.LightGray);
@@ -515,6 +516,9 @@ namespace Tal.Cavity
             int atomCounter = 0;
             foreach (var atom in asymAtoms)
             {
+                // Disorder: during a configuration run only the atoms of that configuration are used (DisorderModel).
+                if (DisorderModel.IsExcluded(atom.disorder_group, atom.disorder_assembly)) continue;
+
                 // PATCH (element from _atom_site_type_symbol): atom.name is the CIF label (H10A, C5B, O1A),
                 // not the element. Looking the label up in the radius table failed for every label that ends
                 // in a letter, and the fallback gave r = 1.70 Å and Z = 6 (hydrogen H10A treated as carbon).
@@ -661,6 +665,35 @@ namespace Tal.Cavity
             int estimatedNeighbors = allCellAtoms.Count * 26;
             var neighborAtoms = new List<AtomData>(estimatedNeighbors);
 
+            // Periodic images are needed out to the reach of an atom (effective radius + longest semi-axis of the
+            // thermal ellipsoid) plus the depth of a void (SDF values inside the void: channel widths, D_max,
+            // wall properties), separately for every axis. The former margin was one fraction for all axes,
+            // max(2 Å / L) capped at 0.3, i.e. only 2 Å along the shortest axis.
+            float maxReach = 0f;
+            foreach (var ca in allCellAtoms)
+            {
+                float ext = ca.HasAnisotropicData
+                    ? MathF.Max(new SysVector3(ca.Un.M11, ca.Un.M12, ca.Un.M13).Length(),
+                      MathF.Max(new SysVector3(ca.Un.M21, ca.Un.M22, ca.Un.M23).Length(),
+                                new SysVector3(ca.Un.M31, ca.Un.M32, ca.Un.M33).Length()))
+                    : 0f;
+                if (ca.Radius + ext > maxReach) maxReach = ca.Radius + ext;
+            }
+            float imageMargin = MathF.Max(ScanMargin, maxReach + 3.0f);
+            // Fractional width of a slab of thickness imageMargin parallel to a cell face: imageMargin · |a*|
+            // (|a*| = length of the reciprocal vector; _cellSize is the Cartesian body diagonal, not the edge lengths).
+            float mX = 1.0f, mY = 1.0f, mZ = 1.0f;
+            if (SysMatrix4x4.Invert(_sysFracToCart, out var cartToFrac))
+            {
+                float rx = new SysVector3(cartToFrac.M11, cartToFrac.M21, cartToFrac.M31).Length();
+                float ry = new SysVector3(cartToFrac.M12, cartToFrac.M22, cartToFrac.M32).Length();
+                float rz = new SysVector3(cartToFrac.M13, cartToFrac.M23, cartToFrac.M33).Length();
+                mX = MathF.Min(imageMargin * rx, 1.0f);
+                mY = MathF.Min(imageMargin * ry, 1.0f);
+                mZ = MathF.Min(imageMargin * rz, 1.0f);
+            }
+            LogToDebug($"image margin {imageMargin:F2} Å: frac X={mX:F3}, Y={mY:F3}, Z={mZ:F3}", System.Drawing.Color.LightGray);
+
             var allNeighborOffsets = new[]
             {
                 (-1, -1, -1), (-1, -1, 0), (-1, -1, 1),
@@ -685,21 +718,12 @@ namespace Tal.Cavity
                     float newFracY = cellAtom.FracY + dy;
                     float newFracZ = cellAtom.FracZ + dz;
 
-                    bool isRelevant = newFracX >= -marginFrac && newFracX <= 1.0f + marginFrac &&
-                                      newFracY >= -marginFrac && newFracY <= 1.0f + marginFrac &&
-                                      newFracZ >= -marginFrac && newFracZ <= 1.0f + marginFrac;
+                    // an image outside the cell (dx, dy, dz ≠ 0) is kept when it lies within the margin of every axis
+                    bool isRelevant = newFracX >= -mX && newFracX <= 1.0f + mX &&
+                                      newFracY >= -mY && newFracY <= 1.0f + mY &&
+                                      newFracZ >= -mZ && newFracZ <= 1.0f + mZ;
 
                     if (!isRelevant) continue;
-
-                    bool isNearWall = false;
-                    if (newFracX < marginFrac || newFracX > 1.0f - marginFrac ||
-                        newFracY < marginFrac || newFracY > 1.0f - marginFrac ||
-                        newFracZ < marginFrac || newFracZ > 1.0f - marginFrac)
-                    {
-                        isNearWall = true;
-                    }
-
-                    if (!isNearWall) continue;
 
                     int keyX = (int)Math.Round(newFracX * 10000);
                     int keyY = (int)Math.Round(newFracY * 10000);

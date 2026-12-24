@@ -711,6 +711,7 @@ namespace Tal
                     UisoMissing = cifAtom.iso_missing && cifAtom.adp_type != "Uani",
                     AdpType = cifAtom.adp_type ?? "Uiso",
                     DisorderGroup = cifAtom.disorder_group,
+                    DisorderAssembly = cifAtom.disorder_assembly ?? "",
                     U11 = cifAtom.u11,
                     U22 = cifAtom.u22,
                     U33 = cifAtom.u33,

@@ -76,6 +76,7 @@ namespace Tal
                     iso = structureAtom.iso,
                     isAnisotropic = structureAtom.AdpType == "Uani",
                     disorder_group = structureAtom.DisorderGroup,
+                    disorder_assembly = structureAtom.DisorderAssembly ?? "",
                     U11 = structureAtom.U11,
                     U22 = structureAtom.U22,
                     U33 = structureAtom.U33,

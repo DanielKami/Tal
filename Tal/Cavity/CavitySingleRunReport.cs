@@ -522,14 +522,14 @@ namespace Tal.Cavity
                 sb.AppendLine($"  S_raw:                      {s.Surface:F3} Å²");
                 sb.AppendLine($"  S_smoothed:                 {(double.IsNaN(s.SurfaceSmoothed) ? "not computed" : s.SurfaceSmoothed.ToString("F3", Inv) + " Å²")}");
                 sb.AppendLine($"  N_void / N_atoms(cell):     {(atomCount > 0 ? ((double)s.NVoid / atomCount).ToString("F5", Inv) : "n/a")}");
-                sb.AppendLine("    (plain ratio; I_frag of Eq. 19 needs the scale scan)");
+                sb.AppendLine("    (plain ratio; I_frag of Eq. 12 needs the scale scan)");
                 sb.AppendLine();
                 if (s.HasSurfaceData)
                 {
                     sb.AppendLine($"  Surface points:             {s.SurfacePoints} (no neighbour within the search radius: {s.SurfacePointsNoNeighbour})");
                     sb.AppendLine($"  σ_Q(f):                     {Math.Sqrt(s.SigmaQ2):F5} e");
                     sb.AppendLine($"  σ_H(f):                     {Math.Sqrt(s.SigmaH2):F5}");
-                    sb.AppendLine($"  Z̄_eff (Eq. 17):             {s.MeanZEff:F3}  (dimensionless)");
+                    sb.AppendLine($"  Z̄_eff (Eq. 10):             {s.MeanZEff:F3}  (dimensionless)");
                     sb.AppendLine($"  ‖μ(f)‖:                     {s.MuNorm:F4} e·Å");
                 }
                 else
@@ -539,7 +539,7 @@ namespace Tal.Cavity
                 sb.AppendLine();
             }
 
-            sb.AppendLine("  The multi-scale descriptors f_collapse, I_frag, Ω_Q, Ψ_H and α_polar (Eq. 18–22)");
+            sb.AppendLine("  The multi-scale descriptors f_collapse, I_frag, Ω_Q, Ψ_H and α_polar (Eqs. 11–14)");
             sb.AppendLine("  need the scale scan: Calculate → VdW Scaling Analysis...");
             sb.AppendLine();
         }

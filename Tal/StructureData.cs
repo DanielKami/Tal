@@ -95,6 +95,9 @@ namespace Tal
         /// <summary>Disorder group number for disordered structures.</summary>
         public int DisorderGroup { get; set; }
 
+        /// <summary>Disorder assembly label; empty when not given.</summary>
+        public string DisorderAssembly { get; set; } = "";
+
         #endregion
     }
 

@@ -278,6 +278,8 @@ namespace Tal
             /// <summary>1 + index of the refined (asymmetric-unit) atom this atom was generated from; 0 = unknown. Symmetry images of one atom share it (their positions are correlated).</summary>
             public int AsymmetricIndexPlusOne;
             public int disorder_group;
+            /// <summary>Disorder assembly label (CIF); empty when not given.</summary>
+            public string disorder_assembly;
             public int IndividualMoleculeInCell;
             public float charge;
             public float Hydrophobicity;

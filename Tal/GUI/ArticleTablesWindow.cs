@@ -16,7 +16,7 @@ namespace Tal.Forms
     {
         private readonly Label _lblStructure;
         private readonly TextBox _txtSteps;
-        private readonly CheckBox _chkStatic, _chkIso, _chkAniso, _chkSweep;
+        private readonly CheckBox _chkStatic, _chkIso, _chkAniso, _chkSweep, _chkDisorder;
         private readonly NumericUpDown _numRef, _numSweep;
         private readonly Button _btnRun, _btnCancel, _btnCopy, _btnSave;
         private readonly TextBox _out;
@@ -59,6 +59,10 @@ namespace Tal.Forms
             _numSweep = new NumericUpDown { Location = new System.Drawing.Point(370, y - 2), Size = new System.Drawing.Size(70, 24), DecimalPlaces = 2, Increment = 0.01m, Minimum = 0.03m, Maximum = 0.50m, Value = 0.10m };
             Controls.Add(_numSweep);
             y += 32;
+
+            _chkDisorder = new CheckBox { Text = "Disorder: also every ordered configuration, combined by occupancy (Table D)", Location = new System.Drawing.Point(10, y), AutoSize = true, Checked = true };
+            Controls.Add(_chkDisorder);
+            y += 30;
 
             _btnRun = new Button { Text = "Compute tables", Location = new System.Drawing.Point(8, y), Size = new System.Drawing.Size(130, 30) };
             _btnRun.Click += async (s, e) => await RunAsync();
@@ -142,6 +146,7 @@ namespace Tal.Forms
                 Models = models.ToArray(),
                 ReferenceStep = (float)_numRef.Value,
                 Sweep = _chkSweep.Checked,
+                Disorder = _chkDisorder.Checked,
                 SweepStep = (float)_numSweep.Value
             };
 

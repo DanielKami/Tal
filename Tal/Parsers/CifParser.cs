@@ -965,6 +965,13 @@ namespace Tal.Parsers
             if (flags.ContainsKey("disorder_group") && parts.Length > flags["disorder_group"])
                 atom.disorder_group = (int)GetValue(parts[flags["disorder_group"]]);
 
+            // Disorder assembly
+            if (flags.ContainsKey("disorder_assembly") && parts.Length > flags["disorder_assembly"])
+            {
+                string asm = parts[flags["disorder_assembly"]].Trim('\'', '"');
+                atom.disorder_assembly = asm == "." || asm == "?" ? "" : asm;
+            }
+
             return atom;
         }
 

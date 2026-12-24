@@ -17,7 +17,7 @@ namespace Tal.Cavity
         /// <summary>w = 1 / sqrt(d² + ε)  (≈ 1/d).</summary>
         InverseDistance = 0,
 
-        /// <summary>w = 1 / (d² + ε)  (Shepard interpolation, Eq. 15 of the article).</summary>
+        /// <summary>w = 1 / (d² + ε)  (Shepard interpolation, Eq. 9a of the article).</summary>
         InverseDistanceSquared = 1
     }
 
@@ -30,7 +30,7 @@ namespace Tal.Cavity
     /// </summary>
     public static class PropertyWeighting
     {
-        /// <summary>ε (Å²) that prevents the singularity at d = 0 (value of the article, Eq. 15).</summary>
+        /// <summary>ε (Å²) that prevents the singularity at d = 0 (value of the article, Eq. 9a).</summary>
         public const float Epsilon = 1e-6f;
 
         /// <summary>Currently selected mode (from <see cref="Flags.CavityPropertyWeighting"/>; default 1/d²).</summary>
@@ -57,7 +57,7 @@ namespace Tal.Cavity
         {
             return mode == PropertyWeightMode.InverseDistance
                 ? "1/d (w = 1/sqrt(d² + 1e-6))"
-                : "1/d² (w = 1/(d² + 1e-6), Eq. 15 of the article)";
+                : "1/d² (w = 1/(d² + 1e-6), Eq. 9a of the article)";
         }
     }
 }

@@ -461,6 +461,9 @@ namespace Tal.Parsers
         /// <summary>Disorder group number for disordered structures.</summary>
         public int disorder_group;
 
+        /// <summary>Disorder assembly label (_atom_site_disorder_assembly); empty when not given.</summary>
+        public string disorder_assembly = "";
+
         #endregion
     }
 }

@@ -4,7 +4,7 @@ using Xunit;
 namespace Tal.Tests
 {
     /// <summary>
-    /// Eq. 17–22 of the article on synthetic series with hand-computed results.
+    /// Eqs. 10–14 of the article on synthetic series with hand-computed results.
     /// </summary>
     public class MultiScaleDescriptorsTests
     {

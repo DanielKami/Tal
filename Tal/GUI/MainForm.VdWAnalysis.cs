@@ -22,13 +22,14 @@ namespace Tal
         {
             float userResolution = Flags.Instance.Resolution;
             bool userThermal = Flags.Instance.UseThermalMotion;
+            bool userIso = Flags.Instance.UseIsotropicAdp;
 
             // ── Settings of this run: grid, atom model, scale range ──
             long voxels = (long)detector.SupercellResX * detector.SupercellResY * detector.SupercellResZ;
             if (voxels == 0 && detector.GetBaseSDF() is float[,,] baseSdf)
                 voxels = baseSdf.LongLength;
             VdWAnalysisSetup setup;
-            using (var dlg = new VdWAnalysisSetupDialog(userResolution, voxels, hasAdp: true, thermalNow: userThermal))
+            using (var dlg = new VdWAnalysisSetupDialog(userResolution, voxels, hasAdp: true, thermalNow: userThermal, defaultFolder: ReportFolder()))
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK || dlg.Setup == null)
                 {
@@ -38,15 +39,17 @@ namespace Tal
                 setup = dlg.Setup;
             }
             float[] scales = setup.BuildScales();
-            bool[] runs = setup.ThermalRuns;
+            VdWRunModel[] runs = setup.Runs;
 
             // Worker-thread messages (VdWScaleAnalyzer, CavityDetector, Marching Cubes …) go through
             // SafeDebugLogger; without an attached window they only reach Debug.WriteLine and the Debug
             // window shows no progress. Attach it here (UI thread) — the drain timer shows them at 1 Hz.
             SafeDebugLogger.AttachDebugWindow(debugWin);
 
-            // Finished runs; the save dialogs come after the last run, one per report.
-            var finished = new List<(VdWAnalysisResults results, string txt, string html, bool thermal)>();
+            // Finished runs; after the last run the reports of all of them are saved automatically
+            // (folder and format chosen in the set-up dialog).
+            var finished = new List<(VdWAnalysisResults results, string txt, string html, VdWRunModel model)>();
+            string stamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm", System.Globalization.CultureInfo.InvariantCulture);
 
             try
             {
@@ -55,9 +58,13 @@ namespace Tal
 
                 for (int run = 0; run < runs.Length; run++)
                 {
-                    bool thermal = runs[run];
-                    string model = thermal ? (Flags.Instance.UseIsotropicAdp ? "isotropic U_eq spheres (ADP)" : "thermal ellipsoids (ADP)") : "VdW spheres";
-                    Flags.Instance.UseThermalMotion = thermal;
+                    VdWRunModel runModel = runs[run];
+                    string model = VdWAnalysisSetup.Label(runModel);
+                    // The atom model of this run (the isotropic/anisotropic switch is global): set it explicitly,
+                    // so that the run does not depend on the Cavity settings; restored in finally.
+                    Flags.Instance.UseThermalMotion = runModel != VdWRunModel.Static;
+                    Flags.Instance.UseIsotropicAdp = runModel == VdWRunModel.Isotropic;
+                    Flags.Instance.SDFNeedsRebuild = true;
 
                     debugWin.Log("═══════════════════════════════════════════════════════════════", System.Drawing.Color.Cyan);
                     debugWin.Log($"              VDW SCALING ANALYSIS STARTED  ({run + 1}/{runs.Length}: {model})", System.Drawing.Color.Cyan);
@@ -73,18 +80,17 @@ namespace Tal
                         detector.Scanner.RadiusMultiplier = CavityDetector.BASE_SDF_RADIUS;
                     }
 
-                    // The analyzer needs a base SDF to start from; every scale then rebuilds the SDF
-                    // itself when h or the atom model differ from the base one.
-                    if (!detector.HasBaseSDF)
+                    // Every run starts from its own base SDF (the atom model changes between runs).
+                    detector.ClearBaseSDF();
                     {
-                        debugWin.Log("No base SDF available. Computing base SDF first...", System.Drawing.Color.Yellow);
+                        debugWin.Log($"Computing base SDF ({model})...", System.Drawing.Color.Yellow);
                         SetStatus($"Computing base SDF ({model})...", $"Structures: {StructureStorage.Instance.StructureCount}", "⏳");
                         bool baseOk = await Task.Run(() => detector.ComputeBaseSDFAsync(CavityDetector.BASE_SDF_RADIUS));
                         if (!baseOk)
                         {
-                            debugWin.Log("❌ Failed to compute base SDF!", System.Drawing.Color.Red);
+                            debugWin.Log($"❌ Failed to compute base SDF ({model})!", System.Drawing.Color.Red);
                             SetStatus("Failed to compute base SDF", $"Structures: {StructureStorage.Instance.StructureCount}", "❌");
-                            break;
+                            continue;   // the other models may still run
                         }
                     }
 
@@ -103,8 +109,18 @@ namespace Tal
 
                     // The analyzer runs the detector synchronously (DetectVoidsAsync, sphere fits,
                     // Marching Cubes, channels) for every scale — keep the whole loop off the UI thread.
-                    var results = await Task.Run(() => VdWScaleAnalyzer.RunAnalysisAsync(
-                        molecule, detector, scales: scales, progress: progress, cancellationToken: CancellationToken.None));
+                    VdWAnalysisResults results;
+                    try
+                    {
+                        results = await Task.Run(() => VdWScaleAnalyzer.RunAnalysisAsync(
+                            molecule, detector, scales: scales, progress: progress, cancellationToken: CancellationToken.None));
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        // One failed model must not lose the reports of the others.
+                        LogReportError(debugWin, $"VdW analysis ({model})", ex);
+                        continue;
+                    }
 
                     SafeDebugLogger.Drain();   // flush the progress messages before the report
 
@@ -132,7 +148,7 @@ namespace Tal
                     debugWin.Log($"Channels found: {results.GetTotalChannelCount()} channels in {results.GetCavitiesWithChannelsCount()} cavities", System.Drawing.Color.LightGreen);
                     debugWin.Log("═══════════════════════════════════════════════════════════════", System.Drawing.Color.Cyan);
 
-                    finished.Add((results, report, html, thermal));
+                    finished.Add((results, report, html, runModel));
                 }
 
                 SetProgress(100);
@@ -147,17 +163,42 @@ namespace Tal
                 else
                 {
                     SetStatus($"Report generated - {finished.Count} run(s)", $"Structures: {StructureStorage.Instance.StructureCount}", "📊");
-                    // When the analysis ends the user chooses where and in which format each report
-                    // is saved (TXT, HTML or both).
-                    for (int i = 0; i < finished.Count; i++)
+                    // Automatic save of every finished report: <structure>_<VdW|ISO|ADP>_<date>.txt/.html in the
+                    // folder chosen before the start; existing files are not overwritten (a number is added).
+                    var saved = new List<string>();
+                    string dir = string.IsNullOrWhiteSpace(setup.SaveFolder) ? ReportFolder() : setup.SaveFolder;
+                    bool wantTxt = setup.SaveFormat != 1, wantHtml = setup.SaveFormat != 2;
+                    try { Directory.CreateDirectory(dir); }
+                    catch (Exception ex) { LogReportError(debugWin, $"Creating the folder {dir}", ex); dir = ReportFolder(); }
+                    foreach (var f in finished)
                     {
-                        var f = finished[i];
-                        string tag = f.thermal ? (Flags.Instance.UseIsotropicAdp ? "ISO" : "ADP") : "VdW";
-                        string title = finished.Count > 1
-                            ? $"Save report {i + 1}/{finished.Count} – {(f.thermal ? "thermal ellipsoids (ADP)" : "VdW spheres")}"
-                            : "Save VdW Analysis Report";
-                        SaveReportDialog(f.results, f.txt, f.html, molecule, tag, title);
+                        string stem = UniqueReportStem(dir, $"{SafeFileName(molecule?.Name)}_{VdWAnalysisSetup.Tag(f.model)}_{stamp}", wantTxt, wantHtml);
+                        try
+                        {
+                            if (wantTxt)
+                            {
+                                string p = stem + ".txt";
+                                File.WriteAllText(p, f.txt ?? VdWAnalysisReport.GenerateTxtReport(f.results), new UTF8Encoding(true));
+                                saved.Add(p);
+                            }
+                            if (wantHtml)
+                            {
+                                string p = stem + ".html";
+                                File.WriteAllText(p, f.html ?? VdWAnalysisReport.GenerateHtmlReport(f.results), new UTF8Encoding(true));
+                                saved.Add(p);
+                            }
+                        }
+                        catch (Exception ex) { LogReportError(debugWin, $"Saving the report ({VdWAnalysisSetup.Label(f.model)})", ex); }
                     }
+                    if (runs.Length > finished.Count)
+                        debugWin.Log($"⚠️ {runs.Length - finished.Count} of {runs.Length} model(s) gave no report (see the messages above).", System.Drawing.Color.Orange);
+                    foreach (var p in saved)
+                        debugWin.Log($"✅ Report saved to: {p}", System.Drawing.Color.LightGreen);
+                    SetStatus($"Reports saved: {saved.Count} file(s) in {dir}", $"Structures: {StructureStorage.Instance.StructureCount}", "💾");
+                    MessageBox.Show(this,
+                        $"Saved {saved.Count} file(s) in\n{dir}\n\n" + string.Join("\n", saved.Select(x => Path.GetFileName(x))) +
+                        (runs.Length > finished.Count ? $"\n\n{runs.Length - finished.Count} model(s) gave no report: see the Debug window." : ""),
+                        "VdW Analysis – reports saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
             catch (OperationCanceledException)
@@ -183,6 +224,8 @@ namespace Tal
                 // Back to the user's grid and atom model; the next detection rebuilds the SDF for them.
                 Flags.Instance.Resolution = userResolution;
                 Flags.Instance.UseThermalMotion = userThermal;
+                Flags.Instance.UseIsotropicAdp = userIso;
+                Flags.Instance.SDFNeedsRebuild = true;
                 if (detector != null)
                 {
                     detector.UpdateRes(userResolution);
@@ -228,6 +271,16 @@ namespace Tal
             if (string.IsNullOrWhiteSpace(name)) return "structure";
             foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
             return name.Length > 60 ? name.Substring(0, 60) : name;
+        }
+
+        /// <summary>File stem in <paramref name="dir"/> that overwrites no existing .txt or .html file (adds _2, _3, …).</summary>
+        private static string UniqueReportStem(string dir, string stem, bool txt, bool html)
+        {
+            for (int k = 1; ; k++)
+            {
+                string s = Path.Combine(dir, k == 1 ? stem : stem + "_" + k.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                if ((!txt || !File.Exists(s + ".txt")) && (!html || !File.Exists(s + ".html"))) return s;
+            }
         }
 
         private static void LogReportError(DebugWindow debugWin, string what, Exception ex)

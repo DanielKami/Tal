@@ -137,7 +137,7 @@ namespace Tal.Forms
             const string weightTip =
                 "Weights of the weighted average used to project atomic charge, hydrophobicity and the other\n" +
                 "atomic properties onto the cavity:  P(r) = sum P_i w(d_i) / sum w(d_i), atoms within 3 A.\n" +
-                "1/d²: w = 1/(d² + 1e-6)  (default; Shepard weighting, Eq. 15 of the article)\n" +
+                "1/d²: w = 1/(d² + 1e-6)  (default; Shepard weighting, Eq. 9a of the article)\n" +
                 "1/d: w = 1/sqrt(d² + 1e-6)  (smoother blend, for comparison).\n" +
                 "The property map is recomputed at once; the per-voxel descriptors used in the reports are\n" +
                 "computed during detection, so run the detection again to refresh them.";

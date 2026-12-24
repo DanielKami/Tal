@@ -60,7 +60,7 @@ namespace Tal.Calculate
             // Nitrogen: sp3, sp2, sp
             { 7, new GasteigerParams(11.54f, 10.82f, 1.36f) },
             { 70, new GasteigerParams(12.87f, 11.15f, 0.85f) },
-            { 700, new GasteigerParams(17.68f, 12.70f, -0.27f) },
+            { 700, new GasteigerParams(15.68f, 11.70f, -0.27f) },   // Gasteiger & Marsili (1980); was 17.68 / 12.70
             { 777, new GasteigerParams(12.87f, 11.15f, 0.85f) }, // Aromatic nitrogen
             
             // Oxygen: sp3, sp2
@@ -80,13 +80,13 @@ namespace Tal.Calculate
             { 166, new GasteigerParams(10.80f, 9.60f, 1.50f) }, // Aromatic sulfur
             
             // Chlorine
-            { 17, new GasteigerParams(12.31f, 10.84f, 1.512f) },
+            { 17, new GasteigerParams(11.00f, 9.69f, 1.35f) },   // Gasteiger & Marsili (1980); was 12.31 / 10.84 / 1.512
             
             // Bromine
-            { 35, new GasteigerParams(11.44f, 9.63f, 1.31f) },
+            { 35, new GasteigerParams(10.08f, 8.47f, 1.16f) },   // Gasteiger & Marsili (1980); was 11.44 / 9.63 / 1.31
             
             // Iodine
-            { 53, new GasteigerParams(9.88f, 7.95f, 0.945f) },
+            { 53, new GasteigerParams(9.90f, 7.96f, 0.96f) },   // Gasteiger & Marsili (1980)
             
             // Silicon
             { 14, new GasteigerParams(8.50f, 7.80f, 1.50f) },
@@ -333,6 +333,8 @@ namespace Tal.Calculate
                 tempAtoms[i] = _molecule.SymetryEquivalents[i];
                 atomicNumbers[i] = tempAtoms[i].AtomicNumber;
                 occupancies[i] = tempAtoms[i].occupancy;
+                // Disorder: atoms of other configurations take no part in the bonds and keep zero charge.
+                if (Tal.Cavity.DisorderModel.IsExcluded(tempAtoms[i].disorder_group, tempAtoms[i].disorder_assembly)) occupancies[i] = 0f;
                 charges[i] = 0.0f;
                 newCharges[i] = 0.0f;
                 _tempNeighbors[i].Clear();
@@ -360,72 +362,55 @@ namespace Tal.Calculate
                 paramsList[i] = GetGasteigerParams(hybridizationCodes[i]);
             }
 
-            // Iterative charge equilibration
-            bool converged = false;
-            int iteration = 0;
-            float finalMaxChange = 0;
+            // Gasteiger–Marsili PEOE (Gasteiger & Marsili, 1980): in iteration k every bond moves
+            //   Δq = (χ_B(q) − χ_A(q)) / χ_A⁺ · (1/2)^k
+            // from the less electronegative atom A to the more electronegative atom B, with
+            // χ(q) = a + b q + c q² and χ_A⁺ = a + b + c (20.02 eV for hydrogen); six iterations.
+            // Until 3.8.3 TAL iterated a damped average of χ differences (weights 1/(1 + d²), up to 50 steps)
+            // without the attenuation (1/2)^k: that drove χ towards full equalisation, so the charge followed the
+            // element only (every carbonyl O near −0.64 e, the carbonyl C negative, every aromatic H +0.23 e).
+            const int GM_ITERATIONS = 6;
             float[] chiValues = new float[nAtoms];
-
-            for (iteration = 0; iteration < MAX_ITERATIONS && !converged; iteration++)
+            float finalMaxChange = 0;
+            int iteration;
+            for (iteration = 0; iteration < GM_ITERATIONS; iteration++)
             {
-                float maxChange = 0.0f;
-
-                // Calculate electronegativity values (χ)
+                float damping = MathF.Pow(0.5f, iteration + 1);
                 for (int i = 0; i < nAtoms; i++)
                 {
                     var p = paramsList[i];
                     float q = charges[i];
                     chiValues[i] = p.a + p.b * q + p.c * q * q;
+                    newCharges[i] = 0f;
                 }
 
-                // Update charges
                 for (int i = 0; i < nAtoms; i++)
                 {
-                    int bondCount = neighbors[i].Count;
-                    if (bondCount == 0)
-                    {
-                        newCharges[i] = charges[i];
-                        continue;
-                    }
-
-                    float totalDelta = 0.0f;
-                    float chi_i = chiValues[i];
-
-                    for (int b = 0; b < bondCount; b++)
+                    for (int b = 0; b < neighbors[i].Count; b++)
                     {
                         int j = neighbors[i][b];
-                        float dist = neighborDistances[i][b];
-                        float delta = chiValues[j] - chi_i;
-                        float transfer = delta * (1.0f / (1.0f + dist * dist)) * 0.5f;
-                        transfer = Math.Clamp(transfer, -0.3f, 0.3f);
-                        totalDelta += transfer;
+                        if (j <= i) continue;
+                        int lo = chiValues[i] <= chiValues[j] ? i : j;   // donor (lower χ)
+                        int hi = lo == i ? j : i;
+                        var pl = paramsList[lo];
+                        float chiPlus = atomicNumbers[lo] == 1 ? 20.02f : pl.a + pl.b + pl.c;
+                        if (chiPlus < 1e-3f) continue;
+                        float dq = (chiValues[hi] - chiValues[lo]) / chiPlus * damping;
+                        newCharges[lo] += dq;
+                        newCharges[hi] -= dq;
                     }
+                }
 
-                    totalDelta /= bondCount;
-                    float rawCharge = charges[i] + totalDelta;
-                    float newCharge = charges[i] + DAMPING_FACTOR * (rawCharge - charges[i]);
-
-                    // Apply charge limits
-                    if (atomicNumbers[i] > 0 && atomicNumbers[i] < MIN_CHARGE.Length)
-                    {
-                        newCharge = Math.Clamp(newCharge, MIN_CHARGE[atomicNumbers[i]], MAX_CHARGE[atomicNumbers[i]]);
-                    }
-
-                    newCharges[i] = newCharge;
-                    float change = Math.Abs(newCharge - charges[i]);
+                float maxChange = 0f;
+                for (int i = 0; i < nAtoms; i++)
+                {
+                    charges[i] += newCharges[i];
+                    float change = Math.Abs(newCharges[i]);
                     if (change > maxChange) maxChange = change;
                 }
-
-                Array.Copy(newCharges, charges, nAtoms);
-                NormalizeCharges(charges, occupancies, atomicNumbers);
-
                 finalMaxChange = maxChange;
-                if (maxChange < CONVERGENCE_THRESHOLD)
-                {
-                    converged = true;
-                    break;
-                }
             }
+            bool converged = true;   // fixed number of iterations by construction of the method
 
             // Store results
             _finalCharges = new float[nAtoms];
@@ -438,7 +423,7 @@ namespace Tal.Calculate
             }
 
             TotalCharge = CalculateTotalCharge(charges, occupancies);
-            IterationsUsed = iteration + 1;
+            IterationsUsed = iteration;
             IsConverged = converged;
             FinalMaxChange = finalMaxChange;
 
@@ -499,6 +484,8 @@ namespace Tal.Calculate
                 atoms[i] = molecule.SymetryEquivalents[i];
                 z[i] = atoms[i].AtomicNumber;
                 occ[i] = atoms[i].occupancy;
+                // Disorder: atoms of other configurations take no part in the bonds (SQE, PEOE) and keep zero charge.
+                if (Tal.Cavity.DisorderModel.IsExcluded(atoms[i].disorder_group, atoms[i].disorder_assembly)) occ[i] = 0f;
                 calc._tempNeighbors[i].Clear();
                 calc._tempNeighborDistances[i].Clear();
             }
@@ -858,7 +845,12 @@ namespace Tal.Calculate
 
             for (int i = 0; i < charges.Length && i < tempAtoms.Length; i++)
             {
-                int asymIndex = FindAsymmetricAtomIndex(tempAtoms[i]);
+                // the copy knows its asymmetric atom (AsymmetricIndexPlusOne, set in CalculateSymmetryEquivalents);
+                // the position lookup folded only the copy into [0, 1), so an asymmetric atom outside the cell or
+                // moved after the copies were made kept the charge of the previous model (seen by Hirshfeld) (3.8.3)
+                int asymIndex = tempAtoms[i].AsymmetricIndexPlusOne > 0 && tempAtoms[i].AsymmetricIndexPlusOne <= _molecule.AsymmetricPart.Count
+                    ? tempAtoms[i].AsymmetricIndexPlusOne - 1
+                    : FindAsymmetricAtomIndex(tempAtoms[i]);
                 if (asymIndex >= 0)
                 {
                     float occ = tempAtoms[i].occupancy;

@@ -122,7 +122,7 @@ namespace Tal.Cavity
         private float[] _fracZFlat;
         private float _wallThreshold;
 
-        private const float FLOOD_TOLERANCE = -0.001f;
+        private const float FLOOD_TOLERANCE = 0f;   // same criterion as the seed and V_all (SDF ≥ 0); the inner SDF is no longer a constant
 
         private int[] _hashCache;
         private int _hashCacheResX, _hashCacheResY, _hashCacheResZ;

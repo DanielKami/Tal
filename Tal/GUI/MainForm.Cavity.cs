@@ -33,6 +33,17 @@ namespace Tal
         /// </summary>
         private CavityDetector GetOrCreateCavityDetector(MonoGameDocument doc, string noMoleculeMessage, string logTag)
         {
+            // The cavity analysis needs the whole unit cell. When symmetry operations are switched off in
+            // Display Options, SymetryEquivalents holds only part of the cell: rebuild it with all operations.
+            var en = Flags.Instance.EnabledSymmetryOps;
+            var mol0 = doc.GetMolecule();
+            if (mol0 != null && en != null && en.Any(b => !b))
+            {
+                int n = mol0.EnsureFullUnitCellForCalculations();
+                Flags.Instance.SDFNeedsRebuild = true;
+                Debug.WriteLine($"[{logTag}] partial symmetry selection: full unit cell rebuilt ({n} atoms)");
+            }
+
             var detector = doc.GetCavityDetector();
             if (detector != null) return detector;
 

@@ -4,7 +4,7 @@
 // Project: TAL
 // License: see license.txt (Academic / Non-Commercial)
 //
-// Multi-scale report: header, descriptors of Eq. 17–22 and the per-step table.
+// Multi-scale report: header, descriptors of Eqs. 10–14 and the per-step table.
 // Labels, symbols and equation numbers follow the article (pl5058); no interpretation
 // thresholds are printed. Called inside CavityReportContext.Invariant(), and every
 // number is formatted with the invariant culture explicitly as well.
@@ -82,7 +82,7 @@ namespace Tal.Cavity
         private static void AppendDescriptors(StringBuilder sb, VdWAnalysisResults results)
         {
             sb.AppendLine(new string('-', 80));
-            sb.AppendLine("MULTI-SCALE DESCRIPTORS (Eq. 17–22)");
+            sb.AppendLine("MULTI-SCALE DESCRIPTORS (Eqs. 10–14)");
             sb.AppendLine(new string('-', 80));
             sb.AppendLine();
 
@@ -94,39 +94,39 @@ namespace Tal.Cavity
                 return;
             }
 
-            sb.AppendLine(F("f_collapse = {0} (Eq. 18, τ_V = {1:F2}){2}",
+            sb.AppendLine(F("f_collapse = {0} (V(f)/V(1) ≤ τ_V, τ_V = {1:F2}){2}",
                 Fx(d.FCollapse, "F2"), d.TauV, d.FCollapseReached ? "" : " — threshold not reached"));
             sb.AppendLine(F("  Smallest scale factor f at which V(f)/V(1.0) ≤ τ_V; V(1.0) = {0} Å³ (voids ≥ {1:F0} Å³).",
                 Fx(d.V1, "F2"), d.MinVoidVolume));
             sb.AppendLine();
 
-            sb.AppendLine(F("I_frag = {0} (Eq. 19, V_ref = {1:F0} Å³, voids ≥ {2:F0} Å³)", Fx(d.IFrag, "F3"), d.VRef, d.MinVoidVolume));
+            sb.AppendLine(F("I_frag = {0} (Eq. 12, V_ref = {1:F0} Å³, voids ≥ {2:F0} Å³)", Fx(d.IFrag, "F3"), d.VRef, d.MinVoidVolume));
             sb.AppendLine(F("  (max_f N_void(f) − N_void(1.0)) / (V(1.0)/V_ref) = ({0} − {1}) / ({2}/{3:F0}); maximum at f = {4}",
                 d.NMax, d.N1, Fx(d.V1, "F2"), d.VRef, Fx(d.FAtNMax, "F2")));
             sb.AppendLine(F("I_frag (all components) = {0} = ({1} − {2}) / ({3}/{4:F0})",
                 Fx(d.IFragAll, "F3"), d.NMaxAll, d.N1All, Fx(d.V1All, "F2"), d.VRef));
             sb.AppendLine();
 
-            sb.AppendLine(F("Ω_Q = {0} e (Eq. 20, M = {1})", Fx(d.OmegaQ, "F5"), d.MOmega));
+            sb.AppendLine(F("Ω_Q = {0} e (Eq. 13, M = {1})", Fx(d.OmegaQ, "F5"), d.MOmega));
             sb.AppendLine("  Mean over the M scale steps with V(f) > 0 of σ_Q(f), the standard deviation of the");
             sb.AppendLine("  mapped charge over the surface points.");
             sb.AppendLine();
 
-            sb.AppendLine(F("Ψ_H = {0} (Eq. 21, M = {1})", Fx(d.PsiH, "F5"), d.MPsi));
+            sb.AppendLine(F("Ψ_H = {0} (Eq. 11, M = {1})", Fx(d.PsiH, "F5"), d.MPsi));
             sb.AppendLine("  Mean over the M scale steps with V(f) > 0 of σ_H(f), the standard deviation of the");
             sb.AppendLine("  mapped hydrophobicity over the surface points.");
             sb.AppendLine();
 
-            sb.AppendLine(F("α_polar = {0} e·Å (Eq. 22{1})", Fx(d.AlphaPolar, "F4"),
+            sb.AppendLine(F("α_polar = {0} e·Å (Eq. 14{1})", Fx(d.AlphaPolar, "F4"),
                 double.IsNaN(d.AlphaPolarFrom) ? "" : F(", between f = {0:F2} and {1:F2}", d.AlphaPolarFrom, d.AlphaPolarTo)));
             sb.AppendLine("  Largest |Δ‖μ‖/Δf| between consecutive scale steps (both with V(f) > 0);");
             sb.AppendLine("  μ̄(f) = (1/N_pts) Σ_m q_m (p_m − r_centroid): mean over the surface points (first moment of");
             sb.AppendLine("  the mapped surface charge, not a molecular dipole; α_polar is not a polarizability).");
             sb.AppendLine();
 
-            sb.AppendLine(F("Z̄_eff = {0} (Eq. 17, f = {1}, {2} surface points)", Fx(d.ZEffMean, "F3"), Fx(d.FReference, "F2"), d.ZEffPoints));
+            sb.AppendLine(F("Z̄_eff = {0} (Eq. 10, f = {1}, {2} surface points)", Fx(d.ZEffMean, "F3"), Fx(d.FReference, "F2"), d.ZEffPoints));
             sb.AppendLine("  Mean over the surface points of Z_eff(p) = Σ w_i Z_i / Σ w_i, w_i = 1/(‖p − r_i‖² + ε)");
-            sb.AppendLine("  (Eq. 15, same neighbours as the property map); dimensionless.");
+            sb.AppendLine("  (Eq. 9a, same neighbours as the property map); dimensionless.");
             sb.AppendLine();
 
             if (d.Notes.Count > 0)
@@ -200,7 +200,7 @@ namespace Tal.Cavity
         {
             var d = results.Descriptors;
             sb.AppendLine("<div class='section'>");
-            sb.AppendLine("<h2>Multi-scale descriptors (Eq. 17–22)</h2>");
+            sb.AppendLine("<h2>Multi-scale descriptors (Eqs. 10–14)</h2>");
             if (d == null)
             {
                 sb.AppendLine("<p>Not computed (no scale samples).</p></div>");

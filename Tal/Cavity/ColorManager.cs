@@ -404,6 +404,64 @@ namespace Tal.Cavity
         }
 
         /// <summary>
+        /// Contrast of the cavity colour map (CavityPropertyMapper): charge 4.2, hydrophobicity 1.5, other
+        /// properties 1, times the contrast slider of Cavity Settings (25 to 400 %). Colour scales of the cavity
+        /// map must be drawn with the same value, otherwise the bar does not match the surface colours.
+        /// </summary>
+        public static float CavityContrast(PropertyType propertyType)
+        {
+            float scale = Math.Clamp(Flags.Instance.CavityColorContrastPercent, 25, 400) / 100f;
+            switch (propertyType)
+            {
+                case PropertyType.Charge: return 4.2f * scale;
+                case PropertyType.Hydrophobicity: return 1.5f * scale;
+                default: return 1.0f * scale;
+            }
+        }
+
+        /// <summary>
+        /// Value range of a colour scale drawn with <paramref name="contrast"/>. The contrast maps
+        /// t' = (t − 0.5)·c + 0.5, so for c > 1 the colours are already at the end colour at t = 0.5 ± 0.5/c:
+        /// only the central 1/c of the property range carries the gradient, values beyond it look the same as
+        /// the end colour. Charge and hydrophobicity use the symmetric range ±max(|min|, |max|) of the mapping.
+        /// </summary>
+        public static (float min, float max) GetScaleRange(PropertyType propertyType, float contrast)
+        {
+            var r = GetPropertyRange(propertyType);
+            float lo = r.min, hi = r.max;
+            if (propertyType == PropertyType.Charge || propertyType == PropertyType.Hydrophobicity)
+            {
+                float a = Math.Max(Math.Abs(lo), Math.Abs(hi));
+                if (a < 0.001f) a = 0.5f;
+                lo = -a; hi = a;
+            }
+            if (contrast > 1f)
+            {
+                float mid = (lo + hi) / 2f, half = (hi - lo) / 2f / contrast;
+                lo = mid - half; hi = mid + half;
+            }
+            return (lo, hi);
+        }
+
+        /// <summary>
+        /// Min / mid / max labels of a colour scale drawn with <paramref name="contrast"/> (values of
+        /// <see cref="GetScaleRange"/>); the fixed default labels when no range was set yet.
+        /// </summary>
+        public static (string min, string mid, string max) GetScaleLabels(PropertyType propertyType, float contrast)
+        {
+            if (!TryGetDynamic(propertyType, out _, out _))
+                return (GetMinLabel(propertyType), GetMidLabel(propertyType), GetMaxLabel(propertyType));
+            var (lo, hi) = GetScaleRange(propertyType, contrast);
+            string L(float v)
+            {
+                if (propertyType == PropertyType.AtomicNumber) return FormatValue(v, propertyType);
+                string s = Math.Abs(v) < 0.1f && Math.Abs(v) > 1e-6f ? v.ToString("F3") : v.ToString("F2");
+                return v > 1e-6f && (propertyType == PropertyType.Charge || propertyType == PropertyType.Hydrophobicity) ? "+" + s : s;
+            }
+            return (L(lo), L((lo + hi) / 2f), L(hi));
+        }
+
+        /// <summary>
         /// Gets the display name for a property type.
         /// </summary>
         public static string GetPropertyName(PropertyType propertyType)

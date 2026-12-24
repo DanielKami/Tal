@@ -36,6 +36,7 @@ namespace Tal.Cavity
                 AppendSolventCompatibility(sb, results);
                 AppendCriticalEvents(sb, results);
                 AppendCavityTracking(sb, results);
+                AppendPercolation(sb, results);
                 AppendChannelAnalysis(sb, results);
                 AppendFooter(sb, results);
                 return sb.ToString();
@@ -74,6 +75,7 @@ namespace Tal.Cavity
                 AppendHtmlSolventCompatibility(sb, results);
                 AppendHtmlCriticalEvents(sb, results);
                 AppendHtmlCavityTracking(sb, results);
+                AppendHtmlPercolation(sb, results);
                 AppendHtmlChannels(sb, results);
 
                 sb.AppendLine("<hr>");
@@ -343,6 +345,42 @@ namespace Tal.Cavity
                 : present.Min().ToString("F2", inv) + "–" + present.Max().ToString("F2", inv);
         }
 
+        private const string PercolationNote =
+            "Limiting diameter d_lim: diameter of the largest sphere (probe radius included) that travels through the crystal " +
+            "along the axis; max-min path over all periodic paths of the void (SDF ≥ 0), exact on the grid. 0 = no percolation.";
+
+        private static void AppendPercolation(StringBuilder sb, VdWAnalysisResults results)
+        {
+            var p = results.Percolation;
+            if (p == null || !p.Valid) return;
+            sb.AppendLine("-".PadRight(80, '-'));
+            sb.AppendLine("VOID PERCOLATION (f = 1.00)");
+            sb.AppendLine("-".PadRight(80, '-'));
+            sb.AppendLine();
+            string[] ax = { "a", "b", "c" };
+            for (int k = 0; k < 3; k++)
+                sb.AppendLine($"  along {ax[k]}: {(p.Percolates[k] ? "percolates" : "does not percolate"),-18}  d_lim = {p.LimitingDiameter[k]:F3} Å");
+            sb.AppendLine();
+            sb.AppendLine(PercolationNote);
+            sb.AppendLine("The channels below come from the path search (one path per direction, used for display); they are not the widest paths.");
+            sb.AppendLine();
+        }
+
+        private static void AppendHtmlPercolation(StringBuilder sb, VdWAnalysisResults results)
+        {
+            var p = results.Percolation;
+            if (p == null || !p.Valid) return;
+            sb.AppendLine("<div class='section'>");
+            sb.AppendLine("<h2>VOID PERCOLATION (f = 1.00)</h2>");
+            sb.AppendLine("<table><tr><th>Axis</th><th>Percolates</th><th>d_lim (Å)</th></tr>");
+            string[] ax = { "a", "b", "c" };
+            for (int k = 0; k < 3; k++)
+                sb.AppendLine($"<tr><td>{ax[k]}</td><td>{(p.Percolates[k] ? "yes" : "no")}</td><td>{p.LimitingDiameter[k]:F3}</td></tr>");
+            sb.AppendLine("</table>");
+            sb.AppendLine($"<p>{System.Net.WebUtility.HtmlEncode(PercolationNote)} The channels in the next section come from the path search (display); they are not the widest paths.</p>");
+            sb.AppendLine("</div>");
+        }
+
         private static void AppendChannelAnalysis(StringBuilder sb, VdWAnalysisResults results)
         {
             if (results.CrystalChannelData == null || results.CrystalChannelData.Count == 0)
@@ -487,11 +525,17 @@ namespace Tal.Cavity
             bool hasZ = channelStats.ContainsKey("ZZ");
 
             int totalChannels = channelStats.Values.Sum();
-            sb.AppendLine($"Total crystal channels: {totalChannels}");
+            sb.AppendLine($"Total crystal channels (path search): {totalChannels}");
             sb.AppendLine($"  XX: {(hasX ? channelStats["XX"].ToString() : "0")}");
             sb.AppendLine($"  YY: {(hasY ? channelStats["YY"].ToString() : "0")}");
             sb.AppendLine($"  ZZ: {(hasZ ? channelStats["ZZ"].ToString() : "0")}");
-
+            // dimensionality of the network from the exact percolation, when available (the path search may miss directions)
+            var perc = results.Percolation;
+            if (perc != null && perc.Valid)
+            {
+                hasX = perc.Percolates[0]; hasY = perc.Percolates[1]; hasZ = perc.Percolates[2];
+                sb.AppendLine("Network dimensionality from the void percolation (section VOID PERCOLATION):");
+            }
             if (hasX && hasY && hasZ)
                 sb.AppendLine("3D CHANNEL NETWORK: Channels in all three directions!");
             else if ((hasX && hasY) || (hasX && hasZ) || (hasY && hasZ))
@@ -839,7 +883,14 @@ namespace Tal.Cavity
             bool hasZ = channelStats.ContainsKey("ZZ");
 
             sb.AppendLine("<h3>Channel Network</h3>");
-            sb.AppendLine($"<p>Total channels: {channelStats.Values.Sum()}</p>");
+            sb.AppendLine($"<p>Total channels (path search): {channelStats.Values.Sum()}</p>");
+            // dimensionality of the network from the exact percolation, when available (the path search may miss directions)
+            var percH = results.Percolation;
+            if (percH != null && percH.Valid)
+            {
+                hasX = percH.Percolates[0]; hasY = percH.Percolates[1]; hasZ = percH.Percolates[2];
+                sb.AppendLine("<p>Network dimensionality from the void percolation (section VOID PERCOLATION):</p>");
+            }
 
             if (hasX && hasY && hasZ)
                 sb.AppendLine("<p class='status-good'>✅ 3D CHANNEL NETWORK - Channels in all three directions!</p>");

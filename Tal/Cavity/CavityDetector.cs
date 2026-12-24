@@ -417,6 +417,9 @@ namespace Tal.Cavity
         public float BaseVdwRadius => _baseVdwRadius;
         public float[,,] GetBaseSDF() => _baseSDFGrid;
 
+        /// <summary>SDF of the last detection on the periodic cell grid (N_a × N_b × N_c); void where ≥ 0. Null before a detection.</summary>
+        public float[,,] GetPeriodicSdf() => _periodicDensityCache;
+
         public void SetBaseSDF(float[,,] sdf, float vdwRadius)
         {
             _baseSDFGrid = sdf;
@@ -879,11 +882,9 @@ namespace Tal.Cavity
                     for (int z = 0; z < cellResZ; z++)
                     {
                         int gz = z + cellStartZ;
-                        float val = _periodicDensityCache[x, y, z];
-                        if (val >= 0)
-                        {
-                            graphicDensity[gx, gy, gz] = val;
-                        }
+                        // the full SDF of the cell (negative values included): Marching Cubes interpolates its zero level;
+                        // channels, sphere search and mapping use thresholds and are not affected
+                        graphicDensity[gx, gy, gz] = _periodicDensityCache[x, y, z];
                     }
                 }
             });
@@ -2065,53 +2066,36 @@ namespace Tal.Cavity
                                                            ey * ey * atomInvRy2[i] +
                                                            ez * ez * atomInvRz2[i];
 
+                                    // radial signed distance (Eq. 5), negative inside the ellipsoid
                                     float dist = MathF.Sqrt(dist2);
-
-                                    if (ellipsoidDist2 <= 1.0f)
-                                    {
-                                        isOccupied = true;
-                                        float scale = MathF.Sqrt(ellipsoidDist2);
-                                        if (scale < 0.0001f) scale = 0.0001f;
-                                        distToSurface = -(scale - 1.0f) * dist / scale;
-                                        if (distToSurface > minDistToSurface)
-                                            minDistToSurface = distToSurface;
-                                    }
-                                    else
-                                    {
-                                        float scale = MathF.Sqrt(ellipsoidDist2);
-                                        distToSurface = (scale - 1.0f) * dist / scale;
-                                        if (distToSurface < minDistToSurface)
-                                            minDistToSurface = distToSurface;
-                                    }
+                                    float scale = MathF.Sqrt(ellipsoidDist2);
+                                    if (scale < 0.0001f) scale = 0.0001f;
+                                    distToSurface = (scale - 1.0f) * dist / scale;
+                                    if (ellipsoidDist2 <= 1.0f) isOccupied = true;
+                                    if (distToSurface < minDistToSurface)
+                                        minDistToSurface = distToSurface;
                                 }
                                 else
                                 {
                                     float radius = atom.Radius;
                                     float radiusSq = atom.RadiusSq;
 
-                                    if (dist2 < radiusSq)
-                                    {
-                                        isOccupied = true;
-                                        float dist = MathF.Sqrt(dist2);
-                                        distToSurface = -(radius - dist);
-                                        if (distToSurface > minDistToSurface)
-                                            minDistToSurface = distToSurface;
-                                    }
-                                    else
-                                    {
-                                        float dist = MathF.Sqrt(dist2);
-                                        distToSurface = dist - radius;
-                                        if (distToSurface < minDistToSurface)
-                                            minDistToSurface = distToSurface;
-                                    }
+                                    // signed distance d - R, negative inside the sphere
+                                    if (dist2 < radiusSq) isOccupied = true;
+                                    distToSurface = MathF.Sqrt(dist2) - radius;
+                                    if (distToSurface < minDistToSurface)
+                                        minDistToSurface = distToSurface;
                                 }
                             }
                         }
 
                         float finalSdf;
+                        // SDF of the union = min over the atoms of the signed distances (negative inside). Up to 3.8.2
+                        // every occupied node was set to -0.5, so Marching Cubes saw a constant on the inner side of
+                        // the surface (static S about 7 % too large after the 3.8.3 mesh fix).
                         if (isOccupied)
                         {
-                            finalSdf = -0.5f;
+                            finalSdf = MathF.Min(minDistToSurface, -1e-6f);
                         }
                         else if (minDistToSurface == float.MaxValue)
                         {

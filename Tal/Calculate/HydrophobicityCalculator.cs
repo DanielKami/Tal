@@ -175,6 +175,8 @@ namespace Tal.Calculate
                     {
                         var other = atoms[j];
                         int otherZ = other.AtomicNumber;
+                        // Disorder: atoms of other configurations are not neighbours.
+                        if (Tal.Cavity.DisorderModel.IsExcluded(other.disorder_group, other.disorder_assembly)) continue;
 
                         if (otherZ > 0 && otherZ < hydroParams.Length && hydroParams[otherZ] < POLAR_THRESHOLD)
                         {

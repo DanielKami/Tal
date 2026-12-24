@@ -343,6 +343,7 @@ namespace Tal
                     atom_local.name = AsymmetricPart[j].name;
                     atom_local.occupancy = AsymmetricPart[j].occupancy;
                     atom_local.disorder_group = AsymmetricPart[j].disorder_group;
+                    atom_local.disorder_assembly = AsymmetricPart[j].disorder_assembly;
                     atom_local.SymmetryEquivalentNumberInCell = i;
                     atom_local.AsymmetricIndexPlusOne = j + 1;
                     atom_local.charge = AsymmetricPart[j].charge;
@@ -412,6 +413,9 @@ namespace Tal
             float acceptance = 0.01f;
             foreach (AtomSimple a in SymetryEquivalents)
             {
+                // A symmetry duplicate is an image of the same atom of the asymmetric unit (special position);
+                // different atoms (alternative disorder positions, close contacts) are never merged.
+                if (a.AsymmetricIndexPlusOne != new_record.AsymmetricIndexPlusOne) continue;
                 if (Math.Abs(a.x - new_record.x) < acceptance &&
                     Math.Abs(a.y - new_record.y) < acceptance &&
                     Math.Abs(a.z - new_record.z) < acceptance)
@@ -490,6 +494,9 @@ namespace Tal
                 foreach (var u in unique)
                 {
                     if (u.AtomicNumber != a.AtomicNumber) continue;
+                    // Only images of the same atom of the asymmetric unit are duplicates; alternative disorder
+                    // positions or other atoms closer than the tolerance are kept (each configuration needs its own atom).
+                    if (u.AsymmetricIndexPlusOne != a.AsymmetricIndexPlusOne) continue;
                     float dx = Math.Abs(u.x - a.x);
                     float dy = Math.Abs(u.y - a.y);
                     float dz = Math.Abs(u.z - a.z);

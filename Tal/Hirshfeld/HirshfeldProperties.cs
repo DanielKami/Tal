@@ -512,6 +512,52 @@ namespace Tal.Hirshfeld
         /// surfaces show the electrostatic complementarity. The surface lies ≥ ~1 Å from the nuclei, so the
         /// 1/r terms stay finite; a distance below 0.1 Å is clamped.
         /// </summary>
+        /// <summary>
+        /// Recomputes only the charge map and the ESP of an existing surface, with the charges now stored in
+        /// <paramref name="targetAtoms"/> (after the charge model was changed; 3.8.3). The same kernel, mesh
+        /// passes and ESP as in <see cref="Compute"/>; d_norm, d_e, d_i and hydrophobicity are not touched.
+        /// </summary>
+        public static void RecomputeChargeMaps(HirshfeldSurface surface, IReadOnlyList<SceneAtom> targetAtoms, Molecule molecule)
+        {
+            int n = surface?.VertexCount ?? 0;
+            int m = targetAtoms?.Count ?? 0;
+            if (n == 0 || m == 0 || molecule == null) return;
+
+            var options = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
+            var targetPos = new (Vector3 pos, float rvdw, string name)[m];
+            var q = new float[m];
+            for (int i = 0; i < m; i++)
+            {
+                targetPos[i] = (targetAtoms[i].CartPosition, molecule.GetVdwRadius(targetAtoms[i].AtomicNumber), targetAtoms[i].Name ?? "?");
+                q[i] = targetAtoms[i].Charge;
+            }
+
+            const float PROPERTY_SIGMA = 1.0f;
+            float invTwoSigmaSq = 1.0f / (2f * PROPERTY_SIGMA * PROPERTY_SIGMA);
+            var charge = new float[n];
+            System.Threading.Tasks.Parallel.For(0, n, options, vi =>
+            {
+                Vector3 p = surface.Vertices[vi];
+                float sumW = 0f, sumQ = 0f;
+                for (int j = 0; j < m; j++)
+                {
+                    float w = MathF.Exp(-(p - targetPos[j].pos).LengthSquared() * invTwoSigmaSq);
+                    sumW += w;
+                    sumQ += w * q[j];
+                }
+                charge[vi] = sumW > 1e-12f ? sumQ / sumW : 0f;
+            });
+            SmoothOnMesh(charge, BuildMeshNeighbours(surface), 3);
+
+            float lo = float.MaxValue, hi = float.MinValue;
+            foreach (float v in charge) { if (v < lo) lo = v; if (v > hi) hi = v; }
+            surface.Charge = charge;
+            surface.ChargeMin = lo < float.MaxValue ? lo : -0.5f;
+            surface.ChargeMax = hi > float.MinValue ? hi : 0.5f;
+
+            ComputeEsp(surface, targetPos, targetAtoms, options, null, default);
+        }
+
         private static void ComputeEsp(
             HirshfeldSurface surface,
             (Vector3 pos, float rvdw, string name)[] targetPos,

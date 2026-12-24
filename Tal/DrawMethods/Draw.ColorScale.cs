@@ -119,8 +119,9 @@ namespace Tal.DrawMethods
             float x = viewportWidth - scaleWidth - margin;
             float y = viewportHeight - scaleHeight - margin - 100 * rts;
 
-            // atom colouring by property: the bar shows the same contrast as the atoms
-            float barContrast = (mode == 5 || mode == 6) ? Flags.Instance.AtomColorContrast : 1.0f;
+            // the bar uses the contrast of what it describes: the atoms (mode 5 / 6) or the cavity map
+            float barContrast = (mode == 5 || mode == 6) ? Flags.Instance.AtomColorContrast
+                                                         : ColorManager.CavityContrast(propertyType);
             DrawColorScaleInternal(x, y, scaleWidth, scaleHeight, propertyType, title, barContrast);
             _colorScaleShown = true;
         }
@@ -281,7 +282,9 @@ namespace Tal.DrawMethods
             // ═══ Read range from ColorManager ═══
             // v3.74: range of THIS property type (not the last range set by anyone) -
             // otherwise Charge/Hydrophobicity updates corrupt the Atomic Number scale.
-            var range = ColorManager.GetPropertyRange(propertyType);
+            // with contrast c > 1 the colours reach the end colours at 1/c of the range: the bar covers that
+            // interval, so its labels give the values at which the colours saturate (since 3.8.3)
+            var range = ColorManager.GetScaleRange(propertyType, contrast);
             float min = range.min;
             float max = range.max;
 
@@ -370,9 +373,10 @@ namespace Tal.DrawMethods
             float titleScale = 0.45f * rts;
             float textYOffset = 2f * rts;
 
-            string minText = ColorManager.GetMinLabel(propertyType);
-            string midText = ColorManager.GetMidLabel(propertyType);
-            string maxText = ColorManager.GetMaxLabel(propertyType);
+            var labels = ColorManager.GetScaleLabels(propertyType, contrast);
+            string minText = labels.min;
+            string midText = labels.mid;
+            string maxText = labels.max;
             string titleText = title;
 
             Vector2 minSize = font.MeasureString(minText) * labelScale;

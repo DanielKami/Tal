@@ -360,7 +360,7 @@ namespace Tal.Hirshfeld
                         float range = MathF.Max(MathF.Abs(_surface.EspMin), MathF.Abs(_surface.EspMax));
                         if (range < 1e-6f) range = 0.05f;
                         lo = -range; hi = range;
-                        title = $"ESP (au), {_chargeModelName} charges";
+                        title = $"ESP (au) of {_chargeModelName} charges{StaleModelNote()}";
                         loNote = "negative"; hiNote = "positive";
                         return true;
                     }
@@ -369,7 +369,7 @@ namespace Tal.Hirshfeld
                         float half = MathF.Max(MathF.Abs(_surface.ChargeMin), MathF.Abs(_surface.ChargeMax));
                         if (half < 1e-4f) half = 0.5f;
                         lo = -half; hi = half;
-                        title = $"Charge (e), {_chargeModelName}";
+                        title = $"Charge (e), {_chargeModelName}{StaleModelNote()}";
                         loNote = "negative"; hiNote = "positive";
                         return true;
                     }
@@ -385,6 +385,30 @@ namespace Tal.Hirshfeld
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// The charges of a surface are those of the model selected when it was generated; after the model is
+        /// changed the legend says so until the surface is generated again (3.8.3).
+        /// </summary>
+        private string StaleModelNote()
+        {
+            string now = Molecule.SelectedChargeMethod == Molecule.ChargeMethod.SQE ? "SQE" : "Gasteiger";
+            return now == _chargeModelName ? "" : $" (model is now {now}: Generate again)";
+        }
+
+        /// <summary>
+        /// Direction of the colour map for signed properties (3.8.3): ESP, charge and hydrophobicity are drawn
+        /// with negative values blue and positive values red, as the cavity property maps of TAL, in the maps
+        /// red–white–blue and rainbow (the map is read from the high end). d_norm, d_e and d_i keep the order
+        /// of the map (d_norm: short contacts red), and green–yellow–red is never reversed.
+        /// </summary>
+        private float OrientU(float u)
+        {
+            bool signed = _propertyMode == HirshfeldPropertyMode.Esp
+                       || _propertyMode == HirshfeldPropertyMode.Charge
+                       || _propertyMode == HirshfeldPropertyMode.Hydrophobicity;
+            return signed && Flags.Instance.HirshfeldColorMap != 1 ? 1f - u : u;
         }
 
         /// <summary>Value of the current property at a vertex (NaN when there is none).</summary>
@@ -414,11 +438,13 @@ namespace Tal.Hirshfeld
             if (!GetPropertyScale(out float lo, out float hi, out string title, out string loNote, out string hiNote)) return;
 
             var vp = _device.Viewport;
-            float scale = 15f / Math.Max(1f, _spriteFont.LineSpacing);
+            // text about 1/38 of the view height (22 px in a 840 px view, 18 … 34 px); until 3.8.3 a fixed 15 px
+            float textPx = Math.Clamp(vp.Height / 38f, 18f, 34f);
+            float scale = textPx / Math.Max(1f, _spriteFont.LineSpacing);
             float small = scale * 0.85f;
-            int barW = (int)Math.Clamp(vp.Width * 0.30f, 160f, 300f);
-            int barH = 16;
-            int pad = 10;
+            int barW = (int)Math.Clamp(vp.Width * 0.32f, 220f, 460f);
+            int barH = (int)(textPx * 1.1f);
+            int pad = (int)(textPx * 0.6f);
             float lineH = _spriteFont.LineSpacing * scale;
             float smallH = _spriteFont.LineSpacing * small;
 
@@ -435,7 +461,7 @@ namespace Tal.Hirshfeld
             string hiText = symmetric ? F(hi) : hi.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
             string midText = symmetric ? "0" : (0.5f * (lo + hi)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 
-            _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
+            _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
                 DepthStencilState.None, RasterizerState.CullNone);
             try
             {
@@ -445,7 +471,7 @@ namespace Tal.Hirshfeld
                 for (int i = 0; i < segments; i++)
                 {
                     int x0 = x + barW * i / segments, x1 = x + barW * (i + 1) / segments;
-                    MapColor((i + 0.5f) / segments, out byte r, out byte g, out byte b);
+                    MapColor(OrientU((i + 0.5f) / segments), out byte r, out byte g, out byte b);
                     _spriteBatch.Draw(_pixelTexture, new Microsoft.Xna.Framework.Rectangle(x0, barY, Math.Max(1, x1 - x0), barH), new Color(r, g, b));
                 }
                 var edge = new Color(255, 255, 255, 200);
@@ -539,6 +565,9 @@ namespace Tal.Hirshfeld
             _btnClear.Click += (s, e) => ClearSurface();
             _btnSavePly.Click += (s, e) => SavePly();
             _btnExportPng.Click += (s, e) => SavePng();
+            CreatePovButton();   // "Save POV-Ray (.pov)" under "Save png" (3.8.3)
+            Tal.Forms.ChargeModelSwitch.Changed += OnChargeModelSwitched;
+            Disposed += (s, e) => Tal.Forms.ChargeModelSwitch.Changed -= OnChargeModelSwitched;
             _btnFingerprint.Click += (s, e) => ShowFingerprintWindow();
             _btnShowDiagnostics.Click += (s, e) => OpenDiagnosticsInDebugWindow();
 
@@ -1318,7 +1347,7 @@ namespace Tal.Hirshfeld
             int selected = _cmbPropertyMode.SelectedIndex;
             _cmbPropertyMode.BeginUpdate();
             _cmbPropertyMode.Items[Array.IndexOf(PropertyListOrder, HirshfeldPropertyMode.Esp)] =
-                $"ESP from {_chargeModelName} partial charges";
+                $"ESP computed from {_chargeModelName} charges";   // fits the 260 px list
             _cmbPropertyMode.EndUpdate();
             if (_cmbPropertyMode.SelectedIndex != selected) _cmbPropertyMode.SelectedIndex = selected;
         }
@@ -1435,6 +1464,7 @@ namespace Tal.Hirshfeld
                 bool keepView = _surface != null && _viewMolId == molId;
 
                 _surface = detector.Surface;
+                _surfaceTargetAtoms = detector.Scene != null ? new List<SceneAtom>(detector.Scene.TargetAtoms) : null;
 
                 _lastDiagnostics = HirshfeldAtomDistanceDiagnostics.Compute(
                     detector.Scene,
@@ -1516,6 +1546,7 @@ namespace Tal.Hirshfeld
                 HirshfeldSmoothing.ClearCache(_surface);
 
             _surface = null;
+            _surfaceTargetAtoms = null;
             _viewMolId = -1;
 
             _vertexBins = null;
@@ -2436,7 +2467,7 @@ namespace Tal.Hirshfeld
                 else
                 {
                     float u = hi - lo > 1e-9f ? (v - lo) / (hi - lo) : 0.5f;
-                    MapColor(u, out r, out g, out b);
+                    MapColor(OrientU(u), out r, out g, out b);
                 }
             }
 

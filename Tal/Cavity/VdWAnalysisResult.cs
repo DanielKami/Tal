@@ -196,23 +196,23 @@ namespace Tal.Cavity
         public int TotalCavitiesAnalyzed { get; set; }
 
         // Multi-scale descriptors of the article (copied from Descriptors for older callers)
-        /// <summary>I_frag, Eq. 19 (voids ≥ MinVoidVolume).</summary>
+        /// <summary>I_frag, Eq. 12 (voids ≥ MinVoidVolume).</summary>
         public float FragmentationIndex { get; set; }
-        /// <summary>f_collapse, Eq. 18.</summary>
+        /// <summary>f_collapse, the f_collapse definition (SI).</summary>
         public float CollapseScale { get; set; }
-        /// <summary>Ω_Q, Eq. 20.</summary>
+        /// <summary>Ω_Q, Eq. 13.</summary>
         public float ElectrostaticFrustration { get; set; }
-        /// <summary>Ψ_H, Eq. 21.</summary>
+        /// <summary>Ψ_H, Eq. 11.</summary>
         public float HydrophobicFrustration { get; set; }
-        /// <summary>Z̄_eff, Eq. 17 (dimensionless, surface points at f = 1.0). Not a polarizability.</summary>
+        /// <summary>Z̄_eff, Eq. 10 (dimensionless, surface points at f = 1.0). Not a polarizability.</summary>
         public float MeanZEff { get; set; }
-        /// <summary>α_polar, Eq. 22 (e·Å per unit f).</summary>
+        /// <summary>α_polar, Eq. 14 (e·Å per unit f).</summary>
         public float MaxDipoleSensitivity { get; set; }
 
         /// <summary>One entry per scan step f: V, S, N_void, σ_Q², σ_H², Z̄_eff, μ.</summary>
         public List<ScaleSample> ScaleSamples { get; set; } = new List<ScaleSample>();
 
-        /// <summary>Descriptors of Eq. 17–22 computed from <see cref="ScaleSamples"/>.</summary>
+        /// <summary>Descriptors of Eqs. 10–14 computed from <see cref="ScaleSamples"/>.</summary>
         public MultiScaleDescriptorSet Descriptors { get; set; }
 
         /// <summary>Header data (version, structure, parameters, grid).</summary>
@@ -229,6 +229,9 @@ namespace Tal.Cavity
 
         public Dictionary<int, Dictionary<string, CavityPathFinder.ChannelPathResult>> CrystalChannelData { get; set; }
             = new Dictionary<int, Dictionary<string, CavityPathFinder.ChannelPathResult>>();
+
+        /// <summary>Exact periodic percolation of the void at f = 1.00 (limiting diameters along a, b, c).</summary>
+        public ChannelPercolation.Result Percolation { get; set; }
 
         public Dictionary<int, SpherePackingResult> SpherePacking { get; set; } = new Dictionary<int, SpherePackingResult>();
 
@@ -880,7 +883,7 @@ namespace Tal.Cavity
                         LogToDebug($"Scale {scale:F2}: found {cavities.Count(c => !c.IsPeriodicDuplicate)} cavities",
                             System.Drawing.Color.LightGray);
 
-                        // per-step data of Eq. 17–22 (V, S, N_void, σ², Z_eff, μ on the surface points)
+                        // per-step data of Eqs. 10–14 (V, S, N_void, σ², Z_eff, μ on the surface points)
                         try
                         {
                             var sample = BuildScaleSample(scale, cavities);
@@ -922,6 +925,16 @@ namespace Tal.Cavity
                 }
 
                 SetStatus("VdW analysis: channels, sphere packing, descriptors and report…", "⏳");
+
+                // Exact periodic percolation of the void at f = 1.00 (independent of the path search)
+                try
+                {
+                    results.Percolation = ChannelPercolation.Analyze(_detector.GetPeriodicSdf());
+                }
+                catch (Exception ex)
+                {
+                    LogToDebug($"Percolation analysis failed: {ex.Message}", System.Drawing.Color.Red);
+                }
 
                 // Save crystal channel data
                 LogToDebug("Saving crystal channel data to results...", System.Drawing.Color.LightGray);
@@ -1782,7 +1795,7 @@ namespace Tal.Cavity
         #region Private Methods - QSPR
 
         /// <summary>
-        /// Multi-scale descriptors, Eq. 17–22 of the article, from the per-step samples collected in the scan.
+        /// Multi-scale descriptors, Eqs. 10–14 of the article, from the per-step samples collected in the scan.
         /// </summary>
         private static void CalculateQSPRDescriptors(VdWAnalysisResults results)
         {
@@ -1805,10 +1818,10 @@ namespace Tal.Cavity
                 results.MaxDipoleSensitivity = double.IsNaN(d.AlphaPolar) ? 0f : (float)d.AlphaPolar;
 
                 var inv = CultureInfo.InvariantCulture;
-                LogToDebug(string.Format(inv, "f_collapse = {0:F2} (Eq. 18){1}", d.FCollapse, d.FCollapseReached ? "" : " — threshold not reached"), System.Drawing.Color.LightGray);
-                LogToDebug(string.Format(inv, "I_frag = {0:F3} (Eq. 19, V ≥ {1:F1} Å³); all components: {2:F3}", d.IFrag, MinVoidVolume, d.IFragAll), System.Drawing.Color.LightGray);
-                LogToDebug(string.Format(inv, "Ω_Q = {0:F5} e (Eq. 20, M = {1}); Ψ_H = {2:F5} (Eq. 21, M = {3})", d.OmegaQ, d.MOmega, d.PsiH, d.MPsi), System.Drawing.Color.LightGray);
-                LogToDebug(string.Format(inv, "α_polar = {0:F4} e·Å (Eq. 22); Z̄_eff = {1:F3} (Eq. 17)", d.AlphaPolar, d.ZEffMean), System.Drawing.Color.LightGray);
+                LogToDebug(string.Format(inv, "f_collapse = {0:F2} (V(f)/V(1) ≤ τ_V){1}", d.FCollapse, d.FCollapseReached ? "" : " — threshold not reached"), System.Drawing.Color.LightGray);
+                LogToDebug(string.Format(inv, "I_frag = {0:F3} (Eq. 12, V ≥ {1:F1} Å³); all components: {2:F3}", d.IFrag, MinVoidVolume, d.IFragAll), System.Drawing.Color.LightGray);
+                LogToDebug(string.Format(inv, "Ω_Q = {0:F5} e (Eq. 13, M = {1}); Ψ_H = {2:F5} (Eq. 11, M = {3})", d.OmegaQ, d.MOmega, d.PsiH, d.MPsi), System.Drawing.Color.LightGray);
+                LogToDebug(string.Format(inv, "α_polar = {0:F4} e·Å (Eq. 14); Z̄_eff = {1:F3} (Eq. 10)", d.AlphaPolar, d.ZEffMean), System.Drawing.Color.LightGray);
             }
             catch (Exception ex)
             {
@@ -1821,7 +1834,7 @@ namespace Tal.Cavity
         /// One step of the scan: V, S and N_void with and without the MinVoidVolume threshold,
         /// and the surface-point statistics (σ_Q², σ_H², Z̄_eff, μ) of the voids with V ≥ MinVoidVolume.
         /// Surface points are the vertices of the raw Marching-Cubes mesh; the properties are mapped
-        /// with the neighbour set and weights of the surface property map (Eq. 15).
+        /// with the neighbour set and weights of the surface property map (Eq. 9a).
         /// </summary>
         private static ScaleSample BuildScaleSample(float scale, IEnumerable<Cavity> cavities)
             => BuildScaleSample(scale, cavities, _molecule, _detector);
@@ -2143,10 +2156,10 @@ namespace Tal.Cavity
         /// <summary>MinVoidVolume (Å³): voids below it are not counted in N_void, V(f), S(f), I_frag (one threshold everywhere).</summary>
         public static float MinVoidVolume { get; set; } = (float)MultiScaleDescriptors.DefaultMinVoidVolume;
 
-        /// <summary>τ_V of Eq. 18.</summary>
+        /// <summary>τ_V of the f_collapse definition (SI).</summary>
         public static double TauV { get; set; } = MultiScaleDescriptors.DefaultTauV;
 
-        /// <summary>V_ref of Eq. 19 (Å³).</summary>
+        /// <summary>V_ref of Eq. 12 (Å³).</summary>
         public static double VRef { get; set; } = MultiScaleDescriptors.DefaultVRef;
 
         /// <summary>Mesh smoothing level used inside the scan (fixed so that the report does not depend on the display setting).</summary>
@@ -2191,11 +2204,15 @@ namespace Tal.Cavity
             if (asymAtoms == null || asymAtoms.Count == 0 || symOps == null || symOps.Count == 0) return;
 
             const float eps = 0.0001f;
-            int maxSym = Math.Min(symOps.Count, 48);
+            // SymetryEquivalents already holds the whole cell (as in VoxelScanner, ReExpandSymmetry = false):
+            // only the identity is applied. Re-applying all operations produced extra atoms through rounding
+            // of the keys (e.g. 353 instead of 352 atoms for lupeol acetate).
+            int maxSym = Math.Min(symOps.Count, 1);
             var seen = new HashSet<(int, int, int)>();
 
             foreach (var atom in asymAtoms)
             {
+                if (DisorderModel.IsExcluded(atom.disorder_group, atom.disorder_assembly)) continue;
                 int atomicNumber = VdwParameters.ElementOf(atom.AtomicNumber, atom.name);
                 float weight = GetAtomicWeight(atomicNumber);
 

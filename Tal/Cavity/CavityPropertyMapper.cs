@@ -842,18 +842,7 @@ namespace Tal.Cavity
         /// <returns>The contrast multiplier.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private float GetContrast(PropertyType propertyType)
-        {
-            float scale = Math.Clamp(Flags.Instance.CavityColorContrastPercent, 25, 400) / 100f;
-            switch (propertyType)
-            {
-                case PropertyType.Charge:
-                    return 4.2f * scale;
-                case PropertyType.Hydrophobicity:
-                    return 1.5f * scale;
-                default:
-                    return 1.0f * scale;
-            }
-        }
+            => ColorManager.CavityContrast((ColorManager.PropertyType)propertyType);
 
         /// <summary>
         /// Gets the property value for a given atom.
@@ -1023,9 +1012,9 @@ namespace Tal.Cavity
                         if (fy < 0) fy += 1.0f;
                         if (fz < 0) fz += 1.0f;
 
-                        int keyX = (int)Math.Round(fx * 100000f);
-                        int keyY = (int)Math.Round(fy * 100000f);
-                        int keyZ = (int)Math.Round(fz * 100000f);
+                        int keyX = FracKey(fx);
+                        int keyY = FracKey(fy);
+                        int keyZ = FracKey(fz);
 
                         float bestDist = float.MaxValue;
                         float bestValue = _fallbackValue;
@@ -1038,7 +1027,7 @@ namespace Tal.Cavity
                             {
                                 for (int dz = -1; dz <= 1; dz++)
                                 {
-                                    var key = (keyX + dx, keyY + dy, keyZ + dz);
+                                    var key = (Wrap(keyX + dx), Wrap(keyY + dy), Wrap(keyZ + dz));
                                     if (propertyMap.TryGetValue(key, out float value))
                                     {
                                         float dist = Math.Abs(dx) + Math.Abs(dy) + Math.Abs(dz);
@@ -1084,7 +1073,6 @@ namespace Tal.Cavity
         /// <returns>A dictionary mapping fractional coordinates to property values.</returns>
         private Dictionary<(int x, int y, int z), float> BuildPropertyMap(PropertyType propertyType)
         {
-            const float scale = 100000f;
             var propertyMap = new Dictionary<(int x, int y, int z), float>();
 
             // Add symmetry equivalents first
@@ -1100,9 +1088,9 @@ namespace Tal.Cavity
                     if (fy < 0) fy += 1.0f;
                     if (fz < 0) fz += 1.0f;
 
-                    int keyX = (int)Math.Round(fx * scale);
-                    int keyY = (int)Math.Round(fy * scale);
-                    int keyZ = (int)Math.Round(fz * scale);
+                    int keyX = FracKey(fx);
+                    int keyY = FracKey(fy);
+                    int keyZ = FracKey(fz);
                     propertyMap[(keyX, keyY, keyZ)] = value;
                 }
             }
@@ -1120,9 +1108,9 @@ namespace Tal.Cavity
                     if (fy < 0) fy += 1.0f;
                     if (fz < 0) fz += 1.0f;
 
-                    int keyX = (int)Math.Round(fx * scale);
-                    int keyY = (int)Math.Round(fy * scale);
-                    int keyZ = (int)Math.Round(fz * scale);
+                    int keyX = FracKey(fx);
+                    int keyY = FracKey(fy);
+                    int keyZ = FracKey(fz);
                     propertyMap[(keyX, keyY, keyZ)] = value;
                 }
             }
@@ -1166,6 +1154,9 @@ namespace Tal.Cavity
                 var atom = _molecule.SymetryEquivalents[i];
                 Vector3 cart = Vector3.Transform(new Vector3(atom.x, atom.y, atom.z), U);
                 _cachedAtomPositions[i] = new SysVector3(cart.X, cart.Y, cart.Z);
+                // Disorder: atoms of other configurations are moved far away so that they are never neighbours.
+                if (DisorderModel.IsExcluded(atom.disorder_group, atom.disorder_assembly))
+                    _cachedAtomPositions[i] = new SysVector3(1e6f, 1e6f, 1e6f);
                 _cachedPropertyValues[i] = GetPropertyValue(atom, propertyType);
             }
 
@@ -1225,7 +1216,7 @@ namespace Tal.Cavity
         /// Marching-Cubes vertices of a void). Uses exactly the neighbour set of the surface property map:
         /// the scanner atoms (periodic images included), the same search radius (<see cref="SearchRadius"/>,
         /// default 3 Å), the same exclusion of d² &lt; 1e-4 Å² and the same weights
-        /// (<see cref="PropertyWeighting"/>, default Eq. 15: w = 1/(d² + ε)). The weighted average is always
+        /// (<see cref="PropertyWeighting"/>, default Eq. 9a: w = 1/(d² + ε)). The weighted average is always
         /// used here (the "nearest atom" display option does not apply to the descriptors).
         /// </summary>
         /// <returns>Number of points with at least one neighbouring atom; valid[i] = false otherwise.</returns>
@@ -1332,15 +1323,20 @@ namespace Tal.Cavity
         }
 
         /// <summary>Same fractional-coordinate lookup as <see cref="BuildCacheFromScanner"/>.</summary>
+        /// <summary>Key of a fractional coordinate in [0, 1): 1e-5 resolution, periodic (a value that rounds to 1.0
+        /// gets key 0, the same as an atom stored at 0.0; up to 3.8.2 such atoms on a cell face found no match).</summary>
+        private static int FracKey(float f) => Wrap((int)Math.Round(f * 100000f));
+        private static int Wrap(int k) => ((k % 100000) + 100000) % 100000;
+
         private static float LookupByFractional(Dictionary<(int x, int y, int z), float> map,
                                                 float fracX, float fracY, float fracZ, float fallback)
         {
             float fx = fracX - (float)Math.Floor(fracX);
             float fy = fracY - (float)Math.Floor(fracY);
             float fz = fracZ - (float)Math.Floor(fracZ);
-            int keyX = (int)Math.Round(fx * 100000f);
-            int keyY = (int)Math.Round(fy * 100000f);
-            int keyZ = (int)Math.Round(fz * 100000f);
+            int keyX = FracKey(fx);
+            int keyY = FracKey(fy);
+            int keyZ = FracKey(fz);
 
             float bestDist = float.MaxValue;
             float bestValue = fallback;
@@ -1348,7 +1344,7 @@ namespace Tal.Cavity
                 for (int dy = -1; dy <= 1; dy++)
                     for (int dz = -1; dz <= 1; dz++)
                     {
-                        if (map.TryGetValue((keyX + dx, keyY + dy, keyZ + dz), out float value))
+                        if (map.TryGetValue((Wrap(keyX + dx), Wrap(keyY + dy), Wrap(keyZ + dz)), out float value))
                         {
                             float dist = Math.Abs(dx) + Math.Abs(dy) + Math.Abs(dz);
                             if (dist < bestDist)

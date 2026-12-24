@@ -279,7 +279,7 @@
             <a href="https://dkami.umcs.pl/cavity-detector-in-cif-v1-82/">Cavity detector notes</a>
         </p>
         <p class="editorial-meta">
-            Version 3.8.2 · Last updated: 2026 · Help aligned with source
+            Version 3.8.3 · Last updated: 2026 · Help aligned with source
         </p>
 
         <nav id="toc">
@@ -529,7 +529,7 @@
             <h3>Help menu</h3>
             <ul>
                 <li><code>Contents</code> (F1) — opens this <code>help.html</code> documentation.</li>
-                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.8.2</strong>), author, testers (dr Urszula Maciołek, since 3.8.0; dr Armand Budzianowski, NCBJ, since 3.8.1), and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
+                <li><code>About</code> — shows <code>Flags.VERSION</code> (currently <strong>3.8.3</strong>), author, testers (dr Urszula Maciołek, since 3.8.0; dr Armand Budzianowski, NCBJ, since 3.8.1), and a scrollable box (vertical scrollbar) listing the projects TAL is based on: the MACE computational package and third-party credits (.NET 8, MonoGame, DockPanel Suite, SharpDX).</li>
                 <li>Program home page: <a href="https://dkami.umcs.pl/tal/"><strong>https://dkami.umcs.pl/tal/</strong></a></li>
             </ul>
         </section>
@@ -1178,6 +1178,18 @@
                 <code>SqeChargeCalculator</code> (split-charge equilibration, SQE) or
                 <code>PEOEChargeCalculator</code> (Gasteiger–Marsili partial equalization of orbital electronegativity).
                 Changing the model recalculates the charges at once and refreshes the property map.
+                <br><strong>Gasteiger (3.8.3).</strong> The Gasteiger model now follows Gasteiger &amp; Marsili (1980): χ(q) = a + bq + cq²;
+                in iteration k each bond moves Δq = (χ<sub>B</sub> − χ<sub>A</sub>) / χ<sub>A</sub>⁺ · (1/2)<sup>k</sup> from the less
+                electronegative atom A to B (χ<sub>A</sub>⁺ = a + b + c, 20.02 eV for H), six iterations; halogen and sp-nitrogen
+                parameters corrected to the published values. Until 3.8.2 TAL ran a damped average of χ differences with weights
+                1/(1 + d²) for up to 50 steps and without the attenuation (1/2)<sup>k</sup>. That drives χ towards full equalisation, so
+                the charge depended almost only on the element: every carbonyl O near −0.64 e, the carbonyl C slightly negative instead
+                of positive, every aromatic H +0.23 e. Maps from that model looked smooth (blue at O and N, red at H) but did not show the
+                charge distribution. Example CCDC 2464537: old range −0.64 … +0.23 e, now −0.27 … +0.29 e; SQE −0.27 … +0.28 e
+                (correlation of SQE and Gasteiger–Marsili charges r = 0.92). The charges of the asymmetric unit, which the
+                Hirshfeld surfaces use, are now taken from the symmetry copies by their asymmetric-atom index (mean over the copies);
+                the Gasteiger code used to look them up by a position folded into the cell on one side only, so asymmetric atoms
+                outside the cell kept the charge of the previous model.
                 Hydrophobicity comes from <code>HydrophobicityCalculator</code>.
                 Bond multiplicity for display (double/triple sticks, aromatic rings) is estimated by
                 <code>BondOrderAnalyzer</code> from hybridization and typical bond lengths.
@@ -1304,13 +1316,16 @@
                 <li>
                     <strong>Distance weight</strong> (<code>cmbWeighting</code>, <code>Flags.CavityPropertyWeighting</code>, default 1/d²) — weight law of the
                     average that projects atomic charge, hydrophobicity and the other atomic properties onto the cavity: <code>1/(d²+ε)</code>
-                    (Eq. 15 of the article) or <code>1/√(d²+ε)</code>, ε = 10<sup>−6</sup> Å². See the description of the property map.
+                    (Eq. 9a of the article) or <code>1/√(d²+ε)</code>, ε = 10<sup>−6</sup> Å². See the description of the property map.
                 </li>
                 <li>
                     <strong>Contrast</strong> (<code>trkColorContrast</code>, <code>Flags.CavityColorContrastPercent</code>, 25–400 %, default 100 %) — multiplies the built-in contrast of the
                     property map on the cavity (charge ×4.2, hydrophobicity ×1.5, other properties ×1.0). Increase it when the projected values are small
                     (the weighted average over atoms within 3 Å partly cancels charges of opposite sign); decrease it if the map saturates.
-                    Only the colours change; the descriptor values do not. The scale bar always shows the basic scale.
+                    Only the colours change; the descriptor values do not. Since 3.8.3 the scale bar (TAL view and POV-Ray) is drawn with the
+                    same contrast: its ends are the values at which the colours saturate (range / contrast), e.g. ±0.28 e / 4.2 = ±0.067 e for
+                    charge. Values beyond the ends have the end colour. Until 3.8.2 the bar showed the full range with contrast 1, so it did not
+                    match the surface colours.
                 </li>
                 <li>
                     <strong>VdW Multiplier</strong> (<code>numVdwMultiplier</code>, <code>Flags.VdWValue</code>, default 1.00) —
@@ -1675,6 +1690,44 @@ R_cart = A · R_frac · A⁻¹</code></pre>
                         local maximum, so the global maximum could be missed: D<sub>max</sub> was too small by up to about 0.5 Å
                         and depended on the grid step. Void volumes, surface areas and channel widths were not affected.
                     </li>
+                    <li id="cavity-disorder">
+                        <strong>Disordered structures.</strong> A structure with disorder groups (<code>_atom_site_disorder_group</code>,
+                        <code>_atom_site_disorder_assembly</code>) is treated as a mixture of ordered configurations: atoms without a group are
+                        common, and each configuration takes one group of every independent assembly; its weight is the product of the
+                        group occupancies (median occupancy of the atoms of the group). An assembly with a single group (Olex2/SHELXL write
+                        PART −1 / PART 1 of one site with different assembly letters) is not an alternative, so in that case the assemblies
+                        are merged and the groups are distinguished by their number. Occupancies summing to less than 1 add a configuration
+                        without these atoms. A negative group with an atom on a symmetry element is reported but not separated.
+                        The ordinary cavity run treats every site as occupied: the void common to all configurations (lower bound).
+                        <em>Window → Tests → Article tables</em>, option <em>Disorder</em>, runs every configuration as well (the scanner skips
+                        the atoms of the other groups) and gives Table D: V, S, N<sub>void</sub> and channel widths of each configuration,
+                        the weighted means ⟨X⟩ = Σ w<sub>k</sub>X<sub>k</sub> with their range, V<sub>always</sub> and V<sub>ever</sub>
+                        (grid nodes void in every / in at least one configuration), the probability of an open channel along a, b and c,
+                        and, with the scale sweep, the weighted descriptors. The cavity reports list the configurations and the last
+                        weighted results. Charges (SQE or PEOE) and hydrophobicity are recomputed for every configuration, so a configuration gets the same values as the corresponding ordered structure.
+                    </li>
+                    <li id="cavity-surface">
+                        <strong>Surface area from the SDF.</strong> Marching Cubes now interpolates the zero level of the signed
+                        distance function. Up to 3.8.2 the nodes outside the void were set to a constant (−10) and the field was
+                        rescaled with a shift, so the surface lay about half-way between the nodes as for a binary 0/1 mask:
+                        surface areas were about 9 % too large (CCDC 2464537, h = 0.10 Å: 1241.9 instead of 1137 Å²; independent
+                        Marching Cubes on the SDF: 1136.5 Å²). The SDF inside the atoms is now the real (negative) signed distance; up to 3.8.2 every node inside an atom was set to −0.5. The display mesh uses a periodic margin, so no surface is formed at
+                        the cell faces. Void volumes, numbers of voids, channels and descriptors are not affected; S and V/S are.
+                    </li>
+                    <li id="cavity-percolation">
+                        <strong>Limiting diameter of channels (periodic percolation).</strong> Cavity report, section
+                        VOID PERCOLATION; Article Tables, Table A and the CSV columns <code>d_lim_a/b/c</code>: the grid nodes
+                        are added in order of decreasing SDF and joined with a union-find structure that keeps the lattice shift
+                        of every node; when a connection closes a cycle with a non-zero lattice shift, the void percolates along
+                        that axis and the limiting diameter is 2t at the current SDF value t: the largest sphere that travels
+                        through the crystal along the axis (max-min over all periodic paths). The channels of the path search
+                        (one path per direction, used for display) are not the widest paths; up to 3.8.2 their d<sub>min</sub>
+                        was reported in Article Tables and was 0 for voids that percolate. The columns d<sub>eff</sub> /
+                        d<sub>min</sub> were therefore removed from Article Tables. Lupeol acetate (CCDC 2537555, h = 0.10 Å):
+                        static 1.188 / 1.127 / 1.127 Å, isotropic 0.506 / 0.410 / 0.410 Å, anisotropic 0.493 / 0.439 / 0.439 Å
+                        along a / b / c, identical to an independent implementation. Table D uses the limiting diameter for
+                        P(open channel).
+                    </li>
                     <li>
                         <strong>Principal axes.</strong> The rows of the axis matrix are <code>σ<sub>k</sub>·e<sub>k</sub></code>.
                         Only rows shorter than 10⁻³ Å are repaired (replaced by a perpendicular vector of that length);
@@ -1805,7 +1858,7 @@ R_cart = A · R_frac · A⁻¹</code></pre>
             <p>
                 where <code>d<sub>i</sub></code> is the distance from the vertex to atom <em>i</em> and ε only prevents the singularity at d = 0.
                 The 1/d² law is local and follows the nearest atoms; 1/d blends more neighbours. The same switch
-                applies to the surface-point values used by the descriptors of Eq. 17–22 (section 15.5) and to the per-voxel charge, hydrophobicity and Z<sub>eff</sub> values stored at detection;
+                applies to the surface-point values used by the descriptors of Eqs. 10–14 (section 15.5) and to the per-voxel charge, hydrophobicity and Z<sub>eff</sub> values stored at detection;
                 the property map is recomputed immediately when the switch is changed, whereas the per-voxel values are refreshed by running the detection again.
                 The setting is written to the single-run and VdW reports. Because the weights are
                 normalised, <code>P(v)</code> always lies between the smallest and the largest <code>P<sub>i</sub></code> of the
@@ -1818,7 +1871,8 @@ R_cart = A · R_frac · A⁻¹</code></pre>
                 (Charge and Hydrophobicity: from the molecule; Atomic Number: <em>Z</em> = 1–10, so heavier atoms such as S or Cl
                 take the top colour; VdW Radius and Occupancy: fixed ranges). The colour legend always shows the range of the property
                 that is currently displayed. For Charge (factor 4.2) and Hydrophobicity (factor 1.5) the middle of the palette is
-                stretched for contrast; this changes only the colours, never the values.
+                stretched for contrast; this changes only the colours, never the values. The legend uses the same contrast, so it spans
+                the range divided by the contrast and its end labels are the saturation values (3.8.3).
             </p>
 
             <h3>6.3. Resolution, memory and performance</h3>
@@ -2186,7 +2240,7 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <tr><td>Total void surface (Å²)</td><td>1390.64</td><td>372.95</td><td>−73%</td></tr>
                 <tr><td>Characteristic length ℓ = V/S (Å)</td><td>0.232</td><td>0.181</td><td>−22%</td></tr>
                 <tr><td>Void fill fraction</td><td>13.94%</td><td>2.92%</td><td>−79%</td></tr>
-                <tr><td>N_void per 56 atoms (old single-run ratio, not I<sub>frag</sub> of Eq. 19)</td><td>0.018</td><td>0.107</td><td>×6</td></tr>
+                <tr><td>N_void per 56 atoms (old single-run ratio, not I<sub>frag</sub> of Eq. 12)</td><td>0.018</td><td>0.107</td><td>×6</td></tr>
                 <tr><td>Mean sphericity</td><td>0.164</td><td>0.399</td><td>+143%</td></tr>
                 <tr><td>κ<sub>ADP</sub> = V(YES)/V(NO)</td><td>—</td><td>—</td><td>0.209</td></tr>
             </table>
@@ -2316,7 +2370,7 @@ voxel volume = |(edge_a·â × edge_b·b̂ × edge_c·ĉ)| = V_cell / (N_a · N_
                 <li><strong>Per-cavity table:</strong> ID, volume, surface, sphericity, V/S ratio, wall count, voxel count, max sphere radius, effective diameter, channel directions.</li>
                 <li><strong>Crystal channels:</strong> per-cavity per-direction table (length, mean/min/max diameter = 2·SDF, effective diameter = 0.8 × mean, bend angle, crossings per period), direction summary, network type (1D / 2D / 3D / isolated). See 15.10.</li>
                 <li><strong>Sphere fits:</strong> per-cavity count, R<sub>max</sub> (radius) and D<sub>max</sub> (diameter) of the largest inscribed sphere, V, φ<sub>sphere</sub> = (4/3)πR<sub>max</sub>³/V, usable volume (union of the spheres, ≤ V) and its fraction, number of spheres on the cell wall.</li>
-                <li><strong>Single-run surface data:</strong> N<sub>void</sub> and V<sub>total</sub> (V ≥ 1 Å³ and all components), S<sub>raw</sub>/S<sub>smoothed</sub>, the plain ratio N<sub>void</sub>/N<sub>atoms</sub> (not I<sub>frag</sub>, which needs the scan), and σ<sub>Q</sub>, σ<sub>H</sub>, Z̄<sub>eff</sub> (Eq. 17), ‖μ‖ on the surface points at the current f.</li>
+                <li><strong>Single-run surface data:</strong> N<sub>void</sub> and V<sub>total</sub> (V ≥ 1 Å³ and all components), S<sub>raw</sub>/S<sub>smoothed</sub>, the plain ratio N<sub>void</sub>/N<sub>atoms</sub> (not I<sub>frag</sub>, which needs the scan), and σ<sub>Q</sub>, σ<sub>H</sub>, Z̄<sub>eff</sub> (Eq. 10), ‖μ‖ on the surface points at the current f.</li>
                 <li><strong>Refinement / experiment / publication metadata:</strong> R1 (observed / all), wR2 (all / observed), GooF, reflections, parameters, restraints, shift/su, Δρ max/min/RMS, weighting scheme; reflection statistics; temperature, wavelength, radiation type, crystal colour/shape/size, absorption coefficient.</li>
             </ul>
 
@@ -3423,7 +3477,20 @@ N     = (2ξ)^(n+1/2) / sqrt( (2n)! )</code></pre>
                                 <code>ESP from partial charges</code> — electrostatic potential of the target from
                                 its point partial charges (<code>Esp = 6</code>, since 3.7.8). After a surface is calculated
                                 the entry names the charge model used, e.g. <code>ESP from SQE partial charges</code> or
-                                <code>ESP from Gasteiger partial charges</code>. It is the only partial-charge entry
+                                <code>ESP from Gasteiger partial charges</code>. A surface keeps the charges of the model selected when it was
+                                generated; after the model is changed the legend title says <em>model is now …: Generate again</em> (3.8.3).
+                                Changing the charge model (Atom Color or Cavity Settings window) now remaps the charges and the ESP of the
+                                surface at once, without a new Generate; until 3.8.2 the entry and the map kept the model of the last Generate.
+                                Since 3.8.3 the entry reads <code>ESP computed from SQE charges</code> / <code>… Gasteiger charges</code>:
+                                the surface shows the electrostatic potential (au) of the point charges of the target molecule, the charge
+                                model only supplies those charges. Signed properties (ESP, hydrophobicity) are coloured with negative values
+                                blue and positive values red, as the cavity maps (red–white–blue and rainbow maps; d_norm keeps short contacts
+                                red). The legend text scales with the view (about 1/38 of its height).
+                                <strong>Save POV-Ray (.pov)</strong> (3.8.3, under <em>Save png</em>) writes the view as a POV-Ray 3.7 scene: the surface as
+                                <code>mesh2</code> with the colour and transparency of every vertex, the molecule in the styles of the view (CPK, balls,
+                                sticks, ellipsoids), the camera of the view (45° vertical field of view, or orthographic with the same height, for any
+                                image size), the light of the view and the colour legend. The unit cell and the highlight rings are not exported.
+                                Render e.g. <code>povray +W1920 +H1080 +A0.1 hirshfeld_0.pov</code>. It is the only partial-charge entry
                                 since 3.7.8 (the separate local-charge map, <code>Charge = 4</code>, was removed from the list).
                             </li>
                             <li>
@@ -6307,6 +6374,12 @@ if dot(cross(n1, n2), normalize(b)) &lt; 0:
             <ul>
                 <li><strong>Header:</strong> commented metadata (author, date, molecule, atoms, cell, style), POV-Ray version, <code>global_settings { assumed_gamma 2.2; max_trace_level 64 }</code> (10 before 3.7.9, which gave black spots behind many transparent layers).</li>
                 <li><strong>Camera:</strong> position, look-at, up, fixed <code>right</code>, and an angle converted from XNA's <em>vertical</em> FOV to POV-Ray's <em>horizontal</em> angle via <code>angle = degrees(2·atan(tan(vFov/2)·aspect))</code>. The <code>CAMERA_FOV_STRETCH</code> constant (1.0) is applied after conversion.</li>
+                <li><strong>Framing</strong> (3.8.3): the camera angle is computed in the scene file from the render size, <code>angle = 2·atan(tan(vFov/2)·max(aspect<sub>view</sub>, image_width/image_height))</code>, so the whole TAL view fits in the image whatever +W/+H (a wider image keeps the vertical angle, a narrower one the horizontal angle). Up to 3.8.2 a render wider than the viewport cut off about 10 % at the top and bottom.</li>
+                <li><strong>Colour scale</strong> (3.8.3): when atoms are coloured by charge or hydrophobicity, or cavities by a property, the scale of the TAL view is exported too: title, gradient bar (colours, range and contrast of <code>ColorManager</code>; for cavities the contrast of the cavity map, so the end labels are the saturation values) and min / mid / max labels on a dark translucent panel, in the lower right corner of the image, just in front of the camera.</li>
+                <li><strong>Cell axis labels</strong> (3.8.3): when the unit cell and its axis labels are shown, the labels <em>a</em>, <em>b</em>, <em>c</em>
+                    are written as POV-Ray <code>text</code> objects (font <code>timrom.ttf</code>, colours and offsets as on the screen, including
+                    positions set with Move Labels). They lie in the plane of the screen at the transformed cell corners, outside the transformed
+                    union, with a height of 4.5 % of the image height times the axis label scale; up to 3.8.2 the labels were missing.</li>
                 <li><strong>Lights:</strong> up to two parallel light sources with direction and diffuse intensity taken from <code>Flags</code>, since 3.7.9 placed outside the scene so that the whole crystal has the same shadows; a global ambient is declared as <code>#declare GlobalAmbient</code>.</li>
                 <li><strong>Background:</strong> a screen-aligned quad placed far behind the scene (quadDist = 500, halfSize = 400) with a vertical gradient between <code>color2</code> (bottom) and <code>color1</code> (top). A <code>sky_sphere</code> fallback is used if no camera is available.</li>
                 <li><strong>Atoms:</strong> style-dependent. CPK spheres scale with the vdW radius / <code>RuntimeIcosphere.BASE_RADIUS</code>. Balls &amp; sticks draw two cylinders per bond (each half colored by its atom). Ellipsoids are drawn as a unit sphere transformed by <code>Transformation · Un · Scale(probability) · Translation(position)</code>, with the model scaled by <code>rModel</code>.</li>
@@ -6538,7 +6611,7 @@ s = sinθ / λ</code></pre>
             <p>
                 The VdW Scaling analyzer performs a systematic sweep of cavity detection at multiple van der
                 Waals radii. For each scale it collects geometric, electrostatic and channel information,
-                and then derives the multi-scale descriptors of the article (Eq. 17–22, section 15.5). This is the tool to
+                and then derives the multi-scale descriptors of the article (Eqs. 10–14, section 15.5). This is the tool to
                 reach for when you want to move beyond a single "static" cavity picture and characterize a
                 porous material.
             </p>
@@ -6558,8 +6631,11 @@ s = sinθ / λ</code></pre>
                         <li><strong>Voxel size h (Å)</strong> — grid used for this analysis only; the Cavity Settings value is restored afterwards.
                             The dialog shows the estimated number of voxels per scale and in total (highlighted below 0.08 Å).
                             Every scale rebuilds the SDF, so the time grows as 1/h³ × number of scales.</li>
-                        <li><strong>Atom model</strong> — <em>VdW spheres only</em>, <em>Thermal ellipsoids (ADP) only</em>, or
-                            <em>Both</em>: the VdW run first, then the ADP run, with two separate reports. The Thermal motion setting is restored afterwards.</li>
+                        <li><strong>Atom models</strong> (3.8.3) — check boxes <em>Static</em> (VdW spheres, tag <code>VdW</code>), <em>Isotropic</em>
+                            (spheres r<sub>vdW</sub> + √U<sub>eq</sub>, tag <code>ISO</code>) and <em>Anisotropic</em> (ellipsoids from U<sub>ij</sub>, tag <code>ADP</code>);
+                            any combination, computed one after another with one <em>Start</em>, one report each. Every run sets the model itself
+                            (independent of the Cavity settings) and starts from its own base SDF; the Thermal motion and isotropic-U<sub>eq</sub>
+                            settings are restored afterwards. A model that fails does not cancel the others.</li>
                         <li><strong>f<sub>max</sub>, f<sub>min</sub>, Δf</strong> — the scale range, scanned from f<sub>max</sub> down to f<sub>min</sub>.
                             f = 1.00 is always added (the analysis ends at f = 1.00 and the report refers to it).
                             <em>Article defaults</em> sets 1.00–2.00, Δf = 0.05 (21 scales), h = 0.10 Å.</li>
@@ -6573,13 +6649,13 @@ s = sinθ / λ</code></pre>
 1.50, 1.45, 1.40, 1.35, 1.30, 1.25, 1.20, 1.15, 1.10, 1.05, 1.00</code></pre>
                     The order of the list does not matter for the descriptors: they are computed from the
                     per-step samples sorted by f (f<sub>collapse</sub> is the smallest f with
-                    V(f)/V(1.0) ≤ τ<sub>V</sub>, Eq. 18).
+                    V(f)/V(1.0) ≤ τ<sub>V</sub>).
                 </li>
                 <li>Watch the progress events (<code>ProgressChanged</code>, <code>StatusChanged</code>) or the status bar. Each scale reports its cavity count and (when available) the largest fitted sphere.</li>
                 <li>
                     When the loop finishes, the analyzer restores the original VdW multiplier and SDF flag
                     state, and stores the <code>VdWAnalysisResults</code> object in
-                    <code>VdWScaleAnalyzer.CurrentResults</code>. When the analysis ends a save dialog opens in the folder of the structure file, with the name <code>&lt;name&gt;_VdW_&lt;date&gt;</code> (<code>_ADP_</code> for the thermal-ellipsoid run); choose TXT, HTML or both (same name, two files). With <em>Both</em> two save dialogs follow, one per report. Each scale also logs its time ("SDF + voids + mesh in … s", "surface mapping done in … s"). The saved paths are printed in the Debug window. Progress of every scale (detection, meshing, channels, N_void, V, S, surface points) is shown in the Debug window while the analysis runs.
+                    <code>VdWScaleAnalyzer.CurrentResults</code>. The folder (default: folder of the structure file) and the format (TXT + HTML, HTML or TXT) are chosen in the set-up dialog; when all runs have finished, the report of every selected model is saved automatically as <code>&lt;name&gt;_VdW_&lt;date&gt;</code>, <code>_ISO_</code> or <code>_ADP_</code> (existing files are not overwritten: a number is added), and a message lists the files. Up to 3.8.2 one save dialog followed per report, and the anisotropic run took its model from the isotropic-U<sub>eq</sub> setting of the Cavity window. Each scale also logs its time ("SDF + voids + mesh in … s", "surface mapping done in … s"). The saved paths are printed in the Debug window. Progress of every scale (detection, meshing, channels, N_void, V, S, surface points) is shown in the Debug window while the analysis runs.
                     The analyzer meshes the cavities it shows with smoothing level 1 (fixed, so the report does not
                     depend on the display setting); afterwards the displayed cavities are re-meshed with the
                     Smoothing value from Cavity Settings. Before 3.7.6 that setting was overwritten with 1 instead.
@@ -6611,7 +6687,7 @@ s = sinθ / λ</code></pre>
                 <tr><td><code>CellVolume</code>, <code>VoxelVolume</code>, <code>AtomCount</code>, <code>CellMass</code></td><td>Cell parameters captured before the run.</td></tr>
                 <tr><td><code>StartTime</code>, <code>EndTime</code>, <code>TotalProcessingTimeMs</code></td><td>Timing information.</td></tr>
                 <tr><td><code>ScaleSamples</code></td><td>One <code>ScaleSample</code> per step f: V, S and N<sub>void</sub> (≥ MinVoidVolume and all components), S<sub>smoothed</sub>, σ<sub>Q</sub>², σ<sub>H</sub>², Z̄<sub>eff</sub>, μ and the number of surface points.</td></tr>
-                <tr><td><code>Descriptors</code></td><td><code>MultiScaleDescriptorSet</code> — Eq. 17–22 computed by <code>MultiScaleDescriptors.Compute</code> (section 15.5).</td></tr>
+                <tr><td><code>Descriptors</code></td><td><code>MultiScaleDescriptorSet</code> — Eqs. 10–14 computed by <code>MultiScaleDescriptors.Compute</code> (section 15.5).</td></tr>
                 <tr><td><code>Context</code></td><td><code>CavityReportContext</code> — header data (version, CCDC number, space group, parameters, grid).</td></tr>
                 <tr><td><code>CollapseScale</code>, <code>FragmentationIndex</code>, <code>ElectrostaticFrustration</code>, <code>HydrophobicFrustration</code>, <code>MaxDipoleSensitivity</code>, <code>MeanZEff</code></td><td>Copies of f<sub>collapse</sub>, I<sub>frag</sub>, Ω<sub>Q</sub>, Ψ<sub>H</sub>, α<sub>polar</sub> and Z̄<sub>eff</sub> from <code>Descriptors</code>.</td></tr>
             </table>
@@ -6623,7 +6699,7 @@ s = sinθ / λ</code></pre>
             </p>
             <ul>
                 <li><strong>Geometric:</strong> <code>Volume</code>, <code>VolumeError</code>, <code>SurfaceArea</code>, <code>SurfaceAreaError</code>, <code>Sphericity</code>, <code>VolumeToSurfaceRatio</code>, <code>RatioError</code>, <code>TriangleCount</code>, <code>VoxelCount</code>, <code>WallConnections</code>.</li>
-                <li><strong>Voxel statistics (per void, not used by Eq. 17–22):</strong> <code>MeanCharge</code>, <code>ChargeVariance</code>, <code>MeanHydrophobicity</code>, <code>HydrophobicityVariance</code>, <code>MeanZEffective</code>, <code>DipoleMomentX/Y/Z</code>, <code>DipoleMomentMagnitude</code>, from a sample of at most 1000 void voxels. The descriptors of section 15.5 use the surface points instead.</li>
+                <li><strong>Voxel statistics (per void, not used by Eqs. 10–14):</strong> <code>MeanCharge</code>, <code>ChargeVariance</code>, <code>MeanHydrophobicity</code>, <code>HydrophobicityVariance</code>, <code>MeanZEffective</code>, <code>DipoleMomentX/Y/Z</code>, <code>DipoleMomentMagnitude</code>, from a sample of at most 1000 void voxels. The descriptors of section 15.5 use the surface points instead.</li>
                 <li><strong>Channel information:</strong> <code>HasChannelsAtThisScale</code>, <code>ChannelDirections</code>. This reflects the channel state at VdW = 1.0 (channels are only analyzed at that scale to keep the runtime manageable).</li>
             </ul>
             <p>
@@ -6647,7 +6723,7 @@ s = sinθ / λ</code></pre>
                 <li><strong>Merge / Split / TopologyChange:</strong> reserved for future use.</li>
             </ul>
 
-            <h3 id="multiscale-descriptors">15.5. Multi-scale descriptors (Eq. 17–22 of the article)</h3>
+            <h3 id="multiscale-descriptors">15.5. Multi-scale descriptors (Eqs. 10–14 of the article)</h3>
             <p>
                 The definitions below are those of the article (pl5058, <em>Acta Cryst. A</em>); the program, the
                 report and this help use the same symbols and equation numbers. The report prints for every
@@ -6655,7 +6731,7 @@ s = sinθ / λ</code></pre>
                 definition. It prints no interpretation thresholds.
             </p>
 
-            <h4>Parameters (Table 1 of the article)</h4>
+            <h4>Parameters (symbols as in the article)</h4>
             <table class="param-table">
                 <tr><th>Symbol</th><th>Default</th><th>Meaning</th></tr>
                 <tr><td>f<sub>vdw</sub></td><td>1.0</td><td>Multiplier of the vdW radii (the scan variable f of the multi-scale analysis).</td></tr>
@@ -6663,11 +6739,11 @@ s = sinθ / λ</code></pre>
                 <tr><td>r<sub>probe</sub></td><td>0 Å (setting)</td><td>Probe radius added to every exclusion radius.</td></tr>
                 <tr><td>d<sub>max</sub></td><td>5.00 Å</td><td>Largest distance stored in the SDF.</td></tr>
                 <tr><td>ε<sub>wall</sub></td><td>0.02</td><td>Wall threshold of the flood fill, min(0.02, 0.5/N<sub>a</sub>, 0.5/N<sub>b</sub>, 0.5/N<sub>c</sub>).</td></tr>
-                <tr><td>τ<sub>V</sub></td><td>0.05</td><td>Volume ratio threshold of f<sub>collapse</sub> (Eq. 18).</td></tr>
-                <tr><td>V<sub>ref</sub></td><td>100 Å³</td><td>Reference volume of I<sub>frag</sub> (Eq. 19).</td></tr>
+                <tr><td>τ<sub>V</sub></td><td>0.05</td><td>Volume ratio threshold of f<sub>collapse</sub> (Supporting Information of the article).</td></tr>
+                <tr><td>V<sub>ref</sub></td><td>100 Å³</td><td>Reference volume of I<sub>frag</sub> (Eq. 12).</td></tr>
                 <tr><td>MinVoidVolume</td><td>1 Å³</td><td>Voids below it are not counted in N<sub>void</sub>, V(f), S(f) and I<sub>frag</sub>; one threshold everywhere.</td></tr>
                 <tr><td>Scan</td><td>f ∈ [1.00, 2.00], Δf = 0.05</td><td>21 steps; V(f), S(f), N<sub>void</sub>(f), μ(f), σ<sub>Q</sub>²(f), σ<sub>H</sub>²(f) are stored for every f.</td></tr>
-                <tr><td>ε (Eq. 15)</td><td>10<sup>−6</sup> Å²</td><td>Regularisation of the Shepard weights.</td></tr>
+                <tr><td>ε (Eq. 9a)</td><td>10<sup>−6</sup> Å²</td><td>Regularisation of the Shepard weights.</td></tr>
             </table>
 
             <h4>Exclusion model</h4>
@@ -6686,7 +6762,7 @@ s = sinθ / λ</code></pre>
             <p>
                 The surface points p<sub>m</sub> are the vertices of the raw Marching-Cubes mesh of every void with
                 V ≥ MinVoidVolume. At each point the charge q, the hydrophobicity H and Z<sub>eff</sub> are the
-                Shepard averages of Eq. 15 over the atoms within the search radius of the property map (3 Å),
+                Shepard averages of Eq. 9a over the atoms within the search radius of the property map (3 Å),
                 with the same atom set (periodic images included):
             </p>
             <pre><code>P(p) = Σ_i w_i P_i / Σ_i w_i,     w_i = 1 / (‖p − r_i‖² + ε)</code></pre>
@@ -6699,7 +6775,7 @@ s = sinθ / λ</code></pre>
             <h4>Descriptors</h4>
             <table class="param-table">
                 <tr><th>Symbol</th><th>Eq.</th><th>Definition</th><th>Unit</th></tr>
-                <tr><td>Z̄<sub>eff</sub></td><td>17</td><td>Mean over the surface points (f = 1.0) of Z<sub>eff</sub>(p) = Σ w<sub>i</sub> Z<sub>i</sub> / Σ w<sub>i</sub>, weights of Eq. 15. A weighted mean atomic number of the void wall, typically 1–10. It is not a polarizability.</td><td>—</td></tr>
+                <tr><td>Z̄<sub>eff</sub></td><td>17</td><td>Mean over the surface points (f = 1.0) of Z<sub>eff</sub>(p) = Σ w<sub>i</sub> Z<sub>i</sub> / Σ w<sub>i</sub>, weights of Eq. 9a. A weighted mean atomic number of the void wall, typically 1–10. It is not a polarizability.</td><td>—</td></tr>
                 <tr><td>f<sub>collapse</sub></td><td>18</td><td>Smallest f with V(f)/V(1.0) ≤ τ<sub>V</sub>. If the threshold is not reached within the scan, f<sub>max</sub> is returned and the report says “threshold not reached”.</td><td>—</td></tr>
                 <tr><td>I<sub>frag</sub></td><td>19</td><td>(max<sub>f</sub> N<sub>void</sub>(f) − N<sub>void</sub>(1.0)) / (V(1.0)/V<sub>ref</sub>), with N<sub>void</sub> and V counting voids ≥ MinVoidVolume. The report also gives the value for all components.</td><td>—</td></tr>
                 <tr><td>Ω<sub>Q</sub></td><td>20</td><td>(1/M) Σ<sub>s</sub> σ<sub>Q</sub>(f<sub>s</sub>), σ<sub>Q</sub> = √σ<sub>Q</sub>²; M is the number of scale steps with V(f) &gt; 0 (printed).</td><td>e</td></tr>
@@ -6911,7 +6987,7 @@ s = sinθ / λ</code></pre>
             </p>
             <ul>
                 <li>Header (TAL version, date, structure, CCDC number, space group and Hall symbol, parameters of Table 1, exclusion model, grid N<sub>a</sub> × N<sub>b</sub> × N<sub>c</sub>, h<sub>a</sub>, h<sub>b</sub>, h<sub>c</sub>, V<sub>voxel</sub>, S<sub>raw</sub>/S<sub>smoothed</sub>), cell, and voids at f = 1.0 (N<sub>void</sub> and V<sub>total</sub> for V ≥ 1 Å³ and for all components).</li>
-                <li>Multi-scale descriptors, Eq. 17–22 (section 15.5).</li>
+                <li>Multi-scale descriptors, Eqs. 10–14 (section 15.5).</li>
                 <li>Per-step data: f, N<sub>void</sub>, N<sub>all</sub>, V, V<sub>all</sub>, S<sub>raw</sub>, S<sub>smoothed</sub>, σ<sub>Q</sub>, σ<sub>H</sub>, Z̄<sub>eff</sub>, ‖μ‖, number of surface points.</li>
                 <li>Sphere packing (per-cavity table + a detailed sphere list for the largest packing).</li>
                 <li>Gas compatibility (the top 5 gases).</li>

@@ -625,6 +625,29 @@ namespace Tal.Cavity
                 }
             }
 
+            // Whole margin periodic (display copy only): the SDF continues across the cell faces, so no surface
+            // is formed between the cell and the margin (previously the margin held -1, harmless while the field was
+            // effectively binary, but with the real SDF it would create caps just outside the faces).
+            static int W(int v, int n) { v %= n; return v < 0 ? v + n : v; }
+            for (int x = 0; x < nx; x++)
+            {
+                bool inX = x >= ox && x <= ox + rx;
+                int sx = ox + W(x - ox, rx);
+                for (int y = 0; y < ny; y++)
+                {
+                    bool inY = y >= oy && y <= oy + ry;
+                    int sy = oy + W(y - oy, ry);
+                    for (int z = 0; z < nz; z++)
+                    {
+                        bool inZ = z >= oz && z <= oz + rz;
+                        if (inX && inY && inZ) continue;
+                        int sz = oz + W(z - oz, rz);
+                        d[x, y, z] = density[sx, sy, sz];
+                        if (m != null) m[x, y, z] = mask[sx, sy, sz];
+                    }
+                }
+            }
+
             density = d;
             mask = m;
         }
@@ -1348,7 +1371,11 @@ namespace Tal.Cavity
                 {
                     for (int z = 0; z < nz; z++)
                     {
-                        masked[x, y, z] = mask[x, y, z] ? density[x, y, z] : -10.0f;
+                        // Outside this cavity: the real (negative) SDF, so that Marching Cubes interpolates the zero level
+                        // of the SDF; void nodes of other cavities are set slightly negative. The former constant -10
+                        // put the surface next to the void nodes (binary staircase, area about 9 % too large).
+                        float d = density[x, y, z];
+                        masked[x, y, z] = mask[x, y, z] ? d : MathF.Min(d, -0.01f);
                     }
                 }
             }
@@ -1393,8 +1420,10 @@ namespace Tal.Cavity
                 }
             }
 
-            float range = max - min;
-            if (range < 0.0001f) return;
+            // Scale to [-1, 1] keeping the zero level (the iso surface): the former shift 2(v - min)/range - 1
+            // moved the surface to v = (min + max) / 2.
+            float scale = MathF.Max(MathF.Abs(min), MathF.Abs(max));
+            if (scale < 0.0001f) return;
 
             for (int x = 0; x < nx; x++)
             {
@@ -1404,7 +1433,7 @@ namespace Tal.Cavity
                     {
                         bool onBoundary = x == 0 || x == nx - 1 || y == 0 || y == ny - 1 || z == 0 || z == nz - 1;
                         if (!onBoundary)
-                            density[x, y, z] = 2.0f * (density[x, y, z] - min) / range - 1.0f;
+                            density[x, y, z] = density[x, y, z] / scale;
                     }
                 }
             }

@@ -105,6 +105,7 @@ namespace Tal
         private readonly float _contrastPhongSizeFactor;
 
         private readonly int _cavityDrawMode;
+        private bool _writingCavities;   // SaveWithCavities: the colour legend may refer to the cavity colour map
 
         private readonly float _diskThickness;
         private readonly float _diskBaseRadius;
@@ -262,7 +263,8 @@ namespace Tal
             if (Flags.Instance.ShowSymmetryElements) WriteSymmetryElements();
             WriteWorldMatrixInline();
             _sb.AppendLine("}");
-
+            if (Flags.Instance.Draw_cell && Flags.Instance.ShowAxisLabels) WriteCellAxisLabels();
+            WriteColorLegend();
             WriteFooter();
             File.WriteAllText(filePath, _sb.ToString(), Encoding.UTF8);
 
@@ -273,6 +275,7 @@ namespace Tal
         {
             if (_molecule == null || _molecule.NumberOfAtoms == 0)
                 throw new InvalidOperationException("No molecule loaded.");
+            _writingCavities = true;
 
             _sb.Clear();
             WriteHeader();
@@ -294,7 +297,8 @@ namespace Tal
             WriteMolecularSurfaces();
             WriteWorldMatrixInline();
             _sb.AppendLine("}");
-
+            if (Flags.Instance.Draw_cell && Flags.Instance.ShowAxisLabels) WriteCellAxisLabels();
+            WriteColorLegend();
             WriteFooter();
             File.WriteAllText(filePath, _sb.ToString(), Encoding.UTF8);
 
@@ -435,12 +439,20 @@ namespace Tal
             _sb.AppendLine($"//  stretch:       ×{F(CAMERA_FOV_STRETCH)} → angle {F(povRayAngleDeg)}°");
             _sb.AppendLine("//  right = 1.0 — POV-Ray scales itself from resolution +W +H");
             _sb.AppendLine("// ------------------------------------------------------------");
+            // The view of TAL must fit in the render whatever its aspect (+W/+H): with a wider image the vertical
+            // angle of TAL is kept, with a narrower one the horizontal angle. Up to 3.8.2 the horizontal angle was
+            // computed from the aspect of the viewport, so a render wider than the viewport cut off the top and
+            // bottom of the view (about 10 % for 16:9 renders of a narrower viewport).
+            _sb.AppendLine($"#declare TalAspectView = {F(aspectRatio)};");
+            _sb.AppendLine($"#declare TalHalfV = radians({F(fovVerticalDeg)} / 2);");
+            _sb.AppendLine($"#declare TalCamAngle = min(170, {F(CAMERA_FOV_STRETCH)} * degrees(2 * atan(tan(TalHalfV) * max(TalAspectView, image_width/image_height))));");
+            _sb.AppendLine("#declare TalOrtho = 0;");
             _sb.AppendLine("camera {");
             _sb.AppendLine($"    location {V3(povPos)}");
             _sb.AppendLine($"    look_at  {V3(povTarget)}");
             _sb.AppendLine("    up <0, 1, 0>");
-            _sb.AppendLine("    right <-image_width/image_height, 0, 0>");   
-            _sb.AppendLine($"    angle {F(povRayAngleDeg)}");
+            _sb.AppendLine("    right <-image_width/image_height, 0, 0>");
+            _sb.AppendLine("    angle TalCamAngle");
             _sb.AppendLine("}");
             _sb.AppendLine();
         }
@@ -1207,6 +1219,185 @@ namespace Tal
                 _sb.AppendLine("    }");
             }
 
+            _sb.AppendLine();
+        }
+
+        /// <summary>
+        /// Labels a, b, c at the ends of the cell edges from the origin, as on the screen (Unit Cell Frame window:
+        /// same colours, same default offsets or the positions set with Move Labels). POV-Ray has no billboards:
+        /// each label is a text object placed outside the transformed union, at the transformed corner, in the
+        /// plane of the screen (x along the screen right, y along the screen up), with a height that is a fixed
+        /// fraction of the image height, so that it looks as in TAL. Font: timrom.ttf (POV-Ray standard).
+        /// </summary>
+        private void WriteCellAxisLabels()
+        {
+            var mol = _molecule;
+            if (mol.UnitCellFrame == null || mol.UnitCellFrame.Count < 9) return;
+            mol.EnsureAxisLabelOffsets();
+
+            // camera as written by WriteCamera / WriteViewCamera
+            Vector3 camPos, target; float halfVRad; bool ortho = false; float orthoHalfH = 1f;
+            if (_view != null)
+            {
+                camPos = _view.CameraPos; target = _view.Target;
+                ortho = _view.Orthographic; orthoHalfH = _view.OrthoHalfHeight;
+                halfVRad = MathHelper.ToRadians(Math.Max(0.1f, _view.FovVerticalDeg)) * 0.5f;
+            }
+            else
+            {
+                var camera = MainForm.Instance?.GetActiveCamera();
+                camPos = camera?.g_cameraPos ?? new Vector3(0, 0, 80);
+                target = camera?.g_targetPos ?? Vector3.Zero;
+                halfVRad = MathHelper.ToRadians(Math.Max(0.1f, camera?.PerspectiveAngle ?? 45f)) * 0.5f;
+            }
+            Vector3 d = SafeNormalize(target - camPos, new Vector3(0, 0, -1));
+            Vector3 right = Vector3.Cross(d, Vector3.Up);
+            if (right.LengthSquared() < 1e-8f) right = Vector3.Cross(d, Vector3.Backward);
+            right = Vector3.Normalize(right);
+            Vector3 up = Vector3.Normalize(Vector3.Cross(right, d));
+            float aspect = GetAspectRatio();
+
+            string[] names = { "a", "b", "c" };
+            Vector3[] colors = { new Vector3(1f, 0f, 0f), new Vector3(50f, 205f, 50f) / 255f, new Vector3(100f, 149f, 237f) / 255f };
+            int[] endEdgeIndex = { 3, 6, 8 };
+            float[] defOx = { 0.014f, -0.010f, 0.006f };   // same defaults as Draw.Labels (fractions of the half screen)
+            float[] defOy = { -0.006f, -0.012f, -0.022f };
+            float sizeFrac = 0.045f * Math.Max(0.35f, Flags.Instance.AxisLabelScale);   // label height / image height
+
+            _sb.AppendLine("// ------------------------------------------------------------");
+            _sb.AppendLine("//  Unit cell axis labels (text in the plane of the screen)");
+            _sb.AppendLine("// ------------------------------------------------------------");
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 p = Vector3.Transform(mol.UnitCellFrame[endEdgeIndex[i]].position, _worldMatrix);
+                if (!IsFiniteVector(p)) continue;
+                float dist = Math.Max(1e-3f, Vector3.Dot(p - camPos, d));
+                float halfH = ortho ? orthoHalfH : dist * MathF.Tan(halfVRad);   // half of the screen height at the label
+                float halfW = halfH * aspect;
+                var off = mol.AxisLabelOffsets[i];
+                float ox = off.IsCustom ? off.OffsetX : defOx[i];
+                float oy = off.IsCustom ? off.OffsetY : defOy[i];
+                Vector3 pos = p + right * (ox * halfW) - up * (oy * halfH);   // screen y grows downwards
+                float h = sizeFrac * 2f * halfH;
+
+                Vector3 c = Saturate(colors[i], _saturationBoost);
+                _sb.AppendLine($"#declare TalAxisLabel_{names[i]} = text {{ ttf \"timrom.ttf\" \"{names[i]}\" 0.15, 0 }}");
+                _sb.AppendLine($"object {{ TalAxisLabel_{names[i]}");
+                _sb.AppendLine($"    translate -(min_extent(TalAxisLabel_{names[i]}) + max_extent(TalAxisLabel_{names[i]})) / 2");
+                _sb.AppendLine($"    scale {F(h)}");
+                _sb.AppendLine($"    pigment {{ color rgb <{F(c.X)}, {F(c.Y)}, {F(c.Z)}> }}");
+                _sb.AppendLine("    finish { ambient 0.6 diffuse 0.4 }");
+                _sb.AppendLine("    no_shadow");
+                _sb.AppendLine("    matrix <");
+                _sb.AppendLine($"        {F(right.X)}, {F(right.Y)}, {F(right.Z)},");
+                _sb.AppendLine($"        {F(up.X)}, {F(up.Y)}, {F(up.Z)},");
+                _sb.AppendLine($"        {F(d.X)}, {F(d.Y)}, {F(d.Z)},");
+                _sb.AppendLine($"        {F(pos.X)}, {F(pos.Y)}, {F(pos.Z)}");
+                _sb.AppendLine("    >");
+                _sb.AppendLine("}");
+            }
+            _sb.AppendLine();
+        }
+
+        /// <summary>
+        /// Colour scale of the property colouring (atoms coloured by charge or hydrophobicity, or cavities coloured
+        /// by a property), as the scale in the lower right corner of the TAL view: title, gradient bar with the
+        /// colours of ColorManager (same range and contrast, saturated as the exported colours) and the min / mid / max
+        /// labels, on a dark translucent panel. It is placed in the plane of the screen just in front of the camera,
+        /// in the corner of the rendered image (sizes in units of the half image height, so independent of +W/+H).
+        /// </summary>
+        private void WriteColorLegend()
+        {
+            int mode = Flags.Instance.ColorMode;
+            ColorManager.PropertyType type = ColorManager.PropertyType.None;
+            string title = ""; float contrast = 1f;
+            if (mode == 5) { type = ColorManager.PropertyType.Charge; title = "Charge"; contrast = Flags.Instance.AtomColorContrast; }
+            else if (mode == 6) { type = ColorManager.PropertyType.Hydrophobicity; title = "Hydrophobicity"; contrast = Flags.Instance.AtomColorContrast; }
+            else if (_writingCavities && _cavityDrawMode == (int)CavityRenderer.DrawMode.CavityColorMap)
+            {
+                switch (Flags.Instance.CavityPropertyType)
+                {
+                    case 0: type = ColorManager.PropertyType.Charge; title = "Cavity Charge"; break;
+                    case 1: type = ColorManager.PropertyType.Hydrophobicity; title = "Cavity Hydrophobicity"; break;
+                    case 2: type = ColorManager.PropertyType.AtomicNumber; title = "Cavity Atomic Number"; break;
+                    case 3: type = ColorManager.PropertyType.VdWRadius; title = "Cavity VdW Radius"; break;
+                    case 4: type = ColorManager.PropertyType.Occupancy; title = "Cavity Occupancy"; break;
+                }
+                contrast = ColorManager.CavityContrast(type);
+            }
+            if (type == ColorManager.PropertyType.None) return;
+
+            // camera frame (as for the axis labels)
+            Vector3 camPos, target;
+            if (_view != null) { camPos = _view.CameraPos; target = _view.Target; }
+            else
+            {
+                var camera = MainForm.Instance?.GetActiveCamera();
+                camPos = camera?.g_cameraPos ?? new Vector3(0, 0, 80);
+                target = camera?.g_targetPos ?? Vector3.Zero;
+            }
+            Vector3 d = SafeNormalize(target - camPos, new Vector3(0, 0, -1));
+            Vector3 right = Vector3.Cross(d, Vector3.Up);
+            if (right.LengthSquared() < 1e-8f) right = Vector3.Cross(d, Vector3.Backward);
+            right = Vector3.Normalize(right);
+            Vector3 up = Vector3.Normalize(Vector3.Cross(right, d));
+            float ld = 0.02f * Math.Max(1f, (target - camPos).Length());   // just in front of the camera, before the scene
+            Vector3 o = camPos + d * ld;
+
+            var range = ColorManager.GetScaleRange(type, contrast);
+            var labels = ColorManager.GetScaleLabels(type, contrast);
+            string Esc(string t) => (t ?? "").Replace("\\", "/").Replace("\"", "'");
+            string minL = Esc(labels.min), midL = Esc(labels.mid), maxL = Esc(labels.max);
+
+            _sb.AppendLine("// ------------------------------------------------------------");
+            _sb.AppendLine($"//  Colour scale: {title}, range {F(range.min)} … {F(range.max)}");
+            _sb.AppendLine("// ------------------------------------------------------------");
+            _sb.AppendLine("#declare TalAR = image_width/image_height;");
+            _sb.AppendLine(_view != null && _view.Orthographic
+                ? "#declare TalHH = TalOrthoHH;   // half image height in the plane of the scale"
+                : $"#declare TalHH = {F(ld)} * tan(radians(TalCamAngle/2)) / TalAR;   // half image height at the scale");
+            _sb.AppendLine("#declare TalHW = TalHH * TalAR;");
+            // bar: width 0.42, height 0.045 (units of TalHH); right margin 0.08; bar bottom 0.70 below the centre
+            _sb.AppendLine("#declare TalBw = 0.42 * TalHH; #declare TalBh = 0.045 * TalHH;");
+            _sb.AppendLine("#declare TalBx0 = TalHW - 0.08 * TalHH - TalBw; #declare TalBy0 = -0.70 * TalHH;");
+            _sb.AppendLine("#declare TalTh = 0.050 * TalHH;   // label height");
+            _sb.AppendLine("#macro TalLegendText(S, X, Y, H)");
+            _sb.AppendLine("    #local T = text { ttf \"timrom.ttf\" S 0.01, 0 }");
+            _sb.AppendLine("    object { T translate -<(min_extent(T).x + max_extent(T).x) / 2, 0, 0> scale H translate <X, Y, -0.002 * TalHH>");
+            _sb.AppendLine("        pigment { color rgb <1, 1, 1> } finish { ambient 0 diffuse 0 emission 1 } }");
+            _sb.AppendLine("#end");
+            _sb.AppendLine("union {");
+            // background panel
+            _sb.AppendLine("    box { <TalBx0 - 0.06 * TalHH, TalBy0 - 1.9 * TalTh, 0.001 * TalHH>, <TalBx0 + TalBw + 0.06 * TalHH, TalBy0 + TalBh + 1.9 * TalTh, 0.002 * TalHH>");
+            _sb.AppendLine("        pigment { color rgbt <0, 0, 0, 0.45> } finish { ambient 0 diffuse 0 emission 0 } }");
+            // gradient bar
+            _sb.AppendLine("    box { <0, 0, 0>, <0.99999, 1, 0.0005>");
+            _sb.AppendLine("        pigment { gradient x color_map {");
+            const int N = 40;
+            for (int i = 0; i <= N; i++)
+            {
+                float t = i / (float)N;
+                Vector4 c4 = ColorManager.ValueToVector4(range.min + t * (range.max - range.min), type, contrast);
+                Vector3 c = Saturate(new Vector3(c4.X, c4.Y, c4.Z), _saturationBoost);
+                _sb.AppendLine($"            [{F(t)} color rgb <{F(c.X)}, {F(c.Y)}, {F(c.Z)}>]");
+            }
+            _sb.AppendLine("        } }");
+            _sb.AppendLine("        finish { ambient 0 diffuse 0 emission 1 }");
+            _sb.AppendLine("        scale <TalBw, TalBh, TalHH> translate <TalBx0, TalBy0, 0> }");
+            // labels: min / mid / max below the bar, title above
+            _sb.AppendLine($"    TalLegendText(\"{minL}\", TalBx0, TalBy0 - 1.3 * TalTh, TalTh)");
+            if (!string.IsNullOrEmpty(midL))
+                _sb.AppendLine($"    TalLegendText(\"{midL}\", TalBx0 + TalBw / 2, TalBy0 - 1.3 * TalTh, TalTh)");
+            _sb.AppendLine($"    TalLegendText(\"{maxL}\", TalBx0 + TalBw, TalBy0 - 1.3 * TalTh, TalTh)");
+            _sb.AppendLine($"    TalLegendText(\"{Esc(title)}\", TalBx0 + TalBw / 2, TalBy0 + TalBh + 0.45 * TalTh, 1.1 * TalTh)");
+            _sb.AppendLine("    no_shadow");
+            _sb.AppendLine("    matrix <");
+            _sb.AppendLine($"        {F(right.X)}, {F(right.Y)}, {F(right.Z)},");
+            _sb.AppendLine($"        {F(up.X)}, {F(up.Y)}, {F(up.Z)},");
+            _sb.AppendLine($"        {F(d.X)}, {F(d.Y)}, {F(d.Z)},");
+            _sb.AppendLine($"        {F(o.X)}, {F(o.Y)}, {F(o.Z)}");
+            _sb.AppendLine("    >");
+            _sb.AppendLine("}");
             _sb.AppendLine();
         }
 
